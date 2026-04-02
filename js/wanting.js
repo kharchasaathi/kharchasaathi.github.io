@@ -98,13 +98,39 @@ function wantingToStock(i) {
   if (!cost || cost <= 0) return alert("Invalid cost");
 
   /* Add to stock through core.js function */
-  addStockEntry({
+  const productId =
+  w.type.replace(/\s+/g,"").toUpperCase() +
+  "-" +
+  w.name.replace(/\s+/g,"").toUpperCase();
+
+const batch = generateBatch(productId);
+
+window.stock.push({
+
+  id: uid("stk"),
+  productId,
+  batch,
+
+  type: w.type,
+  name: w.name,
+  date: todayDate(),
+
+  qty,
+  sold: 0,
+  cost,
+
+  limit: 2,
+  reorderQty: 1,
+
+  history: [{
     date: todayDate(),
-    type: w.type,
-    name: w.name,
     qty,
     cost
-  });
+  }]
+
+});
+
+window.saveStock?.();
 
   /* Remove from wanting */
   window.wanting.splice(i, 1);
