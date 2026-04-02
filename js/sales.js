@@ -63,38 +63,39 @@ function deductStockFIFO(type,product,qty){
 
   if(totalRemain<qty)
     return {error:"Not enough stock!"};
+let remainingQty = qty;
+let totalCostUsed = 0;
+let breakdown = [];
 
-  let remainingQty=qty;
-  let totalCostUsed=0;
+for(let p of batches){
 
-  for(let p of batches){
+  const available = Number(p.qty) - Number(p.sold);
+  if(available <= 0) continue;
 
-    const available=
-      Number(p.qty)-Number(p.sold);
+  const deduct = Math.min(available, remainingQty);
 
-    if(available<=0) continue;
+  p.sold += deduct;
 
-    const deduct=
-      Math.min(available,remainingQty);
+  totalCostUsed += deduct * Number(p.cost);
 
-    p.sold+=deduct;
-    totalCostUsed+=deduct*Number(p.cost);
+  breakdown.push({
+    batch: p.batch,
+    qty: deduct,
+    cost: p.cost
+  });
 
-    remainingQty-=deduct;
+  remainingQty -= deduct;
 
-    if(remainingQty<=0) break;
-  }
-
-  window.saveStock?.();
-
-  if(typeof checkProductWanting==="function"){
-    const sample=batches[0];
-    checkProductWanting(sample.productId);
-  }
-
-  return {costUsed:totalCostUsed};
+  if(remainingQty <= 0) break;
 }
 
+window.saveStock?.();
+
+return {
+  costUsed: totalCostUsed,
+  breakdown
+};
+  
 
 
 /* ===========================================================
