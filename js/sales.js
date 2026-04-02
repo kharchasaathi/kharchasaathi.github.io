@@ -95,6 +95,7 @@ return {
   costUsed: totalCostUsed,
   breakdown
 };
+}   
   
 
 
