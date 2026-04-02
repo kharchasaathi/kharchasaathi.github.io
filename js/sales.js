@@ -151,6 +151,7 @@ const isPaid =
 
     profit:profitValue,
     cost:deductResult.costUsed,
+     batchBreakdown: deductResult.breakdown || [],
 
     status:isPaid?"Paid":"Credit",
     fromCredit:!isPaid,
