@@ -1,6 +1,6 @@
 /* =========================================================
    KHARCHASAATHI — FIRST-LOGIN BUSINESS SETUP WIZARD
-   User-scoped profile: users/{uid}/businessProfile
+   User-scoped profile: users/{uid}/settings/businessProfile
    Legacy accounts with existing data are auto-preserved.
 ========================================================= */
 (function () {
@@ -33,7 +33,7 @@
   const state = { businessName:"", ownerName:"", location:"", phone:"", businessType:"", customType:"", operations:["inventory","services","expenses","collections"], stockChoice:"yes", productCategories:[], serviceCategories:[] };
 
   function modulesFor(ops) {
-    const modules = ["profitWithdraw","reset"];
+    const modules = ["profitWithdraw"];
     if (ops.includes("expenses")) modules.push("expenses");
     if (ops.includes("inventory")) modules.push("types","stock","sales","wanting");
     if (ops.some(x => ["services","appointments","projects"].includes(x))) modules.push("service");
@@ -50,14 +50,14 @@
   }
   function applyModules(modules) {
     const allowed = new Set(Array.isArray(modules) ? modules : ["types","stock","sales","wanting","service","expenses","collection","profitWithdraw","reset"]);
-    document.querySelectorAll(".tabs [data-tab]").forEach(tab => {
+    document.querySelectorAll(".tab[data-tab]").forEach(tab => {
       tab.hidden = !allowed.has(tab.dataset.tab);
     });
     document.querySelectorAll(".section[id]").forEach(section => {
       section.hidden = !allowed.has(section.id);
       if (!allowed.has(section.id)) section.classList.remove("active");
     });
-    const active = document.querySelector(".tabs .tab:not([hidden])");
+    const active = document.querySelector(".tab[data-tab]:not([hidden])");
     if (active && !document.querySelector(".section.active")) window.switchTab?.(active.dataset.tab);
   }
   function renderShell() {
@@ -133,14 +133,17 @@
       businessType:state.businessType==="other"?(state.customType||"other"):state.businessType,
       businessOperations:state.operations,enabledModules:modulesFor(state.operations),
       productCategories:state.productCategories,serviceCategories:state.serviceCategories,
-      onboardingCompleted:true,profileVersion:1,createdAt:Date.now(),updatedAt:Date.now()
+      onboardingCompleted:true,profileVersion:1,updatedAt:Date.now()
     };
     try{
-      await window.db.collection("users").doc(user.uid).collection("settings").doc("businessProfile").set(profile,{merge:true});
+      const profileRef=window.db.collection("users").doc(user.uid).collection("settings").doc("businessProfile");
+      const previous=await profileRef.get();
+      profile.createdAt=previous.exists?(previous.data()?.createdAt||Date.now()):Date.now();
+      await profileRef.set(profile,{merge:true});
       if(state.productCategories.length){
         const existing=Array.isArray(window.types)?window.types:[];
         const additions=state.productCategories.filter(n=>!existing.some(t=>String(t.name||"").toLowerCase()===n.toLowerCase())).map(name=>({id:window.uid?.("type")||("type_"+Date.now()),name}));
-        if(additions.length){window.types=[...existing,...additions];window.saveTypes?.();}
+        if(additions.length){window.types=[...existing,...additions];window.saveTypes?.();window.updateTypeDropdowns?.();window.renderTypes?.();}
       }
       await window.db.collection("users").doc(user.uid).set({businessSetupRequired:false,businessSetupCompletedAt:Date.now()},{merge:true});
       applyModules(profile.enabledModules);
