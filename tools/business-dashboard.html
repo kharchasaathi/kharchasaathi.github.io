@@ -1003,10 +1003,18 @@ if(data.plan === "free_trial"){
         style="width:130px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;">
       <input id="svcOtherCost" type="number" min="0" placeholder="Other expenses ₹"
         style="width:130px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;">
-      <input id="svcAdvance" type="number" placeholder="Advance received ₹ (0)"
+      <input id="svcAdvance" type="number" min="0" placeholder="Advance received ₹ (0)"
         style="width:120px;padding:6px 8px;border-radius:10px;
         border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);">
-      <button id="addServiceBtn" class="small-btn">Add Job</button>
+      <select id="svcAdvanceMode" aria-label="Advance payment method" style="padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;">
+        <option value="Cash">Advance: Cash</option>
+        <option value="UPI">Advance: UPI</option>
+      </select>
+      <select id="svcPaymentMode" aria-label="Expected payment method" style="padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;">
+        <option value="Cash">Final payment: Cash</option>
+        <option value="UPI">Final payment: UPI</option>
+      </select>
+      <button id="addServiceBtn" class="small-btn">Add Work</button>
       
     </div>
   </details>
