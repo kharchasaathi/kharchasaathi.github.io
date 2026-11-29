@@ -929,15 +929,25 @@ if(data.plan === "free_trial"){
     <tbody></tbody>
   </table>
 </section>
-<!-- =============== SERVICE =============== -->
+<!-- =============== UNIVERSAL SERVICES & WORK =============== -->
 <section id="service" class="section">
-  <h3>🛠 Service / Repair Manager</h3>
+  <h3>🛠 Services &amp; Work Manager</h3>
+  <p style="color:var(--ks-text-soft);line-height:1.6;max-width:820px;">Manage repairs, home services, appointments, professional work, projects and training in one place. Existing mobile-repair jobs and their financial records remain supported.</p>
   <!-- ================= ADD JOB FORM ================= -->
   <details class="card" style="padding:14px; margin-bottom:14px;">
     <summary style="cursor:pointer; font-weight:600; padding:6px 0;">
-      ➕ Add New Repair Job
+      ➕ Add New Service / Work
     </summary>
     <div class="row-inline" style="margin-top:12px; gap:8px; flex-wrap:wrap;">
+      <select id="svcWorkType" aria-label="Work type" style="min-width:190px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:10px;background:#fff;">
+        <option value="repair">Repair &amp; Maintenance</option>
+        <option value="home-service">Home Services</option>
+        <option value="appointment">Appointments / Bookings</option>
+        <option value="professional">Professional Services</option>
+        <option value="project">Projects / Client Work</option>
+        <option value="training">Classes / Training</option>
+        <option value="custom">Custom Service</option>
+      </select>
       <input id="svcReceivedDate" type="date"
         style="width:160px;padding:6px 8px;border-radius:10px;
         border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);">
@@ -947,6 +957,19 @@ if(data.plan === "free_trial"){
       <input id="svcPhone" type="text" placeholder="Phone Number"
         style="width:140px;padding:6px 8px;border-radius:10px;
         border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);">
+      <input id="svcServiceName" type="text" placeholder="Service / work title (e.g. AC installation)"
+        style="min-width:220px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;">
+      <input id="svcAddress" type="text" placeholder="Customer address / location"
+        style="min-width:220px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;">
+      <input id="svcScheduledAt" type="datetime-local" aria-label="Scheduled date and time"
+        style="padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;">
+      <input id="svcDueDate" type="date" aria-label="Due date"
+        style="padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;">
+      <input id="svcAssignedTo" type="text" placeholder="Assigned worker / staff"
+        style="min-width:160px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;">
+      <textarea id="svcDescription" placeholder="Work description / customer request" rows="2"
+        style="min-width:220px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;"></textarea>
+      <div data-svc-repair-only>
       <select id="svcItemType"
         style="width:120px;padding:6px 8px;border-radius:10px;
         border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);">
@@ -954,13 +977,22 @@ if(data.plan === "free_trial"){
         <option value="Laptop">Laptop</option>
         <option value="Other">Other</option>
       </select>
-      <input id="svcModel" type="text" placeholder="Model"
+      <input id="svcModel" type="text" placeholder="Device / equipment model"
         style="min-width:130px;padding:6px 8px;border-radius:10px;
         border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);">
-      <input id="svcProblem" type="text" placeholder="Problem / Complaint"
+      <input id="svcProblem" type="text" placeholder="Repair issue / complaint"
         style="min-width:220px;padding:6px 8px;border-radius:10px;
         border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);">
-      <input id="svcAdvance" type="number" placeholder="Advance ₹ (0)"
+      </div>
+      <input id="svcCharge" type="number" min="0" placeholder="Total charge ₹"
+        style="width:130px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;">
+      <input id="svcMaterialCost" type="number" min="0" placeholder="Material cost ₹"
+        style="width:130px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;">
+      <input id="svcLabourCost" type="number" min="0" placeholder="Labour cost ₹"
+        style="width:130px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;">
+      <input id="svcOtherCost" type="number" min="0" placeholder="Other expenses ₹"
+        style="width:130px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;">
+      <input id="svcAdvance" type="number" placeholder="Advance received ₹ (0)"
         style="width:120px;padding:6px 8px;border-radius:10px;
         border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);">
       <button id="addServiceBtn" class="small-btn">Add Job</button>
@@ -985,7 +1017,7 @@ if(data.plan === "free_trial"){
     </div>
   </div>
   <!-- ================= ACTIVE JOBS ================= -->
-  <h4 style="margin-top:14px;">Active Jobs</h4>
+  <h4 style="margin-top:14px;">Active Jobs &amp; Upcoming Work</h4>
   <table id="svcTable">
     <thead>
       <tr>
@@ -993,22 +1025,18 @@ if(data.plan === "free_trial"){
         <th>Received</th>
         <th>Customer</th>
         <th>Phone</th>
-        <th>Item</th>
-        <th>Model</th>
-        <th>Problem</th>
+        <th>Work Type</th>
+        <th>Service / Project</th>
+        <th>Description</th>
         <th>Status</th>
         <th>Action</th>
       </tr>
     </thead>
     <tbody></tbody>
   </table>
-  <button id="clearServiceBtn"
-    class="small-btn"
-    style="background:#fee2e2;color:#b91c1c;margin:14px 0;border-color:#fecaca;">
-🗑️ Clear All Service Data
-  </button>
+  <p style="font-size:12px;color:#64748b;margin:12px 0;">🔒 Existing service records are retained. Use filters and history to review completed or pending work.</p>
   <!-- ================= HISTORY ================= -->
-  <h4 style="margin-top:20px;">Completed / History</h4>
+  <h4 style="margin-top:20px;">Service History &amp; Payment Status</h4>
   <!-- FILTERS -->
   <div class="row-inline" style="gap:10px; margin:8px 0; flex-wrap:wrap;">
     <select id="svcFilterStatus"
