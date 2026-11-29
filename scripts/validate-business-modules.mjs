@@ -35,4 +35,8 @@ assert.match(service, /j.advanceCollected\?num\(j.advance\)/, "Advance receipts 
 assert.match(setup, /profile.createdAt=previous.exists/, "Profile creation timestamp is not preserved during edits");
 assert.doesNotMatch(setup.match(/function modulesFor[\s\S]*?function applyServiceCategories/)?.[0]||"", /"reset"/, "New business profiles must not expose destructive reset");
 assert.match(service, /Service history retained after ledger close/, "Service history retention guard is missing");
+assert.match(service, /status==="cancelled"/, "Cancelled work must leave the active queue");
+assert.match(service, /statusVal==="cancelled"/, "Cancelled work filter is missing");
+assert.match(service, /total<num\(j.advance\)/, "Completion must prevent a bill below the advance already collected");
+assert.match(dashboard, /<option value="cancelled">Cancelled<\/option>/, "Cancelled work filter is missing");
 console.log("KharchaSaathi business setup and universal services checks passed.");
