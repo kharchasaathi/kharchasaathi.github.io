@@ -33,7 +33,8 @@
   const state = { businessName:"", ownerName:"", location:"", phone:"", businessType:"", customType:"", operations:["inventory","services","expenses","collections"], stockChoice:"yes", productCategories:[], serviceCategories:[] };
 
   function modulesFor(ops) {
-    const modules = ["expenses","collection","profitWithdraw","reset"];
+    const modules = ["profitWithdraw","reset"];
+    if (ops.includes("expenses")) modules.push("expenses");
     if (ops.includes("inventory")) modules.push("types","stock","sales","wanting");
     if (ops.some(x => ["services","appointments","projects"].includes(x))) modules.push("service");
     if (ops.includes("collections")) modules.push("collection");
@@ -166,6 +167,32 @@
     })();
     try{return await startPromise;}finally{startPromise=null;}
   }
+
+  async function openProfileEditor(){
+    const user=window.auth?.currentUser;
+    if(!user||!window.db)return;
+    try{
+      const snap=await window.db.collection("users").doc(user.uid).collection("settings").doc("businessProfile").get();
+      const p=snap.exists?(snap.data()||{}):{};
+      const type=String(p.businessType||"");
+      const known=BUSINESS_TYPES.some(x=>x[0]===type);
+      state.businessName=p.businessName||"";
+      state.ownerName=p.ownerName||"";
+      state.location=p.location||"";
+      state.phone=p.phone||"";
+      state.businessType=known?type:"other";
+      state.customType=known?"":type;
+      state.operations=Array.isArray(p.businessOperations)?p.businessOperations.slice():["inventory","services","expenses","collections"];
+      state.stockChoice=state.operations.includes("inventory")?"yes":"no";
+      state.productCategories=Array.isArray(p.productCategories)?p.productCategories.slice():[];
+      state.serviceCategories=Array.isArray(p.serviceCategories)?p.serviceCategories.slice():[];
+      step=0;
+      renderShell();
+    }catch(error){console.error("Business profile edit failed",error);alert("Business profile could not be opened.");}
+  }
+  document.addEventListener("click",event=>{
+    if(event.target.closest("[data-ks-open-profile]"))openProfileEditor();
+  });
   window.addEventListener("firebase-auth-ready",()=>{if(window.auth?.currentUser)start();});
   window.addEventListener("cloud-data-loaded",()=>{if(!$("#ksSetupOverlay")&&window.auth?.currentUser)start();});
   if(window.__currentUser)start();
