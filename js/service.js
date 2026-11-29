@@ -157,6 +157,7 @@ function getFiltered(){
     if(statusVal==="credit-paid")
       return s==="paid"&&j.fromCredit;
     if(statusVal==="failed") return s==="failed";
+    if(statusVal==="cancelled") return s==="cancelled";
 
     return true;
   });
@@ -176,7 +177,7 @@ function renderCounts(){
   const list=ensureServices();
 
   const pending=
-    list.filter(j=>j.status==="pending").length;
+    list.filter(j=>j.status==="pending" && j.workStatus!=="Cancelled").length;
 
   const completed=
     list.filter(j=>j.status==="paid" || j.workStatus==="Completed" || j.workStatus==="Completed — Payment Pending").length;
@@ -211,8 +212,8 @@ function renderTables(){
 
   const f=getFiltered();
 
-  const pending=f.filter(j=>j.status==="pending");
-  const history=f.filter(j=>j.status!=="pending");
+  const pending=f.filter(j=>j.status==="pending" && j.workStatus!=="Cancelled");
+  const history=f.filter(j=>j.status!=="pending" || j.workStatus==="Cancelled");
 
   if(pendBody)
     pendBody.innerHTML=pending.length
@@ -276,7 +277,8 @@ function drawPieStatus(){
     list.filter(j=>j.status==="pending").length,
     list.filter(j=>j.status==="credit").length,
     list.filter(j=>j.status==="paid").length,
-    list.filter(j=>j.status==="failed").length
+    list.filter(j=>j.status==="failed").length,
+    list.filter(j=>j.status==="cancelled").length
   ];
 
   pieStatus?.destroy();
@@ -284,7 +286,7 @@ function drawPieStatus(){
   pieStatus=new Chart(el,{
     type:"pie",
     data:{
-      labels:["Pending","Credit","Completed","Failed"],
+      labels:["Pending","Credit","Completed","Failed","Cancelled"],
       datasets:[{
         data:
           values.some(v=>v>0)
@@ -386,6 +388,8 @@ minute:"2-digit"
 
   if(!job.customer||(!job.phone&&!job.address)||(!job.problem&&!job.description&&!job.serviceName))
     return alert("Enter a customer and the service / work details.");
+  if(job.advance<0 || job.charge<0 || job.materialCost<0 || job.labourCost<0 || job.otherCost<0)
+    return alert("Amounts cannot be negative.");
 
   list.push(job);
 
@@ -413,6 +417,10 @@ async function completeJob(id,mode){
   const invest=num(prompt("Total work cost / investment ₹:",j.invest||estimatedCost));
   const total=num(prompt("Total service charge / bill ₹:",j.charge||j.paid));
   if(!total) return;
+  if(invest<0 || total<0 || total<num(j.advance)){
+    alert("Costs cannot be negative, and the total bill cannot be less than the advance already received.");
+    return;
+  }
 
   j.invest=invest;
   j.charge=total;
@@ -559,7 +567,15 @@ function updateWorkStatus(id,status){
   const job=ensureServices().find(item=>item.id===id);
   if(!job)return;
   job.workStatus=status;
-  if(status==="Cancelled"||status==="Completed")job.date_out=today();
+  if(status==="Cancelled"){
+    job.status="cancelled";
+    job.date_out=today();
+  }else if(status==="In Progress"){
+    job.status="pending";
+  }else if(status==="Completed"){
+    job.status="paid";
+    job.date_out=today();
+  }
   saveServices();
   refresh();
 }
