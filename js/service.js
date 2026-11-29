@@ -386,11 +386,13 @@ async function completeJob(id,mode){
   const j=ensureServices().find(x=>x.id===id);
   if(!j) return;
 
-  const invest=num(prompt("Repair Investment ₹:",j.invest));
-  const total=num(prompt("Total Bill ₹:",j.paid));
+  const estimatedCost=num(j.materialCost)+num(j.labourCost)+num(j.otherCost);
+  const invest=num(prompt("Total work cost / investment ₹:",j.invest||estimatedCost));
+  const total=num(prompt("Total service charge / bill ₹:",j.charge||j.paid));
   if(!total) return;
 
   j.invest=invest;
+  j.charge=total;
   j.date_out=today();
 
   if(mode==="paid"){
