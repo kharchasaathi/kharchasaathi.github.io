@@ -133,6 +133,7 @@
         const additions=state.productCategories.filter(n=>!existing.some(t=>String(t.name||"").toLowerCase()===n.toLowerCase())).map(name=>({id:window.uid?.("type")||("type_"+Date.now()),name}));
         if(additions.length){window.types=[...existing,...additions];window.saveTypes?.();}
       }
+      await window.db.collection("users").doc(user.uid).set({businessSetupRequired:false,businessSetupCompletedAt:Date.now()},{merge:true});
       applyModules(profile.enabledModules);
       $("#ksSetupOverlay")?.remove();
       window.switchTab?.(profile.enabledModules.includes("types")?"types":profile.enabledModules.includes("service")?"service":"expenses");
@@ -146,13 +147,17 @@
     const user=window.auth?.currentUser;
     if(!user||!window.db)return;
     try{
-      const ref=window.db.collection("users").doc(user.uid).collection("settings").doc("businessProfile");
+      const userRef=window.db.collection("users").doc(user.uid);
+      const userSnap=await userRef.get();
+      const userData=userSnap.exists?(userSnap.data()||{}):{};
+      const ref=userRef.collection("settings").doc("businessProfile");
       const snap=await ref.get();
       if(snap.exists&&snap.data()?.onboardingCompleted){applyModules(snap.data().enabledModules);return;}
       const hasLegacyData=["types","stock","sales","services","wanting","collections"].some(k=>Array.isArray(window[k])&&window[k].length);
-      if(hasLegacyData){
+      if(hasLegacyData || userData.businessSetupRequired!==true){
         const legacy={businessName:"My Business",businessType:"existing",businessOperations:["inventory","services","expenses","collections"],enabledModules:["types","stock","sales","wanting","service","expenses","collection","profitWithdraw","reset"],onboardingCompleted:true,profileVersion:1,migratedFromLegacy:true,createdAt:Date.now(),updatedAt:Date.now()};
         await ref.set(legacy,{merge:true});
+        await userRef.set({businessSetupRequired:false,businessSetupCompletedAt:Date.now()},{merge:true});
         applyModules(legacy.enabledModules);
         return;
       }
