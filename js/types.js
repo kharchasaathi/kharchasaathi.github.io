@@ -1,167 +1,229 @@
 /* ======================================================
-   🗂 types.js — Product Type Manager
-   CLOUD ONLY — FINAL v14
+   🗂 types.js — Universal Category Manager
+   CLOUD ONLY — EXISTING DATA MODEL PRESERVED
    ------------------------------------------------------
-   ✔ No localStorage
-   ✔ Logout/Login safe
-   ✔ Multi-device sync safe
-   ✔ Cloud overwrite safe
+   ✔ Categories remain { id, name } records
+   ✔ Existing stock/sales/wanting dropdowns preserved
+   ✔ Used categories cannot be deleted
+   ✔ No destructive bulk-clear action
 ====================================================== */
-
 
 /* ------------------------------------------------------
    🔁 SAFE RENDER WRAPPER
 ------------------------------------------------------ */
 function safeRenderTypes(){
-
   renderTypes();
   updateTypeDropdowns();
 }
 
+/* ------------------------------------------------------
+   📊 CATEGORY USAGE
+   Category names are referenced by existing records.
+   Do not delete a category while any record uses it.
+------------------------------------------------------ */
+function getCategoryUsage(name){
+  const stock = (window.stock || []).filter(item => item.type === name).length;
+  const sales = (window.sales || []).filter(item => item.type === name).length;
+  const wanting = (window.wanting || []).filter(item => item.type === name).length;
+
+  return { stock, sales, wanting, total: stock + sales + wanting };
+}
 
 /* ------------------------------------------------------
-   ➕ ADD TYPE
+   ➕ ADD CATEGORY
 ------------------------------------------------------ */
 function addType(){
-
-  const input=document.getElementById("typeName");
+  const input = document.getElementById("typeName");
   if(!input) return;
 
-  const name=input.value.trim();
-  if(!name) return alert("Enter a valid type name.");
+  const name = input.value.trim();
+  if(!name) return alert("Please enter a category name.");
+  if(name.length > 60) return alert("Category names must be 60 characters or fewer.");
 
-  window.types=window.types||[];
+  window.types = Array.isArray(window.types) ? window.types : [];
 
-  /* Prevent duplicate */
-  if(
-    window.types.some(
-      t=>t.name.toLowerCase()===name.toLowerCase()
-    )
-  ){
-    return alert("Type already exists!");
-  }
+  const exists = window.types.some(
+    item => String(item?.name || "").trim().toLowerCase() === name.toLowerCase()
+  );
 
-  window.types.push({
-    id:uid("type"),
-    name
-  });
-
-  /* ☁️ Cloud save */
-  saveTypes?.();
-
-  safeRenderTypes();
-
-  input.value="";
-}
-
-
-/* ------------------------------------------------------
-   ❌ CLEAR ALL TYPES
------------------------------------------------------- */
-function clearTypes(){
-
-  if(!confirm("Delete ALL types?")) return;
-
-  window.types=[];
-
-  /* ☁️ Cloud save */
-  saveTypes?.();
-
-  safeRenderTypes();
-}
-
-
-/* ------------------------------------------------------
-   📋 RENDER TYPES
------------------------------------------------------- */
-function renderTypes(){
-
-  const list=document.getElementById("typeList");
-  if(!list) return;
-
-  const types=window.types||[];
-
-  if(!types.length){
-    list.innerHTML="<li>No types added.</li>";
+  if(exists){
+    alert("This category already exists. Choose it from your category list.");
+    input.focus();
     return;
   }
 
-  list.innerHTML=types
-    .map(t=>`<li>${esc(t.name)}</li>`)
-    .join("");
+  window.types.push({
+    id: uid("type"),
+    name
+  });
+
+  saveTypes?.();
+  safeRenderTypes();
+
+  input.value = "";
+  input.focus();
 }
 
+/* ------------------------------------------------------
+   🗑 DELETE ONE UNUSED CATEGORY
+------------------------------------------------------ */
+function deleteCategory(index){
+  const category = (window.types || [])[index];
+  if(!category) return;
+
+  const usage = getCategoryUsage(category.name);
+
+  if(usage.total > 0){
+    alert(
+      "This category is already linked to existing records and cannot be deleted.\n\n" +
+      "Stock records: " + usage.stock + "\n" +
+      "Sales records: " + usage.sales + "\n" +
+      "Purchase list records: " + usage.wanting + "\n\n" +
+      "Your records are being protected."
+    );
+    safeRenderTypes();
+    return;
+  }
+
+  if(!confirm('Delete the unused category "' + category.name + '"?')) return;
+
+  window.types.splice(index, 1);
+  saveTypes?.();
+  safeRenderTypes();
+}
 
 /* ------------------------------------------------------
-   🔽 UPDATE DROPDOWNS
+   📋 RENDER CATEGORIES
+------------------------------------------------------ */
+function renderTypes(){
+  const list = document.getElementById("typeList");
+  if(!list) return;
+
+  const types = Array.isArray(window.types) ? window.types : [];
+  const count = document.getElementById("categoryCount");
+
+  if(count){
+    count.textContent = types.length + (types.length === 1 ? " category" : " categories");
+  }
+
+  if(!types.length){
+    list.innerHTML = `
+      <div class="category-empty">
+        <div style="font-size:28px;margin-bottom:7px;">🗂️</div>
+        <strong>No categories added yet</strong>
+        <div style="font-size:12px;margin-top:5px;">Add a category above, such as Grocery, Clothing or Electronics.</div>
+      </div>
+    `;
+    return;
+  }
+
+  list.innerHTML = types.map((category, index) => {
+    const name = String(category?.name || "");
+    const usage = getCategoryUsage(name);
+    const deleteTitle = usage.total
+      ? "This category is used by existing records and cannot be deleted."
+      : "Delete this unused category";
+
+    return `
+      <article class="category-card">
+        <div class="category-card-top">
+          <div class="category-card-name">📁 ${esc(name)}</div>
+          <button
+            type="button"
+            class="category-card-action"
+            data-delete-category="${index}"
+            title="${esc(deleteTitle)}"
+            ${usage.total ? "disabled" : ""}
+          >Delete</button>
+        </div>
+        <div class="category-card-usage">
+          Used in records: <strong>${usage.total}</strong><br>
+          Stock: ${usage.stock} · Sales: ${usage.sales} · Purchase list: ${usage.wanting}
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+/* ------------------------------------------------------
+   🔽 UPDATE EXISTING DROPDOWNS
+   Keep the existing category-name data model so Stock,
+   Sales and Wanting continue to work without migration.
 ------------------------------------------------------ */
 function updateTypeDropdowns(){
+  const types = Array.isArray(window.types) ? window.types : [];
 
-  const types=window.types||[];
+  const addStockType = document.getElementById("ptype");
+  const filterStock = document.getElementById("filterType");
+  const saleType = document.getElementById("saleType");
+  const wantType = document.getElementById("wantType");
 
-  const addStockType=document.getElementById("ptype");
-  const filterStock=document.getElementById("filterType");
-  const saleType=document.getElementById("saleType");
-  const wantType=document.getElementById("wantType");
-
-  const options=types
-    .map(t=>
-      `<option value="${esc(t.name)}">${esc(t.name)}</option>`
-    )
+  const options = types
+    .map(item => `<option value="${esc(item.name)}">${esc(item.name)}</option>`)
     .join("");
 
   if(addStockType)
-    addStockType.innerHTML=
-      `<option value="">Select</option>`+options;
+    addStockType.innerHTML = `<option value="">Select category</option>` + options;
 
   if(filterStock)
-    filterStock.innerHTML=
-      `<option value="all">All Types</option>`+options;
+    filterStock.innerHTML = `<option value="all">All categories</option>` + options;
 
   if(saleType)
-    saleType.innerHTML=
-      `<option value="all">All Types</option>`+options;
+    saleType.innerHTML = `<option value="all">All categories</option>` + options;
 
   if(wantType)
-    wantType.innerHTML=
-      `<option value="">Select Type</option>`+options;
+    wantType.innerHTML = `<option value="">Select category</option>` + options;
 }
-
 
 /* ------------------------------------------------------
    🖱 EVENTS
 ------------------------------------------------------ */
-document.addEventListener("click",e=>{
-
-  if(e.target.id==="addTypeBtn")
+document.addEventListener("click", event => {
+  const addButton = event.target.closest("#addTypeBtn");
+  if(addButton){
     addType();
+    return;
+  }
 
-  if(e.target.id==="clearTypesBtn")
-    clearTypes();
+  const suggestion = event.target.closest("[data-category-suggestion]");
+  if(suggestion){
+    const input = document.getElementById("typeName");
+    if(input){
+      input.value = suggestion.dataset.categorySuggestion || "";
+      input.focus();
+    }
+    return;
+  }
+
+  const deleteButton = event.target.closest("[data-delete-category]");
+  if(deleteButton && !deleteButton.disabled){
+    deleteCategory(Number(deleteButton.dataset.deleteCategory));
+  }
 });
 
+document.addEventListener("keydown", event => {
+  if(event.key === "Enter" && event.target?.id === "typeName"){
+    event.preventDefault();
+    addType();
+  }
+});
 
 /* ------------------------------------------------------
    ☁️ CLOUD SYNC LISTENER
 ------------------------------------------------------ */
-window.addEventListener(
-  "cloud-data-loaded",
-  ()=>{
-    safeRenderTypes();
-  }
-);
-
+window.addEventListener("cloud-data-loaded", () => {
+  safeRenderTypes();
+});
 
 /* ------------------------------------------------------
    🚀 INIT
 ------------------------------------------------------ */
-window.addEventListener("load",()=>{
-
-  /* Cloud pull renders automatically */
+window.addEventListener("load", () => {
   safeRenderTypes();
-
-  /* Retry after pull delay */
-  setTimeout(safeRenderTypes,400);
-  setTimeout(safeRenderTypes,800);
-
+  setTimeout(safeRenderTypes, 400);
+  setTimeout(safeRenderTypes, 800);
 });
+
+/* Keep the existing global function names used elsewhere. */
+window.renderTypes = renderTypes;
+window.updateTypeDropdowns = updateTypeDropdowns;
