@@ -200,7 +200,7 @@ function renderCounts(){
   set("#svcScheduledCount",count("Scheduled"));
   set("#svcInProgressCount",count("In Progress"));
   set("#svcPaymentPendingCount",list.filter(j=>j.status==="credit").length);
-  set("#svcRevenueTotal","₹"+list.reduce((sum,j)=>sum+(j.status==="paid"?num(j.paid):(j.advanceCollected?num(j.advance):num(j.paid))),0));
+  set("#svcRevenueTotal","₹"+list.reduce((sum,j)=>sum+(j.status==="paid"?num(j.paid):(j.advanceCollected?num(j.advance):0)),0));
 }
 
 /* -------------------------------------------------- TABLES */
@@ -306,22 +306,31 @@ function renderMoneyList(){
   const box=qs("#svcMoneyBox");
   if(!box) return;
 
-  let cash=0,credit=0,collected=0,profit=0;
+  let cash=0,upi=0,credit=0,collected=0,profit=0;
+  const addReceived=(amount,mode)=>{
+    if(mode==="UPI") upi+=amount;
+    else cash+=amount;
+    collected+=amount;
+  };
 
   ensureServices().forEach(j=>{
-    const received=j.status==="paid"
-      ? num(j.paid)
-      : (j.advanceCollected ? num(j.advance) : num(j.paid));
-    cash+=received;
-    collected+=received;
+    if(j.status==="paid"){
+      const advance=j.advanceCollected?Math.min(num(j.advance),num(j.paid)):0;
+      const balance=Math.max(0,num(j.paid)-advance);
+      if(advance)addReceived(advance,j.advanceMode||"Cash");
+      if(balance)addReceived(balance,j.paymentMode||"Cash");
+      profit+=num(j.profit);
+    }else if(j.advanceCollected && num(j.advance)>0){
+      addReceived(num(j.advance),j.advanceMode||"Cash");
+    }
     if(j.status==="credit") credit+=num(j.remaining);
-    if(j.status==="paid") profit+=num(j.profit);
   });
 
   box.innerHTML=`
     <h4>💰 Service Financial Summary</h4>
     <ul style="line-height:1.8;font-size:14px">
       <li>💵 Cash Collected: <b>₹${cash}</b></li>
+      <li>📲 UPI Collected: <b>₹${upi}</b></li>
       <li>🕒 Credit Pending: <b>₹${credit}</b></li>
       <li>✅ Total Collected: <b>₹${collected}</b></li>
       <li>📈 Total Profit: <b>₹${profit}</b></li>
