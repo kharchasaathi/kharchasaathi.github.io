@@ -215,9 +215,9 @@ function renderTables(){
           <td>${toDisplay(j.date_in)}</td>
           <td>${esc(j.customer)}</td>
           <td>${esc(j.phone)}</td>
-          <td>${esc(j.item)}</td>
-          <td>${esc(j.model)}</td>
-          <td>${esc(j.problem)}</td>
+          <td>${esc(j.workType||j.item)}</td>
+          <td>${esc(j.serviceName||j.model)}</td>
+          <td>${esc(j.description||j.problem)}</td>
           <td>Pending</td>
           <td>
             <button class="small-btn svc-view"
@@ -345,8 +345,20 @@ minute:"2-digit"
     customer:esc(qs("#svcCustomer")?.value).trim(),
     phone:esc(qs("#svcPhone")?.value).trim(),
     item:qs("#svcItemType")?.value||"Other",
-    model:esc(qs("#svcModel")?.value),
-    problem:esc(qs("#svcProblem")?.value),
+    workType:qs("#svcWorkType")?.value||"repair",
+    serviceName:esc(qs("#svcServiceName")?.value).trim(),
+    address:esc(qs("#svcAddress")?.value).trim(),
+    scheduledAt:esc(qs("#svcScheduledAt")?.value),
+    dueDate:esc(qs("#svcDueDate")?.value),
+    assignedTo:esc(qs("#svcAssignedTo")?.value).trim(),
+    description:esc(qs("#svcDescription")?.value).trim(),
+    charge:num(qs("#svcCharge")?.value),
+    materialCost:num(qs("#svcMaterialCost")?.value),
+    labourCost:num(qs("#svcLabourCost")?.value),
+    otherCost:num(qs("#svcOtherCost")?.value),
+    workStatus:"New",
+    model:esc(qs("#svcModel")?.value)||esc(qs("#svcServiceName")?.value),
+    problem:esc(qs("#svcProblem")?.value)||esc(qs("#svcDescription")?.value),
     advance:num(qs("#svcAdvance")?.value),
     invest:0,
     paid:0,
@@ -356,8 +368,8 @@ minute:"2-digit"
     fromCredit:false
   };
 
-  if(!job.customer||!job.phone||!job.problem)
-    return alert("Fill all fields");
+  if(!job.customer||(!job.phone&&!job.address)||(!job.problem&&!job.description&&!job.serviceName))
+    return alert("Enter a customer and the service / work details.");
 
   list.push(job);
 
@@ -384,6 +396,7 @@ async function completeJob(id,mode){
   if(mode==="paid"){
 
     j.status="paid";
+    j.workStatus="Completed";
     j.paid=total;
     j.remaining=0;
     j.profit=total-invest;
@@ -418,6 +431,7 @@ window.addCollectionEntry?.(
   }else{
 
     j.status="credit";
+    j.workStatus="Completed — Payment Pending";
     j.paid=j.advance;
     j.remaining=total-j.advance;
     j.profit=0;
@@ -448,6 +462,7 @@ window.collectServiceCredit = async function(id){
   j.paid+=j.remaining;
   j.remaining=0;
   j.status="paid";
+  j.workStatus="Completed";
   j.fromCredit=true;
   j.profit=j.paid-j.invest;
 /* 🔥 LEDGER UPDATE ON CREDIT COLLECTION (ASYNC SAFE) */
@@ -482,6 +497,7 @@ function failJob(id){
   if(!j) return;
 
   j.status="failed";
+  j.workStatus="Cancelled";
   j.date_out=today();
   j.invest=0;
   j.paid=0;
