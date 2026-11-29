@@ -367,6 +367,7 @@ minute:"2-digit"
     model:esc(qs("#svcModel")?.value)||esc(qs("#svcServiceName")?.value),
     problem:esc(qs("#svcProblem")?.value)||esc(qs("#svcDescription")?.value),
     advance:num(qs("#svcAdvance")?.value),
+    advanceCollected:false,
     invest:0,
     paid:0,
     remaining:0,
@@ -379,6 +380,13 @@ minute:"2-digit"
     return alert("Enter a customer and the service / work details.");
 
   list.push(job);
+
+  /* Record advance once at the time it is received. Later completion
+     records only the balance, preventing duplicate collection entries. */
+  if(job.advance>0 && typeof window.addCollectionEntry==="function"){
+    window.addCollectionEntry("Service Advance",job.customer+" — "+(job.serviceName||job.item),job.advance,"Cash");
+    job.advanceCollected=true;
+  }
 
   saveServices();
   clearAddForm();
@@ -430,12 +438,17 @@ if(typeof updateLedgerField === "function"){
 }
 
 /* COLLECTION ENTRY */
-window.addCollectionEntry?.(
-  "Service Payment",
-  `${j.customer} — ${j.item} Repair`,
-  total,
-  "Cash"
-);
+const balanceCollection=j.advanceCollected
+  ? Math.max(0,total-num(j.advance))
+  : total;
+if(balanceCollection>0){
+  window.addCollectionEntry?.(
+    "Service Payment",
+    j.customer+" — "+(j.serviceName||j.item),
+    balanceCollection,
+    "Cash"
+  );
+}
 
   }else{
 
