@@ -1,0 +1,161 @@
+/* =========================================================
+   KHARCHASAATHI — FIRST-LOGIN BUSINESS SETUP WIZARD
+   User-scoped profile: users/{uid}/businessProfile
+   Legacy accounts with existing data are auto-preserved.
+========================================================= */
+(function () {
+  "use strict";
+  if (window.__ksBusinessSetupLoaded) return;
+  window.__ksBusinessSetupLoaded = true;
+
+  const BUSINESS_TYPES = [
+    ["retail", "🛍️", "Retail Shop"], ["wholesale", "📦", "Wholesale"],
+    ["grocery", "🛒", "Grocery / Supermarket"], ["mobile", "📱", "Mobile / Electronics"],
+    ["pharmacy", "💊", "Pharmacy"], ["clothing", "👕", "Clothing / Fashion"],
+    ["restaurant", "🍽️", "Restaurant / Food"], ["repair", "🧰", "Repair / Maintenance"],
+    ["salon", "💇", "Salon / Beauty"], ["healthcare", "🩺", "Healthcare / Clinic"],
+    ["education", "🎓", "Education / Coaching"], ["professional", "💼", "Professional Services"],
+    ["online", "🌐", "Online Business"], ["other", "🏢", "Other Business"]
+  ];
+  const OPERATIONS = [
+    ["inventory", "📦", "Sell products / maintain stock"],
+    ["services", "🛠️", "Provide services / repair work"],
+    ["appointments", "📅", "Appointments / bookings"],
+    ["projects", "🗂️", "Projects / client work"],
+    ["expenses", "💸", "Track business expenses"],
+    ["collections", "🪙", "Track customer payments / dues"]
+  ];
+  const PRODUCT_CATEGORIES = ["Electronics", "Mobile Accessories", "Grocery", "Food & Beverages", "Clothing", "Medicines", "Home & Kitchen", "Hardware & Tools", "Books & Stationery"];
+  const SERVICE_CATEGORIES = ["Repair & Maintenance", "Home Services", "Installation", "Consultation", "Appointments", "Projects", "Classes & Training"];
+  const $ = (s, root=document) => root.querySelector(s);
+  const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let step = 0;
+  const state = { businessName:"", ownerName:"", location:"", phone:"", businessType:"", customType:"", operations:["inventory","services","expenses","collections"], stockChoice:"yes", productCategories:[], serviceCategories:[] };
+
+  function modulesFor(ops) {
+    const modules = ["expenses","collection","profitWithdraw","reset"];
+    if (ops.includes("inventory")) modules.push("types","stock","sales","wanting");
+    if (ops.some(x => ["services","appointments","projects"].includes(x))) modules.push("service");
+    if (ops.includes("collections")) modules.push("collection");
+    return [...new Set(modules)];
+  }
+  function applyModules(modules) {
+    const allowed = new Set(Array.isArray(modules) ? modules : ["types","stock","sales","wanting","service","expenses","collection","profitWithdraw","reset"]);
+    document.querySelectorAll(".tabs [data-tab]").forEach(tab => {
+      tab.hidden = !allowed.has(tab.dataset.tab);
+    });
+    document.querySelectorAll(".section[id]").forEach(section => {
+      section.hidden = !allowed.has(section.id);
+      if (!allowed.has(section.id)) section.classList.remove("active");
+    });
+    const active = document.querySelector(".tabs .tab:not([hidden])");
+    if (active && !document.querySelector(".section.active")) window.switchTab?.(active.dataset.tab);
+  }
+  function renderShell() {
+    if ($("#ksSetupOverlay")) return;
+    const overlay = document.createElement("div");
+    overlay.id = "ksSetupOverlay";
+    overlay.innerHTML = `
+      <div class="ks-setup-card">
+        <div class="ks-setup-brand"><span>₹</span><div><b>KHARCHASAATHI</b><small>Business setup</small></div></div>
+        <div class="ks-setup-progress"><span id="ksSetupProgress"></span></div>
+        <div class="ks-setup-step" id="ksSetupStep"></div>
+        <div class="ks-setup-actions"><button type="button" id="ksSetupBack" class="ks-setup-back">Back</button><button type="button" id="ksSetupNext" class="ks-setup-next">Continue →</button></div>
+        <p class="ks-setup-foot">You can update these details later in Business Settings.</p>
+      </div>`;
+    document.body.appendChild(overlay);
+    $("#ksSetupBack", overlay).addEventListener("click", () => { if(step>0){step--;renderStep();} });
+    $("#ksSetupNext", overlay).addEventListener("click", nextStep);
+    renderStep();
+  }
+  function cardOptions(items, selected, attr, multi=false) {
+    return items.map(([value,icon,label]) => {
+      const on = multi ? selected.includes(value) : selected===value;
+      return `<button type="button" class="ks-choice ${on?"selected":""}" data-${attr}="${esc(value)}" aria-pressed="${on}"><span>${icon}</span><b>${esc(label)}</b><i>${on?"✓":"＋"}</i></button>`;
+    }).join("");
+  }
+  function categoryOptions(items, selected, group) {
+    return items.map(name => `<button type="button" class="ks-chip ${selected.includes(name)?"selected":""}" data-${group}="${esc(name)}">${selected.includes(name)?"✓ ":"＋ "}${esc(name)}</button>`).join("");
+  }
+  function renderStep() {
+    const root=$("#ksSetupStep");
+    if(!root) return;
+    $("#ksSetupProgress").style.width=((step+1)/6*100)+"%";
+    $("#ksSetupBack").disabled=step===0;
+    $("#ksSetupNext").textContent=step===5?"Finish setup ✓":"Continue →";
+    const heading = (eyebrow,title,desc,body) => `<small class="ks-setup-eyebrow">${eyebrow} · STEP ${step+1} OF 6</small><h2>${title}</h2><p class="ks-setup-desc">${desc}</p>${body}`;
+    if(step===0) root.innerHTML=heading("WELCOME","Tell us about your business","Let’s personalise KharchaSaathi for the way you work.",`
+      <div class="ks-field-grid"><label>Business name<input id="ksBusinessName" maxlength="100" placeholder="e.g. ABC Traders" value="${esc(state.businessName)}"></label><label>Owner / contact person<input id="ksOwnerName" maxlength="80" placeholder="Your name" value="${esc(state.ownerName)}"></label><label>Location<input id="ksLocation" maxlength="120" placeholder="City / town" value="${esc(state.location)}"></label><label>Phone number<input id="ksPhone" maxlength="20" inputmode="tel" placeholder="Contact number" value="${esc(state.phone)}"></label></div>`);
+    if(step===1) root.innerHTML=heading("BUSINESS TYPE","Which best describes your business?","Choose the closest match. You can customise it later.",`<div class="ks-choice-grid">${cardOptions(BUSINESS_TYPES,state.businessType,"business-type")}</div><label class="ks-custom-field">Or enter your own type<input id="ksCustomType" maxlength="60" placeholder="Your business type" value="${esc(state.customType)}"></label>`);
+    if(step===2) root.innerHTML=heading("HOW YOU WORK","What does your business do?","Select all the activities you want to manage in KharchaSaathi.",`<div class="ks-choice-grid">${cardOptions(OPERATIONS,state.operations,"operation",true)}</div>`);
+    if(step===3) root.innerHTML=heading("PRODUCTS & STOCK","Do you manage physical products?","This controls whether Stock, Sales and product Categories appear on your dashboard.",`<div class="ks-choice-grid ks-two"><button class="ks-choice ${state.stockChoice==="yes"?"selected":""}" data-stock-choice="yes"><span>📦</span><b>Yes, I maintain stock</b><i>✓</i></button><button class="ks-choice ${state.stockChoice==="no"?"selected":""}" data-stock-choice="no"><span>🧾</span><b>No, services only</b><i>✓</i></button></div><h3 class="ks-mini-heading">Product categories (optional)</h3><div class="ks-chip-wrap">${categoryOptions(PRODUCT_CATEGORIES,state.productCategories,"product-category")}</div><label class="ks-custom-field">Add your own product category<input id="ksAddProductCategory" placeholder="Type a category and press Add"><button type="button" class="ks-inline-add" data-add-category="product">＋ Add category</button></label>`);
+    if(step===4) root.innerHTML=heading("SERVICES & WORK","What kind of work do you handle?","Choose the service types relevant to your business. You can add custom types later.",`<div class="ks-chip-wrap">${categoryOptions(SERVICE_CATEGORIES,state.serviceCategories,"service-category")}</div><label class="ks-custom-field">Add your own service category<input id="ksAddServiceCategory" placeholder="e.g. Appliance installation"><button type="button" class="ks-inline-add" data-add-category="service">＋ Add service</button></label>`);
+    if(step===5) {
+      const type=state.businessType==="other"?(state.customType||"Other"):((BUSINESS_TYPES.find(x=>x[0]===state.businessType)||[])[2]||"Not selected");
+      root.innerHTML=heading("READY TO GO","Your business workspace is ready","Review your setup. You can change these choices later.",`<div class="ks-review"><div><small>BUSINESS</small><b>${esc(state.businessName)}</b><span>${esc(type)}</span></div><div><small>OPERATIONS</small><b>${esc(state.operations.map(x=>(OPERATIONS.find(y=>y[0]===x)||[])[2]||x).join(", ")||"Not selected")}</b></div><div><small>DASHBOARD</small><b>${state.stockChoice==="yes"&&state.operations.includes("inventory")?"Stock, Sales & Categories · ":""}${state.operations.some(x=>["services","appointments","projects"].includes(x))?"Services & Work · ":""}Expenses & Collections</b></div><div><small>CATEGORIES</small><b>${esc([...state.productCategories,...state.serviceCategories].join(", ")||"Add later")}</b></div></div>`);
+    }
+    root.querySelectorAll("[data-business-type]").forEach(b=>b.addEventListener("click",()=>{state.businessType=b.dataset.businessType;renderStep();}));
+    root.querySelectorAll("[data-operation]").forEach(b=>b.addEventListener("click",()=>{const v=b.dataset.operation;state.operations=state.operations.includes(v)?state.operations.filter(x=>x!==v):[...state.operations,v];renderStep();}));
+    root.querySelectorAll("[data-stock-choice]").forEach(b=>b.addEventListener("click",()=>{state.stockChoice=b.dataset.stockChoice;renderStep();}));
+    root.querySelectorAll("[data-product-category]").forEach(b=>b.addEventListener("click",()=>toggleCategory("productCategories",b.dataset.productCategory)));
+    root.querySelectorAll("[data-service-category]").forEach(b=>b.addEventListener("click",()=>toggleCategory("serviceCategories",b.dataset.serviceCategory)));
+    root.querySelectorAll("[data-add-category]").forEach(b=>b.addEventListener("click",()=>{const isProduct=b.dataset.addCategory==="product";const input=$(isProduct?"#ksAddProductCategory":"#ksAddServiceCategory");const value=input.value.trim();if(!value)return;const key=isProduct?"productCategories":"serviceCategories";if(!state[key].some(x=>x.toLowerCase()===value.toLowerCase()))state[key].push(value);renderStep();}));
+  }
+  function toggleCategory(key,value){state[key]=state[key].includes(value)?state[key].filter(x=>x!==value):[...state[key],value];renderStep();}
+  function captureInputs() {
+    if(step===0){state.businessName=$("#ksBusinessName")?.value.trim()||"";state.ownerName=$("#ksOwnerName")?.value.trim()||"";state.location=$("#ksLocation")?.value.trim()||"";state.phone=$("#ksPhone")?.value.trim()||"";}
+    if(step===1) state.customType=$("#ksCustomType")?.value.trim()||state.customType;
+  }
+  async function nextStep() {
+    captureInputs();
+    if(step===0&&!state.businessName){alert("Please enter your business name.");$("#ksBusinessName")?.focus();return;}
+    if(step===1&&!state.businessType&&!state.customType){alert("Please select or enter your business type.");return;}
+    if(step===2&&!state.operations.length){alert("Select at least one business activity.");return;}
+    if(step===3&&state.stockChoice==="no")state.operations=state.operations.filter(x=>x!=="inventory");
+    if(step===3&&state.stockChoice==="yes"&&!state.operations.includes("inventory"))state.operations.push("inventory");
+    if(step<5){step++;renderStep();return;}
+    await saveProfile();
+  }
+  async function saveProfile() {
+    const user=window.auth?.currentUser;
+    if(!user||!window.db){alert("Please sign in again. Your setup has not been saved.");return;}
+    const profile={
+      businessName:state.businessName,ownerName:state.ownerName,location:state.location,phone:state.phone,
+      businessType:state.businessType==="other"?(state.customType||"other"):state.businessType,
+      businessOperations:state.operations,enabledModules:modulesFor(state.operations),
+      productCategories:state.productCategories,serviceCategories:state.serviceCategories,
+      onboardingCompleted:true,profileVersion:1,createdAt:Date.now(),updatedAt:Date.now()
+    };
+    try{
+      await window.db.collection("users").doc(user.uid).collection("settings").doc("businessProfile").set(profile,{merge:true});
+      if(state.productCategories.length){
+        const existing=Array.isArray(window.types)?window.types:[];
+        const additions=state.productCategories.filter(n=>!existing.some(t=>String(t.name||"").toLowerCase()===n.toLowerCase())).map(name=>({id:window.uid?.("type")||("type_"+Date.now()),name}));
+        if(additions.length){window.types=[...existing,...additions];window.saveTypes?.();}
+      }
+      applyModules(profile.enabledModules);
+      $("#ksSetupOverlay")?.remove();
+      window.switchTab?.(profile.enabledModules.includes("types")?"types":profile.enabledModules.includes("service")?"service":"expenses");
+      window.dispatchEvent(new CustomEvent("ks-business-profile-ready",{detail:profile}));
+    }catch(error){console.error("Business setup save failed",error);alert("Could not save your setup. Please check your connection and try again.");}
+  }
+  async function start() {
+    const user=window.auth?.currentUser;
+    if(!user||!window.db)return;
+    try{
+      const ref=window.db.collection("users").doc(user.uid).collection("settings").doc("businessProfile");
+      const snap=await ref.get();
+      if(snap.exists&&snap.data()?.onboardingCompleted){applyModules(snap.data().enabledModules);return;}
+      const hasLegacyData=["types","stock","sales","services","wanting","collections"].some(k=>Array.isArray(window[k])&&window[k].length);
+      if(hasLegacyData){
+        const legacy={businessName:"My Business",businessType:"existing",businessOperations:["inventory","services","expenses","collections"],enabledModules:["types","stock","sales","wanting","service","expenses","collection","profitWithdraw","reset"],onboardingCompleted:true,profileVersion:1,migratedFromLegacy:true,createdAt:Date.now(),updatedAt:Date.now()};
+        await ref.set(legacy,{merge:true});
+        applyModules(legacy.enabledModules);
+        return;
+      }
+      renderShell();
+    }catch(error){console.error("Business profile load failed",error);alert("Business setup could not be loaded. Dashboard access is paused to protect your settings.");}
+  }
+  window.addEventListener("firebase-auth-ready",()=>{if(window.auth?.currentUser)start();});
+  window.addEventListener("cloud-data-loaded",()=>{if(!$("#ksSetupOverlay")&&window.auth?.currentUser)start();});
+})();
