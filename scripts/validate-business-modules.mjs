@@ -7,7 +7,7 @@ const setup = fs.readFileSync("js/business-setup.js", "utf8");
 const firebase = fs.readFileSync("js/firebase.js", "utf8");
 
 const requiredDashboardIds = [
-  "svcWorkType","svcServiceCategory","svcServiceName","svcAddress","svcScheduledAt","svcDueDate",
+  "svcWorkType","svcServiceCategory","svcAdvanceMode","svcPaymentMode","svcServiceName","svcAddress","svcScheduledAt","svcDueDate",
   "svcAssignedTo","svcDescription","svcCharge","svcMaterialCost",
   "svcLabourCost","svcOtherCost","svcTotalJobs","svcScheduledCount",
   "svcInProgressCount","svcPaymentPendingCount","svcRevenueTotal"
@@ -28,5 +28,11 @@ assert.match(service, /serviceCategory:/, "Business service category is not stor
 assert.match(setup, /applyServiceCategories/, "Business service categories are not connected to the service form");
 assert.match(service, /materialCost:/, "Service material cost field is missing");
 assert.match(service, /workStatus:/, "Work lifecycle status field is missing");
+assert.match(service, /advanceMode:/, "Advance payment mode is not stored");
+assert.match(service, /paymentMode:/, "Final payment mode is not stored");
+assert.match(service, /j.workStatus\|\|"Pending"/, "Active work status is not rendered");
+assert.match(service, /j.advanceCollected\?num\(j.advance\)/, "Advance receipts are not included in collected totals");
+assert.match(setup, /profile.createdAt=previous.exists/, "Profile creation timestamp is not preserved during edits");
+assert.doesNotMatch(setup.match(/function modulesFor[\s\S]*?function applyServiceCategories/)?.[0]||"", /"reset"/, "New business profiles must not expose destructive reset");
 assert.match(service, /Service history retained after ledger close/, "Service history retention guard is missing");
 console.log("KharchaSaathi business setup and universal services checks passed.");
