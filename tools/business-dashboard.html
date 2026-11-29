@@ -232,6 +232,21 @@ body{
 .category-safety-note{font-size:12px;color:#854d0e;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px;line-height:1.55;margin-top:14px}
 @media(max-width:600px){.category-add-panel{padding:12px}.category-list{grid-template-columns:1fr}.category-page h3{font-size:20px}}
 
+
+/* BUSINESS ONBOARDING WIZARD */
+#ksSetupOverlay{position:fixed;inset:0;z-index:9999;background:linear-gradient(145deg,#0f172aee,#1e3a8add);display:grid;place-items:center;padding:18px;overflow:auto}
+.ks-setup-card{width:min(760px,100%);background:#fff;border-radius:24px;padding:clamp(20px,4vw,38px);box-shadow:0 28px 90px #02061766;color:#0f172a}
+.ks-setup-brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}.ks-setup-brand>span{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#16a34a);display:grid;place-items:center;color:#fff;font-size:23px;font-weight:800}.ks-setup-brand b{display:block;letter-spacing:.12em;font-size:13px}.ks-setup-brand small{display:block;color:#64748b;margin-top:3px}
+.ks-setup-progress{height:6px;border-radius:20px;background:#e2e8f0;overflow:hidden;margin-bottom:28px}.ks-setup-progress span{display:block;height:100%;width:16%;background:linear-gradient(90deg,#2563eb,#22c55e);transition:width .2s}
+.ks-setup-eyebrow{color:#2563eb;font-weight:800;letter-spacing:.12em;font-size:10px}.ks-setup-step h2{font-size:clamp(23px,4vw,31px);margin:9px 0 7px}.ks-setup-desc{color:#64748b;margin:0 0 22px;line-height:1.6}
+.ks-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ks-field-grid label,.ks-custom-field{display:block;font-size:12px;font-weight:700;color:#334155}.ks-field-grid input,.ks-custom-field input{display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:12px;border:1px solid #cbd5e1;border-radius:11px;font:inherit;color:#0f172a;background:#fff}
+.ks-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ks-choice{display:flex;align-items:center;gap:11px;text-align:left;padding:13px;border:1px solid #e2e8f0;background:#fff;border-radius:14px;min-height:68px;color:#0f172a;cursor:pointer}.ks-choice>span{font-size:23px}.ks-choice b{font-size:13px;flex:1}.ks-choice i{font-style:normal;color:#94a3b8}.ks-choice.selected{border-color:#2563eb;background:#eff6ff;box-shadow:0 0 0 2px #2563eb16}.ks-choice.selected i{color:#2563eb;font-weight:800}
+.ks-custom-field{margin-top:18px}.ks-mini-heading{font-size:13px;margin:22px 0 10px}.ks-chip-wrap{display:flex;flex-wrap:wrap;gap:8px}.ks-chip{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:9px 12px;color:#334155;font-size:12px;cursor:pointer}.ks-chip.selected{background:#eff6ff;border-color:#2563eb;color:#1d4ed8}.ks-inline-add{margin-top:8px;border:0;background:#eff6ff;color:#1d4ed8;border-radius:8px;padding:8px 11px;font-weight:700}
+.ks-review{display:grid;gap:10px}.ks-review>div{border:1px solid #e2e8f0;border-radius:12px;padding:13px}.ks-review small{display:block;color:#64748b;font-size:9px;letter-spacing:.1em;margin-bottom:5px}.ks-review b,.ks-review span{display:block;font-size:13px}.ks-review span{color:#64748b;margin-top:4px}
+.ks-setup-actions{display:flex;justify-content:space-between;gap:10px;margin-top:28px}.ks-setup-back,.ks-setup-next{border-radius:11px;padding:12px 18px;font-weight:700;cursor:pointer}.ks-setup-back{border:1px solid #cbd5e1;background:#fff;color:#334155}.ks-setup-back:disabled{opacity:.35}.ks-setup-next{border:0;background:#2563eb;color:#fff}.ks-setup-foot{color:#94a3b8;font-size:11px;text-align:center;margin:16px 0 0}
+[hidden]{display:none!important}
+@media(max-width:560px){.ks-field-grid,.ks-choice-grid{grid-template-columns:1fr}.ks-setup-card{border-radius:18px;padding:20px}.ks-setup-actions{margin-top:22px}}
+
 </style>
 
 </head>
@@ -1407,6 +1422,7 @@ if(data.plan === "free_trial"){
 <!-- ================= SECURITY ================= -->
 
 <script defer src="/js/security.js"></script>
+<script defer src="/js/business-setup.js"></script>
   <!-- =============== RESET ENGINE =============== -->
 
 <script>
