@@ -67,7 +67,7 @@ function clearAddForm(){
   [
     "#svcCustomer","#svcPhone","#svcModel","#svcProblem","#svcAdvance",
     "#svcServiceName","#svcAddress","#svcScheduledAt","#svcDueDate",
-    "#svcAssignedTo","#svcDescription","#svcCharge","#svcMaterialCost",
+    "#svcAssignedTo","#svcDescription","#svcServiceCategory","#svcCharge","#svcMaterialCost",
     "#svcLabourCost","#svcOtherCost"
   ].forEach(id=>{
     const el=qs(id);
@@ -353,6 +353,7 @@ minute:"2-digit"
     phone:esc(qs("#svcPhone")?.value).trim(),
     item:(qs("#svcWorkType")?.value||"repair")==="repair" ? (qs("#svcItemType")?.value||"Other") : (qs("#svcWorkType")?.selectedOptions?.[0]?.textContent||"Other"),
     workType:qs("#svcWorkType")?.value||"repair",
+    serviceCategory:esc(qs("#svcServiceCategory")?.value),
     serviceName:esc(qs("#svcServiceName")?.value).trim(),
     address:esc(qs("#svcAddress")?.value).trim(),
     scheduledAt:esc(qs("#svcScheduledAt")?.value),
