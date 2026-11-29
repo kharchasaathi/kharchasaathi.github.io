@@ -40,6 +40,14 @@
     if (ops.includes("collections")) modules.push("collection");
     return [...new Set(modules)];
   }
+
+  function applyServiceCategories(profile) {
+    const select=document.getElementById("svcServiceCategory");
+    if(!select)return;
+    const defaults=["Repair & Maintenance","Home Services","Installation","Consultation","Appointments","Projects","Classes & Training"];
+    const values=Array.isArray(profile?.serviceCategories)&&profile.serviceCategories.length?profile.serviceCategories:defaults;
+    select.innerHTML='<option value="">Select service category</option>'+values.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join("");
+  }
   function applyModules(modules) {
     const allowed = new Set(Array.isArray(modules) ? modules : ["types","stock","sales","wanting","service","expenses","collection","profitWithdraw","reset"]);
     document.querySelectorAll(".tabs [data-tab]").forEach(tab => {
@@ -136,6 +144,7 @@
       }
       await window.db.collection("users").doc(user.uid).set({businessSetupRequired:false,businessSetupCompletedAt:Date.now()},{merge:true});
       applyModules(profile.enabledModules);
+      applyServiceCategories(profile);
       $("#ksSetupOverlay")?.remove();
       window.switchTab?.(profile.enabledModules.includes("types")?"types":profile.enabledModules.includes("service")?"service":"expenses");
       window.dispatchEvent(new CustomEvent("ks-business-profile-ready",{detail:profile}));
@@ -153,13 +162,14 @@
       const userData=userSnap.exists?(userSnap.data()||{}):{};
       const ref=userRef.collection("settings").doc("businessProfile");
       const snap=await ref.get();
-      if(snap.exists&&snap.data()?.onboardingCompleted){applyModules(snap.data().enabledModules);return;}
+      if(snap.exists&&snap.data()?.onboardingCompleted){applyModules(snap.data().enabledModules);applyServiceCategories(snap.data());return;}
       const hasLegacyData=["types","stock","sales","services","wanting","collections"].some(k=>Array.isArray(window[k])&&window[k].length);
       if(hasLegacyData || userData.businessSetupRequired!==true){
         const legacy={businessName:"My Business",businessType:"existing",businessOperations:["inventory","services","expenses","collections"],enabledModules:["types","stock","sales","wanting","service","expenses","collection","profitWithdraw","reset"],onboardingCompleted:true,profileVersion:1,migratedFromLegacy:true,createdAt:Date.now(),updatedAt:Date.now()};
         await ref.set(legacy,{merge:true});
         await userRef.set({businessSetupRequired:false,businessSetupCompletedAt:Date.now()},{merge:true});
         applyModules(legacy.enabledModules);
+        applyServiceCategories(legacy);
         return;
       }
       renderShell();
@@ -186,6 +196,7 @@
       state.stockChoice=state.operations.includes("inventory")?"yes":"no";
       state.productCategories=Array.isArray(p.productCategories)?p.productCategories.slice():[];
       state.serviceCategories=Array.isArray(p.serviceCategories)?p.serviceCategories.slice():[];
+      applyServiceCategories(p);
       step=0;
       renderShell();
     }catch(error){console.error("Business profile edit failed",error);alert("Business profile could not be opened.");}
