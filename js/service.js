@@ -200,7 +200,7 @@ function renderCounts(){
   set("#svcScheduledCount",count("Scheduled"));
   set("#svcInProgressCount",count("In Progress"));
   set("#svcPaymentPendingCount",list.filter(j=>j.status==="credit").length);
-  set("#svcRevenueTotal","₹"+list.reduce((sum,j)=>sum+num(j.paid),0));
+  set("#svcRevenueTotal","₹"+list.reduce((sum,j)=>sum+(j.status==="paid"?num(j.paid):(j.advanceCollected?num(j.advance):num(j.paid))),0));
 }
 
 /* -------------------------------------------------- TABLES */
@@ -225,7 +225,7 @@ function renderTables(){
           <td>${esc(j.workType||j.item)}</td>
           <td>${esc(j.serviceName||j.model)}</td>
           <td>${esc(j.description||j.problem)}</td>
-          <td>Pending</td>
+          <td>${esc(j.workStatus||"Pending")}</td>
           <td>
             <button class="small-btn svc-view"
               data-id="${j.id}">
@@ -309,17 +309,13 @@ function renderMoneyList(){
   let cash=0,credit=0,collected=0,profit=0;
 
   ensureServices().forEach(j=>{
-
-    if(j.status==="paid"&&!j.fromCredit)
-      cash+=j.paid;
-
-    if(j.status==="credit")
-      credit+=j.remaining;
-
-    if(j.status==="paid"){
-      collected+=j.paid;
-      profit+=j.profit;
-    }
+    const received=j.status==="paid"
+      ? num(j.paid)
+      : (j.advanceCollected ? num(j.advance) : num(j.paid));
+    cash+=received;
+    collected+=received;
+    if(j.status==="credit") credit+=num(j.remaining);
+    if(j.status==="paid") profit+=num(j.profit);
   });
 
   box.innerHTML=`
@@ -368,6 +364,8 @@ minute:"2-digit"
     model:esc(qs("#svcModel")?.value)||esc(qs("#svcServiceName")?.value),
     problem:esc(qs("#svcProblem")?.value)||esc(qs("#svcDescription")?.value),
     advance:num(qs("#svcAdvance")?.value),
+    advanceMode:qs("#svcAdvanceMode")?.value||"Cash",
+    paymentMode:qs("#svcPaymentMode")?.value||"Cash",
     advanceCollected:false,
     invest:0,
     paid:0,
@@ -385,7 +383,7 @@ minute:"2-digit"
   /* Record advance once at the time it is received. Later completion
      records only the balance, preventing duplicate collection entries. */
   if(job.advance>0 && typeof window.addCollectionEntry==="function"){
-    window.addCollectionEntry("Service Advance",job.customer+" — "+(job.serviceName||job.item),job.advance,"Cash");
+    window.addCollectionEntry("Service Advance",job.customer+" — "+(job.serviceName||job.item),job.advance,job.advanceMode);
     job.advanceCollected=true;
   }
 
@@ -447,7 +445,7 @@ if(balanceCollection>0){
     "Service Payment",
     j.customer+" — "+(j.serviceName||j.item),
     balanceCollection,
-    "Cash"
+    j.paymentMode||"Cash"
   );
 }
 
@@ -479,7 +477,7 @@ window.collectServiceCredit = async function(id){
   "Service Credit Cleared",
   `${j.customer} — ${j.item}`,
   j.remaining,
-  "Cash"
+  j.paymentMode||"Cash"
 );
 
   j.paid+=j.remaining;
