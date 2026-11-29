@@ -144,7 +144,7 @@ function getFiltered(){
   let out=[...list];
 
   if(typeVal!=="all")
-    out=out.filter(j=>j.item===typeVal);
+    out=out.filter(j=>j.workType ? (j.workType===typeVal || j.item===typeVal) : j.item===typeVal);
 
   out=out.filter(j=>{
     const s=j.status;
@@ -179,7 +179,7 @@ function renderCounts(){
     list.filter(j=>j.status==="pending").length;
 
   const completed=
-    list.filter(j=>j.status==="paid").length;
+    list.filter(j=>j.status==="paid" || j.workStatus==="Completed" || j.workStatus==="Completed — Payment Pending").length;
 
   const profit=
     list.filter(j=>j.status==="paid")
@@ -351,7 +351,7 @@ minute:"2-digit"
     date_out:"",
     customer:esc(qs("#svcCustomer")?.value).trim(),
     phone:esc(qs("#svcPhone")?.value).trim(),
-    item:qs("#svcItemType")?.value||"Other",
+    item:(qs("#svcWorkType")?.value||"repair")==="repair" ? (qs("#svcItemType")?.value||"Other") : (qs("#svcWorkType")?.selectedOptions?.[0]?.textContent||"Other"),
     workType:qs("#svcWorkType")?.value||"repair",
     serviceName:esc(qs("#svcServiceName")?.value).trim(),
     address:esc(qs("#svcAddress")?.value).trim(),
