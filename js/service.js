@@ -65,11 +65,10 @@ function saveServices(){
 function clearAddForm(){
 
   [
-    "#svcCustomer",
-    "#svcPhone",
-    "#svcModel",
-    "#svcProblem",
-    "#svcAdvance"
+    "#svcCustomer","#svcPhone","#svcModel","#svcProblem","#svcAdvance",
+    "#svcServiceName","#svcAddress","#svcScheduledAt","#svcDueDate",
+    "#svcAssignedTo","#svcDescription","#svcCharge","#svcMaterialCost",
+    "#svcLabourCost","#svcOtherCost"
   ].forEach(id=>{
     const el=qs(id);
     if(el) el.value="";
@@ -194,6 +193,14 @@ function renderCounts(){
 
   qs("#svcTotalProfit") &&
     (qs("#svcTotalProfit").textContent="₹"+profit);
+
+  const count=(status)=>list.filter(j=>j.workStatus===status).length;
+  const set=(id,value)=>{const el=qs(id);if(el)el.textContent=value;};
+  set("#svcTotalJobs",list.length);
+  set("#svcScheduledCount",count("Scheduled"));
+  set("#svcInProgressCount",count("In Progress"));
+  set("#svcPaymentPendingCount",list.filter(j=>j.status==="credit").length);
+  set("#svcRevenueTotal","₹"+list.reduce((sum,j)=>sum+num(j.paid),0));
 }
 
 /* -------------------------------------------------- TABLES */
@@ -356,7 +363,7 @@ minute:"2-digit"
     materialCost:num(qs("#svcMaterialCost")?.value),
     labourCost:num(qs("#svcLabourCost")?.value),
     otherCost:num(qs("#svcOtherCost")?.value),
-    workStatus:"New",
+    workStatus:qs("#svcScheduledAt")?.value ? "Scheduled" : "New",
     model:esc(qs("#svcModel")?.value)||esc(qs("#svcServiceName")?.value),
     problem:esc(qs("#svcProblem")?.value)||esc(qs("#svcDescription")?.value),
     advance:num(qs("#svcAdvance")?.value),
@@ -526,6 +533,38 @@ function refresh(){
 window.__svcRefresh=refresh;
 
 
+/* -------------------------------------------------- WORK STATUS */
+function updateWorkStatus(id,status){
+  const job=ensureServices().find(item=>item.id===id);
+  if(!job)return;
+  job.workStatus=status;
+  if(status==="Cancelled"||status==="Completed")job.date_out=today();
+  saveServices();
+  refresh();
+}
+
+function syncWorkTypeFields(){
+  const type=qs("#svcWorkType")?.value||"repair";
+  document.querySelectorAll("[data-svc-repair-only]").forEach(el=>{
+    el.hidden=type!=="repair";
+  });
+  const title=qs("#svcServiceName");
+  if(title){
+    const labels={
+      repair:"Repair job title (e.g. Screen replacement)",
+      "home-service":"Home service (e.g. AC installation)",
+      appointment:"Appointment type (e.g. Consultation)",
+      professional:"Professional service (e.g. Accounting)",
+      project:"Project name (e.g. Website development)",
+      training:"Course / class name",
+      custom:"Custom work / service name"
+    };
+    title.placeholder=labels[type]||"Service / work title";
+  }
+}
+qs("#svcWorkType")?.addEventListener("change",syncWorkTypeFields);
+syncWorkTypeFields();
+
 /* -------------------------------------------------- EVENTS */
 document.addEventListener("click",e=>{
 
@@ -535,12 +574,14 @@ document.addEventListener("click",e=>{
   const id=btn.dataset.id;
 
   const ch=prompt(
-    "1 - Paid\n2 - Credit\n3 - Failed"
+    "1 - Complete and mark Paid\n2 - Complete with Payment Pending\n3 - Failed / Returned\n4 - Mark In Progress\n5 - Cancel Work"
   );
 
   if(ch==="1") completeJob(id,"paid");
   else if(ch==="2") completeJob(id,"credit");
   else if(ch==="3") failJob(id);
+  else if(ch==="4") updateWorkStatus(id,"In Progress");
+  else if(ch==="5") updateWorkStatus(id,"Cancelled");
 });
 
 
@@ -614,17 +655,7 @@ window.addEventListener("load",()=>{
 =========================================================== */
 
 window.clearServicesAfterClose = function(){
-
-  if(!Array.isArray(window.services) || !window.services.length)
-    return;
-
-  /* DO NOT reverse ledger — already counted */
-
-  window.services = [];
-
-  try{
-    localStorage.removeItem("service-data");
-  }catch{}
-
-  cloudSaveDebounced?.("services", []);
+  /* Preserve historical work records after day close.
+     Ledger closure must not erase the service register. */
+  console.info("Service history retained after ledger close.");
 };
