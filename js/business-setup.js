@@ -163,4 +163,5 @@
   }
   window.addEventListener("firebase-auth-ready",()=>{if(window.auth?.currentUser)start();});
   window.addEventListener("cloud-data-loaded",()=>{if(!$("#ksSetupOverlay")&&window.auth?.currentUser)start();});
+  if(window.__currentUser)start();
 })();
