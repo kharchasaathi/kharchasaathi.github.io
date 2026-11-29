@@ -139,7 +139,10 @@
       window.dispatchEvent(new CustomEvent("ks-business-profile-ready",{detail:profile}));
     }catch(error){console.error("Business setup save failed",error);alert("Could not save your setup. Please check your connection and try again.");}
   }
+  let startPromise=null;
   async function start() {
+    if(startPromise)return startPromise;
+    startPromise=(async()=>{
     const user=window.auth?.currentUser;
     if(!user||!window.db)return;
     try{
@@ -155,6 +158,8 @@
       }
       renderShell();
     }catch(error){console.error("Business profile load failed",error);alert("Business setup could not be loaded. Dashboard access is paused to protect your settings.");}
+    })();
+    try{return await startPromise;}finally{startPromise=null;}
   }
   window.addEventListener("firebase-auth-ready",()=>{if(window.auth?.currentUser)start();});
   window.addEventListener("cloud-data-loaded",()=>{if(!$("#ksSetupOverlay")&&window.auth?.currentUser)start();});
