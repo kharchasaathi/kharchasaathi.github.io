@@ -17,6 +17,7 @@ on:
       - fix/negative-profit-ledger-reconciliation
       - fix/daily-ledger-date-reports
       - feat/23-language-user-preference
+      - fix/language-selector-default-english-label
   pull_request:
     branches:
       - main
