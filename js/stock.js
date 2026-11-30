@@ -63,8 +63,8 @@ window.addEventListener("load", migrateStockStructure);
    PRODUCT ID
 ========================================================== */
 
-function generateProductId(type,name,brand="",model=""){
-return [type,name,brand,model].map(v=>String(v||"").replace(/\s+/g,"").toUpperCase()).join("-");
+function generateProductId(type,subcategory,name,brand="",model=""){
+return [type,subcategory,name,brand,model].map(v=>String(v||"").replace(/\s+/g,"").toUpperCase()).join("-");
 }
 
 
@@ -132,7 +132,7 @@ return alert("Enter valid product details.");
 
 window.stock=window.stock||[];
 
-const productId=generateProductId(type,name,brand,model);
+const productId=generateProductId(type,subcategory,name,brand,model);
 const batch=generateBatch(productId);
 
 window.stock.push({
