@@ -193,7 +193,7 @@ if(isPaid && !saleObj.ledgerPosted && typeof updateLedgerField==="function"){
 
   try{
 
-    if(profit>0)
+    if(profit!==0)
       await updateLedgerField("salesProfit",profit);
 
     if(investmentReturn>0)
@@ -286,7 +286,7 @@ async function collectCreditSale(id){
 
     try{
 
-      if(s.profit>0)
+      if(s.profit!==0)
         await updateLedgerField(
           "salesProfit",
           s.profit
