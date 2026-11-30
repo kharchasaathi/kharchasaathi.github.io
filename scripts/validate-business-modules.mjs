@@ -279,3 +279,20 @@ assert.ok(languageModule.includes('localStorage.setItem("ks-language"'), "Langua
 assert.match(languageModule, /MutationObserver/, "Dynamic dashboard and report text must be localized");
 assert.doesNotMatch(langPrefDailyLedgerPage, /రోజు మొత్తం సారాంశం|అమ్మకాల లెక్కలు|సేవల లెక్కలు|ఖర్చుల లెక్కలు/, "Daily report must not contain hard-coded Telugu labels in English-default mode");
 console.log("23-language selection, account preference persistence and English-default report checks passed.");
+
+const languageSource = fs.readFileSync("js/language.js", "utf8");
+const loginSource = fs.readFileSync("login.html", "utf8");
+const signupSource = fs.readFileSync("signup.html", "utf8");
+const homeSource = fs.readFileSync("index.html", "utf8");
+assert.match(languageSource, /const langs=\[[\s\S]*?\];/, "Language list must be defined");
+const languageListBlock = languageSource.match(/const langs=\[([\s\S]*?)\];/)?.[1] || "";
+assert.equal((languageListBlock.match(/\["[a-z]+","/g) || []).length, 23, "Language selector must contain English plus 22 scheduled Indian languages");
+assert.match(languageSource, /collection\("settings"\)\.doc\("preferences"\)/, "Language preference must be saved per user account");
+assert.match(languageSource, /localStorage\.setItem\("ks-language"/, "Language choice must persist on the current device");
+assert.match(languageSource, /closing:"Closing Balance"/, "Telugu must retain the standard English term Closing Balance where a clear equivalent is not preferred");
+assert.match(loginSource, /data-ks-language-select/, "Login page must offer language selection");
+assert.match(signupSource, /data-ks-language-select/, "Sign-up page must offer language selection");
+assert.match(homeSource, /data-ks-language-select/, "Entry page must offer language selection before login");
+assert.match(homeSource, /firebase-firestore-compat\.js/, "Entry page must load Firestore for account language preference");
+assert.doesNotMatch(ledgerPage, /వసూలు కాని అమ్మకాల|లెక్కల సరిపోలిక|మళ్లీ కలపలేదు/, "Default English ledger report must not contain hardcoded Telugu text");
+console.log("23-language selection, account preference persistence, English fallback glossary and ledger language checks passed.");

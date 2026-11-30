@@ -15,6 +15,7 @@ on:
       - feat/category-manager-mobile-redesign
       - feat/ledger-statement-redesign
       - fix/negative-profit-ledger-reconciliation
+      - feat/language-preference-quality-glossary
       - fix/daily-ledger-date-reports
       - feat/23-language-user-preference
       - fix/language-selector-default-english-label
