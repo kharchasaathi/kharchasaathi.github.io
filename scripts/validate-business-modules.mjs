@@ -196,8 +196,10 @@ console.log("Withdrawal history integration checks passed.");
 
 const baseCss = fs.readFileSync("css/base.css", "utf8");
 const componentCss = fs.readFileSync("css/components.css", "utf8");
-const langPrefLoginPage = fs.readFileSync("login.html", "utf8");
-const langPrefSignupPage = fs.readFileSync("signup.html", "utf8");
+const loginPage = fs.readFileSync("login.html", "utf8");
+const signupPage = fs.readFileSync("signup.html", "utf8");
+const langPrefLoginPage = loginPage;
+const langPrefSignupPage = signupPage;
 assert.match(dashboard, /\.ks-choice\.selected[^}]*background:#dbeafe/, "Selected onboarding choices must have a high-contrast blue fill");
 assert.match(dashboard, /\.ks-setup-next\{[^}]*background:linear-gradient\(135deg,#2563eb,#1d4ed8\)/, "Onboarding Continue action must have a clear primary state");
 assert.match(dashboard, /\.stock-pay-btn\[aria-pressed="true"\][^}]*background:#1d4ed8;color:#fff/, "Selected stock payment option must be clearly visible");
