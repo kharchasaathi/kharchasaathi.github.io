@@ -55,10 +55,11 @@ function renderSettings(){
   const fields=$("gstConfigFields");
   if(fields)fields.hidden=!s.enabled;
   const reg=$("gstRegistrationType");if(reg)reg.value=s.registrationType;
-  const rate=$("gstDefaultRate");if(rate)rate.value=[0,5,12,18,28].includes(s.defaultRate)?String(s.defaultRate):"custom";
+  const rate=$("gstDefaultRate");if(rate)rate.value=[0,0.25,3,5,12,18,28,40].includes(s.defaultRate)?String(s.defaultRate):"custom";
   const custom=$("gstCustomRate");if(custom){custom.value=s.customRate;custom.hidden=rate?.value!=="custom";}
+  const customWrap=$("gstCustomRateWrap");if(customWrap)customWrap.hidden=rate?.value!=="custom"||s.registrationType==="composition";
   const mode=$("gstPriceMode");if(mode)mode.value=s.priceMode;
-  const supply=$("gstSupplyType");if(supply)supply.value=s.supplyType;
+  const supply=$("gstSupplyType");if(supply){supply.value=s.supplyType;supply.disabled=s.registrationType==="composition";}
   const gstin=$("gstin");if(gstin)gstin.value=s.gstin;
   const state=$("gstBusinessState");if(state)state.value=s.businessState;
   const compNote=$("gstCompositionNote");if(compNote)compNote.hidden=s.registrationType!=="composition";
@@ -77,7 +78,7 @@ function bindSettings(){
       s.defaultRate=selected==="custom"?safeRate($("gstCustomRate")?.value):safeRate(selected);
       s.customRate=safeRate($("gstCustomRate")?.value);
       s.priceMode=$("gstPriceMode")?.value||"inclusive";
-      s.supplyType=$("gstSupplyType")?.value||"intra";
+      s.supplyType=s.registrationType==="composition"?"intra":($("gstSupplyType")?.value||"intra");
       s.gstin=$("gstin")?.value||"";
       s.businessState=$("gstBusinessState")?.value||"Andhra Pradesh";
       window.gstSettings=s;saveSettings();
