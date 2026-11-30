@@ -79,3 +79,13 @@ assert.match(universalBar, /paymentSplit\.upi/, "Universal Bar must calculate UP
 assert.doesNotMatch(universalBar, /cash\s*=\s*counterBalance/, "Counter balance must not be mislabeled as Cash");
 assert.match(collection, /window\.todayDate\?\.\(\)/, "Collection dates must use the app's local business date");
 console.log("Universal Bar Cash/UPI daily split checks passed.");
+
+
+assert.match(service, /function ensureServiceActionModal\(/, "Service action button modal is missing");
+assert.match(service, /data-svc-action="paid"/, "Complete and Paid action button is missing");
+assert.match(service, /data-svc-action="credit"/, "Payment Pending action button is missing");
+assert.match(service, /data-svc-action="failed"/, "Failed / Returned action button is missing");
+assert.match(service, /data-svc-action="progress"/, "In Progress action button is missing");
+assert.match(service, /data-svc-action="cancel"/, "Cancel Work action button is missing");
+assert.doesNotMatch(service, /const ch=prompt\(/, "Service status selection must not use a typed prompt");
+console.log("Service status action-button modal checks passed.");

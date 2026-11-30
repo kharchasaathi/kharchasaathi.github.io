@@ -602,23 +602,110 @@ function syncWorkTypeFields(){
 qs("#svcWorkType")?.addEventListener("change",syncWorkTypeFields);
 syncWorkTypeFields();
 
+/* -------------------------------------------------- SERVICE ACTION BUTTON MODAL */
+function ensureServiceActionModal(){
+  let modal=document.getElementById("svcActionModal");
+  if(modal) return modal;
+
+  modal=document.createElement("div");
+  modal.id="svcActionModal";
+  modal.hidden=true;
+  modal.innerHTML=`
+    <div class="svc-action-backdrop" data-svc-action-close></div>
+    <div class="svc-action-dialog" role="dialog" aria-modal="true" aria-labelledby="svcActionTitle">
+      <button type="button" class="svc-action-close" data-svc-action-close aria-label="Close">×</button>
+      <div class="svc-action-icon">🛠️</div>
+      <h3 id="svcActionTitle">Update Service Job</h3>
+      <p id="svcActionJobInfo">Choose an action for this job</p>
+      <div class="svc-action-buttons">
+        <button type="button" class="svc-action-btn paid" data-svc-action="paid">✅ Complete &amp; Mark Paid</button>
+        <button type="button" class="svc-action-btn credit" data-svc-action="credit">🕒 Complete — Payment Pending</button>
+        <button type="button" class="svc-action-btn progress" data-svc-action="progress">🔧 Mark In Progress</button>
+        <button type="button" class="svc-action-btn failed" data-svc-action="failed">↩️ Failed / Returned</button>
+        <button type="button" class="svc-action-btn cancel" data-svc-action="cancel">✖ Cancel Work</button>
+      </div>
+      <button type="button" class="svc-action-cancel" data-svc-action-close>Close</button>
+    </div>`;
+
+  const style=document.createElement("style");
+  style.textContent=`
+    #svcActionModal[hidden]{display:none!important}
+    #svcActionModal{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px}
+    .svc-action-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.68);backdrop-filter:blur(3px)}
+    .svc-action-dialog{position:relative;width:min(100%,440px);max-height:90vh;overflow:auto;background:var(--ks-bg-card,#fff);color:var(--ks-text-main,#172033);border:1px solid var(--ks-border-soft,#dbe2ea);border-radius:22px;padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.3)}
+    .svc-action-icon{font-size:28px;margin-bottom:8px}
+    .svc-action-dialog h3{margin:0 38px 6px 0;font-size:20px}
+    #svcActionJobInfo{margin:0 0 18px;color:var(--ks-text-muted,#64748b);font-size:13px}
+    .svc-action-buttons{display:grid;grid-template-columns:1fr;gap:10px}
+    .svc-action-btn,.svc-action-cancel{width:100%;min-height:48px;border:1px solid var(--ks-border-soft,#dbe2ea);border-radius:12px;padding:12px 14px;text-align:left;font-size:14px;font-weight:650;background:var(--ks-bg-soft,#f8fafc);color:inherit;cursor:pointer}
+    .svc-action-btn:active,.svc-action-cancel:active{transform:scale(.99)}
+    .svc-action-btn.paid{background:#dcfce7;color:#166534;border-color:#86efac}
+    .svc-action-btn.credit{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+    .svc-action-btn.progress{background:#dbeafe;color:#1e40af;border-color:#93c5fd}
+    .svc-action-btn.failed{background:#ffedd5;color:#9a3412;border-color:#fdba74}
+    .svc-action-btn.cancel{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+    .svc-action-close{position:absolute;right:16px;top:12px;border:0;background:transparent;font-size:28px;color:inherit;cursor:pointer}
+    .svc-action-cancel{margin-top:12px;text-align:center;background:transparent}
+    @media(min-width:600px){.svc-action-buttons{grid-template-columns:1fr 1fr}.svc-action-btn:first-child,.svc-action-btn:nth-child(2){grid-column:span 2}}
+  `;
+  document.head.appendChild(style);
+  document.body.appendChild(modal);
+  return modal;
+}
+
+let activeServiceActionId=null;
+function openServiceActionModal(id){
+  const job=ensureServices().find(item=>item.id===id);
+  if(!job) return;
+  const modal=ensureServiceActionModal();
+  activeServiceActionId=id;
+  const info=document.getElementById("svcActionJobInfo");
+  if(info) info.textContent="Job #"+(job.jobId||"")+" · "+(job.customer||"Customer")+" · "+(job.serviceName||job.model||job.item||"Service");
+  modal.hidden=false;
+  document.body.style.overflow="hidden";
+  modal.querySelector('[data-svc-action="paid"]')?.focus();
+}
+function closeServiceActionModal(){
+  const modal=document.getElementById("svcActionModal");
+  if(modal) modal.hidden=true;
+  activeServiceActionId=null;
+  document.body.style.overflow="";
+}
+
 /* -------------------------------------------------- EVENTS */
 document.addEventListener("click",e=>{
+  const viewBtn=e.target.closest(".svc-view");
+  if(viewBtn){
+    openServiceActionModal(viewBtn.dataset.id);
+    return;
+  }
 
-  const btn=e.target.closest(".svc-view");
-  if(!btn) return;
+  const closeBtn=e.target.closest("[data-svc-action-close]");
+  if(closeBtn){
+    closeServiceActionModal();
+    return;
+  }
 
-  const id=btn.dataset.id;
+  const actionBtn=e.target.closest("[data-svc-action]");
+  if(!actionBtn || !activeServiceActionId) return;
 
-  const ch=prompt(
-    "1 - Complete and mark Paid\n2 - Complete with Payment Pending\n3 - Failed / Returned\n4 - Mark In Progress\n5 - Cancel Work"
-  );
+  const id=activeServiceActionId;
+  const action=actionBtn.dataset.svcAction;
+  closeServiceActionModal();
 
-  if(ch==="1") completeJob(id,"paid");
-  else if(ch==="2") completeJob(id,"credit");
-  else if(ch==="3") failJob(id);
-  else if(ch==="4") updateWorkStatus(id,"In Progress");
-  else if(ch==="5") updateWorkStatus(id,"Cancelled");
+  if(action==="paid") completeJob(id,"paid");
+  else if(action==="credit") completeJob(id,"credit");
+  else if(action==="failed"){
+    if(confirm("Mark this job as Failed / Returned?")) failJob(id);
+  }
+  else if(action==="progress") updateWorkStatus(id,"In Progress");
+  else if(action==="cancel"){
+    if(confirm("Cancel this work? The job will remain in history.")) updateWorkStatus(id,"Cancelled");
+  }
+});
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape") closeServiceActionModal();
 });
 
 
