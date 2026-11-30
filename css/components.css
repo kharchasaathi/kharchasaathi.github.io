@@ -95,10 +95,19 @@ textarea {
   border-color: var(--ks-border-soft);
 }
 
-.tab.active {
-  background: linear-gradient(135deg,#3b82f6,#2563eb);
-  color: white;
-  box-shadow: 0 8px 18px rgba(37,99,235,.35);
+.tab.active,
+.tab[aria-selected="true"] {
+  background: linear-gradient(135deg,#2563eb,#1d4ed8);
+  color: #fff;
+  border: 1px solid #1d4ed8;
+  box-shadow: 0 0 0 2px rgba(37,99,235,.18), 0 8px 18px rgba(37,99,235,.35);
+}
+.tab:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 3px;
+}
+.tab:active {
+  transform: scale(.98);
 }
 
 
