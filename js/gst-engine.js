@@ -85,10 +85,11 @@ function bindSettings(){
   });
   $("gstDefaultRate")?.addEventListener("change",renderSettings);
 }
-function calculateSale(amount,rate,supplyType){
+function calculateSale(amount,rate,supplyType,category){
   const s=window.gstSettings;
   amount=Math.max(0,Number(amount)||0);
   rate=safeRate(rate);
+  if(category&&category!=="taxable")rate=0;
   if(!s.enabled||s.registrationType==="composition"||rate===0){
     return {taxableValue:amount,gstAmount:0,cgst:0,sgst:0,igst:0,total:amount,rate:0,priceMode:s.priceMode,supplyType:supplyType||s.supplyType};
   }
