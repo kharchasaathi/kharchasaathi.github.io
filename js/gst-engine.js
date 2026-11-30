@@ -44,7 +44,7 @@ function saveSettings(){
 function loadSettings(){
   try{
     const local=JSON.parse(localStorage.getItem("ks-gst-settings")||"null");
-    if(local)window.gstSettings=normalize({...local,...(window.gstSettings||{})});
+    if(local)window.gstSettings=normalize(local);
   }catch{}
   renderSettings();
 }
