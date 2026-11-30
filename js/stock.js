@@ -277,6 +277,10 @@ document.getElementById("stockSalePrice").value="";document.getElementById("stoc
 document.getElementById("stockSaleEntry").hidden=false;document.getElementById("stockSaleReview").hidden=true;
 document.getElementById("stockSalePaymentBlock").hidden=activeStockSale.mode==="Credit";
 document.getElementById("stockSaleCreditFields").hidden=activeStockSale.mode!=="Credit";
+const gstActive=!!window.gstSettings?.enabled&&window.gstSettings?.registrationType==="regular";
+const supplyWrap=document.getElementById("stockSaleSupplyWrap");if(supplyWrap)supplyWrap.hidden=!gstActive;
+const supplySelect=document.getElementById("stockSaleSupplyType");if(supplySelect)supplySelect.value=window.gstSettings?.supplyType||"intra";
+const gstPreview=document.getElementById("stockSaleGstPreview");if(gstPreview){gstPreview.hidden=!gstActive;gstPreview.textContent=gstActive?"GST will be calculated using the selected product rate. The exact breakup appears in Review Sale.":"";}
 document.querySelectorAll("[data-stock-payment]").forEach(btn=>btn.setAttribute("aria-pressed","false"));
 modal.hidden=false;modal.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";
 }
