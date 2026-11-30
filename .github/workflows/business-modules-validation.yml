@@ -12,6 +12,7 @@ on:
       - feat/wanting-subcategory
       - fix/strong-selection-states
       - fix/withdraw-history-tab
+      - feat/category-manager-mobile-redesign
   pull_request:
     branches:
       - main
