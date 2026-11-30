@@ -50,7 +50,7 @@ assert.match(types, /subcategories: \[\]/, "New categories must support subcateg
 assert.match(types, /data-add-subcategory/, "Category manager must support adding subcategories");
 assert.match(types, /stockSubcategory\.innerHTML/, "Stock subcategory choices must follow the selected category");
 assert.match(stock, /subcategory,\s*name,\s*brand,\s*model/, "Stock records must store subcategory, brand and model");
-assert.match(stock, /generateProductId\\(type,subcategory,name,brand,model\\)/, "Brand/model must distinguish product identity for FIFO batches");
+assert.match(stock, /generateProductId\(type,subcategory,name,brand,model\)/, "Brand/model must distinguish product identity for FIFO batches");
 assert.match(stock, /brand:batchItem\.brand\|\|""/, "Quick sales must retain product brand");
 assert.match(sales, /s\.brand\|\|s\.model/, "Sales history must show product brand and model");
 console.log("KharchaSaathi business setup, services and product taxonomy checks passed.");
