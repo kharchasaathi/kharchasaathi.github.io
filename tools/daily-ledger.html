@@ -247,8 +247,17 @@ document.getElementById("closeLedgerBtn").disabled = date !== ledgerEngine.getDa
   
 /* ================= RENDER REPORT ================= */  
   
-renderDailyLedger(date)  
-  
+renderDailyLedger(date)
+const detailSalesProfit=window.sales.reduce((sum,x)=>sum+Number(x.profit||0),0);
+const detailServiceProfit=window.services.filter(x=>key(x.date_out)===date).reduce((sum,x)=>sum+Number(x.profit||0),0);
+const detailExpenseTotal=window.expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
+const differences=[];
+if(snap.exists&&Math.abs(detailSalesProfit-Number(L.salesProfit||0))>0.02)differences.push("Sales detail sum differs from ledger total");
+if(snap.exists&&Math.abs(detailServiceProfit-Number(L.serviceProfit||0))>0.02)differences.push("Service detail sum differs from ledger total");
+if(snap.exists&&Math.abs(detailExpenseTotal-Number(L.expensesTotal||0))>0.02)differences.push("Expense detail sum differs from ledger total");
+const expectedClosing=Number(L.openingBalance||0)+Number(L.salesProfit||0)+Number(L.serviceProfit||0)+Number(L.salesInvestmentReturn||0)+Number(L.serviceInvestmentReturn||0)+Number(L.gstCollected||0)-Number(L.expensesTotal||0)-withdrawTotal-Number(L.gstPaid||0);
+if(snap.exists&&Math.abs(expectedClosing-Number(L.closingBalance||0))>0.02)differences.push("Closing balance does not reconcile");
+document.getElementById("ledgerStatus").textContent=(snap.exists?"Ledger summary loaded. ":"No ledger summary document. ")+(window.sales.length+window.services.length+window.expenses.length+window.withdraws.length+window.collections.length)+" details loaded."+(differences.length?" ⚠ "+differences.join("; "):" ✓ Balance checks passed.");
 }  
   
   
