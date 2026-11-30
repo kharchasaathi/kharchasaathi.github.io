@@ -161,8 +161,6 @@
     if(!user||!window.db)return;
     try{
       const userRef=window.db.collection("users").doc(user.uid);
-      const userSnap=await userRef.get();
-      const userData=userSnap.exists?(userSnap.data()||{}):{};
       const ref=userRef.collection("settings").doc("businessProfile");
       const snap=await ref.get();
       if(snap.exists&&snap.data()?.onboardingCompleted){applyModules(snap.data().enabledModules);applyServiceCategories(snap.data());return;}
