@@ -114,7 +114,7 @@ Load Ledger
 </div>  <div class="ledger-box">  
 <h4>Closing Balance</h4>  
 <h2 id="ldClosing">₹0</h2>  
-</div>  </div>  <div id="ledgerStatus"></div>  <div class="ledger-card ledger-actions">  <button class="btn-success" id="closeLedgerBtn">  
+</div>  </div>  <div id="ledgerStatus"></div>  <div class="ledger-card ledger-actions">  <button type="button" id="reconcileProfitBtn" onclick="window.reconcileDailyProfitTotals()">🧮 Correct Profit Totals</button>  <button class="btn-success" id="closeLedgerBtn">  
 Close Day  
 </button>  </div>  <div class="ledger-card ledger-actions">  <button onclick="downloadLedgerReport(document.querySelector('#ledgerDate').value)">  
 📥 Download Report  
@@ -456,6 +456,66 @@ window.addEventListener("ledger-ready",()=>{
   };
   window.addEventListener("ledger-ready",()=>{const date=document.getElementById("ledgerDate")?.value;if(date)render(date);});
 })();
+
+
+/* ==========================================================
+   USER-CONFIRMED REPAIR: SALES + SERVICE PROFIT SNAPSHOT
+   Rebuilds only the two profit totals from paid transaction
+   records for the selected date. Does not alter transactions.
+========================================================== */
+window.reconcileDailyProfitTotals = async function(){
+  const date=document.getElementById("ledgerDate")?.value;
+  const user=window.auth?.currentUser;
+  if(!date||!user){alert("Please sign in and select a ledger date.");return;}
+  const L=window.loadedLedgerByDate||{};
+  if(L.isClosed){alert("This ledger day is CLOSED. Reconciliation is blocked to protect the closed-day record.");return;}
+  const norm=v=>String(v??"").toLowerCase();
+  const dateKey=v=>{
+    if(!v)return "";
+    const s=String(v);
+    if(/^\\d{4}-\\d{2}-\\d{2}$/.test(s))return s;
+    if(/^\\d{2}-\\d{2}-\\d{4}$/.test(s)){const [d,m,y]=s.split("-");return y+"-"+m+"-"+d;}
+    return s.slice(0,10);
+  };
+  const paidSales=(window.sales||[]).filter(x=>dateKey(x.date)===date&&norm(x.status)==="paid");
+  const paidServices=(window.services||[]).filter(x=>dateKey(x.date_out)===date&&norm(x.status)==="paid");
+  const salesProfit=paidSales.reduce((sum,x)=>sum+(Number(x.profit)||0),0);
+  const serviceProfit=paidServices.reduce((sum,x)=>sum+(Number(x.profit)||0),0);
+  const oldSales=Number(L.salesProfit)||0,oldServices=Number(L.serviceProfit)||0;
+  const fmt=v=>"₹"+Number(v||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(Math.abs(oldSales-salesProfit)<0.005&&Math.abs(oldServices-serviceProfit)<0.005){
+    alert("Profit totals already match the paid transaction records. No changes made.");return;
+  }
+  const msg=[
+    "Selected date: "+date,
+    "",
+    "Sales Profit: "+fmt(oldSales)+" → "+fmt(salesProfit),
+    "Service Profit: "+fmt(oldServices)+" → "+fmt(serviceProfit),
+    "",
+    "Only these two ledger summary fields and the resulting closing/net-flow totals will be updated. Transaction records will not be changed.",
+    "Continue?"
+  ].join("\\n");
+  if(!confirm(msg))return;
+  const opening=Number(L.openingBalance)||0;
+  const salesInvestment=Number(L.salesInvestmentReturn)||0;
+  const serviceInvestment=Number(L.serviceInvestmentReturn)||0;
+  const gstCollected=Number(L.gstCollected)||0;
+  const expenses=Number(L.expensesTotal)||0;
+  const gstPaid=Number(L.gstPaid)||0;
+  const withdrawals=["openingWithdraw","salesProfitWithdraw","serviceProfitWithdraw","stockWithdrawTotal","serviceWithdrawTotal"].reduce((sum,k)=>sum+(Number(L[k])||0),0);
+  const netFlow=salesProfit+serviceProfit-expenses;
+  const closingBalance=opening+salesProfit+serviceProfit+salesInvestment+serviceInvestment+gstCollected-expenses-withdrawals-gstPaid;
+  try{
+    await db.collection("users").doc(user.uid).collection("ledger").doc(date).set({
+      salesProfit,serviceProfit,netFlow,closingBalance,updatedAt:Date.now()
+    },{merge:true});
+    await loadLedgerByDate();
+    alert("Profit totals corrected from paid transaction details. Please review the updated statement.");
+  }catch(err){
+    console.error("Daily profit reconciliation failed",err);
+    alert("Could not save the correction. No success was reported. Please retry after checking your connection.");
+  }
+};
 
 </script>  </body>  
 </html>
