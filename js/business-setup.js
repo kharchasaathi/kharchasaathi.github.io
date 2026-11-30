@@ -1,7 +1,7 @@
 /* =========================================================
    KHARCHASAATHI — FIRST-LOGIN BUSINESS SETUP WIZARD
    User-scoped profile: users/{uid}/settings/businessProfile
-   Legacy accounts with existing data are auto-preserved.
+   Every account without a completed profile must finish onboarding.
 ========================================================= */
 (function () {
   "use strict";
@@ -166,15 +166,9 @@
       const ref=userRef.collection("settings").doc("businessProfile");
       const snap=await ref.get();
       if(snap.exists&&snap.data()?.onboardingCompleted){applyModules(snap.data().enabledModules);applyServiceCategories(snap.data());return;}
-      const hasLegacyData=["types","stock","sales","services","wanting","collections"].some(k=>Array.isArray(window[k])&&window[k].length);
-      if(hasLegacyData || userData.businessSetupRequired!==true){
-        const legacy={businessName:"My Business",businessType:"existing",businessOperations:["inventory","services","expenses","collections"],enabledModules:["types","stock","sales","wanting","service","expenses","collection","profitWithdraw","reset"],onboardingCompleted:true,profileVersion:1,migratedFromLegacy:true,createdAt:Date.now(),updatedAt:Date.now()};
-        await ref.set(legacy,{merge:true});
-        await userRef.set({businessSetupRequired:false,businessSetupCompletedAt:Date.now()},{merge:true});
-        applyModules(legacy.enabledModules);
-        applyServiceCategories(legacy);
-        return;
-      }
+      // No completed profile means the account must complete the setup wizard.
+      // This applies to both brand-new accounts and pre-launch development accounts
+      // with legacy test data; existing records are not automatically deleted.
       renderShell();
     }catch(error){console.error("Business profile load failed",error);alert("Business setup could not be loaded. Dashboard access is paused to protect your settings.");}
     })();
