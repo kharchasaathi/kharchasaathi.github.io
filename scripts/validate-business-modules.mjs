@@ -53,5 +53,19 @@ assert.match(stock, /subcategory,\s*name,\s*date/, "Stock records must store sub
 assert.match(stock, /generateProductId\(type,subcategory,name\)/, "FIFO product identity must use category, subcategory and product name only");
 assert.doesNotMatch(dashboard, /id="pbrand"|id="pmodel"/, "Separate brand and model inputs must not be shown");
 assert.match(dashboard, /id="pname"/, "Single product name input must remain");
-assert.match(stock, /product:\[batchItem\.name,batchItem\.brand,batchItem\.model\]\.filter\(Boolean\)\.join\(" "\)/, "Legacy brand/model values must be combined into the sale product name");
+assert.ok(stock.includes('product:[item.name,item.brand,item.model].filter(Boolean).join(" ")'), "Legacy brand/model values must be combined into the sale product name");
 console.log("KharchaSaathi business setup, services and product taxonomy checks passed.");
+
+assert.ok(dashboard.includes('id="stockSaleModal"'), "Tap-based stock sale modal is missing");
+assert.ok(dashboard.includes('data-stock-payment="Cash"'), "Cash payment button is missing");
+assert.ok(dashboard.includes('data-stock-payment="UPI"'), "UPI payment button is missing");
+assert.ok(dashboard.includes("onclick=\"reviewStockSale()\""), "Sale review step is missing");
+assert.ok(dashboard.includes("onclick=\"confirmStockSale()\""), "Sale confirmation step is missing");
+assert.ok(stock.includes("function estimateFifoCost("), "FIFO cost preview is missing");
+assert.ok(stock.includes("function reviewStockSale("), "Sale review handler is missing");
+assert.ok(stock.includes("function confirmStockSale("), "Sale confirmation handler is missing");
+assert.ok(stock.includes("batchBreakdown:deducted.breakdown||[]"), "Actual FIFO batch breakdown must be saved");
+assert.ok(stock.includes("const map=new Map()"), "Stock must be grouped by product");
+assert.ok(stock.includes("data-stock-details="), "Expandable batch details are missing");
+assert.ok(!stock.includes('prompt("Select Payment Mode:'), "Stock sale must not ask users to type a payment mode");
+console.log("Stock batch summary and tap-based sale checks passed.");
