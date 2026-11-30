@@ -207,3 +207,13 @@ assert.match(componentCss, /\.tab\.active,\s*\.tab\[aria-selected="true"\]/, "Ac
 assert.match(loginPage, /button:active:not\(:disabled\)/, "Login buttons must have a pressed state");
 assert.match(signupPage, /button:active:not\(:disabled\)/, "Signup buttons must have a pressed state");
 console.log("Selection, primary action, disabled and focus-state UI checks passed.");
+
+const categoryHtml = fs.readFileSync("tools/business-dashboard.html", "utf8");
+const categoryJs = fs.readFileSync("js/types.js", "utf8");
+for (const selector of [".category-subcategory-list{display:flex", ".category-subcategory-chip{", ".category-subcategory-add{", "@media(max-width:600px)"]) {
+  assert.ok(categoryHtml.includes(selector), "Category manager must include responsive styling: " + selector);
+}
+assert.ok(categoryHtml.includes('class="category-guide"'), "Category manager must use the simplified guide");
+assert.ok(categoryJs.includes('class="category-subcategory-chip"'), "Subcategories must render as separate chips");
+assert.ok(categoryJs.includes('category-usage-item'), "Category usage must use readable summary chips");
+console.log("Category manager responsive UI checks passed.");

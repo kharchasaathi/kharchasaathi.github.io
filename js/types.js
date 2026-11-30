@@ -125,6 +125,7 @@ function renderTypes(){
       ? "This category is used by existing records and cannot be deleted."
       : "Delete this unused category";
 
+    const subcategories=Array.isArray(category.subcategories)?category.subcategories:[];
     return `
       <article class="category-card">
         <div class="category-card-top">
@@ -137,17 +138,25 @@ function renderTypes(){
             ${usage.total ? "disabled" : ""}
           >Delete</button>
         </div>
-        <div class="category-card-usage">
-          Used in records: <strong>${usage.total}</strong><br>
-          Stock: ${usage.stock} · Sales: ${usage.sales} · Purchase list: ${usage.wanting}
+        <div class="category-card-usage" aria-label="Category usage">
+          <span class="category-usage-item">📦 Stock <strong>${usage.stock}</strong></span>
+          <span class="category-usage-item">📈 Sales <strong>${usage.sales}</strong></span>
+          <span class="category-usage-item">🛒 Wanting <strong>${usage.wanting}</strong></span>
         </div>
         <div class="category-subcategory-panel">
-          <strong>Subcategories</strong>
-          <div class="category-subcategory-list">${(Array.isArray(category.subcategories)?category.subcategories:[]).map(sub=>`<span class="category-subcategory-chip">${esc(sub)}</span>`).join("")||"No subcategories yet"}</div>
-          <div class="category-add-row"><input type="text" maxlength="60" placeholder="e.g. Standard, Premium, Small, Large, Type A" data-subcategory-input="${index}"><button type="button" class="small-btn" data-add-subcategory="${index}">＋ Add subcategory</button></div>
+          <div class="category-subcategory-heading">
+            <span>Subcategories</span>
+            <span class="category-subcategory-count">${subcategories.length} added</span>
+          </div>
+          <div class="category-subcategory-list">
+            ${subcategories.map(sub=>`<span class="category-subcategory-chip">${esc(sub)}</span>`).join("")||'<span class="category-subcategory-empty">No subcategories yet. Add one below.</span>'}
+          </div>
+          <div class="category-subcategory-add">
+            <input type="text" maxlength="60" placeholder="e.g. Standard, Premium, Small, Large, Type A" aria-label="New subcategory for ${esc(name)}" data-subcategory-input="${index}">
+            <button type="button" data-add-subcategory="${index}">＋ Add subcategory</button>
+          </div>
         </div>
-      </article>
-    `;
+      </article>`
   }).join("");
 }
 
