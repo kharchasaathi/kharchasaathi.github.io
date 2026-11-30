@@ -9,6 +9,8 @@ const firebase = fs.readFileSync("js/firebase.js", "utf8");
 const types = fs.readFileSync("js/types.js", "utf8");
 const stock = fs.readFileSync("js/stock.js", "utf8");
 const sales = fs.readFileSync("js/sales.js", "utf8");
+const wanting = fs.readFileSync("js/wanting.js", "utf8");
+const typesSource = fs.readFileSync("js/types.js", "utf8");
 const universalBar = fs.readFileSync("js/universalBar.js", "utf8");
 const collection = fs.readFileSync("js/collection.js", "utf8");
 const gst = fs.readFileSync("js/gst-engine.js", "utf8");
@@ -176,3 +178,9 @@ assert.equal(Math.round(0.88 * 100), 88, "₹0.88 must normalize to 88 paise");
 assert.equal(Math.round(0.88 * 100) > Math.round(0.879999999 * 100), false, "₹0.88 must not exceed a floating-point ₹0.88 balance");
 assert.ok(gst.includes('Enter the amount up to two decimal places (paise).'), "Pay GST must reject fractions smaller than one paise");
 console.log("GST paise precision tests passed.");
+
+assert.ok(dashboard.includes('id="wantSubcategory"'), "Wanting form must expose a subcategory selector");
+assert.ok(typesSource.includes('document.getElementById("wantSubcategory")'), "Category manager must populate Wanting subcategories");
+assert.ok(wanting.includes('subcategory,') && wanting.includes('subcategory: w.subcategory || ""'), "Wanting subcategory must persist and transfer into Stock");
+assert.ok(wanting.includes('w.subcategory || "-"'), "Wanting table must display saved subcategory");
+console.log("Wanting subcategory integration checks passed.");

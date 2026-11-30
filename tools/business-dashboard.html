@@ -940,6 +940,7 @@ if(data.plan === "free_trial"){
       <tr>
         <th>Date</th>
         <th>Type</th>
+        <th>Subcategory</th>
         <th>Product</th>
         <th>Qty</th>
         <th>Price</th>
@@ -992,8 +993,9 @@ if(data.plan === "free_trial"){
 <section id="wanting" class="section">
   <h3>🛒 Wanting List</h3>
   <div class="want-form" style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;">
-    <select id="wantType"
+    <select id="wantType" aria-label="Category"
       style="padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);"></select>
+    <select id="wantSubcategory" aria-label="Subcategory" style="padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);"><option value="">Select subcategory (optional)</option></select>
     <input id="wantName" type="text" placeholder="Product"
       style="padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);min-width:140px;">
     <input id="wantNote" type="text" placeholder="Note"

@@ -9,6 +9,7 @@ on:
       - simplify/product-name-single-field
       - feat/stock-batch-summary-sale-modal
       - feat/optional-stock-gst-calculation
+      - feat/wanting-subcategory
   pull_request:
     branches:
       - main
@@ -35,6 +36,7 @@ jobs:
           node --check js/gst-engine.js
           node --check js/firestore-listeners.js
           node --check js/stock.js
+          node --check js/wanting.js
           node --check js/sales.js
           node --check js/universalBar.js
           node --check js/collection.js
