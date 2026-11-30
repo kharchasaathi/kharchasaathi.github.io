@@ -741,8 +741,13 @@ if(data.plan === "free_trial"){
     <select id="ptype"
       style="padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);"></select>
 
-    <input id="pname" type="text" placeholder="Product"
-      style="padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);min-width:140px;">
+    <select id="psubcategory" aria-label="Product subcategory" style="padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);"><option value="">Select subcategory (optional)</option></select>
+
+    <input id="pname" type="text" placeholder="Product name" style="padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);min-width:140px;">
+
+    <input id="pbrand" type="text" maxlength="60" placeholder="Brand name" style="padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);min-width:120px;">
+
+    <input id="pmodel" type="text" maxlength="80" placeholder="Model name" style="padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);min-width:140px;">
 
     <input id="pqty" type="number" placeholder="Qty"
       style="width:80px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
@@ -796,7 +801,8 @@ if(data.plan === "free_trial"){
       <tr>
         <th>Date</th>
         <th>Type</th>
-        <th>Product</th>
+        <th>Product / Brand / Model</th>
+        <th>Subcategory</th>
         <th>Batch</th>
         <th>Qty</th>
         <th>Sold</th>

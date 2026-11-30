@@ -5,6 +5,9 @@ const dashboard = fs.readFileSync("tools/business-dashboard.html", "utf8");
 const service = fs.readFileSync("js/service.js", "utf8");
 const setup = fs.readFileSync("js/business-setup.js", "utf8");
 const firebase = fs.readFileSync("js/firebase.js", "utf8");
+const types = fs.readFileSync("js/types.js", "utf8");
+const stock = fs.readFileSync("js/stock.js", "utf8");
+const sales = fs.readFileSync("js/sales.js", "utf8");
 
 const requiredDashboardIds = [
   "svcWorkType","svcServiceCategory","svcAdvanceMode","svcPaymentMode","svcServiceName","svcAddress","svcScheduledAt","svcDueDate",
@@ -40,4 +43,14 @@ assert.match(service, /status==="cancelled"/, "Cancelled work must leave the act
 assert.match(service, /statusVal==="cancelled"/, "Cancelled work filter is missing");
 assert.match(service, /total<num\(j.advance\)/, "Completion must prevent a bill below the advance already collected");
 assert.match(dashboard, /<option value="cancelled">Cancelled<\/option>/, "Cancelled work filter is missing");
-console.log("KharchaSaathi business setup and universal services checks passed.");
+assert.match(dashboard, /id="psubcategory"/, "Stock subcategory selector is missing");
+assert.match(dashboard, /id="pbrand"/, "Product brand field is missing");
+assert.match(dashboard, /id="pmodel"/, "Product model field is missing");
+assert.match(types, /subcategories: \[\]/, "New categories must support subcategories");
+assert.match(types, /data-add-subcategory/, "Category manager must support adding subcategories");
+assert.match(types, /stockSubcategory\.innerHTML/, "Stock subcategory choices must follow the selected category");
+assert.match(stock, /subcategory,\s*name,\s*brand,\s*model/, "Stock records must store subcategory, brand and model");
+assert.match(stock, /generateProductId\(type,subcategory,name,brand,model\)/, "Brand/model must distinguish product identity for FIFO batches");
+assert.match(stock, /brand:batchItem\.brand\|\|""/, "Quick sales must retain product brand");
+assert.match(sales, /s\.brand\|\|s\.model/, "Sales history must show product brand and model");
+console.log("KharchaSaathi business setup, services and product taxonomy checks passed.");

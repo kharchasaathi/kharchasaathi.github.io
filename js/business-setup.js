@@ -142,7 +142,7 @@
       await profileRef.set(profile,{merge:true});
       if(state.productCategories.length){
         const existing=Array.isArray(window.types)?window.types:[];
-        const additions=state.productCategories.filter(n=>!existing.some(t=>String(t.name||"").toLowerCase()===n.toLowerCase())).map(name=>({id:window.uid?.("type")||("type_"+Date.now()),name}));
+        const additions=state.productCategories.filter(n=>!existing.some(t=>String(t.name||"").toLowerCase()===n.toLowerCase())).map(name=>({id:window.uid?.("type")||("type_"+Date.now()),name,subcategories:[]}));
         if(additions.length){window.types=[...existing,...additions];window.saveTypes?.();window.updateTypeDropdowns?.();window.renderTypes?.();}
       }
       await window.db.collection("users").doc(user.uid).set({businessSetupRequired:false,businessSetupCompletedAt:Date.now()},{merge:true});
