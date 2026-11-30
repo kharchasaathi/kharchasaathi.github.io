@@ -14,6 +14,7 @@ on:
       - fix/withdraw-history-tab
       - feat/category-manager-mobile-redesign
       - feat/ledger-statement-redesign
+      - fix/negative-profit-ledger-reconciliation
       - fix/daily-ledger-date-reports
   pull_request:
     branches:

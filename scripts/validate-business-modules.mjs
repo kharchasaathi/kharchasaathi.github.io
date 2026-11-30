@@ -248,3 +248,14 @@ assert.match(ledgerPage, /window\.generateDailyLedgerText=textReport/, "Text/Wha
 assert.match(ledgerPage, /window\.downloadLedgerCSV=function/, "Excel/CSV export must use categorized transaction data");
 assert.match(ledgerPage, /@media print/, "Structured statement must have a clean print layout");
 console.log("Structured daily statement, category totals and final calculation checks passed.");
+
+const salesAccounting = fs.readFileSync("js/sales.js", "utf8");
+const serviceAccounting = fs.readFileSync("js/service.js", "utf8");
+assert.match(salesAccounting, /if\(profit!==0\)[\s\S]{0,100}updateLedgerField\("salesProfit",profit\)/, "Paid sales must post negative profit/loss values to the ledger");
+assert.match(salesAccounting, /if\(s\.profit!==0\)[\s\S]{0,100}updateLedgerField\([\s\S]{0,60}"salesProfit"/, "Collected credit sales must post negative profit/loss values");
+assert.equal((serviceAccounting.match(/if\(profitVal !== 0\)/g) || []).length, 2, "Paid and credit-collected services must both post negative profit/loss values");
+assert.match(ledgerPage, /window\.reconcileDailyProfitTotals = async function\(\)/, "Daily ledger must offer an explicit transaction-based profit reconciliation");
+assert.match(ledgerPage, /if\(L\.isClosed\)[\s\S]{0,120}Reconciliation is blocked/, "Closed ledger days must be protected from automatic reconciliation");
+assert.match(ledgerPage, /salesProfit,serviceProfit,netFlow,closingBalance/, "Profit reconciliation must update ledger totals and recalculate closing balance");
+assert.match(ledgerPage, /Transaction records will not be changed/, "Profit reconciliation must preserve original transaction records");
+console.log("Negative-profit posting and safe daily ledger reconciliation checks passed.");
