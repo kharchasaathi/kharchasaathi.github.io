@@ -69,9 +69,6 @@ async function loadExpenses(date=selectedExpenseDate()){
 
 /* ===========================================================
    ADD EXPENSE
-
-/* ===========================================================
-   ADD EXPENSE
 =========================================================== */
 
 async function addExpense(amount,note=""){
@@ -126,9 +123,6 @@ async function addExpense(amount,note=""){
 
 /* ===========================================================
    RENDER EXPENSE TABLE
-
-/* ===========================================================
-   RENDER EXPENSE TABLE
 =========================================================== */
 
 function renderExpenses(){
@@ -155,9 +149,6 @@ function renderExpenses(){
   const status=document.getElementById("expenseStatus");
   if(status) status.textContent=rows.length?rows.length+" expense record(s) for "+date:"No expense records for "+date+".";
 }
-
-/* ===========================================================
-   DELETE EXPENSE
 
 /* ===========================================================
    DELETE EXPENSE
@@ -189,9 +180,6 @@ window.deleteExpenseById=async function(id,record){
   }
   renderExpenses();window.renderUniversalBar?.();window.dispatchEvent(new Event("ledger-updated"));
 };
-
-/* ===========================================================
-   DAILY LEDGER REPORT GENERATOR
 
 /* ===========================================================
    DAILY LEDGER REPORT GENERATOR
@@ -400,7 +388,8 @@ window.expenseEngine={
 
   addExpense,
   promptExpense,
-  renderExpenses
+  renderExpenses,
+  loadExpenses
 
 };
 
