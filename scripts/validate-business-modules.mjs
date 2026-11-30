@@ -272,8 +272,8 @@ assert.match(dashboard, /data-ks-language-select/, "Dashboard must allow changin
 assert.match(langPrefDailyLedgerPage, /data-ks-language-select/, "Daily Ledger must allow changing language");
 assert.match(langPrefLoginPage, /KSLanguage\\?\.save/, "Login must persist selected language to the user preference");
 assert.match(langPrefSignupPage, /KSLanguage\\?\.save/, "Sign up must persist selected language");
-assert.match(languageModule, /collection\\("settings"\\)\\.doc\\("preferences"\\)/, "Language preference must be stored per user in Firestore");
-assert.match(languageModule, /localStorage\\.setItem\\("ks-language"/, "Language selection must be remembered before login");
+assert.ok(languageModule.includes('collection("settings").doc("preferences")'), "Language preference must be stored per user in Firestore");
+assert.ok(languageModule.includes('localStorage.setItem("ks-language"'), "Language selection must be remembered before login");
 assert.match(languageModule, /MutationObserver/, "Dynamic dashboard and report text must be localized");
 assert.doesNotMatch(langPrefDailyLedgerPage, /రోజు మొత్తం సారాంశం|అమ్మకాల లెక్కలు|సేవల లెక్కలు|ఖర్చుల లెక్కలు/, "Daily report must not contain hard-coded Telugu labels in English-default mode");
 console.log("23-language selection, account preference persistence and English-default report checks passed.");
