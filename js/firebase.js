@@ -169,7 +169,7 @@ async function cloudPullAll(){
     "types","stock","sales","wanting",
     "expenses","services","collections",
     "offsets","dashboardOffset",
-    "unMetrics","withdrawals"
+    "unMetrics","withdrawals","gstSettings"
   ];
 
   const results = await Promise.all(keys.map(k => cloudLoad(k)));
@@ -178,7 +178,7 @@ async function cloudPullAll(){
     types,stock,sales,wanting,
     expenses,services,collections,
     offsets,dashboardOffset,
-    unMetrics,withdrawals
+    unMetrics,withdrawals,gstSettings
   ] = results;
 
   if(types!==null) window.types = types;
@@ -190,6 +190,7 @@ async function cloudPullAll(){
   if(collections!==null) window.collections = collections;
   if(unMetrics!==null) window.__unMetrics = unMetrics;
   if(withdrawals!==null) window.__withdrawals = withdrawals;
+  if(gstSettings!==null){ window.__cloudGstSettingsLoaded=true; window.__cloudGstSettings=gstSettings; window.gstSettings=Object.assign({},window.gstSettings||{},gstSettings); }
 
   window.__offsets = Object.assign({
     net:0,sale:0,service:0,stock:0,
