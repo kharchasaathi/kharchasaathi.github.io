@@ -89,3 +89,15 @@ assert.match(service, /data-svc-action="progress"/, "In Progress action button i
 assert.match(service, /data-svc-action="cancel"/, "Cancel Work action button is missing");
 assert.doesNotMatch(service, /const ch=prompt\(/, "Service status selection must not use a typed prompt");
 console.log("Service status action-button modal checks passed.");
+
+
+const serviceFormStart = dashboard.indexOf('id="service"');
+const serviceFormEnd = dashboard.indexOf('id="svcTable"', serviceFormStart);
+const serviceForm = dashboard.slice(serviceFormStart, serviceFormEnd);
+assert.match(serviceForm, /placeholder="Customer name \*"/, "Simple service form must show customer name first");
+assert.match(serviceForm, /placeholder="Phone number"/, "Simple service form must show phone number");
+assert.match(serviceForm, /placeholder="Problem \/ work details \*"/, "Simple service form must show a single work description field");
+assert.match(serviceForm, /<summary[^>]*>[\s\S]*More details \(optional\)/, "Advanced service fields must be hidden in an optional disclosure");
+assert.match(serviceForm, /id="svcAdvanceMode"/, "Advanced payment mode field must remain available");
+assert.match(serviceForm, /id="svcMaterialCost"/, "Advanced cost breakdown must remain available");
+console.log("Simplified service work-entry form checks passed.");
