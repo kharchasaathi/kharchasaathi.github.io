@@ -303,7 +303,7 @@ assert.ok(languageSource.includes("noEntries:\"ఈ తేదీకి సంబ�
 console.log("Daily Ledger empty-state language fallback checks passed.");
 
 const expenseLedgerPage = fs.readFileSync("tools/daily-ledger.html", "utf8");
-assert.match(expenseLedgerPage, /\\d{2}\[-\/\]\\d{2}\[-\/\]\\d{4}/, "Daily Ledger must normalize legacy slash and dash date formats");
+assert.ok(expenseLedgerPage.includes(String.raw`^\d{2}[-/]\d{2}[-/]\d{4}$`), "Daily Ledger must normalize legacy slash and dash date formats");
 assert.match(expenseLedgerPage, /date:key\(x\.date\)\|\|date/, "Ledger-embedded expenses must recover a missing date from their parent ledger document");
 assert.match(expenseLedgerPage, /Unitemized expense/, "A saved expense total must remain visible when historical item details are unavailable");
 console.log("Daily Ledger expense date normalization and missing-detail fallback checks passed.");
