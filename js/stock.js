@@ -124,6 +124,7 @@ const cost=num($("#pcost").value);
 const gstRateInput=$("#gstProductRate")?.value;
 const gstRate=gstRateInput===""||gstRateInput==null?null:Number(gstRateInput);
 const hsn=String($("#gstProductHsn")?.value||"").trim();
+const gstCategory=$("#gstProductCategory")?.value||"taxable";
 if(!type||!name||qty<=0||cost<=0)return alert("Enter valid product details.");
 if(gstRate!==null&&(!Number.isFinite(gstRate)||gstRate<0||gstRate>100))return alert("Enter a valid product GST percentage (0–100).");
 if(hsn&&!/^\\d{4,8}$/.test(hsn))return alert("HSN code must contain 4 to 8 digits.");
@@ -132,7 +133,7 @@ const productId=generateProductId(type,subcategory,name);
 const batch=generateBatch(productId);
 window.stock.push({
 id:uid("stk"),productId,batch,type,subcategory,name,date,qty,sold:0,cost,
-gstRate,hsn,
+gstRate,hsn,gstCategory,
 limit:num($("#globalLimit").value||2),reorderQty:1,
 history:[{date,qty,cost}]
 });
@@ -141,6 +142,7 @@ renderStock?.();window.renderUniversalBar?.();
 $("#pname").value="";$("#pqty").value="";$("#pcost").value="";
 if($("#gstProductRate"))$("#gstProductRate").value="";
 if($("#gstProductHsn"))$("#gstProductHsn").value="";
+if($("#gstProductCategory"))$("#gstProductCategory").value="taxable";
 });
 /* ==========================================================
    FIFO HELPER
@@ -301,7 +303,7 @@ if(activeStockSale.mode==="Paid"&&!activeStockSale.paymentMode)return alert("Ple
 const estimate=estimateFifoCost(item.productId,qty);if(estimate.error)return alert(estimate.error);
 const supply=document.getElementById("stockSaleSupplyType")?.value||window.gstSettings?.supplyType||"intra";
 const rate=window.gstEngine?.rateForProduct(item)||0;
-const tax=window.gstEngine?.calculateSale(price*qty,rate,supply)||{taxableValue:price*qty,gstAmount:0,cgst:0,sgst:0,igst:0,total:price*qty,rate:0};
+const tax=window.gstEngine?.calculateSale(price*qty,rate,supply,item.gstCategory)||{taxableValue:price*qty,gstAmount:0,cgst:0,sgst:0,igst:0,total:price*qty,rate:0};
 activeStockSale.qty=qty;activeStockSale.price=price;activeStockSale.customer=document.getElementById("stockSaleCustomer").value.trim();activeStockSale.phone=document.getElementById("stockSalePhone").value.trim();activeStockSale.estimatedCost=estimate.costUsed;activeStockSale.gst=tax;activeStockSale.supplyType=supply;
 const isTaxed=tax.gstAmount>0;
 const profit=tax.taxableValue-estimate.costUsed;
@@ -334,7 +336,7 @@ checkProductWanting(item.productId);
 const tax=state.gst||{taxableValue:state.qty*state.price,gstAmount:0,cgst:0,sgst:0,igst:0,total:state.qty*state.price,rate:0};
 const isPaid=state.mode==="Paid";
 const profit=isPaid?tax.taxableValue-cost:0;
-const sale={id:uid("sale"),date:todayDate(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),type:item.type,subcategory:item.subcategory||"",product:[item.name,item.brand,item.model].filter(Boolean).join(" "),productId:item.productId,qty:state.qty,price:state.price,subtotal:tax.taxableValue,total:tax.total,profit,cost,batchBreakdown:deducted.breakdown||[],gstRate:tax.rate||0,gstAmount:tax.gstAmount||0,cgst:tax.cgst||0,sgst:tax.sgst||0,igst:tax.igst||0,supplyType:tax.supplyType||state.supplyType||"intra",priceMode:tax.priceMode||window.gstSettings?.priceMode||"inclusive",hsn:item.hsn||"",status:isPaid?"Paid":"Credit",fromCredit:!isPaid,paymentMode:isPaid?state.paymentMode:null,creditMode:null,customer:state.customer||"",phone:state.phone||"",collectionLogged:false,ledgerPosted:false};
+const sale={id:uid("sale"),date:todayDate(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),type:item.type,subcategory:item.subcategory||"",product:[item.name,item.brand,item.model].filter(Boolean).join(" "),productId:item.productId,qty:state.qty,price:state.price,subtotal:tax.taxableValue,total:tax.total,profit,cost,batchBreakdown:deducted.breakdown||[],gstCategory:item.gstCategory||"taxable",gstRate:tax.rate||0,gstAmount:tax.gstAmount||0,cgst:tax.cgst||0,sgst:tax.sgst||0,igst:tax.igst||0,supplyType:tax.supplyType||state.supplyType||"intra",priceMode:tax.priceMode||window.gstSettings?.priceMode||"inclusive",hsn:item.hsn||"",status:isPaid?"Paid":"Credit",fromCredit:!isPaid,paymentMode:isPaid?state.paymentMode:null,creditMode:null,customer:state.customer||"",phone:state.phone||"",collectionLogged:false,ledgerPosted:false};
 window.sales=window.sales||[];window.sales.push(sale);window.saveSales&&window.saveSales();
 if(isPaid&&!sale.ledgerPosted&&typeof updateLedgerField==="function"){
 try{
