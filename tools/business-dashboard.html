@@ -829,6 +829,12 @@ if(data.plan === "free_trial"){
       style="width:115px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
     <input id="gstProductHsn" data-gst-field type="text" maxlength="8" placeholder="HSN code (optional)" hidden
       style="width:130px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
+    <select id="gstProductCategory" data-gst-field hidden aria-label="GST product category" title="Tax category" style="width:150px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
+      <option value="taxable">Taxable supply</option>
+      <option value="nil-rated">Nil-rated</option>
+      <option value="exempt">Exempt</option>
+      <option value="non-gst">Non-GST</option>
+    </select>
 
     <button id="addStockBtn" class="small-btn">Add</button>
 
