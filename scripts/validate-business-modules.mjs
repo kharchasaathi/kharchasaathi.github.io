@@ -314,7 +314,7 @@ assert.match(expenseEngine, /collection\("data"\)\.doc\("expenses"\)/, "New expe
 assert.match(expenseEngine, /collection\("ledger"\)\.doc\(date\)/, "New expenses must also be persisted in the selected daily ledger");
 assert.match(expenseEngine, /db\.runTransaction/, "Expense writes must atomically update both storage locations");
 assert.match(expenseEngine, /mergeExpenseLists/, "Expense writes and reads must merge without dropping legacy ledger details");
-assert.match(expenseEngine, /loadExpenses\s*\n\s*\}/, "Date-based expense loader must be exposed to the dashboard");
+assert.match(expenseEngine, /loadExpenses,?\s*\n\s*\}/, "Date-based expense loader must be exposed to the dashboard");
 assert.match(firestoreListeners, /Expenses synced without dropping ledger-only details/, "Realtime expense listener must preserve ledger-only expense records");
 assert.match(dashboard, /id="expenseStatus"/, "Expenses tab must show selected-date loading and empty states");
 assert.match(dashboard, /expenseEngine\?\.loadExpenses\?\.\(dateInput\.value\)/, "Changing expense date must reload that day's expense details");
