@@ -205,18 +205,27 @@ if(netFlow >= 0){
    CASH / UPI SPLIT
 =============================== */
 
-let cash = num(L.cashBalance);
-let upi  = num(L.upiBalance);
+const paymentSplitDate =
+  window.todayDate?.() ||
+  new Date().toLocaleDateString("en-CA");
 
-if(!cash && !upi){
+const todayCollections =
+  (window.collections || []).filter(entry =>
+    String(entry.date || "") === paymentSplitDate
+  );
 
-cash = counterBalance;
-upi = 0;
+const paymentSplit = todayCollections.reduce((totals, entry) => {
+  const mode = String(entry.mode || "").trim().toUpperCase();
+  const amount = num(entry.amount);
 
-}
+  if (mode === "CASH") totals.cash += amount;
+  else if (mode === "UPI") totals.upi += amount;
 
-set("ubCash",money(cash));
-set("ubUPI",money(upi));
+  return totals;
+}, { cash: 0, upi: 0 });
+
+set("ubCash", money(paymentSplit.cash));
+set("ubUPI", money(paymentSplit.upi));
 
 
 /* ===============================

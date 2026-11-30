@@ -8,6 +8,8 @@ const firebase = fs.readFileSync("js/firebase.js", "utf8");
 const types = fs.readFileSync("js/types.js", "utf8");
 const stock = fs.readFileSync("js/stock.js", "utf8");
 const sales = fs.readFileSync("js/sales.js", "utf8");
+const universalBar = fs.readFileSync("js/universalBar.js", "utf8");
+const collection = fs.readFileSync("js/collection.js", "utf8");
 
 const requiredDashboardIds = [
   "svcWorkType","svcServiceCategory","svcAdvanceMode","svcPaymentMode","svcServiceName","svcAddress","svcScheduledAt","svcDueDate",
@@ -69,3 +71,11 @@ assert.ok(stock.includes("const map=new Map()"), "Stock must be grouped by produ
 assert.ok(stock.includes("data-stock-details="), "Expandable batch details are missing");
 assert.ok(!stock.includes('prompt("Select Payment Mode:'), "Stock sale must not ask users to type a payment mode");
 console.log("Stock batch summary and tap-based sale checks passed.");
+
+
+assert.match(universalBar, /window\.collections\s*\|\|\s*\[\]/, "Universal Bar must read saved collection entries");
+assert.match(universalBar, /paymentSplit\.cash/, "Universal Bar must calculate Cash from today's collections");
+assert.match(universalBar, /paymentSplit\.upi/, "Universal Bar must calculate UPI from today's collections");
+assert.doesNotMatch(universalBar, /cash\s*=\s*counterBalance/, "Counter balance must not be mislabeled as Cash");
+assert.match(collection, /window\.todayDate\?\.\(\)/, "Collection dates must use the app's local business date");
+console.log("Universal Bar Cash/UPI daily split checks passed.");
