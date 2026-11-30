@@ -128,7 +128,7 @@ Close Day
 const qs = s => document.querySelector(s)  
   
 function money(v){  
-return "₹"+Math.round(v||0)  
+return "₹"+Number(v||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})  
 }  
   
   
@@ -225,6 +225,8 @@ window.sales = (Array.isArray(allSales)?allSales:[]).filter(x=>key(x.date)===dat
 window.services = (Array.isArray(allServices)?allServices:[]).filter(x=>key(x.date_in)===date||key(x.date_out)===date);
 window.expenses = Array.isArray(L.expenses)?L.expenses:(Array.isArray(allExpenses)?allExpenses:[]).filter(x=>key(x.date)===date);
 window.withdraws = (Array.isArray(allWithdrawals)?allWithdrawals:[]).filter(x=>key(x.date)===date);
+const savedTypes = new Set(window.withdraws.map(x=>String(x.type||"").toLowerCase()));
+[["Opening Balance",L.openingWithdraw,["opening balance","opening"]],["Sales Profit",L.salesProfitWithdraw,["sales profit","sales-profit"]],["Service Profit",L.serviceProfitWithdraw,["service profit","service-profit"]],["Stock Investment",L.stockWithdrawTotal,["stock investment","stock"]],["Service Investment",L.serviceWithdrawTotal,["service investment","service"]],["GST Payment",L.gstPaid,["gst payment","gst"]]].forEach(([type,amount,aliases])=>{if(Number(amount)>0&&!aliases.some(a=>savedTypes.has(a)))window.withdraws.push({date,type,amount:Number(amount),note:"Legacy ledger total — individual transaction record was not saved"});});
 window.collections = (Array.isArray(allCollections)?allCollections:[]).filter(x=>key(x.date)===date);
 
 /* ================= UI UPDATE (ONLY ONCE ✅) ================= */  
@@ -264,7 +266,10 @@ renderDailyLedger(date)
 window.addEventListener("ledger-ready",()=>{  
   
 renderLedger()  
-loadTodayLedger()  
+loadTodayLedger()
+if(document.getElementById("ledgerDate").value === ledgerEngine.getDateKey()) loadLedgerByDate()
+document.getElementById("ledgerDate").value = ledgerEngine.getDateKey()
+loadLedgerByDate()  
   
 })  
   
