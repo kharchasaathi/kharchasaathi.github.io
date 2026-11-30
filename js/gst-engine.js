@@ -63,6 +63,7 @@ function renderSettings(){
   const state=$("gstBusinessState");if(state)state.value=s.businessState;
   const compNote=$("gstCompositionNote");if(compNote)compNote.hidden=s.registrationType!=="composition";
   const rateBlock=$("gstRateBlock");if(rateBlock)rateBlock.hidden=s.registrationType==="composition";
+  document.querySelectorAll("[data-gst-field]").forEach(el=>{el.hidden=!s.enabled||s.registrationType==="composition";});
 }
 function bindSettings(){
   if(!$("gstEnabled")||$("gstEnabled").dataset.bound)return;
