@@ -409,6 +409,9 @@ window.addEventListener("ledger-ready",()=>{
       return `<tr><td>${esc(cat)}</td><td class="num">${qty}</td><td class="num">${money(gross)}</td><td class="num">${money(cost)}</td><td class="num">${money(gst)}</td><td class="num">${money(profit)}</td></tr>`;
     });
     const expenseRows=Object.entries(m.expenseGroups).map(([cat,rows])=>`<tr><td>${esc(cat)}</td><td>${rows.map(x=>esc(x.note||"-")).join(", ")}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.amount),0))}</td></tr>`);
+    if(!expenseRows.length&&m.expenseTotal>0){
+      expenseRows.push(`<tr><td>Unitemized expense</td><td>Individual expense record is unavailable; the saved ledger total is retained.</td><td class="num">${money(m.expenseTotal)}</td></tr>`);
+    }
     const serviceRows=Object.entries(m.serviceGroups).map(([cat,rows])=>`<tr><td>${esc(cat)}</td><td class="num">${rows.length}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.paid),0))}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.invest),0))}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.profit),0))}</td></tr>`);
     const withdrawalRows=m.withdrawals.map(x=>`<tr><td>${esc(x.type||"Withdrawal")}${x.legacy?' <small>(legacy total)</small>':""}</td><td>${esc(x.note||"-")}</td><td class="num">${money(x.amount)}</td></tr>`);
     const collectionGroups=groupBy(m.collections,x=>(x.mode||"Other")+" · "+(x.source||"Collection"));
