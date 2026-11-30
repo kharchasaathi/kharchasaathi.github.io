@@ -261,8 +261,6 @@ assert.match(ledgerPage, /Transaction records will not be changed/, "Profit reco
 console.log("Negative-profit posting and safe daily ledger reconciliation checks passed.");
 
 const languageModule = fs.readFileSync("js/language.js", "utf8");
-const langPrefLoginPage = fs.readFileSync("login.html", "utf8");
-const langPrefSignupPage = fs.readFileSync("signup.html", "utf8");
 const langPrefDailyLedgerPage = fs.readFileSync("tools/daily-ledger.html", "utf8");
 const requiredLanguageCodes = ["en","as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"];
 for (const code of requiredLanguageCodes) {
