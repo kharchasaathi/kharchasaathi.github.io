@@ -420,10 +420,12 @@ function renderSales(){
   }).join("");
 
   const totalEl=document.getElementById("salesTotal");
+  const gstEl=document.getElementById("gstTotal");
   const profitEl=document.getElementById("profitTotal");
 
-  if(totalEl) totalEl.textContent=totalSum;
-  if(profitEl) profitEl.textContent=profitSum;
+  if(totalEl) totalEl.textContent=totalSum.toFixed(2);
+  if(gstEl) gstEl.textContent=gstSum.toFixed(2);
+  if(profitEl) profitEl.textContent=profitSum.toFixed(2);
 
 }
 window.renderSales=renderSales;
