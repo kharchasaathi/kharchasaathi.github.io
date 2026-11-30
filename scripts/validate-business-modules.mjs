@@ -272,8 +272,8 @@ assert.match(langPrefLoginPage, /data-ks-language-select/, "Login must offer lan
 assert.match(langPrefSignupPage, /data-ks-language-select/, "Sign up must offer language selection");
 assert.match(dashboard, /data-ks-language-select/, "Dashboard must allow changing language");
 assert.match(langPrefDailyLedgerPage, /data-ks-language-select/, "Daily Ledger must allow changing language");
-assert.match(langPrefLoginPage, /KSLanguage\\?\.save/, "Login must persist selected language to the user preference");
-assert.match(langPrefSignupPage, /KSLanguage\\?\.save/, "Sign up must persist selected language");
+assert.ok(langPrefLoginPage.includes("KSLanguage?.save"), "Login must persist selected language to the user preference");
+assert.ok(langPrefSignupPage.includes("KSLanguage?.save"), "Sign up must persist selected language");
 assert.ok(languageModule.includes('collection("settings").doc("preferences")'), "Language preference must be stored per user in Firestore");
 assert.ok(languageModule.includes('localStorage.setItem("ks-language"'), "Language selection must be remembered before login");
 assert.match(languageModule, /MutationObserver/, "Dynamic dashboard and report text must be localized");
