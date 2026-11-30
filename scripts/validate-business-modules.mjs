@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 
 const dashboard = fs.readFileSync("tools/business-dashboard.html", "utf8");
 const service = fs.readFileSync("js/service.js", "utf8");
@@ -128,3 +129,33 @@ assert.match(sales, /updateLedgerField\("gstCollected"/, "Credit/legacy sale GST
 assert.match(sales, /id="gstTotal"|gstTotal/, "Sales GST total rendering is missing");
 assert.match(sales, /Number\(s\.subtotal\?\?s\.total\)/, "Credit sale profit must exclude output GST");
 console.log("Optional GST settings, tax calculation, cloud sync and ledger checks passed.");
+
+
+const gstSandbox = {
+  window: { addEventListener(){}, dispatchEvent(){}, cloudSaveDebounced(){} },
+  document: { getElementById(){ return null; }, querySelectorAll(){ return []; } },
+  console
+};
+vm.runInNewContext(gst, gstSandbox);
+const gstApi = gstSandbox.window.gstEngine;
+gstApi.setSettings({enabled:true,registrationType:"regular",defaultRate:18,priceMode:"inclusive",supplyType:"intra"});
+let calc = gstApi.calculateSale(118,18,"intra","taxable");
+assert.equal(calc.taxableValue,100,"Inclusive GST taxable value should be ₹100 for ₹118 at 18%");
+assert.equal(calc.gstAmount,18,"Inclusive GST amount should be ₹18");
+assert.equal(calc.cgst,9,"Intra-state CGST should be half of GST");
+assert.equal(calc.sgst,9,"Intra-state SGST should be half of GST");
+assert.equal(calc.igst,0,"Intra-state sale should not charge IGST");
+gstApi.setSettings({enabled:true,registrationType:"regular",defaultRate:18,priceMode:"exclusive",supplyType:"inter"});
+calc = gstApi.calculateSale(100,18,"inter","taxable");
+assert.equal(calc.taxableValue,100,"Exclusive GST taxable value should remain ₹100");
+assert.equal(calc.gstAmount,18,"Exclusive GST amount should be ₹18");
+assert.equal(calc.total,118,"Exclusive GST customer total should be ₹118");
+assert.equal(calc.igst,18,"Inter-state sale should charge IGST");
+assert.equal(calc.cgst,0,"Inter-state sale should not charge CGST");
+gstApi.setSettings({enabled:true,registrationType:"regular",defaultRate:18,priceMode:"inclusive",supplyType:"intra"});
+assert.equal(gstApi.calculateSale(118,18,"intra","exempt").gstAmount,0,"Exempt products must not add GST");
+gstApi.setSettings({enabled:false,registrationType:"regular",defaultRate:18});
+assert.equal(gstApi.calculateSale(118,18,"intra","taxable").total,118,"GST OFF must leave sale total unchanged");
+gstApi.setSettings({enabled:true,registrationType:"composition",defaultRate:18});
+assert.equal(gstApi.calculateSale(118,18,"intra","taxable").gstAmount,0,"Composition mode must not add GST separately");
+console.log("GST arithmetic tests passed: inclusive, exclusive, CGST/SGST, IGST, exempt, OFF and composition.");
