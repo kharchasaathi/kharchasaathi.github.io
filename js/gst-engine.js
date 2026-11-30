@@ -112,24 +112,35 @@ function rateForProduct(product){
   return product&&product.gstRate!==undefined&&product.gstRate!==null&&product.gstRate!==""?safeRate(product.gstRate):s.defaultRate;
 }
 async function payGST(amount){
-  const user=window.auth?.currentUser;
-  if(!user){alert("Login required");return;}
-  if(!window.ledgerEngine){alert("Ledger engine not ready");return;}
-  const ledger=window.ledgerEngine.getCurrent();
-  if(!ledger){alert("Ledger not loaded");return;}
-  if(ledger.isClosed){alert("Ledger already closed for today");return;}
-  amount=Number(amount);
-  if(!Number.isFinite(amount)||amount<=0){alert("Invalid amount");return;}
-  const dateKey=window.ledgerEngine.getDateKey();
-  const ref=window.db.collection("users").doc(user.uid).collection("ledger").doc(dateKey);
-  await ref.update({gstPayable:(Number(ledger.gstPayable)||0)+amount,updatedAt:Date.now()});
-  await window.ledgerEngine.refresh();
-  window.dispatchEvent(new Event("ledger-updated"));
+  if(!window.withdrawEngine?.withdrawGST){
+    alert("GST payment module is not ready. Please refresh and try again.");
+    return false;
+  }
+  await window.withdrawEngine.withdrawGST(amount);
+  return true;
 }
 async function promptGST(){
-  const amount=prompt("Enter GST payment amount");
-  if(!amount)return;
-  await payGST(Number(amount));
+  const L=window.ledgerEngine?.getCurrent?.();
+  if(!L){alert("Ledger not loaded");return;}
+  const collected=Math.max(0,Number(L.gstCollected)||0);
+  const paid=Math.max(0,Number(L.gstPaid)||0);
+  const available=Math.max(0,collected-paid);
+  if(available<=0){
+    alert("No unpaid GST balance is available.\\n\\nGST Collected: ₹"+collected.toFixed(2)+"\\nGST Paid: ₹"+paid.toFixed(2));
+    return;
+  }
+  const amount=prompt("Enter GST payment amount\\nUnpaid GST: ₹"+available.toFixed(2));
+  if(amount===null||String(amount).trim()==="")return;
+  const value=Number(amount);
+  if(!Number.isFinite(value)||value<=0){
+    alert("Enter a valid GST payment amount.");
+    return;
+  }
+  if(value>available){
+    alert("GST payment limit exceeded.\\n\\nAvailable unpaid GST: ₹"+available.toFixed(2));
+    return;
+  }
+  await payGST(value);
 }
 window.gstEngine={
   payGST,

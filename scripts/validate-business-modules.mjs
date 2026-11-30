@@ -160,3 +160,11 @@ assert.equal(gstApi.calculateSale(118,18,"intra","taxable").total,118,"GST OFF m
 gstApi.setSettings({enabled:true,registrationType:"composition",defaultRate:18});
 assert.equal(gstApi.calculateSale(118,18,"intra","taxable").gstAmount,0,"Composition mode must not add GST separately");
 console.log("GST arithmetic tests passed: inclusive, exclusive, CGST/SGST, IGST, exempt, OFF and composition.");
+
+
+assert.ok(gst.includes("window.withdrawEngine?.withdrawGST"), "Pay GST must use the validated ledger withdrawal engine");
+assert.ok(gst.includes("L.gstCollected"), "Pay GST must calculate available unpaid GST from collected tax");
+assert.ok(gst.includes("L.gstPaid"), "Pay GST must subtract previously paid GST");
+assert.ok(!gst.includes('gstPayable'), "Pay GST must not write the unsupported gstPayable field");
+assert.ok(gst.includes("await payGST(value)"), "Pay GST prompt must submit the validated amount");
+console.log("Pay GST integration checks passed.");
