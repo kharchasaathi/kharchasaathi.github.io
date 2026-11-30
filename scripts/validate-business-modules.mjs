@@ -259,3 +259,23 @@ assert.match(ledgerPage, /if\(L\.isClosed\)[\s\S]{0,120}Reconciliation is blocke
 assert.match(ledgerPage, /salesProfit,serviceProfit,netFlow,closingBalance/, "Profit reconciliation must update ledger totals and recalculate closing balance");
 assert.match(ledgerPage, /Transaction records will not be changed/, "Profit reconciliation must preserve original transaction records");
 console.log("Negative-profit posting and safe daily ledger reconciliation checks passed.");
+
+const languageModule = fs.readFileSync("js/language.js", "utf8");
+const loginPage = fs.readFileSync("login.html", "utf8");
+const signupPage = fs.readFileSync("signup.html", "utf8");
+const dailyLedgerPage = fs.readFileSync("tools/daily-ledger.html", "utf8");
+const requiredLanguageCodes = ["en","as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"];
+for (const code of requiredLanguageCodes) {
+  assert.match(languageModule, new RegExp('["\\\\]' + code + '["\\\\]'), "Missing supported language: " + code);
+}
+assert.match(loginPage, /data-ks-language-select/, "Login must offer language selection before authentication");
+assert.match(signupPage, /data-ks-language-select/, "Sign up must offer language selection");
+assert.match(dashboard, /data-ks-language-select/, "Dashboard must allow changing language");
+assert.match(dailyLedgerPage, /data-ks-language-select/, "Daily Ledger must allow changing language");
+assert.match(loginPage, /KSLanguage\\?\.save/, "Login must persist selected language to the user preference");
+assert.match(signupPage, /KSLanguage\\?\.save/, "Sign up must persist selected language");
+assert.match(languageModule, /collection\\("settings"\\)\\.doc\\("preferences"\\)/, "Language preference must be stored per user in Firestore");
+assert.match(languageModule, /localStorage\\.setItem\\("ks-language"/, "Language selection must be remembered before login");
+assert.match(languageModule, /MutationObserver/, "Dynamic dashboard and report text must be localized");
+assert.doesNotMatch(dailyLedgerPage, /రోజు మొత్తం సారాంశం|అమ్మకాల లెక్కలు|సేవల లెక్కలు|ఖర్చుల లెక్కలు/, "Daily report must not contain hard-coded Telugu labels in English-default mode");
+console.log("23-language selection, account preference persistence and English-default report checks passed.");
