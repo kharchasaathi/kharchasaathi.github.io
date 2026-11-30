@@ -67,7 +67,8 @@ border-radius:6px;
 margin-top:10px;  
 }  
   
-#dailyLedgerBox{background:#f8fafc;color:#172033;padding:16px;border:1px solid #e2e8f0;border-radius:12px;font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.65;max-height:none}  
+#dailyLedgerBox{background:#f8fafc;color:#172033;padding:16px;border:1px solid #e2e8f0;border-radius:12px;font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.65;max-height:none}
+@media print{body{background:#fff!important}.ledger-container{max-width:none;padding:0}.ledger-actions,#ledgerDate,#ledgerStatus,.retention{display:none!important}.ledger-card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}#dailyLedgerBox{background:#fff!important;color:#111!important;border:1px solid #ddd;max-height:none}}  
   
 </style>  </head>  <body>  <div class="ledger-container">  <h2>📒 Daily Ledger</h2>  <!-- DATE SELECTOR -->  <div class="ledger-card ledger-actions">  <input type="date" id="ledgerDate">  <button onclick="loadLedgerByDate()">  
 Load Ledger  
@@ -115,7 +116,7 @@ Close Day
 📊 Download Excel  
 </button>  <button onclick="shareLedgerWhatsApp(document.querySelector('#ledgerDate').value)">  
 📤 Share WhatsApp  
-</button>  </div>  <div class="ledger-card">  <h3>📄 Daily Ledger Report</h3><p style="font-size:12px;color:#64748b">Select any date above. Print or download the report for that day.</p>  <div id="dailyLedgerBox"></div>  </div><div class="ledger-card" style="font-size:12px;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;color:#854d0e"><strong>Data retention:</strong> No automatic date-based deletion. Current transaction arrays are stored in per-type Firestore documents (maximum 1 MiB per Standard document), so no guaranteed number of years can be promised. Check Firebase Console → Firestore → Usage.</div></div>  <!-- FIREBASE -->  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>  <script src="../js/firebase.js"></script>  <script src="../js/ledger-engine.js"></script>  <script src="../js/withdraw-engine.js"></script>  <script src="../js/expense-engine.js"></script>  <script src="../js/gst-engine.js"></script>  <script src="../js/universalBar.js"></script>  <script>  
+</button> <button onclick="window.print()">🖨 Print Report</button>  </div>  <div class="ledger-card">  <h3>📄 Daily Ledger Report</h3><p style="font-size:12px;color:#64748b">Select any date above. Print or download the report for that day.</p>  <div id="dailyLedgerBox"></div>  </div><div class="ledger-card" style="font-size:12px;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;color:#854d0e"><strong>Data retention:</strong> No automatic date-based deletion. Current transaction arrays are stored in per-type Firestore documents (maximum 1 MiB per Standard document), so no guaranteed number of years can be promised. Check Firebase Console → Firestore → Usage.</div></div>  <!-- FIREBASE -->  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>  <script src="../js/firebase.js"></script>  <script src="../js/ledger-engine.js"></script>  <script src="../js/withdraw-engine.js"></script>  <script src="../js/expense-engine.js"></script>  <script src="../js/gst-engine.js"></script>  <script src="../js/universalBar.js"></script>  <script>  
   
 const qs = s => document.querySelector(s)  
   
@@ -259,7 +260,6 @@ window.addEventListener("ledger-ready",()=>{
   
 renderLedger()  
 loadTodayLedger()
-if(document.getElementById("ledgerDate").value === ledgerEngine.getDateKey()) loadLedgerByDate()
 document.getElementById("ledgerDate").value = ledgerEngine.getDateKey()
 loadLedgerByDate()  
   
