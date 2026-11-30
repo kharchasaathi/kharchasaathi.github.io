@@ -441,7 +441,7 @@ if(typeof updateLedgerField === "function"){
 
   try{
 
-    if(profitVal > 0)
+    if(profitVal !== 0)
       await updateLedgerField("serviceProfit", profitVal);
 
     if(investVal > 0)
@@ -511,7 +511,7 @@ if(typeof updateLedgerField === "function"){
 
   try{
 
-    if(profitVal > 0)
+    if(profitVal !== 0)
       await updateLedgerField("serviceProfit", profitVal);
 
     if(investVal > 0)
