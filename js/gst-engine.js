@@ -11,7 +11,7 @@ window.__gstEngineLoaded=true;
 const DEFAULTS={
   enabled:false,
   registrationType:"regular",
-  defaultRate:18,
+  defaultRate:0,
   customRate:18,
   priceMode:"inclusive",
   supplyType:"intra",
