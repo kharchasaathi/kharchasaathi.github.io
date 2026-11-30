@@ -117,10 +117,10 @@ return amount;
 async function withdrawOpening(amount,note=""){
 
 const L = validateLedger();
-if(!L) return;
+if(!L) return false;
 
 amount = validateAmount(amount);
-if(!amount) return;
+if(!amount) return false;
 
 const opening = Number(L.openingBalance || 0);
 const withdrawn = Number(L.openingWithdraw || 0);
@@ -134,7 +134,7 @@ alert(
 "Available: ₹" + Math.round(available)
 );
 
-return;
+return false;
 }
 
 if(await updateLedgerField("openingWithdraw",amount)) saveWithdrawalRecord("Opening Balance",amount,note);
@@ -149,10 +149,10 @@ if(await updateLedgerField("openingWithdraw",amount)) saveWithdrawalRecord("Open
 async function withdrawSalesProfit(amount,note=""){
 
 const L = validateLedger();
-if(!L) return;
+if(!L) return false;
 
 amount = validateAmount(amount);
-if(!amount) return;
+if(!amount) return false;
 
 const profit = Number(L.salesProfit || 0);
 const withdrawn = Number(L.salesProfitWithdraw || 0);
@@ -166,7 +166,7 @@ alert(
 "Available: ₹" + Math.round(available)
 );
 
-return;
+return false;
 }
 
 if(await updateLedgerField("salesProfitWithdraw",amount)) saveWithdrawalRecord("Sales Profit",amount,note);
@@ -181,10 +181,10 @@ if(await updateLedgerField("salesProfitWithdraw",amount)) saveWithdrawalRecord("
 async function withdrawServiceProfit(amount,note=""){
 
 const L = validateLedger();
-if(!L) return;
+if(!L) return false;
 
 amount = validateAmount(amount);
-if(!amount) return;
+if(!amount) return false;
 
 const profit = Number(L.serviceProfit || 0);
 const withdrawn = Number(L.serviceProfitWithdraw || 0);
@@ -198,7 +198,7 @@ alert(
 "Available: ₹" + Math.round(available)
 );
 
-return;
+return false;
 }
 
 if(await updateLedgerField("serviceProfitWithdraw",amount)) saveWithdrawalRecord("Service Profit",amount,note);
@@ -213,10 +213,10 @@ if(await updateLedgerField("serviceProfitWithdraw",amount)) saveWithdrawalRecord
 async function withdrawStock(amount,note=""){
 
 const L = validateLedger();
-if(!L) return;
+if(!L) return false;
 
 amount = validateAmount(amount);
-if(!amount) return;
+if(!amount) return false;
 
 const invest = Number(L.salesInvestmentReturn || 0);
 const withdrawn = Number(L.stockWithdrawTotal || 0);
@@ -230,7 +230,7 @@ alert(
 "Available: ₹" + Math.round(available)
 );
 
-return;
+return false;
 }
 
 if(await updateLedgerField("stockWithdrawTotal",amount)) saveWithdrawalRecord("Stock Investment",amount,note);
@@ -245,10 +245,10 @@ if(await updateLedgerField("stockWithdrawTotal",amount)) saveWithdrawalRecord("S
 async function withdrawService(amount,note=""){
 
 const L = validateLedger();
-if(!L) return;
+if(!L) return false;
 
 amount = validateAmount(amount);
-if(!amount) return;
+if(!amount) return false;
 
 const invest = Number(L.serviceInvestmentReturn || 0);
 const withdrawn = Number(L.serviceWithdrawTotal || 0);
@@ -262,7 +262,7 @@ alert(
 "Available: ₹" + Math.round(available)
 );
 
-return;
+return false;
 }
 
 if(await updateLedgerField("serviceWithdrawTotal",amount)) saveWithdrawalRecord("Service Investment",amount,note);
@@ -277,10 +277,10 @@ if(await updateLedgerField("serviceWithdrawTotal",amount)) saveWithdrawalRecord(
 async function withdrawGST(amount){
 
 const L = validateLedger();
-if(!L) return;
+if(!L) return false;
 
 amount = validateAmount(amount);
-if(!amount) return;
+if(!amount) return false;
 
 // GST payments are currency amounts: compare integer paise to avoid
 // floating-point errors (for example, ₹0.88 being stored as 0.879999...).
@@ -294,7 +294,7 @@ if(amountPaise > availablePaise){
     "GST payment limit exceeded.\n\n" +
     "Available GST: ₹" + (availablePaise / 100).toFixed(2)
   );
-  return;
+  return false;
 }
 
 if(await updateLedgerField("gstPaid", amountPaise / 100)) saveWithdrawalRecord("GST Payment",amountPaise/100,"GST paid");
@@ -362,9 +362,11 @@ document.addEventListener("click",async event=>{
   if(!Number.isFinite(amount)||amount<=0){alert("Enter a valid withdraw amount");return;}
   button.disabled=true;
   try{
-    await withdrawSalesProfit(amount,note);
-    document.getElementById("wdAmount").value="";
-    document.getElementById("wdNote").value="";
+    const saved=await withdrawSalesProfit(amount,note);
+    if(saved){
+      document.getElementById("wdAmount").value="";
+      document.getElementById("wdNote").value="";
+    }
   }finally{button.disabled=false;}
 });
 window.addEventListener("load",renderWithdraw);
