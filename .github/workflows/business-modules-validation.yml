@@ -19,6 +19,7 @@ on:
       - fix/daily-ledger-date-reports
       - feat/23-language-user-preference
       - fix/language-selector-default-english-label
+      - fix/expense-sync-source-of-truth
   pull_request:
     branches:
       - main
