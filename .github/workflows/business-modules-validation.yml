@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/business-onboarding-universal-services
+      - feat/product-subcategories-brand-model
   pull_request:
     branches:
       - main
@@ -26,5 +27,8 @@ jobs:
           node --check js/firebase.js
           node --check js/business-setup.js
           node --check js/service.js
+          node --check js/types.js
+          node --check js/stock.js
+          node --check js/sales.js
       - name: Validate onboarding and service integration
         run: node scripts/validate-business-modules.mjs
