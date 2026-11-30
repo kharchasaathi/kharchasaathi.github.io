@@ -34,7 +34,7 @@ body{
   z-index:100;
 }
 
-.header-title{
+.header{align-items:center;gap:14px;flex-wrap:wrap}.header-title{
   font-size:26px;
   font-weight:700;
   color:var(--blue);
@@ -136,6 +136,7 @@ body{
 
 <div class="header">
   <div class="header-title">KharchaSaathi</div>
+  <select id="ksHomeLanguage" data-ks-language-select aria-label="Choose language" style="padding:8px 10px;border:1px solid #dbe3ee;border-radius:10px;background:#fff;font:inherit;font-size:13px"></select>
 </div>
 
 <div class="section-title">📦 Business Tools</div>
@@ -160,7 +161,9 @@ body{
 <!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
 <script src="/js/firebase.js"></script>
+<script src="/js/language.js"></script>
 
 <script>
 (function waitAuth(){
