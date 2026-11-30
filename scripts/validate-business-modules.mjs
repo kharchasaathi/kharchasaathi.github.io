@@ -232,7 +232,7 @@ assert.match(dailyLedgerEngineSource, /COLLECTION DETAILS/, "Daily report must i
 assert.match(dailyLedgerEngineSource, /box\.replaceChildren\(pre\)/, "Ledger report must render as text to avoid HTML injection");
 console.log("Daily ledger date-report checks passed.");
 
-const ledgerInlineScripts = [...ledgerPage.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(match => match[1]);
+const ledgerInlineScripts = ledgerPage.split("<script>").slice(1).map(chunk => chunk.split("</script>")[0]);
 assert.ok(ledgerInlineScripts.length > 0, "Daily ledger must have its date-selection script");
 for (const script of ledgerInlineScripts) new vm.Script(script);
 assert.match(ledgerPage, /document\.getElementById\("ledgerDate"\)\.value = ledgerEngine\.getDateKey\(\)/, "Daily ledger must default to today's ledger date");
