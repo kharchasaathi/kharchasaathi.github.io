@@ -214,20 +214,36 @@ const [allSales,allServices,allExpenses,allWithdrawals,allCollections] = await P
 ]);
 const key = value => {
   if(!value) return "";
-  const s=String(value);
+  if(value && typeof value.toDate === "function") value=value.toDate();
+  if(value instanceof Date && !Number.isNaN(value.getTime())){
+    return value.getFullYear()+"-"+String(value.getMonth()+1).padStart(2,"0")+"-"+String(value.getDate()).padStart(2,"0");
+  }
+  const s=String(value).trim();
   if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  if(/^\d{2}-\d{2}-\d{4}$/.test(s)){const [d,m,y]=s.split("-");return y+"-"+m+"-"+d;}
-  return s.slice(0,10);
+  if(/^\d{2}[-/]\d{2}[-/]\d{4}$/.test(s)){
+    const [d,m,y]=s.split(/[-/]/);return y+"-"+m+"-"+d;
+  }
+  const iso=s.match(/^(\d{4}-\d{2}-\d{2})T/);
+  return iso?iso[1]:"";
 };
 window.loadedLedgerByDate = L;
 window.sales = (Array.isArray(allSales)?allSales:[]).filter(x=>key(x.date)===date);
 window.services = (Array.isArray(allServices)?allServices:[]).filter(x=>key(x.date_in)===date||key(x.date_out)===date);
 {
-  const ledgerExpenses=Array.isArray(L.expenses)?L.expenses:[];
-  const cloudExpenses=(Array.isArray(allExpenses)?allExpenses:[]).filter(x=>key(x.date)===date);
+  // The selected ledger document is the authoritative date container for its
+  // embedded expense array. Normalize legacy date formats and recover missing
+  // per-entry dates from the document key instead of silently dropping rows.
+  const ledgerExpenses=(Array.isArray(L.expenses)?L.expenses:[]).map(x=>({
+    ...x,
+    date:key(x.date)||date
+  }));
+  const cloudExpenses=(Array.isArray(allExpenses)?allExpenses:[])
+    .filter(x=>key(x.date)===date)
+    .map(x=>({...x,date:key(x.date)}));
   const merged=[...ledgerExpenses,...cloudExpenses];
   const seen=new Set();
   window.expenses=merged.filter(x=>{
+    if(key(x.date)!==date)return false;
     const sig=String(x.id||"")+"|"+key(x.date)+"|"+String(x.category||"")+"|"+Number(x.amount||0)+"|"+String(x.note||"");
     if(seen.has(sig))return false;seen.add(sig);return true;
   });
@@ -321,10 +337,13 @@ window.addEventListener("ledger-ready",()=>{
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const dateKey=v=>{
     if(!v)return "";
-    const s=String(v);
+    if(v && typeof v.toDate==="function")v=v.toDate();
+    if(v instanceof Date && !Number.isNaN(v.getTime()))return v.getFullYear()+"-"+String(v.getMonth()+1).padStart(2,"0")+"-"+String(v.getDate()).padStart(2,"0");
+    const s=String(v).trim();
     if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
-    if(/^\d{2}-\d{2}-\d{4}$/.test(s)){const [d,m,y]=s.split("-");return y+"-"+m+"-"+d;}
-    return s.slice(0,10);
+    if(/^\d{2}[-/]\d{2}[-/]\d{4}$/.test(s)){const [d,m,y]=s.split(/[-/]/);return y+"-"+m+"-"+d;}
+    const iso=s.match(/^(\d{4}-\d{2}-\d{2})T/);
+    return iso?iso[1]:"";
   };
   const groupBy=(rows,keyFn)=>{
     const out={};rows.forEach(row=>{const key=keyFn(row)||"Other";(out[key]??=[]).push(row);});return out;
@@ -390,6 +409,9 @@ window.addEventListener("ledger-ready",()=>{
       return `<tr><td>${esc(cat)}</td><td class="num">${qty}</td><td class="num">${money(gross)}</td><td class="num">${money(cost)}</td><td class="num">${money(gst)}</td><td class="num">${money(profit)}</td></tr>`;
     });
     const expenseRows=Object.entries(m.expenseGroups).map(([cat,rows])=>`<tr><td>${esc(cat)}</td><td>${rows.map(x=>esc(x.note||"-")).join(", ")}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.amount),0))}</td></tr>`);
+    if(!expenseRows.length&&m.expenseTotal>0){
+      expenseRows.push(`<tr><td>Unitemized expense</td><td>Individual expense record is unavailable; the saved ledger total is retained.</td><td class="num">${money(m.expenseTotal)}</td></tr>`);
+    }
     const serviceRows=Object.entries(m.serviceGroups).map(([cat,rows])=>`<tr><td>${esc(cat)}</td><td class="num">${rows.length}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.paid),0))}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.invest),0))}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.profit),0))}</td></tr>`);
     const withdrawalRows=m.withdrawals.map(x=>`<tr><td>${esc(x.type||"Withdrawal")}${x.legacy?' <small>(legacy total)</small>':""}</td><td>${esc(x.note||"-")}</td><td class="num">${money(x.amount)}</td></tr>`);
     const collectionGroups=groupBy(m.collections,x=>(x.mode||"Other")+" · "+(x.source||"Collection"));

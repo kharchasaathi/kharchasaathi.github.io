@@ -245,7 +245,7 @@ assert.match(ledgerPage, /ledger-report-section/, "Daily ledger must render cate
 assert.match(ledgerPage, /FINAL DAILY CALCULATION/, "Daily ledger must show the final closing-balance calculation");
 assert.match(ledgerPage, /Sales Investment \/ Cost Return/, "Final calculation must show sales cost/investment returned");
 assert.match(ledgerPage, /Service Investment Return/, "Final calculation must show service investment returned");
-assert.match(ledgerPage, /const ledgerExpenses=Array\.isArray\(L\.expenses\)/, "Expense details must merge ledger and cloud expense records");
+assert.match(ledgerPage, /const ledgerExpenses=\(Array\.isArray\(L\.expenses\)\?L\.expenses:\[\]\)\.map/, "Expense details must normalize ledger records and merge cloud expense records");
 assert.match(ledgerPage, /window\.generateDailyLedgerText=textReport/, "Text/WhatsApp report must use the same structured statement totals");
 assert.match(ledgerPage, /window\.downloadLedgerCSV=function/, "Excel/CSV export must use categorized transaction data");
 assert.match(ledgerPage, /@media print/, "Structured statement must have a clean print layout");
@@ -301,3 +301,9 @@ assert.doesNotMatch(ledgerPage, /[\u0C00-\u0C7F]/, "English daily ledger HTML mu
 assert.ok(languageSource.includes("noEntries:\"No entries for this date.\""));
 assert.ok(languageSource.includes("noEntries:\"ఈ తేదీకి సంబంధించిన వివరాలు లేవు\""));
 console.log("Daily Ledger empty-state language fallback checks passed.");
+
+const expenseLedgerPage = fs.readFileSync("tools/daily-ledger.html", "utf8");
+assert.ok(expenseLedgerPage.includes(String.raw`^\d{2}[-/]\d{2}[-/]\d{4}$`), "Daily Ledger must normalize legacy slash and dash date formats");
+assert.match(expenseLedgerPage, /date:key\(x\.date\)\|\|date/, "Ledger-embedded expenses must recover a missing date from their parent ledger document");
+assert.match(expenseLedgerPage, /Unitemized expense/, "A saved expense total must remain visible when historical item details are unavailable");
+console.log("Daily Ledger expense date normalization and missing-detail fallback checks passed.");
