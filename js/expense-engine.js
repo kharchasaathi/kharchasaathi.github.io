@@ -29,247 +29,169 @@ const num = v => isNaN(v = Number(v)) ? 0 : v;
    LOAD EXPENSES FROM FIRESTORE
 =========================================================== */
 
-async function loadExpenses(){
-
-  if(!window.ledgerEngine) return;
-
-  const user = auth?.currentUser;
-  if(!user) return;
-
-  const date = ledgerEngine.getDateKey();
-
+function expenseKey(e){
+  if(e?.id) return "id:"+e.id;
+  return "legacy:"+[e?.date||"",e?.category||"General",Number(e?.amount||0),e?.note||""].join("|");
+}
+function mergeExpenseLists(...lists){
+  const out=[],counts=new Map();
+  lists.forEach(list=>{
+    const local=new Map();
+    (Array.isArray(list)?list:[]).forEach(item=>{
+      if(!item || typeof item!=="object") return;
+      const key=expenseKey(item), n=(local.get(key)||0)+1;
+      local.set(key,n);
+      if(n>(counts.get(key)||0)){out.push({...item});counts.set(key,n);}
+    });
+  });
+  return out;
+}
+function selectedExpenseDate(){
+  return document.getElementById("expDate")?.value || ledgerEngine?.getDateKey?.() || "";
+}
+async function loadExpenses(date=selectedExpenseDate()){
+  const user=auth?.currentUser;
+  if(!user || !window.ledgerEngine || !date) return;
   try{
-
-    const doc = await db
-      .collection("users")
-      .doc(user.uid)
-      .collection("ledger")
-      .doc(date)
-      .get();
-
-    const data = doc.data() || {};
-
-    window.expenses = data.expenses || [];
-
+    const snap=await db.collection("users").doc(user.uid).collection("ledger").doc(date).get();
+    const data=snap.exists?(snap.data()||{}):{};
+    const dayItems=Array.isArray(data.expenses)?data.expenses:[];
+    window.__ledgerExpenseRecords=window.__ledgerExpenseRecords||{};
+    window.__ledgerExpenseRecords[date]=dayItems;
+    window.expenses=mergeExpenseLists(window.expenses,dayItems,...Object.values(window.__ledgerExpenseRecords));
     renderExpenses();
-
   }catch(err){
-
     console.error("Expense load failed",err);
-
+    const status=document.getElementById("expenseStatus");
+    if(status) status.textContent="Could not load expense records. Please refresh and try again.";
   }
-
 }
 
-window.addEventListener("ledger-ready",loadExpenses);
-
+/* ===========================================================
+   ADD EXPENSE
 
 /* ===========================================================
    ADD EXPENSE
 =========================================================== */
 
 async function addExpense(amount,note=""){
-
-  const user = auth?.currentUser;
-
-  if(!user){
-    alert("Login required");
-    return;
+  const user=auth?.currentUser;
+  if(!user){alert("Login required");return false;}
+  if(!window.ledgerEngine){alert("Ledger engine not ready");return false;}
+  const L=ledgerEngine.getCurrent();
+  if(!L){alert("Ledger not loaded");return false;}
+  if(L.isClosed){alert("Ledger already closed for today");return false;}
+  amount=num(amount);
+  if(!Number.isFinite(amount)||amount<=0){alert("Enter a valid amount");return false;}
+  const date=ledgerEngine.getDateKey();
+  const chosenDate=document.getElementById("expDate")?.value||date;
+  if(chosenDate!==date){
+    alert("You can view previous dates here. New expenses can only be added to the active ledger date.");
+    return false;
   }
-
-  if(!window.ledgerEngine){
-    alert("Ledger engine not ready");
-    return;
-  }
-
-  const L = ledgerEngine.getCurrent();
-
-  if(!L){
-    alert("Ledger not loaded");
-    return;
-  }
-
-  if(L.isClosed){
-    alert("Ledger already closed for today");
-    return;
-  }
-
-  amount = num(amount);
-
-  if(amount<=0){
-    alert("Invalid amount");
-    return;
-  }
-
-  const date = ledgerEngine.getDateKey();
-
-  const category =
-  document.getElementById("expCat")?.value
-  || "General";
-
-  const expenseRecord = {
-
-    date:date,
-    category:category,
-    amount:amount,
-    note:note || ""
-
-  };
-
+  const category=(document.getElementById("expCat")?.value||"").trim()||"General";
+  const record={id:"exp_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,9),
+    date,category,amount,note:String(note||"").trim(),createdAt:Date.now()};
+  const root=db.collection("users").doc(user.uid);
+  const globalRef=root.collection("data").doc("expenses");
+  const dayRef=root.collection("ledger").doc(date);
   try{
-
-    await db
-    .collection("users")
-    .doc(user.uid)
-    .collection("ledger")
-    .doc(date)
-    .set({
-
-      expenses:
-      firebase.firestore.FieldValue.arrayUnion(expenseRecord)
-
-    },{merge:true});
-
-    window.expenses.push(expenseRecord);
-
+    await db.runTransaction(async tx=>{
+      const [globalSnap,daySnap]=await Promise.all([tx.get(globalRef),tx.get(dayRef)]);
+      const gd=globalSnap.exists?(globalSnap.data()||{}):{};
+      const dd=daySnap.exists?(daySnap.data()||{}):{};
+      tx.set(globalRef,{value:mergeExpenseLists(Array.isArray(gd.value)?gd.value:[],[record]),updated:Date.now()});
+      tx.set(dayRef,{expenses:mergeExpenseLists(Array.isArray(dd.expenses)?dd.expenses:[],[record]),updatedAt:Date.now()},{merge:true});
+    });
+    window.expenses=mergeExpenseLists(window.expenses,[record]);
+    window.__ledgerExpenseRecords=window.__ledgerExpenseRecords||{};
+    window.__ledgerExpenseRecords[date]=mergeExpenseLists(window.__ledgerExpenseRecords[date]||[],[record]);
   }catch(err){
-
     console.error("Expense save failed",err);
-    alert("Expense save failed");
-    return;
-
+    alert("Expense could not be saved. No ledger total was changed.");
+    return false;
   }
-
   if(typeof updateLedgerField==="function"){
-
-    await updateLedgerField(
-      "expensesTotal",
-      amount
-    );
-
+    const ok=await updateLedgerField("expensesTotal",amount);
+    if(ok===false){
+      alert("Expense details were saved, but the ledger total update failed. Refresh and verify the balance before retrying.");
+      await loadExpenses(date);
+      return false;
+    }
   }
-
-  renderExpenses();
-  window.renderUniversalBar?.();
-
-  window.dispatchEvent(
-    new Event("ledger-updated")
-  );
-
+  renderExpenses();window.renderUniversalBar?.();
+  window.dispatchEvent(new Event("ledger-updated"));
+  return true;
 }
 
+/* ===========================================================
+   RENDER EXPENSE TABLE
 
 /* ===========================================================
    RENDER EXPENSE TABLE
 =========================================================== */
 
 function renderExpenses(){
-
-  const tbody =
-  document.querySelector("#expensesTable tbody");
-
-  const totalEl =
-  document.getElementById("expTotal");
-
+  const tbody=document.querySelector("#expensesTable tbody"),totalEl=document.getElementById("expTotal");
   if(!tbody) return;
-
-  tbody.innerHTML="";
-
-  let total=0;
-
-  window.expenses.forEach((e,i)=>{
-
+  const date=selectedExpenseDate();
+  const rows=(Array.isArray(window.expenses)?window.expenses:[]).filter(e=>!date||e.date===date)
+    .sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  tbody.innerHTML="";let total=0;
+  rows.forEach(e=>{
     total+=num(e.amount);
-
     const tr=document.createElement("tr");
-
-    tr.innerHTML=`
-    <td>${e.date}</td>
-    <td>${e.category}</td>
-    <td>${e.amount}</td>
-    <td>${e.note||""}</td>
-    <td>
-      <button onclick="deleteExpense(${i})"
-      style="background:#ef4444;color:white;border:none;padding:4px 8px;border-radius:6px">
-      Delete
-      </button>
-    </td>
-    `;
-
-    tbody.appendChild(tr);
-
+    [e.date||"",e.category||"General",num(e.amount).toFixed(2),e.note||""].forEach(v=>{
+      const td=document.createElement("td");td.textContent=String(v);tr.appendChild(td);
+    });
+    const action=document.createElement("td");
+    if(e.date===ledgerEngine?.getDateKey?.()&&!ledgerEngine.getCurrent()?.isClosed){
+      const btn=document.createElement("button");btn.type="button";btn.className="small-btn";
+      btn.textContent="Delete";btn.addEventListener("click",()=>window.deleteExpenseById(e.id,e));action.appendChild(btn);
+    }else action.textContent="—";
+    tr.appendChild(action);tbody.appendChild(tr);
   });
-
-  if(totalEl){
-    totalEl.textContent=total;
-  }
-
+  if(totalEl) totalEl.textContent=total.toFixed(2);
+  const status=document.getElementById("expenseStatus");
+  if(status) status.textContent=rows.length?rows.length+" expense record(s) for "+date:"No expense records for "+date+".";
 }
 
+/* ===========================================================
+   DELETE EXPENSE
 
 /* ===========================================================
    DELETE EXPENSE
 =========================================================== */
 
-window.deleteExpense = async function(index){
-
-  const user = auth?.currentUser;
-  if(!user) return;
-
-  if(!window.ledgerEngine){
-    alert("Ledger engine not ready");
-    return;
+window.deleteExpenseById=async function(id,record){
+  const user=auth?.currentUser;if(!user||!record)return;
+  const date=record.date;
+  if(date!==ledgerEngine?.getDateKey?.()||ledgerEngine.getCurrent()?.isClosed){
+    alert("Only expenses in the active, open ledger day can be deleted here.");return;
   }
-
-  const exp = window.expenses[index];
-  if(!exp) return;
-
-  if(!confirm("Delete this expense?")) return;
-
-  if(!confirm(
-  "Restore this expense amount to ledger balance?\n\nOK = Restore balance\nCancel = Go back"
-  )) return;
-
-  const date = ledgerEngine.getDateKey();
-
+  if(!confirm("Delete this expense? The daily expense total and counter balance will be recalculated."))return;
+  const root=db.collection("users").doc(user.uid),globalRef=root.collection("data").doc("expenses"),dayRef=root.collection("ledger").doc(date);
+  const matches=item=>id?item?.id===id:(item?.date===record.date&&(item?.category||"General")===(record.category||"General")&&num(item?.amount)===num(record.amount)&&(item?.note||"")===(record.note||""));
   try{
-
-    await db
-    .collection("users")
-    .doc(user.uid)
-    .collection("ledger")
-    .doc(date)
-    .update({
-
-      expenses:
-      firebase.firestore.FieldValue.arrayRemove(exp)
-
+    await db.runTransaction(async tx=>{
+      const [gs,ds]=await Promise.all([tx.get(globalRef),tx.get(dayRef)]);
+      const gd=gs.exists?(gs.data()||{}):{},dd=ds.exists?(ds.data()||{}):{};
+      const removeOne=list=>{let removed=false;return list.filter(item=>{if(!removed&&matches(item)){removed=true;return false;}return true;});};
+      tx.set(globalRef,{value:removeOne(Array.isArray(gd.value)?gd.value:[]),updated:Date.now()},{merge:true});
+      tx.set(dayRef,{expenses:removeOne(Array.isArray(dd.expenses)?dd.expenses:[]),updatedAt:Date.now()},{merge:true});
     });
-
-    window.expenses.splice(index,1);
-
-  }catch(err){
-
-    console.error("Expense delete failed",err);
-    alert("Delete failed");
-    return;
-
-  }
-
+  }catch(err){console.error("Expense delete failed",err);alert("Delete failed. No ledger total was changed.");return;}
+  window.expenses=(window.expenses||[]).filter(item=>!matches(item));
+  if(window.__ledgerExpenseRecords?.[date])window.__ledgerExpenseRecords[date]=window.__ledgerExpenseRecords[date].filter(item=>!matches(item));
   if(typeof updateLedgerField==="function"){
-
-    await updateLedgerField(
-      "expensesTotal",
-      -num(exp.amount)
-    );
-
+    const ok=await updateLedgerField("expensesTotal",-num(record.amount));
+    if(ok===false)alert("Expense removed, but ledger total update failed. Refresh and verify the balance.");
   }
+  renderExpenses();window.renderUniversalBar?.();window.dispatchEvent(new Event("ledger-updated"));
+};
 
-  renderExpenses();
-  window.renderUniversalBar?.();
-
-}
-
+/* ===========================================================
+   DAILY LEDGER REPORT GENERATOR
 
 /* ===========================================================
    DAILY LEDGER REPORT GENERATOR
