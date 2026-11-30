@@ -231,3 +231,10 @@ assert.match(ledgerEngineSource, /Sales Profit \(ledger total\)/, "Report summar
 assert.match(ledgerEngineSource, /COLLECTION DETAILS/, "Daily report must include collection details");
 assert.match(ledgerEngineSource, /box\.replaceChildren\(pre\)/, "Ledger report must render as text to avoid HTML injection");
 console.log("Daily ledger date-report checks passed.");
+
+const ledgerInlineScripts = [...ledgerPage.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(match => match[1]);
+assert.ok(ledgerInlineScripts.length > 0, "Daily ledger must have its date-selection script");
+for (const script of ledgerInlineScripts) new vm.Script(script);
+assert.match(ledgerPage, /document\.getElementById\("ledgerDate"\)\.value = ledgerEngine\.getDateKey\(\)/, "Daily ledger must default to today's ledger date");
+assert.match(ledgerPage, /Legacy ledger total/, "Older aggregate-only withdrawals must be represented in history");
+console.log("Daily ledger inline script syntax checks passed.");
