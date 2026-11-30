@@ -54,7 +54,8 @@ function addType(){
 
   window.types.push({
     id: uid("type"),
-    name
+    name,
+    subcategories: []
   });
 
   saveTypes?.();
