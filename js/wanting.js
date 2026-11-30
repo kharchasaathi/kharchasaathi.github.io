@@ -15,20 +15,30 @@ const wToInt  = window.toInternal;
 function renderWanting() {
   const tbody    = qs("#wantingTable tbody");
   const typeDrop = qs("#wantType");
+  const subDrop = qs("#wantSubcategory");
 
   if (!tbody || !typeDrop) return;
 
   /* ---- TYPE DROPDOWN ---- */
+  const selectedType=typeDrop.value;
   typeDrop.innerHTML =
     `<option value="">Select Type</option>` +
     (window.types || [])
       .map(t => `<option value="${esc(t.name)}">${esc(t.name)}</option>`)
       .join("");
+  if((window.types||[]).some(t=>t.name===selectedType))typeDrop.value=selectedType;
+  if(subDrop){
+    const category=(window.types||[]).find(t=>t.name===typeDrop.value);
+    const subs=Array.isArray(category?.subcategories)?category.subcategories:[];
+    const selectedSub=subDrop.value;
+    subDrop.innerHTML=`<option value="">Select subcategory (optional)</option>`+subs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    if(subs.includes(selectedSub))subDrop.value=selectedSub;
+  }
 
   const list = window.wanting || [];
 
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="5">No wanting items</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6">No wanting items</td></tr>`;
     return;
   }
 
@@ -37,6 +47,7 @@ function renderWanting() {
       <tr>
         <td data-label="Date">${wToDisp(w.date)}</td>
         <td data-label="Type">${esc(w.type)}</td>
+        <td data-label="Subcategory">${esc(w.subcategory || "-")}</td>
         <td data-label="Product">${esc(w.name)}</td>
         <td data-label="Note">${esc(w.note || "-")}</td>
 
@@ -61,6 +72,7 @@ function renderWanting() {
 ------------------------------------------------------- */
 function addWantingItem() {
   const type = qs("#wantType")?.value;
+  const subcategory = qs("#wantSubcategory")?.value || "";
   const name = qs("#wantName")?.value.trim();
   const note = qs("#wantNote")?.value.trim();
 
@@ -71,6 +83,7 @@ function addWantingItem() {
     id: uid("want"),
     date: todayDate(),
     type,
+    subcategory,
     name,
     note
   });
@@ -78,6 +91,7 @@ function addWantingItem() {
   saveWanting();
   renderWanting();
 
+  qs("#wantSubcategory").value = "";
   qs("#wantName").value = "";
   qs("#wantNote").value = "";
 
@@ -112,6 +126,7 @@ window.stock.push({
   batch,
 
   type: w.type,
+  subcategory: w.subcategory || "",
   name: w.name,
   date: todayDate(),
 
