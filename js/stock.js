@@ -63,8 +63,8 @@ window.addEventListener("load", migrateStockStructure);
    PRODUCT ID
 ========================================================== */
 
-function generateProductId(type,subcategory,name,brand="",model=""){
-return [type,subcategory,name,brand,model].map(v=>String(v||"").replace(/\s+/g,"").toUpperCase()).join("-");
+function generateProductId(type,subcategory,name){
+return [type,subcategory,name].map(v=>String(v||"").replace(/\s+/g,"").toUpperCase()).join("-");
 }
 
 
@@ -122,8 +122,6 @@ date=toInternalIfNeeded(date);
 const type=$("#ptype").value.trim();
 const subcategory=$("#psubcategory")?.value.trim()||"";
 const name=$("#pname").value.trim();
-const brand=$("#pbrand")?.value.trim()||"";
-const model=$("#pmodel")?.value.trim()||"";
 const qty=num($("#pqty").value);
 const cost=num($("#pcost").value);
 
@@ -132,7 +130,7 @@ return alert("Enter valid product details.");
 
 window.stock=window.stock||[];
 
-const productId=generateProductId(type,subcategory,name,brand,model);
+const productId=generateProductId(type,subcategory,name);
 const batch=generateBatch(productId);
 
 window.stock.push({
@@ -144,8 +142,6 @@ batch,
 type,
 subcategory,
 name,
-brand,
-model,
 date,
 
 qty,
@@ -169,8 +165,6 @@ renderStock?.();
 window.renderUniversalBar?.();
 
 $("#pname").value="";
-if($("#pbrand"))$("#pbrand").value="";
-if($("#pmodel"))$("#pmodel").value="";
 $("#pqty").value="";
 $("#pcost").value="";
 
@@ -371,9 +365,7 @@ time:new Date()
 
 type:batchItem.type,
 subcategory:batchItem.subcategory||"",
-product:batchItem.name,
-brand:batchItem.brand||"",
-model:batchItem.model||"",
+product:[batchItem.name,batchItem.brand,batchItem.model].filter(Boolean).join(" "),
 
 productId,
 qty,
@@ -568,7 +560,7 @@ return `
 
 <td>${toDisp(p.date)}</td>
 <td>${p.type}</td>
-<td>${p.name} ${(p.brand||p.model)?("— "+(p.brand||"")+" "+(p.model||"")):""}</td>
+<td>${[p.name,p.brand,p.model].filter(Boolean).join(" ")}</td>
 <td>${p.subcategory||"—"}</td>
 <td>${p.batch}</td>
 <td>${p.qty}</td>
