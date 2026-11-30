@@ -740,6 +740,54 @@ if(data.plan === "free_trial"){
 
   <h3>📦 Current Stock</h3>
 
+  <div class="card" id="gstSettingsPanel" style="margin:10px 0;padding:12px;border:1px solid var(--ks-border-soft);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div><b>🧾 GST</b><div style="font-size:12px;color:var(--ks-text-soft);margin-top:3px;">Optional tax calculation for stock sales</div></div>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">
+        <input id="gstEnabled" type="checkbox" style="width:20px;height:20px;accent-color:#16a34a;">
+        <span>GST ON / OFF</span>
+      </label>
+    </div>
+    <div id="gstConfigFields" hidden style="margin-top:12px;border-top:1px solid var(--ks-border-soft);padding-top:12px;">
+      <div class="row-inline" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <label style="min-width:180px;flex:1;font-size:13px;">Registration type
+          <select id="gstRegistrationType" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
+            <option value="regular">Regular GST</option>
+            <option value="composition">Composition Scheme</option>
+          </select>
+        </label>
+        <label id="gstRateBlock" style="min-width:130px;flex:1;font-size:13px;">Default GST rate
+          <select id="gstDefaultRate" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
+            <option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option><option value="custom">Custom %</option>
+          </select>
+        </label>
+        <label style="min-width:110px;flex:1;font-size:13px;">Custom rate %
+          <input id="gstCustomRate" type="number" min="0" max="100" step="0.01" placeholder="Enter %" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
+        </label>
+        <label style="min-width:180px;flex:1;font-size:13px;">Price entered is
+          <select id="gstPriceMode" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
+            <option value="inclusive">GST included in selling price</option>
+            <option value="exclusive">GST extra on selling price</option>
+          </select>
+        </label>
+        <label style="min-width:160px;flex:1;font-size:13px;">Supply type
+          <select id="gstSupplyType" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
+            <option value="intra">Within State (CGST + SGST)</option>
+            <option value="inter">Other State (IGST)</option>
+          </select>
+        </label>
+        <label style="min-width:180px;flex:1;font-size:13px;">GSTIN (optional)
+          <input id="gstin" type="text" maxlength="15" placeholder="15-character GSTIN" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
+        </label>
+        <label style="min-width:180px;flex:1;font-size:13px;">Business State
+          <input id="gstBusinessState" type="text" value="Andhra Pradesh" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
+        </label>
+      </div>
+      <p id="gstCompositionNote" hidden style="margin:10px 0 0;padding:9px;border-radius:8px;background:#fff7ed;color:#9a3412;font-size:12px;">Composition Scheme selected: this app will not add GST separately to customer bills. Composition tax and eligibility must be handled as per your GST registration.</p>
+      <p style="margin:10px 0 0;color:var(--ks-text-soft);font-size:12px;">GST settings are saved to your account. Product-specific GST rate and HSN can be entered while adding stock. Check the applicable rate/HSN with your tax adviser before billing.</p>
+    </div>
+  </div>
+
   <div class="row-inline"
     style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
 
@@ -777,6 +825,10 @@ if(data.plan === "free_trial"){
 
     <input id="pcost" type="number" placeholder="Cost ₹"
       style="width:100px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
+    <input id="gstProductRate" data-gst-field type="number" min="0" max="100" step="0.01" placeholder="GST % (optional)" title="Leave blank to use default GST rate" hidden
+      style="width:115px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
+    <input id="gstProductHsn" data-gst-field type="text" maxlength="8" placeholder="HSN code (optional)" hidden
+      style="width:130px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
 
     <button id="addStockBtn" class="small-btn">Add</button>
 
@@ -885,6 +937,7 @@ if(data.plan === "free_trial"){
         <th>Qty</th>
         <th>Price</th>
         <th>Total</th>
+        <th>GST</th>
         <th>Profit</th>
         <th>Status</th>
       </tr>
@@ -905,7 +958,7 @@ if(data.plan === "free_trial"){
 
       <!-- TOTAL PROFIT -->
       <tr>
-        <td colspan="6" style="text-align:right;font-weight:600;">
+        <td colspan="7" style="text-align:right;font-weight:600;">
           Total Profit:
         </td>
         <td id="profitTotal" style="font-weight:600;">0</td>
@@ -914,7 +967,7 @@ if(data.plan === "free_trial"){
 
       <!-- GLOBAL PENDING CREDIT -->
       <tr>
-        <td colspan="6" style="text-align:right;color:#b91c1c;font-weight:600;">
+        <td colspan="7" style="text-align:right;color:#b91c1c;font-weight:600;">
           Pending Credit (All Dates):
         </td>
         <td id="pendingCreditTotal"
@@ -1899,6 +1952,13 @@ document
     <div id="stockSaleEntry">
       <label class="stock-sale-field">Quantity<input id="stockSaleQty" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter quantity"></label>
       <label class="stock-sale-field">Selling Price per Unit (₹)<input id="stockSalePrice" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Enter selling price"></label>
+      <label id="stockSaleSupplyWrap" class="stock-sale-field" hidden>Supply type
+        <select id="stockSaleSupplyType" style="width:100%;padding:10px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);color:var(--ks-text-main);">
+          <option value="intra">Within State — CGST + SGST</option>
+          <option value="inter">Other State — IGST</option>
+        </select>
+      </label>
+      <div id="stockSaleGstPreview" class="stock-sale-review" hidden aria-live="polite" style="margin-top:10px;"></div>
       <div id="stockSalePaymentBlock"><div style="font-size:13px;font-weight:700;margin:12px 0 7px">Select Payment Mode</div>
         <div class="stock-pay-options"><button type="button" class="stock-pay-btn" data-stock-payment="Cash" aria-pressed="false">💵 Cash</button><button type="button" class="stock-pay-btn" data-stock-payment="UPI" aria-pressed="false">📱 UPI</button></div>
       </div>
