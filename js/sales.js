@@ -390,7 +390,7 @@ function renderSales(){
       <tr>
         <td>${s.date}<br><small>${s.time||""}</small></td>
         <td>${s.type}</td>
-        <td>${s.product}</td>
+        <td>${s.product}${s.brand||s.model?`<br><small>${s.brand||""} ${s.model||""}</small>`:""}</td>
         <td>${s.qty}</td>
         <td>₹${s.price}</td>
         <td>₹${s.total}</td>
