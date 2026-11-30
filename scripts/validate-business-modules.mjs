@@ -19,7 +19,8 @@ assert.match(dashboard, /\/js\/business-setup\.js/, "Business setup script is no
 assert.match(dashboard, /data-ks-open-profile/, "Business Profile editor button is missing");
 assert.match(dashboard, /Services &amp; Work Manager/, "Universal service manager heading is missing");
 assert.doesNotMatch(dashboard, /id="clearServiceBtn"/, "Destructive clear-all service button must not be exposed");
-assert.match(setup, /businessSetupRequired/, "New-account onboarding flag is not checked");
+assert.match(setup, /if\(snap\.exists&&snap\.data\(\)\?\.onboardingCompleted\)\{applyModules\(snap\.data\(\)\.enabledModules\);applyServiceCategories\(snap\.data\(\)\);return;\}[\s\S]*?renderShell\(\);/, "Accounts without completed profiles must be shown onboarding");
+assert.doesNotMatch(setup, /migratedFromLegacy/, "Legacy auto-migration must not bypass first-login onboarding");
 assert.match(setup, /onboardingCompleted/, "Business profile completion state is not checked");
 assert.match(setup, /collection\("settings"\)\.doc\("businessProfile"\)/, "User-scoped profile document path is missing");
 assert.match(firebase, /businessSetupRequired:\s*true/, "New users are not marked for onboarding");
