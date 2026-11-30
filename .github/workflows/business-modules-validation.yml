@@ -6,6 +6,7 @@ on:
       - feat/business-onboarding-universal-services
       - feat/product-subcategories-brand-model
       - fix/universal-subcategory-example
+      - simplify/product-name-single-field
   pull_request:
     branches:
       - main
