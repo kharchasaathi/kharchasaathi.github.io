@@ -285,7 +285,7 @@ const loginSource = fs.readFileSync("login.html", "utf8");
 const signupSource = fs.readFileSync("signup.html", "utf8");
 const homeSource = fs.readFileSync("index.html", "utf8");
 assert.match(languageSource, /const langs=\[[\s\S]*?\];/, "Language list must be defined");
-assert.equal((languageSource.match(/\["[a-z]+","/g) || []).length, 23, "Language selector must contain English plus 22 scheduled Indian languages");
+const languageListBlock = languageSource.match(/const langs=\[([\s\S]*?)\];/)?.[1] || "";\nassert.equal((languageListBlock.match(/\["[a-z]+","/g) || []).length, 23, "Language selector must contain English plus 22 scheduled Indian languages");
 assert.match(languageSource, /collection\("settings"\)\.doc\("preferences"\)/, "Language preference must be saved per user account");
 assert.match(languageSource, /localStorage\.setItem\("ks-language"/, "Language choice must persist on the current device");
 assert.match(languageSource, /closing:"Closing Balance"/, "Telugu must retain the standard English term Closing Balance where a clear equivalent is not preferred");
