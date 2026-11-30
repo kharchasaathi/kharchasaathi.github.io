@@ -48,6 +48,8 @@ assert.match(dashboard, /id="pbrand"/, "Product brand field is missing");
 assert.match(dashboard, /id="pmodel"/, "Product model field is missing");
 assert.match(types, /subcategories: \[\]/, "New categories must support subcategories");
 assert.match(types, /data-add-subcategory/, "Category manager must support adding subcategories");
+assert.match(types, /placeholder="e\.g\. Standard, Premium, Small, Large, Type A"/, "Subcategory example must be universal, not mobile-specific");
+assert.doesNotMatch(types, /placeholder="e\.g\. Back Guard, 6D Glass, UV Glass"/, "Mobile-specific example must not be shown for every business category");
 assert.match(types, /stockSubcategory\.innerHTML/, "Stock subcategory choices must follow the selected category");
 assert.match(stock, /subcategory,\s*name,\s*brand,\s*model/, "Stock records must store subcategory, brand and model");
 assert.match(stock, /generateProductId\(type,subcategory,name,brand,model\)/, "Brand/model must distinguish product identity for FIFO batches");

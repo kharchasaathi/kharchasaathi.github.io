@@ -144,7 +144,7 @@ function renderTypes(){
         <div class="category-subcategory-panel">
           <strong>Subcategories</strong>
           <div class="category-subcategory-list">${(Array.isArray(category.subcategories)?category.subcategories:[]).map(sub=>`<span class="category-subcategory-chip">${esc(sub)}</span>`).join("")||"No subcategories yet"}</div>
-          <div class="category-add-row"><input type="text" maxlength="60" placeholder="e.g. Back Guard, 6D Glass, UV Glass" data-subcategory-input="${index}"><button type="button" class="small-btn" data-add-subcategory="${index}">＋ Add subcategory</button></div>
+          <div class="category-add-row"><input type="text" maxlength="60" placeholder="e.g. Standard, Premium, Small, Large, Type A" data-subcategory-input="${index}"><button type="button" class="small-btn" data-add-subcategory="${index}">＋ Add subcategory</button></div>
         </div>
       </article>
     `;
