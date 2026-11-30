@@ -111,66 +111,37 @@ new Event("cloud-data-loaded")
 
 
 /* ==========================================================
-   ADD STOCK
+   ADD STOCK — GST METADATA SAFE
 ========================================================== */
-
 $("#addStockBtn")?.addEventListener("click",()=>{
-
 let date=$("#pdate").value||todayDate();
 date=toInternalIfNeeded(date);
-
 const type=$("#ptype").value.trim();
 const subcategory=$("#psubcategory")?.value.trim()||"";
 const name=$("#pname").value.trim();
 const qty=num($("#pqty").value);
 const cost=num($("#pcost").value);
-
-if(!type||!name||qty<=0||cost<=0)
-return alert("Enter valid product details.");
-
+const gstRateInput=$("#gstProductRate")?.value;
+const gstRate=gstRateInput===""||gstRateInput==null?null:Number(gstRateInput);
+const hsn=String($("#gstProductHsn")?.value||"").trim();
+if(!type||!name||qty<=0||cost<=0)return alert("Enter valid product details.");
+if(gstRate!==null&&(!Number.isFinite(gstRate)||gstRate<0||gstRate>100))return alert("Enter a valid product GST percentage (0–100).");
+if(hsn&&!/^\\d{4,8}$/.test(hsn))return alert("HSN code must contain 4 to 8 digits.");
 window.stock=window.stock||[];
-
 const productId=generateProductId(type,subcategory,name);
 const batch=generateBatch(productId);
-
 window.stock.push({
-
-id:uid("stk"),
-productId,
-batch,
-
-type,
-subcategory,
-name,
-date,
-
-qty,
-sold:0,
-cost,
-
-limit:num($("#globalLimit").value||2),
-reorderQty:1,
-
-history:[{
-date,
-qty,
-cost
-}]
-
+id:uid("stk"),productId,batch,type,subcategory,name,date,qty,sold:0,cost,
+gstRate,hsn,
+limit:num($("#globalLimit").value||2),reorderQty:1,
+history:[{date,qty,cost}]
 });
-
 window.saveStock();
-
-renderStock?.();
-window.renderUniversalBar?.();
-
-$("#pname").value="";
-$("#pqty").value="";
-$("#pcost").value="";
-
+renderStock?.();window.renderUniversalBar?.();
+$("#pname").value="";$("#pqty").value="";$("#pcost").value="";
+if($("#gstProductRate"))$("#gstProductRate").value="";
+if($("#gstProductHsn"))$("#gstProductHsn").value="";
 });
-
-
 /* ==========================================================
    FIFO HELPER
 ========================================================== */
@@ -314,35 +285,67 @@ function closeStockSale(){const modal=document.getElementById("stockSaleModal");
 window.closeStockSale=closeStockSale;
 document.addEventListener("click",e=>{const btn=e.target.closest("[data-stock-payment]");if(!btn)return;if(activeStockSale)activeStockSale.paymentMode=btn.dataset.stockPayment;document.querySelectorAll("[data-stock-payment]").forEach(item=>item.setAttribute("aria-pressed",String(item===btn)));});
 function reviewStockSale(){
-if(!activeStockSale)return;const item=(window.stock||[]).find(x=>x.id===activeStockSale.id);if(!item)return closeStockSale();
-const qty=num(document.getElementById("stockSaleQty").value),price=num(document.getElementById("stockSalePrice").value);
+if(!activeStockSale)return;
+const item=(window.stock||[]).find(x=>x.id===activeStockSale.id);
+if(!item)return closeStockSale();
+const qty=num(document.getElementById("stockSaleQty").value);
+const price=num(document.getElementById("stockSalePrice").value);
 const available=getFifoBatches(item.productId).reduce((sum,p)=>sum+num(p.qty)-num(p.sold),0);
 if(!Number.isInteger(qty)||qty<=0||qty>available)return alert("Enter a valid quantity (available: "+available+").");
 if(!Number.isFinite(price)||price<=0)return alert("Enter a valid selling price.");
 if(activeStockSale.mode==="Paid"&&!activeStockSale.paymentMode)return alert("Please tap Cash or UPI.");
 const estimate=estimateFifoCost(item.productId,qty);if(estimate.error)return alert(estimate.error);
-activeStockSale.qty=qty;activeStockSale.price=price;activeStockSale.customer=document.getElementById("stockSaleCustomer").value.trim();activeStockSale.phone=document.getElementById("stockSalePhone").value.trim();activeStockSale.estimatedCost=estimate.costUsed;
-const total=qty*price,profit=total-estimate.costUsed,modeText=activeStockSale.mode==="Credit"?"Credit":activeStockSale.paymentMode;
-let review="<strong>Product:</strong> "+escapeStockText(item.name)+"<br><strong>Quantity:</strong> "+qty+"<br><strong>Selling price:</strong> ₹"+price.toFixed(2)+" each<br><strong>Total:</strong> ₹"+total.toFixed(2)+"<br><strong>FIFO stock cost:</strong> ₹"+estimate.costUsed.toFixed(2)+"<br>";
-if(activeStockSale.mode==="Paid")review+="<strong>Estimated profit:</strong> ₹"+profit.toFixed(2)+"<br>";
-review+="<strong>Payment:</strong> "+modeText;if(activeStockSale.customer)review+="<br><strong>Customer:</strong> "+escapeStockText(activeStockSale.customer);
-document.getElementById("stockSaleReviewDetails").innerHTML=review;document.getElementById("stockSaleEntry").hidden=true;document.getElementById("stockSaleReview").hidden=false;
+const supply=document.getElementById("stockSaleSupplyType")?.value||window.gstSettings?.supplyType||"intra";
+const rate=window.gstEngine?.rateForProduct(item)||0;
+const tax=window.gstEngine?.calculateSale(price*qty,rate,supply)||{taxableValue:price*qty,gstAmount:0,cgst:0,sgst:0,igst:0,total:price*qty,rate:0};
+activeStockSale.qty=qty;activeStockSale.price=price;activeStockSale.customer=document.getElementById("stockSaleCustomer").value.trim();activeStockSale.phone=document.getElementById("stockSalePhone").value.trim();activeStockSale.estimatedCost=estimate.costUsed;activeStockSale.gst=tax;activeStockSale.supplyType=supply;
+const isTaxed=tax.gstAmount>0;
+const profit=tax.taxableValue-estimate.costUsed;
+let review="<strong>Product:</strong> "+escapeStockText(item.name)+"<br><strong>Quantity:</strong> "+qty+"<br><strong>Price entered / unit:</strong> ₹"+price.toFixed(2)+"<br><strong>Taxable value:</strong> ₹"+tax.taxableValue.toFixed(2)+"<br>";
+if(isTaxed){
+review+="<strong>GST ("+tax.rate+"%):</strong> ₹"+tax.gstAmount.toFixed(2)+"<br>";
+review+=tax.supplyType==="inter"?"<strong>IGST:</strong> ₹"+tax.igst.toFixed(2)+"<br>":"<strong>CGST:</strong> ₹"+tax.cgst.toFixed(2)+" · <strong>SGST:</strong> ₹"+tax.sgst.toFixed(2)+"<br>";
+}
+review+="<strong>Customer total:</strong> ₹"+tax.total.toFixed(2)+"<br><strong>FIFO stock cost:</strong> ₹"+estimate.costUsed.toFixed(2)+"<br>";
+if(activeStockSale.mode==="Paid")review+="<strong>Estimated profit (before other expenses):</strong> ₹"+profit.toFixed(2)+"<br>";
+review+="<strong>Payment:</strong> "+(activeStockSale.mode==="Credit"?"Credit":activeStockSale.paymentMode);
+if(activeStockSale.customer)review+="<br><strong>Customer:</strong> "+escapeStockText(activeStockSale.customer);
+document.getElementById("stockSaleReviewDetails").innerHTML=review;
+document.getElementById("stockSaleEntry").hidden=true;document.getElementById("stockSaleReview").hidden=false;
 }
 window.reviewStockSale=reviewStockSale;
 function backToStockSale(){document.getElementById("stockSaleEntry").hidden=false;document.getElementById("stockSaleReview").hidden=true;}
 window.backToStockSale=backToStockSale;
 async function confirmStockSale(){
-if(!activeStockSale)return;const state={...activeStockSale},item=(window.stock||[]).find(x=>x.id===state.id);if(!item)return closeStockSale();
-const latest=getFifoBatches(item.productId).reduce((sum,p)=>sum+num(p.qty)-num(p.sold),0);if(state.qty>latest)return alert("Stock changed. Please review the sale again.");
+if(!activeStockSale)return;
+const state={...activeStockSale},item=(window.stock||[]).find(x=>x.id===state.id);
+if(!item)return closeStockSale();
+const latest=getFifoBatches(item.productId).reduce((sum,p)=>sum+num(p.qty)-num(p.sold),0);
+if(state.qty>latest)return alert("Stock changed. Please review the sale again.");
 const btn=document.getElementById("stockSaleConfirmBtn");btn.disabled=true;btn.textContent="Saving…";
 try{
-const deducted=deductFIFO(item.productId,state.qty);if(deducted&&deducted.error)throw new Error(deducted.error);
-const cost=deducted.costUsed;checkProductWanting(item.productId);const total=state.qty*state.price,isPaid=state.mode==="Paid",profit=isPaid?total-cost:0;
-const sale={id:uid("sale"),date:todayDate(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),type:item.type,subcategory:item.subcategory||"",product:[item.name,item.brand,item.model].filter(Boolean).join(" "),productId:item.productId,qty:state.qty,price:state.price,total:total,profit:profit,cost:cost,batchBreakdown:deducted.breakdown||[],status:isPaid?"Paid":"Credit",fromCredit:!isPaid,paymentMode:isPaid?state.paymentMode:null,creditMode:null,customer:state.customer||"",phone:state.phone||"",collectionLogged:false,ledgerPosted:false};
+const deducted=deductFIFO(item.productId,state.qty);if(deducted?.error)throw new Error(deducted.error);
+const cost=deducted.costUsed;
+checkProductWanting(item.productId);
+const tax=state.gst||{taxableValue:state.qty*state.price,gstAmount:0,cgst:0,sgst:0,igst:0,total:state.qty*state.price,rate:0};
+const isPaid=state.mode==="Paid";
+const profit=isPaid?tax.taxableValue-cost:0;
+const sale={id:uid("sale"),date:todayDate(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),type:item.type,subcategory:item.subcategory||"",product:[item.name,item.brand,item.model].filter(Boolean).join(" "),productId:item.productId,qty:state.qty,price:state.price,subtotal:tax.taxableValue,total:tax.total,profit,cost,batchBreakdown:deducted.breakdown||[],gstRate:tax.rate||0,gstAmount:tax.gstAmount||0,cgst:tax.cgst||0,sgst:tax.sgst||0,igst:tax.igst||0,supplyType:tax.supplyType||state.supplyType||"intra",priceMode:tax.priceMode||window.gstSettings?.priceMode||"inclusive",hsn:item.hsn||"",status:isPaid?"Paid":"Credit",fromCredit:!isPaid,paymentMode:isPaid?state.paymentMode:null,creditMode:null,customer:state.customer||"",phone:state.phone||"",collectionLogged:false,ledgerPosted:false};
 window.sales=window.sales||[];window.sales.push(sale);window.saveSales&&window.saveSales();
-if(isPaid&&!sale.ledgerPosted&&typeof updateLedgerField==="function"){try{if(profit>0)await updateLedgerField("salesProfit",profit);if(cost>0)await updateLedgerField("salesInvestmentReturn",cost);sale.ledgerPosted=true;}catch(err){console.warn("Ledger update failed",err);}}
-if(isPaid){const details=item.name+" — Qty "+state.qty+" × ₹"+state.price+" = ₹"+total+" ("+state.paymentMode+")";window.addCollectionEntry&&window.addCollectionEntry("Stock Sale Collection",details,total,state.paymentMode);sale.collectionLogged=true;}
-renderStock();window.renderSales&&window.renderSales();window.renderCollection&&window.renderCollection();window.dispatchEvent(new Event("ledger-updated"));window.renderUniversalBar&&window.renderUniversalBar();closeStockSale();
+if(isPaid&&!sale.ledgerPosted&&typeof updateLedgerField==="function"){
+try{
+if(profit>0)await updateLedgerField("salesProfit",profit);
+if(cost>0)await updateLedgerField("salesInvestmentReturn",cost);
+if(sale.gstAmount>0)await updateLedgerField("gstCollected",sale.gstAmount);
+sale.ledgerPosted=true;
+}catch(err){console.warn("Ledger update failed",err);}
+}
+if(isPaid){
+const details=item.name+" — Qty "+state.qty+" × ₹"+state.price+" = ₹"+tax.total.toFixed(2)+" ("+state.paymentMode+")"+(sale.gstAmount>0?" · GST "+sale.gstRate+"% ₹"+sale.gstAmount.toFixed(2):"");
+window.addCollectionEntry&&window.addCollectionEntry("Stock Sale Collection",details,tax.total,state.paymentMode);
+sale.collectionLogged=true;
+}
+window.saveSales?.();renderStock();window.renderSales?.();window.renderCollection?.();window.dispatchEvent(new Event("ledger-updated"));window.renderUniversalBar?.();closeStockSale();
 }catch(err){alert(err.message||"Sale could not be saved.");}
 finally{const confirmBtn=document.getElementById("stockSaleConfirmBtn");if(confirmBtn){confirmBtn.disabled=false;confirmBtn.textContent="Confirm Sale";}}
 }
