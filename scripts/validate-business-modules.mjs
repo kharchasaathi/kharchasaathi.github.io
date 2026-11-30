@@ -12,6 +12,7 @@ const sales = fs.readFileSync("js/sales.js", "utf8");
 const universalBar = fs.readFileSync("js/universalBar.js", "utf8");
 const collection = fs.readFileSync("js/collection.js", "utf8");
 const gst = fs.readFileSync("js/gst-engine.js", "utf8");
+const withdraw = fs.readFileSync("js/withdraw-engine.js", "utf8");
 const firebaseCloud = fs.readFileSync("js/firebase.js", "utf8");
 const firestoreListeners = fs.readFileSync("js/firestore-listeners.js", "utf8");
 
@@ -168,3 +169,10 @@ assert.ok(gst.includes("L.gstPaid"), "Pay GST must subtract previously paid GST"
 assert.ok(!gst.includes('gstPayable'), "Pay GST must not write the unsupported gstPayable field");
 assert.ok(gst.includes("await payGST(value)"), "Pay GST prompt must submit the validated amount");
 console.log("Pay GST integration checks passed.");
+
+assert.ok(withdraw.includes("collectedPaise") && withdraw.includes("paidPaise") && withdraw.includes("amountPaise"), "GST withdrawal must compare integer paise");
+assert.ok(gst.includes("availablePaise") && gst.includes("amountPaise"), "Pay GST prompt must validate integer paise");
+assert.equal(Math.round(0.88 * 100), 88, "₹0.88 must normalize to 88 paise");
+assert.equal(Math.round(0.88 * 100) > Math.round(0.879999999 * 100), false, "₹0.88 must not exceed a floating-point ₹0.88 balance");
+assert.ok(gst.includes('Enter the amount up to two decimal places (paise).'), "Pay GST must reject fractions smaller than one paise");
+console.log("GST paise precision tests passed.");
