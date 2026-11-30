@@ -758,10 +758,10 @@ if(data.plan === "free_trial"){
         </label>
         <label id="gstRateBlock" style="min-width:130px;flex:1;font-size:13px;">Default GST rate
           <select id="gstDefaultRate" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
-            <option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option><option value="custom">Custom %</option>
+            <option value="0">0%</option><option value="0.25">0.25%</option><option value="3">3%</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option><option value="40">40%</option><option value="custom">Custom %</option>
           </select>
         </label>
-        <label style="min-width:110px;flex:1;font-size:13px;">Custom rate %
+        <label id="gstCustomRateWrap" style="min-width:110px;flex:1;font-size:13px;">Custom rate %
           <input id="gstCustomRate" type="number" min="0" max="100" step="0.01" placeholder="Enter %" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
         </label>
         <label style="min-width:180px;flex:1;font-size:13px;">Price entered is
