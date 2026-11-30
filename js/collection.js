@@ -28,7 +28,8 @@ const esc = v =>
   (v===undefined || v===null) ? "" : String(v);
 
 const today = () =>
-  new Date().toISOString().slice(0,10);
+  window.todayDate?.() ||
+  new Date().toLocaleDateString("en-CA");
 
 
 /* ----------------------------------------------------------
