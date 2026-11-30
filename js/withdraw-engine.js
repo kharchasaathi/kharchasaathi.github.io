@@ -38,7 +38,27 @@ function saveWithdrawalRecord(type, amount, note=""){
 function renderWithdraw(){
   const tbody=document.querySelector("#withdrawTable tbody");
   if(!tbody)return;
-  const rows=Array.isArray(window.__withdrawals)?window.__withdrawals:[];
+  const rows=Array.isArray(window.__withdrawals)?[...window.__withdrawals]:[];
+  // Show current-day legacy ledger totals too; older releases updated ledger
+  // counters but did not write individual history records.
+  const L=window.ledgerEngine?.getCurrent?.();
+  const today=window.ledgerEngine?.getDateKey?.();
+  if(L&&today){
+    const legacy=[
+      ["Opening Balance",L.openingWithdraw],
+      ["Sales Profit",L.salesProfitWithdraw],
+      ["Service Profit",L.serviceProfitWithdraw],
+      ["Stock Investment",L.stockWithdrawTotal],
+      ["Service Investment",L.serviceWithdrawTotal],
+      ["GST Payment",L.gstPaid]
+    ];
+    legacy.forEach(([type,value])=>{
+      const amount=Number(value)||0;
+      if(amount<=0)return;
+      const already=rows.some(item=>item.date===today&&item.type===type);
+      if(!already)rows.push({id:"legacy-"+type,date:today,timestamp:0,type,amount,note:"Earlier ledger total (individual note not available)"});
+    });
+  }
   const sorted=[...rows].sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0));
   if(!sorted.length){
     tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:#64748b;padding:16px;">No withdrawal records yet</td></tr>';
@@ -54,6 +74,8 @@ function renderWithdraw(){
 }
 window.renderWithdraw=renderWithdraw;
 window.addEventListener("cloud-data-loaded",renderWithdraw);
+window.addEventListener("ledger-ready",renderWithdraw);
+window.addEventListener("ledger-updated",renderWithdraw);
 
 
 
@@ -137,7 +159,8 @@ alert(
 return false;
 }
 
-if(await updateLedgerField("openingWithdraw",amount)) saveWithdrawalRecord("Opening Balance",amount,note);
+if(await updateLedgerField("openingWithdraw",amount)){ saveWithdrawalRecord("Opening Balance",amount,note); return true; }
+return false;
 
 }
 
@@ -169,7 +192,8 @@ alert(
 return false;
 }
 
-if(await updateLedgerField("salesProfitWithdraw",amount)) saveWithdrawalRecord("Sales Profit",amount,note);
+if(await updateLedgerField("salesProfitWithdraw",amount)){ saveWithdrawalRecord("Sales Profit",amount,note); return true; }
+return false;
 
 }
 
@@ -201,7 +225,8 @@ alert(
 return false;
 }
 
-if(await updateLedgerField("serviceProfitWithdraw",amount)) saveWithdrawalRecord("Service Profit",amount,note);
+if(await updateLedgerField("serviceProfitWithdraw",amount)){ saveWithdrawalRecord("Service Profit",amount,note); return true; }
+return false;
 
 }
 
@@ -233,7 +258,8 @@ alert(
 return false;
 }
 
-if(await updateLedgerField("stockWithdrawTotal",amount)) saveWithdrawalRecord("Stock Investment",amount,note);
+if(await updateLedgerField("stockWithdrawTotal",amount)){ saveWithdrawalRecord("Stock Investment",amount,note); return true; }
+return false;
 
 }
 
@@ -265,7 +291,8 @@ alert(
 return false;
 }
 
-if(await updateLedgerField("serviceWithdrawTotal",amount)) saveWithdrawalRecord("Service Investment",amount,note);
+if(await updateLedgerField("serviceWithdrawTotal",amount)){ saveWithdrawalRecord("Service Investment",amount,note); return true; }
+return false;
 
 }
 
@@ -297,7 +324,8 @@ if(amountPaise > availablePaise){
   return false;
 }
 
-if(await updateLedgerField("gstPaid", amountPaise / 100)) saveWithdrawalRecord("GST Payment",amountPaise/100,"GST paid");
+if(await updateLedgerField("gstPaid", amountPaise / 100)){ saveWithdrawalRecord("GST Payment",amountPaise/100,"GST paid"); return true; }
+return false;
 
 }
 
