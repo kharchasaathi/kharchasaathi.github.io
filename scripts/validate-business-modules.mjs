@@ -55,3 +55,16 @@ assert.doesNotMatch(dashboard, /id="pbrand"|id="pmodel"/, "Separate brand and mo
 assert.match(dashboard, /id="pname"/, "Single product name input must remain");
 assert.match(stock, /product:\[batchItem\.name,batchItem\.brand,batchItem\.model\]\.filter\(Boolean\)\.join\(" "\)/, "Legacy brand/model values must be combined into the sale product name");
 console.log("KharchaSaathi business setup, services and product taxonomy checks passed.");
+
+assert.match(dashboard, /id="stockSaleModal"/, "Tap-based stock sale modal is missing");
+assert.match(dashboard, /data-stock-payment="Cash"/, "Cash payment button is missing");
+assert.match(dashboard, /data-stock-payment="UPI"/, "UPI payment button is missing");
+assert.match(dashboard, /onclick="reviewStockSale\\(\\)"/, "Sale review step is missing");
+assert.match(dashboard, /onclick="confirmStockSale\\(\\)"/, "Sale confirmation step is missing");
+assert.match(stock, /function estimateFifoCost\\(/, "FIFO cost preview is missing");
+assert.match(stock, /function reviewStockSale\\(/, "Sale review handler is missing");
+assert.match(stock, /function confirmStockSale\\(/, "Sale confirmation handler is missing");
+assert.match(stock, /batchBreakdown:deducted\\.breakdown\\|\\|\\[\\]/, "Actual FIFO batch breakdown must be saved");
+assert.match(stock, /const map=new Map\\(\\)/, "Stock must be grouped by product");
+assert.match(stock, /data-stock-details=/, "Expandable batch details are missing");
+assert.doesNotMatch(stock, /prompt\\(\\s*"Select Payment Mode:/, "Stock sale must not ask users to type a payment mode");
