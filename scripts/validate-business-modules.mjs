@@ -193,3 +193,17 @@ assert.ok(withdrawEngineSource.includes("saveWithdrawalRecord"), "Successful led
 assert.ok(withdrawEngineSource.includes("legacy ledger total"), "Older aggregate ledger withdrawals must remain visible");
 assert.ok(ledgerEngineSource.includes("return true;") && ledgerEngineSource.includes("return false;"), "Ledger updates must report success or failure to prevent false history records");
 console.log("Withdrawal history integration checks passed.");
+
+const baseCss = fs.readFileSync("css/base.css", "utf8");
+const componentCss = fs.readFileSync("css/components.css", "utf8");
+const loginPage = fs.readFileSync("login.html", "utf8");
+const signupPage = fs.readFileSync("signup.html", "utf8");
+assert.match(dashboard, /\.ks-choice\.selected[^}]*background:#dbeafe/, "Selected onboarding choices must have a high-contrast blue fill");
+assert.match(dashboard, /\.ks-setup-next\{[^}]*background:linear-gradient\(135deg,#2563eb,#1d4ed8\)/, "Onboarding Continue action must have a clear primary state");
+assert.match(dashboard, /\.stock-pay-btn\[aria-pressed="true"\][^}]*background:#1d4ed8;color:#fff/, "Selected stock payment option must be clearly visible");
+assert.match(baseCss, /button:disabled,\s*button\[aria-disabled="true"\]/, "Disabled buttons must have a consistent accessible state");
+assert.match(baseCss, /button:focus-visible/, "Keyboard focus visibility is required");
+assert.match(componentCss, /\.tab\.active,\s*\.tab\[aria-selected="true"\]/, "Active navigation tabs must be visually distinct");
+assert.match(loginPage, /button:active:not\(:disabled\)/, "Login buttons must have a pressed state");
+assert.match(signupPage, /button:active:not\(:disabled\)/, "Signup buttons must have a pressed state");
+console.log("Selection, primary action, disabled and focus-state UI checks passed.");
