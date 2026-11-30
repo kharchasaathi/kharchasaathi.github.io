@@ -16,6 +16,7 @@ on:
       - feat/ledger-statement-redesign
       - fix/negative-profit-ledger-reconciliation
       - fix/daily-ledger-date-reports
+      - feat/23-language-user-preference
   pull_request:
     branches:
       - main
@@ -36,6 +37,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check js/firebase.js
+          node --check js/language.js
           node --check js/business-setup.js
           node --check js/service.js
           node --check js/types.js
