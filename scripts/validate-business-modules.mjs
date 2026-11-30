@@ -184,3 +184,12 @@ assert.ok(typesSource.includes('document.getElementById("wantSubcategory")'), "C
 assert.ok(wanting.includes('subcategory,') && wanting.includes('subcategory: w.subcategory || ""'), "Wanting subcategory must persist and transfer into Stock");
 assert.ok(wanting.includes('w.subcategory || "-"'), "Wanting table must display saved subcategory");
 console.log("Wanting subcategory integration checks passed.");
+
+const withdrawEngineSource = fs.readFileSync("js/withdraw-engine.js", "utf8");
+const ledgerEngineSource = fs.readFileSync("js/ledger-engine.js", "utf8");
+assert.ok(withdrawEngineSource.includes("window.renderWithdraw=renderWithdraw"), "Withdraw tab must define its renderer");
+assert.ok(withdrawEngineSource.includes('cloudSaveDebounced("withdrawals"'), "Withdrawal records must be saved to cloud data");
+assert.ok(withdrawEngineSource.includes("saveWithdrawalRecord"), "Successful ledger withdrawals must create history records");
+assert.ok(withdrawEngineSource.includes("legacy ledger total"), "Older aggregate ledger withdrawals must remain visible");
+assert.ok(ledgerEngineSource.includes("return true;") && ledgerEngineSource.includes("return false;"), "Ledger updates must report success or failure to prevent false history records");
+console.log("Withdrawal history integration checks passed.");
