@@ -63,14 +63,8 @@ window.addEventListener("load", migrateStockStructure);
    PRODUCT ID
 ========================================================== */
 
-function generateProductId(type,name){
-
-return (
-type.replace(/\s+/g,"").toUpperCase() +
-"-" +
-name.replace(/\s+/g,"").toUpperCase()
-);
-
+function generateProductId(type,name,brand="",model=""){
+return [type,name,brand,model].map(v=>String(v||"").replace(/\s+/g,"").toUpperCase()).join("-");
 }
 
 
@@ -126,7 +120,10 @@ let date=$("#pdate").value||todayDate();
 date=toInternalIfNeeded(date);
 
 const type=$("#ptype").value.trim();
+const subcategory=$("#psubcategory")?.value.trim()||"";
 const name=$("#pname").value.trim();
+const brand=$("#pbrand")?.value.trim()||"";
+const model=$("#pmodel")?.value.trim()||"";
 const qty=num($("#pqty").value);
 const cost=num($("#pcost").value);
 
@@ -135,7 +132,7 @@ return alert("Enter valid product details.");
 
 window.stock=window.stock||[];
 
-const productId=generateProductId(type,name);
+const productId=generateProductId(type,name,brand,model);
 const batch=generateBatch(productId);
 
 window.stock.push({
@@ -145,7 +142,10 @@ productId,
 batch,
 
 type,
+subcategory,
 name,
+brand,
+model,
 date,
 
 qty,
@@ -169,6 +169,8 @@ renderStock?.();
 window.renderUniversalBar?.();
 
 $("#pname").value="";
+if($("#pbrand"))$("#pbrand").value="";
+if($("#pmodel"))$("#pmodel").value="";
 $("#pqty").value="";
 $("#pcost").value="";
 
@@ -531,6 +533,9 @@ if(searchTxt)
 data=data.filter(p=>
 p.name.toLowerCase().includes(searchTxt) ||
 p.type.toLowerCase().includes(searchTxt) ||
+String(p.brand||"").toLowerCase().includes(searchTxt) ||
+String(p.model||"").toLowerCase().includes(searchTxt) ||
+String(p.subcategory||"").toLowerCase().includes(searchTxt) ||
 (p.batch && p.batch.toLowerCase().includes(searchTxt))
 );
 
@@ -560,7 +565,8 @@ return `
 
 <td>${toDisp(p.date)}</td>
 <td>${p.type}</td>
-<td>${p.name}</td>
+<td>${p.name} ${(p.brand||p.model)?("— "+(p.brand||"")+" "+(p.model||"")):""}</td>
+<td>${p.subcategory||"—"}</td>
 <td>${p.batch}</td>
 <td>${p.qty}</td>
 <td>${p.sold}</td>
