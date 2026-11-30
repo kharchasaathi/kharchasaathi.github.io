@@ -490,47 +490,19 @@ return lines.join("\n");
 DOWNLOAD CSV
 =========================================================== */
 window.downloadLedgerCSV = function(dateKey){
-const report = buildDailyLedgerReport(dateKey);
-let rows = [["TYPE","DETAIL","AMOUNT","NOTES / MODE"]];
-/* 🔥 SAFE FALLBACK VALUES */
-report.sales.forEach(s=>{
-rows.push([
-"SALE",
-s.product || "Item",
-num(s.total || s.price || 0)
-]);
-});
-report.services.forEach(j=>{
-rows.push([
-"SERVICE",
-j.customer || j.job || "Service",
-num(j.paid || j.amount || 0)
-]);
-});
-report.expenses.forEach(e=>{
-rows.push(["EXPENSE",e.category || "General",num(e.amount),e.note || ""]);
-});
-report.collections.forEach(c=>{
-rows.push(["COLLECTION",c.source || "Collection",num(c.amount),(c.mode || "")+" "+(c.details || "")]);
-});
-report.withdraws.forEach(w=>{
-rows.push(["WITHDRAWAL",w.type || "Withdrawal",num(w.amount),w.note || ""]);
-});
-report.withdraws.forEach(w=>{
-rows.push([
-"WITHDRAW",
-w.note || w.type || "Withdraw",
-num(w.amount)
-]);
-});
-let csv = rows.map(r=>r.join(",")).join("\n");
-const blob = new Blob([csv],{type:"text/csv"});
-const url = URL.createObjectURL(blob);
-const a = document.createElement("a");
-a.href = url;
-a.download = "ledger-" + dateKey + ".csv";
-a.click();
-URL.revokeObjectURL(url);
+const report=buildDailyLedgerReport(dateKey);
+const rows=[["DATE","TYPE","TIME","DETAIL","QTY","AMOUNT","PROFIT","STATUS / MODE","NOTE"]];
+const add=(type,time,detail,qty,amount,profit,status,note)=>rows.push([dateKey,type,time||"",detail||"",qty??"",num(amount),num(profit),status||"",note||""]);
+(report.sales||[]).forEach(s=>add("SALE",s.time,s.product||s.item,s.qty,s.total||s.subtotal||s.price,s.profit,(s.status||"Paid")+" "+(s.paymentMode||""),""));
+(report.services||[]).forEach(j=>add("SERVICE",j.time,j.serviceName||j.model||j.item,1,j.paid,j.profit,j.status,j.customer));
+(report.expenses||[]).forEach(x=>add("EXPENSE","",x.category||"General",1,x.amount,0,"",x.note));
+(report.withdraws||[]).forEach(w=>add("WITHDRAWAL",w.time,w.type||"Withdrawal",1,w.amount,0,"",w.note));
+(report.collections||[]).forEach(c=>add("COLLECTION",c.time,c.source,1,c.amount,0,c.mode,c.details));
+const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+const csv="\\uFEFF"+rows.map(row=>row.map(cell).join(",")).join("\\r\\n");
+const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+const url=URL.createObjectURL(blob),a=document.createElement("a");
+a.href=url;a.download="ledger-"+dateKey+".csv";a.click();URL.revokeObjectURL(url);
 };
 /* ===========================================================
 DOWNLOAD TEXT REPORT
