@@ -238,3 +238,13 @@ for (const script of ledgerInlineScripts) new vm.Script(script);
 assert.match(ledgerPage, /document\.getElementById\("ledgerDate"\)\.value = ledgerEngine\.getDateKey\(\)/, "Daily ledger must default to today's ledger date");
 assert.match(ledgerPage, /Legacy ledger total/, "Older aggregate-only withdrawals must be represented in history");
 console.log("Daily ledger inline script syntax checks passed.");
+
+assert.match(ledgerPage, /ledger-report-section/, "Daily ledger must render categorized statement sections");
+assert.match(ledgerPage, /FINAL DAILY CALCULATION/, "Daily ledger must show the final closing-balance calculation");
+assert.match(ledgerPage, /Sales Investment \/ Cost Return/, "Final calculation must show sales cost/investment returned");
+assert.match(ledgerPage, /Service Investment Return/, "Final calculation must show service investment returned");
+assert.match(ledgerPage, /const ledgerExpenses=Array\.isArray\(L\.expenses\)/, "Expense details must merge ledger and cloud expense records");
+assert.match(ledgerPage, /window\.generateDailyLedgerText=textReport/, "Text/WhatsApp report must use the same structured statement totals");
+assert.match(ledgerPage, /window\.downloadLedgerCSV=function/, "Excel/CSV export must use categorized transaction data");
+assert.match(ledgerPage, /@media print/, "Structured statement must have a clean print layout");
+console.log("Structured daily statement, category totals and final calculation checks passed.");
