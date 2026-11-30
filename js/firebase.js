@@ -89,6 +89,7 @@ async function ensureUserDoc(user){
       trialStartedAt: Date.now(),
       trialEndsAt: Date.now() + (14*24*60*60*1000),
       subscriptionActive: false,
+      businessSetupRequired: true,
       createdAt: Date.now()
     });
 

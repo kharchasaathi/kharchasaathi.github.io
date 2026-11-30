@@ -1,0 +1,30 @@
+name: KharchaSaathi Business Modules Validation
+
+on:
+  push:
+    branches:
+      - feat/business-onboarding-universal-services
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate-business-modules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check js/firebase.js
+          node --check js/business-setup.js
+          node --check js/service.js
+      - name: Validate onboarding and service integration
+        run: node scripts/validate-business-modules.mjs
