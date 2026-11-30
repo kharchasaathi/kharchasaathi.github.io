@@ -131,11 +131,14 @@ const isPaid =
   if(deductResult?.error)
     return alert(deductResult.error);
 
-  const total=qty*price;
-  
+  const stockProduct=(window.stock||[]).find(p=>p.type===type&&p.name===product);
+  const gstRate=window.gstEngine?.rateForProduct(stockProduct)||0;
+  const tax=window.gstEngine?.calculateSale(qty*price,gstRate,window.gstSettings?.supplyType)||{taxableValue:qty*price,gstAmount:0,cgst:0,sgst:0,igst:0,total:qty*price,rate:0};
+  const total=tax.total;
+
   const profitValue=
     isPaid
-      ? (total-Number(deductResult.costUsed))
+      ? (tax.taxableValue-Number(deductResult.costUsed))
       : 0;
 
   const saleObj={
@@ -148,7 +151,16 @@ const isPaid =
     product,
     qty,
     price,
+    subtotal:tax.taxableValue,
     total,
+    gstRate:tax.rate||0,
+    gstAmount:tax.gstAmount||0,
+    cgst:tax.cgst||0,
+    sgst:tax.sgst||0,
+    igst:tax.igst||0,
+    supplyType:tax.supplyType||window.gstSettings?.supplyType||"intra",
+    priceMode:tax.priceMode||window.gstSettings?.priceMode||"inclusive",
+    hsn:stockProduct?.hsn||"",
 
     profit:profitValue,
     cost:deductResult.costUsed,
@@ -185,6 +197,8 @@ if(isPaid && !saleObj.ledgerPosted && typeof updateLedgerField==="function"){
 
     if(investmentReturn>0)
       await updateLedgerField("salesInvestmentReturn",investmentReturn);
+    if(saleObj.gstAmount>0)
+      await updateLedgerField("gstCollected",saleObj.gstAmount);
      saleObj.ledgerPosted = true;
 
   }catch(err){
@@ -207,7 +221,7 @@ window.saveSales();
   if(isPaid){
 
     const details=
-      `${product} — Qty ${qty} × ₹${price} = ₹${total}`+
+      `${product} — Qty ${qty} × ₹${price} = ₹${total}`+(saleObj.gstAmount>0?` · GST ${saleObj.gstRate}% ₹${saleObj.gstAmount}`:"")+
       ` (${saleObj.paymentMode})`+
       (customer?` — ${customer}`:"");
 
@@ -282,6 +296,8 @@ async function collectCreditSale(id){
           "salesInvestmentReturn",
           s.cost
         );
+      if(Number(s.gstAmount||0)>0)
+        await updateLedgerField("gstCollected",Number(s.gstAmount));
 
     }catch(err){
       console.warn("Ledger update failed",err);
@@ -293,7 +309,7 @@ async function collectCreditSale(id){
   if(!s.collectionLogged){
 
     const details=
-      `${s.product} — Qty ${s.qty} × ₹${s.price} = ₹${s.total}`+
+      `${s.product} — Qty ${s.qty} × ₹${s.price} = ₹${s.total}`+(Number(s.gstAmount||0)>0?` · GST ${s.gstRate}% ₹${s.gstAmount}`:"")+
       ` (Credit Cleared — ${mode})`;
 
     window.addCollectionEntry?.(
@@ -394,6 +410,7 @@ function renderSales(){
         <td>${s.qty}</td>
         <td>₹${s.price}</td>
         <td>₹${s.total}</td>
+        <td>₹${Number(s.gstAmount||0).toFixed(2)}</td>
         <td>₹${s.profit}</td>
         <td>${statusHTML}</td>
       </tr>`;
