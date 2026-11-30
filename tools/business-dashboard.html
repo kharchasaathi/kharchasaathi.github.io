@@ -202,36 +202,62 @@ body{
 }
 
 
-/* UNIVERSAL CATEGORY MANAGER */
+/* UNIVERSAL CATEGORY MANAGER — CLEAN, MOBILE-FIRST */
 .category-page{max-width:980px;margin:0 auto}
-.category-page h3{font-size:22px;margin:4px 0 8px}
-.category-intro{color:var(--ks-text-soft);line-height:1.65;margin:0 0 16px;max-width:760px}
-.category-explainer{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0 18px}
-.category-explainer-card{background:#fff;border:1px solid var(--ks-border-soft);border-radius:14px;padding:13px}
-.category-explainer-card strong{display:block;margin-bottom:5px;font-size:13px}
-.category-explainer-card span{display:block;color:var(--ks-text-soft);font-size:12px;line-height:1.5}
-.category-suggestions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}
-.category-suggestion{border:1px solid #cbd5e1;background:#f8fafc;color:#1e293b;border-radius:999px;padding:7px 11px;font-size:12px;cursor:pointer}
-.category-suggestion:hover{background:#eff6ff;border-color:#93c5fd}
-.category-add-panel{background:#fff;border:1px solid var(--ks-border-soft);border-radius:16px;padding:15px;margin:14px 0 20px}
-.category-add-panel label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
-.category-add-row{display:flex;gap:8px;flex-wrap:wrap}
-.category-add-row input{flex:1;min-width:180px;padding:11px 12px;border:1px solid var(--ks-border-strong);border-radius:10px;background:#fff;color:var(--ks-text-main);font:inherit}
-.category-add-help{display:block;color:var(--ks-text-soft);font-size:12px;line-height:1.5;margin-top:8px}
-.category-list-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+.category-page h3{font-size:22px;margin:2px 0 6px;letter-spacing:-.02em}
+.category-intro{color:var(--ks-text-soft);line-height:1.55;margin:0 0 14px;max-width:760px;font-size:13px}
+.category-guide{display:flex;align-items:center;gap:10px;padding:11px 13px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;color:#1e40af;font-size:12px;line-height:1.5;margin:12px 0 18px}
+.category-guide strong{color:#1d4ed8}
+.category-suggestion-heading{font-size:13px;font-weight:750;margin:0 0 4px}
+.category-suggestion-help{font-size:12px;color:var(--ks-text-soft);margin:0 0 9px}
+.category-suggestions{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:0 0 18px}
+.category-suggestion{display:flex;align-items:center;justify-content:flex-start;gap:7px;min-height:40px;padding:8px 11px;border:1px solid #dbe3ee;background:#fff;color:#334155;border-radius:11px;font-size:12px;font-weight:650;text-align:left;cursor:pointer;transition:background .16s,border-color .16s,box-shadow .16s}
+.category-suggestion:hover,.category-suggestion:focus-visible{background:#eff6ff;border-color:#60a5fa;box-shadow:0 0 0 3px rgba(59,130,246,.12);outline:none}
+.category-add-panel{background:#fff;border:1px solid #dbe3ee;border-radius:16px;padding:16px;margin:0 0 20px;box-shadow:0 5px 18px rgba(15,23,42,.04)}
+.category-add-panel label{display:block;font-size:14px;font-weight:750;margin-bottom:9px;color:#172033}
+.category-add-row{display:flex;align-items:stretch;gap:9px;flex-wrap:nowrap}
+.category-add-row input{flex:1;min-width:0;width:100%;padding:11px 13px;border:1px solid #cbd5e1;border-radius:11px;background:#fff;color:var(--ks-text-main);font:inherit;font-size:13px;outline:none}
+.category-add-row input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.category-add-row .small-btn{flex:0 0 auto;min-height:42px;padding:9px 14px;border-radius:11px;font-weight:700}
+.category-add-help{display:block;color:var(--ks-text-soft);font-size:11px;line-height:1.5;margin-top:8px}
+.category-list-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px}
 .category-list-heading h4{margin:0;font-size:16px}
-.category-count{font-size:12px;color:var(--ks-text-soft)}
-.category-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
-.category-card{background:#fff;border:1px solid var(--ks-border-soft);border-radius:14px;padding:13px;min-width:0}
-.category-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.category-card-name{font-weight:700;overflow-wrap:anywhere}
-.category-card-usage{font-size:12px;color:var(--ks-text-soft);line-height:1.55;margin:8px 0}
-.category-card-action{border:1px solid #fecaca;background:#fff7f7;color:#b91c1c;border-radius:9px;padding:6px 9px;font-size:12px;cursor:pointer}
+.category-count{font-size:11px;font-weight:700;color:#1d4ed8;background:#eff6ff;padding:5px 9px;border-radius:999px}
+.category-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+.category-card{background:#fff;border:1px solid #dbe3ee;border-radius:16px;padding:15px;min-width:0;box-shadow:0 5px 18px rgba(15,23,42,.04)}
+.category-card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #edf1f6}
+.category-card-name{font-weight:800;font-size:14px;color:#172033;overflow-wrap:anywhere}
+.category-card-action{border:1px solid #fecaca;background:#fff7f7;color:#b91c1c;border-radius:9px;padding:7px 10px;font-size:11px;font-weight:700;cursor:pointer}
 .category-card-action:disabled{opacity:.45;cursor:not-allowed}
-.category-empty{grid-column:1/-1;padding:20px;border:1px dashed var(--ks-border-strong);border-radius:14px;color:var(--ks-text-soft);text-align:center;background:#fff}
-.category-safety-note{font-size:12px;color:#854d0e;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px;line-height:1.55;margin-top:14px}
-@media(max-width:600px){.category-add-panel{padding:12px}.category-list{grid-template-columns:1fr}.category-page h3{font-size:20px}}
-
+.category-card-usage{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 13px;font-size:11px;color:#64748b}
+.category-usage-item{display:inline-flex;align-items:center;gap:4px;background:#f1f5f9;border-radius:8px;padding:5px 8px}
+.category-usage-item strong{color:#334155}
+.category-subcategory-panel{background:#f8fafc;border:1px solid #e8edf4;border-radius:12px;padding:12px}
+.category-subcategory-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;font-size:12px;font-weight:800;color:#334155}
+.category-subcategory-count{font-size:10px;font-weight:700;color:#64748b;background:#e9eef5;border-radius:999px;padding:3px 7px}
+.category-subcategory-list{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;min-height:28px}
+.category-subcategory-chip{display:inline-flex;align-items:center;max-width:100%;padding:6px 10px;border:1px solid #c7d2fe;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:11px;font-weight:650;line-height:1.35;overflow-wrap:anywhere;white-space:normal}
+.category-subcategory-empty{font-size:11px;color:#94a3b8;padding:4px 0}
+.category-subcategory-add{display:flex;align-items:stretch;gap:8px}
+.category-subcategory-add input{flex:1;min-width:0;width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#172033;font:inherit;font-size:12px;outline:none}
+.category-subcategory-add input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.category-subcategory-add button{flex:0 0 auto;min-height:38px;padding:8px 11px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:750;cursor:pointer}
+.category-subcategory-add button:hover{background:#dbeafe}
+.category-empty{grid-column:1/-1;padding:24px;border:1px dashed #cbd5e1;border-radius:14px;color:var(--ks-text-soft);text-align:center;background:#fff}
+.category-safety-note{font-size:11px;color:#854d0e;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:11px 13px;line-height:1.55;margin-top:14px}
+@media(max-width:600px){
+ .category-page h3{font-size:20px}
+ .category-guide{align-items:flex-start;margin:10px 0 15px}
+ .category-suggestions{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .category-suggestion{min-height:38px;padding:7px 8px;font-size:11px}
+ .category-add-panel{padding:13px;margin-bottom:17px}
+ .category-add-row{flex-direction:column}
+ .category-add-row .small-btn{width:100%}
+ .category-list{grid-template-columns:1fr;gap:10px}
+ .category-card{padding:13px}
+ .category-subcategory-add{flex-direction:column}
+ .category-subcategory-add button{width:100%}
+}
 
 /* BUSINESS ONBOARDING WIZARD */
 #ksSetupOverlay{position:fixed;inset:0;z-index:9999;background:linear-gradient(145deg,#0f172aee,#1e3a8add);display:grid;place-items:center;padding:18px;overflow:auto}
@@ -675,24 +701,14 @@ if(data.plan === "free_trial"){
       repair businesses and more. If your business only provides services and does not keep stock, you can skip this page and use the Service section.
     </p>
 
-    <div class="category-explainer">
-      <div class="category-explainer-card">
-        <strong>📁 Category = A group</strong>
-        <span>Example: Electronics, Grocery, Clothing or Medicines. Choose a broad group that makes sense for your business.</span>
-      </div>
-      <div class="category-explainer-card">
-        <strong>📦 Product = The actual item</strong>
-        <span>Example: Mobile phone, Rice 5 kg, T-shirt or Paracetamol 500 mg. Add the actual product name in the Stock page.</span>
-      </div>
-      <div class="category-explainer-card">
-        <strong>📊 Why add categories?</strong>
-        <span>They help you select, filter and organise items while recording stock, sales and items you plan to purchase.</span>
-      </div>
+    <div class="category-guide">
+      <span>💡</span>
+      <span><strong>Category</strong> is a product group (e.g. Mobile Accessories). Add actual product names and quantities in <strong>Stock</strong>.</span>
     </div>
 
     <div>
-      <strong style="font-size:13px;">Common category ideas</strong>
-      <p style="font-size:12px;color:var(--ks-text-soft);margin:4px 0 0;">Tap an example to fill the category box, then add only the categories your business needs.</p>
+      <div class="category-suggestion-heading">Quick category suggestions</div>
+      <p class="category-suggestion-help">Tap one to fill the category name. You can also type your own below.</p>
       <div class="category-suggestions" aria-label="Common category suggestions">
         <button type="button" class="category-suggestion" data-category-suggestion="Electronics">📱 Electronics</button>
         <button type="button" class="category-suggestion" data-category-suggestion="Mobile Accessories">🔌 Mobile Accessories</button>
