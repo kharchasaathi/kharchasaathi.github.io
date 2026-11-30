@@ -12,6 +12,49 @@ if(window.__withdrawEngineLoaded) return;
 window.__withdrawEngineLoaded = true;
 
 console.log("%c💰 Withdraw Engine v8 Loading...","color:#16a34a;font-weight:bold;");
+/* ===========================================================
+   WITHDRAWAL HISTORY — CLOUD PERSISTENCE + RENDERING
+=========================================================== */
+function saveWithdrawalRecord(type, amount, note=""){
+  const record={
+    id:"wd_"+Date.now()+"_"+Math.random().toString(36).slice(2,8),
+    date:window.ledgerEngine?.getDateKey?.() || new Date().toLocaleDateString("en-CA"),
+    timestamp:Date.now(),
+    type,
+    amount:Number(amount),
+    note:String(note||"").trim()
+  };
+  window.__withdrawals=Array.isArray(window.__withdrawals)?window.__withdrawals:[];
+  window.__withdrawals.unshift(record);
+  if(typeof window.cloudSaveDebounced==="function"){
+    window.cloudSaveDebounced("withdrawals",window.__withdrawals);
+  }else{
+    console.error("Withdrawal history cloud save is unavailable.");
+  }
+  window.renderWithdraw?.();
+  return record;
+}
+
+function renderWithdraw(){
+  const tbody=document.querySelector("#withdrawTable tbody");
+  if(!tbody)return;
+  const rows=Array.isArray(window.__withdrawals)?window.__withdrawals:[];
+  const sorted=[...rows].sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0));
+  if(!sorted.length){
+    tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:#64748b;padding:16px;">No withdrawal records yet</td></tr>';
+    return;
+  }
+  const safe=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  tbody.innerHTML=sorted.map(item=>`<tr>
+    <td data-label="Date">${safe(item.date||"-")}</td>
+    <td data-label="Type">${safe(item.type||"Withdrawal")}</td>
+    <td data-label="Amount">₹${(Number(item.amount)||0).toFixed(2)}</td>
+    <td data-label="Note">${safe(item.note||"-")}</td>
+  </tr>`).join("");
+}
+window.renderWithdraw=renderWithdraw;
+window.addEventListener("cloud-data-loaded",renderWithdraw);
+
 
 
 /* ===========================================================
@@ -71,7 +114,7 @@ return amount;
    OPENING WITHDRAW
 =========================================================== */
 
-async function withdrawOpening(amount){
+async function withdrawOpening(amount,note=""){
 
 const L = validateLedger();
 if(!L) return;
@@ -94,7 +137,7 @@ alert(
 return;
 }
 
-await updateLedgerField("openingWithdraw",amount);
+if(await updateLedgerField("openingWithdraw",amount)) saveWithdrawalRecord("Opening Balance",amount,note);
 
 }
 
@@ -103,7 +146,7 @@ await updateLedgerField("openingWithdraw",amount);
    SALES PROFIT WITHDRAW
 =========================================================== */
 
-async function withdrawSalesProfit(amount){
+async function withdrawSalesProfit(amount,note=""){
 
 const L = validateLedger();
 if(!L) return;
@@ -126,7 +169,7 @@ alert(
 return;
 }
 
-await updateLedgerField("salesProfitWithdraw",amount);
+if(await updateLedgerField("salesProfitWithdraw",amount)) saveWithdrawalRecord("Sales Profit",amount,note);
 
 }
 
@@ -135,7 +178,7 @@ await updateLedgerField("salesProfitWithdraw",amount);
    SERVICE PROFIT WITHDRAW
 =========================================================== */
 
-async function withdrawServiceProfit(amount){
+async function withdrawServiceProfit(amount,note=""){
 
 const L = validateLedger();
 if(!L) return;
@@ -158,7 +201,7 @@ alert(
 return;
 }
 
-await updateLedgerField("serviceProfitWithdraw",amount);
+if(await updateLedgerField("serviceProfitWithdraw",amount)) saveWithdrawalRecord("Service Profit",amount,note);
 
 }
 
@@ -167,7 +210,7 @@ await updateLedgerField("serviceProfitWithdraw",amount);
    STOCK INVESTMENT WITHDRAW
 =========================================================== */
 
-async function withdrawStock(amount){
+async function withdrawStock(amount,note=""){
 
 const L = validateLedger();
 if(!L) return;
@@ -190,7 +233,7 @@ alert(
 return;
 }
 
-await updateLedgerField("stockWithdrawTotal",amount);
+if(await updateLedgerField("stockWithdrawTotal",amount)) saveWithdrawalRecord("Stock Investment",amount,note);
 
 }
 
@@ -199,7 +242,7 @@ await updateLedgerField("stockWithdrawTotal",amount);
    SERVICE INVESTMENT WITHDRAW
 =========================================================== */
 
-async function withdrawService(amount){
+async function withdrawService(amount,note=""){
 
 const L = validateLedger();
 if(!L) return;
@@ -222,7 +265,7 @@ alert(
 return;
 }
 
-await updateLedgerField("serviceWithdrawTotal",amount);
+if(await updateLedgerField("serviceWithdrawTotal",amount)) saveWithdrawalRecord("Service Investment",amount,note);
 
 }
 
@@ -254,7 +297,7 @@ if(amountPaise > availablePaise){
   return;
 }
 
-await updateLedgerField("gstPaid", amountPaise / 100);
+if(await updateLedgerField("gstPaid", amountPaise / 100)) saveWithdrawalRecord("GST Payment",amountPaise/100,"GST paid");
 
 }
 
@@ -267,8 +310,8 @@ async function promptOpeningWithdraw(){
 
 const amt = prompt("Enter opening withdraw amount");
 if(!amt) return;
-
-await withdrawOpening(amt);
+const note=prompt("Note (optional)")||"";
+await withdrawOpening(amt,note);
 
 }
 
@@ -276,8 +319,8 @@ async function promptSalesProfitWithdraw(){
 
 const amt = prompt("Enter sales profit withdraw amount");
 if(!amt) return;
-
-await withdrawSalesProfit(amt);
+const note=prompt("Note (optional)")||"";
+await withdrawSalesProfit(amt,note);
 
 }
 
@@ -285,8 +328,8 @@ async function promptServiceProfitWithdraw(){
 
 const amt = prompt("Enter service profit withdraw amount");
 if(!amt) return;
-
-await withdrawServiceProfit(amt);
+const note=prompt("Note (optional)")||"";
+await withdrawServiceProfit(amt,note);
 
 }
 
@@ -294,8 +337,8 @@ async function promptStockWithdraw(){
 
 const amt = prompt("Enter stock withdraw amount");
 if(!amt) return;
-
-await withdrawStock(amt);
+const note=prompt("Note (optional)")||"";
+await withdrawStock(amt,note);
 
 }
 
@@ -303,11 +346,28 @@ async function promptServiceInvWithdraw(){
 
 const amt = prompt("Enter service investment withdraw amount");
 if(!amt) return;
-
-await withdrawService(amt);
+const note=prompt("Note (optional)")||"";
+await withdrawService(amt,note);
 
 }
 
+
+
+/* Manual Profit Withdraw form uses the same validated Sales Profit ledger path. */
+document.addEventListener("click",async event=>{
+  const button=event.target.closest("#withdrawBtn");
+  if(!button)return;
+  const amount=Number(document.getElementById("wdAmount")?.value);
+  const note=document.getElementById("wdNote")?.value||"";
+  if(!Number.isFinite(amount)||amount<=0){alert("Enter a valid withdraw amount");return;}
+  button.disabled=true;
+  try{
+    await withdrawSalesProfit(amount,note);
+    document.getElementById("wdAmount").value="";
+    document.getElementById("wdNote").value="";
+  }finally{button.disabled=false;}
+});
+window.addEventListener("load",renderWithdraw);
 
 /* ===========================================================
    PUBLIC API
