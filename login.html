@@ -79,10 +79,14 @@ button{
   cursor:pointer;
   transition:.25s;
 }
-button:hover{
-  opacity:.95;
+button:hover:not(:disabled){
+  background:#0757a8;
+  box-shadow:0 8px 18px rgba(10,102,194,.25);
   transform:translateY(-2px);
 }
+button:active:not(:disabled){transform:translateY(0) scale(.985)}
+button:disabled{background:#e2e8f0;color:#64748b;opacity:1;cursor:not-allowed;box-shadow:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
 .muted{
   margin-top:12px;
   font-size:13px;

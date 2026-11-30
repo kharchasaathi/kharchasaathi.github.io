@@ -70,9 +70,32 @@ button, .btn, .small-btn {
   box-shadow: 0 6px 14px rgba(15,23,42,.06);
   transition: .2s;
 }
-button:hover {
+button:hover:not(:disabled) {
   background: var(--ks-bg-soft);
   transform: translateY(-1px);
+}
+button:active:not(:disabled) {
+  transform: translateY(0) scale(.985);
+}
+button:disabled,
+button[aria-disabled="true"] {
+  opacity: .58;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 3px;
+}
+button[aria-pressed="true"]:not(.ks-choice):not(.stock-pay-btn),
+button.selected:not(.ks-choice):not(.ks-chip):not(.stock-pay-btn) {
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(37,99,235,.2), 0 5px 14px rgba(29,78,216,.16);
 }
 
 /* Danger Button */

@@ -10,6 +10,7 @@ on:
       - feat/stock-batch-summary-sale-modal
       - feat/optional-stock-gst-calculation
       - feat/wanting-subcategory
+      - fix/strong-selection-states
       - fix/withdraw-history-tab
   pull_request:
     branches:
