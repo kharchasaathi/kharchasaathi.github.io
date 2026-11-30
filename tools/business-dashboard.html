@@ -144,7 +144,7 @@ body{
   transform:translateY(-1px);
 }
 
-#logoutBtn{
+#ksDashboardLanguage{max-width:170px;min-height:34px;padding:6px 9px;border:1px solid var(--ks-border-soft);border-radius:999px;background:#fff;color:var(--ks-text-main);font:inherit;font-size:12px;font-weight:650}\n#logoutBtn{
   background:#ef4444;
   border-color:#dc2626;
   color:#fff;
@@ -489,6 +489,7 @@ if(data.plan === "free_trial"){
   <div class="topbar-right">
 
     <span id="emailTag">Checking login…</span>
+    <select id="ksDashboardLanguage" data-ks-language-select aria-label="Choose your language"></select>
 
     <div class="simple-clock">
       <span id="clockTime" class="clock-line">--:--:--</span>
@@ -1520,6 +1521,7 @@ if(data.plan === "free_trial"){
 <!-- ================= FIREBASE INIT ================= -->
 
 <script defer src="/js/firebase.js"></script>
+<script defer src="/js/language.js"></script>
 
 
 <!-- ================= CORE SYSTEM ================= -->
