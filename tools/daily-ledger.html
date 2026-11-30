@@ -2,74 +2,80 @@
 <head>  
 <meta charset="UTF-8">  
 <title>Daily Ledger</title>  
-<meta name="viewport" content="width=device-width, initial-scale=1.0">  <link rel="stylesheet" href="/css/style.css">  <style>  
-  
-.ledger-container{  
-max-width:900px;  
-margin:auto;  
-padding:20px;  
-}  
-  
-.ledger-card{  
-background:#fff;  
-padding:15px;  
-border-radius:10px;  
-box-shadow:0 2px 8px rgba(0,0,0,0.08);  
-margin-bottom:20px;  
-}  
-  
-.ledger-grid{  
-display:grid;  
-grid-template-columns:repeat(auto-fit,minmax(200px,1fr));  
-gap:15px;  
-}  
-  
-.ledger-box{  
-background:#f9fafb;  
-padding:12px;  
-border-radius:8px;  
-}  
-  
-.ledger-box h4{  
-margin:0 0 5px;  
-font-size:14px;  
-opacity:0.7;  
-}  
-  
-.ledger-box h2{  
-margin:0;  
-font-size:20px;  
-}  
-  
-.ledger-actions{  
-display:flex;  
-gap:10px;  
-flex-wrap:wrap;  
-}  
-  
-button{  
-padding:8px 14px;  
-border:none;  
-border-radius:6px;  
-cursor:pointer;  
-}  
-  
-.btn-success{  
-background:#16a34a;  
-color:#fff;  
-}  
-  
-.ledger-closed{  
-background:#fee2e2;  
-color:#b91c1c;  
-padding:8px;  
-border-radius:6px;  
-margin-top:10px;  
-}  
-  
-#dailyLedgerBox{background:#f8fafc;color:#172033;padding:16px;border:1px solid #e2e8f0;border-radius:12px;font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.65;max-height:none}
-@media print{body{background:#fff!important}.ledger-container{max-width:none;padding:0}.ledger-actions,#ledgerDate,#ledgerStatus,.retention{display:none!important}.ledger-card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}#dailyLedgerBox{background:#fff!important;color:#111!important;border:1px solid #ddd;max-height:none}}  
-  
+<meta name="viewport" content="width=device-width, initial-scale=1.0">  <link rel="stylesheet" href="/css/style.css">  <style>
+:root{--ledger-ink:#172033;--ledger-muted:#64748b;--ledger-line:#e2e8f0;--ledger-blue:#1d4ed8;--ledger-green:#15803d;--ledger-red:#b91c1c}
+body{background:#f1f5f9;color:var(--ledger-ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.ledger-container{max-width:1000px;margin:auto;padding:16px}
+.ledger-container>h2{font-size:24px;font-weight:850;letter-spacing:-.03em;margin:4px 0 14px}
+.ledger-card{background:#fff;padding:16px;border:1px solid #e5eaf1;border-radius:14px;box-shadow:0 3px 12px rgba(15,23,42,.045);margin-bottom:14px}
+.ledger-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+.ledger-box{background:#f8fafc;border:1px solid #eef2f7;padding:12px;border-radius:11px;min-width:0}
+.ledger-box h4{margin:0 0 6px;font-size:12px;font-weight:650;color:var(--ledger-muted)}
+.ledger-box h2{margin:0;font-size:19px;font-weight:850;font-variant-numeric:tabular-nums}
+.ledger-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ledger-actions button,.ledger-actions input{min-height:40px}
+button{padding:9px 14px;border:1px solid #dbe2ea;border-radius:9px;background:#f8fafc;color:#172033;font-weight:700;cursor:pointer}
+button:hover{background:#eff6ff;border-color:#93c5fd}
+button:disabled{opacity:.5;cursor:not-allowed}
+.btn-success{background:#15803d;color:#fff;border-color:#15803d}
+.ledger-closed{background:#fff1f2;color:#9f1239;padding:10px 12px;border-radius:10px;font-weight:750}
+#ledgerStatus{font-size:12px;line-height:1.5;color:var(--ledger-muted);margin:8px 0}
+#dailyLedgerBox{background:transparent;color:var(--ledger-ink);padding:0;border:0;border-radius:0;font-family:inherit;white-space:normal;overflow:visible;font-size:14px;line-height:1.5;max-height:none}
+.ledger-report{display:grid;gap:13px}
+.ledger-report-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:4px 2px 10px;border-bottom:2px solid var(--ledger-ink)}
+.ledger-report-head h3{margin:0;font-size:19px;font-weight:850}
+.ledger-report-head p{margin:3px 0 0;color:var(--ledger-muted);font-size:12px}
+.ledger-report-section{border:1px solid var(--ledger-line);border-radius:13px;overflow:hidden;background:#fff}
+.ledger-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#f8fafc;border-bottom:1px solid var(--ledger-line)}
+.ledger-section-title h4{margin:0;font-size:14px;font-weight:850}
+.ledger-section-total{font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}
+.ledger-table-wrap{overflow-x:auto}
+.ledger-table{width:100%;border-collapse:collapse;font-size:12px;min-width:500px}
+.ledger-table th{background:#f8fafc;color:#475569;text-align:left;font-weight:750;padding:9px 10px;white-space:nowrap}
+.ledger-table td{padding:9px 10px;border-top:1px solid #eef2f7;vertical-align:top}
+.ledger-table td.num,.ledger-table th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ledger-table tfoot td{font-weight:850;background:#f8fafc}
+.ledger-empty{padding:14px;color:#94a3b8;font-size:12px}
+.ledger-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px}
+.ledger-kpi{background:#f8fafc;border:1px solid #edf1f6;border-radius:10px;padding:10px;min-width:0}
+.ledger-kpi span{display:block;color:var(--ledger-muted);font-size:11px;font-weight:650}
+.ledger-kpi strong{display:block;margin-top:4px;font-size:15px;font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ledger-calculation{padding:13px;display:grid;gap:8px}
+.ledger-calc-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;font-size:13px}
+.ledger-calc-row span{color:#475569}
+.ledger-calc-row strong{font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.ledger-calc-rule{border-top:1px dashed #cbd5e1;margin:2px 0}
+.ledger-calc-final{background:#ecfdf5;border:1px solid #bbf7d0;border-radius:11px;padding:13px;margin-top:3px}
+.ledger-calc-final span,.ledger-calc-final strong{color:#166534;font-weight:900;font-size:16px}
+.ledger-note{padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#854d0e;font-size:11px;line-height:1.5}
+.ledger-warning{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+.ledger-status-good{color:#166534}
+.ledger-retention{font-size:11px;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;color:#854d0e}
+@media(max-width:600px){
+ .ledger-container{padding:10px}
+ .ledger-card{padding:12px;border-radius:12px;margin-bottom:10px}
+ .ledger-container>h2{font-size:21px}
+ .ledger-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .ledger-box{padding:10px}
+ .ledger-box h2{font-size:16px}
+ .ledger-kpis{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px}
+ .ledger-section-title{padding:10px 11px}
+ .ledger-section-title h4{font-size:13px}
+ .ledger-actions{gap:7px}
+ .ledger-actions button{flex:1 1 auto;font-size:12px;padding:9px 10px}
+ .ledger-report-head h3{font-size:17px}
+}
+@media print{
+ @page{size:A4;margin:12mm}
+ body{background:#fff!important;color:#111!important}
+ .ledger-container{max-width:none;padding:0}
+ .ledger-actions,#ledgerDate,#ledgerStatus,.ledger-retention,#closeLedgerBtn{display:none!important}
+ .ledger-card,.ledger-report-section{box-shadow:none;border:1px solid #bbb;break-inside:avoid}
+ #dailyLedgerBox{overflow:visible}
+ .ledger-table{font-size:10px}
+ .ledger-table th,.ledger-table td{padding:6px}
+ .ledger-calc-final{background:#fff!important}
+}
 </style>  </head>  <body>  <div class="ledger-container">  <h2>📒 Daily Ledger</h2>  <!-- DATE SELECTOR -->  <div class="ledger-card ledger-actions">  <input type="date" id="ledgerDate">  <button onclick="loadLedgerByDate()">  
 Load Ledger  
 </button>  </div>  <div class="ledger-card ledger-grid">  
@@ -216,7 +222,16 @@ const key = value => {
 window.loadedLedgerByDate = L;
 window.sales = (Array.isArray(allSales)?allSales:[]).filter(x=>key(x.date)===date);
 window.services = (Array.isArray(allServices)?allServices:[]).filter(x=>key(x.date_in)===date||key(x.date_out)===date);
-window.expenses = Array.isArray(L.expenses)?L.expenses:(Array.isArray(allExpenses)?allExpenses:[]).filter(x=>key(x.date)===date);
+{
+  const ledgerExpenses=Array.isArray(L.expenses)?L.expenses:[];
+  const cloudExpenses=(Array.isArray(allExpenses)?allExpenses:[]).filter(x=>key(x.date)===date);
+  const merged=[...ledgerExpenses,...cloudExpenses];
+  const seen=new Set();
+  window.expenses=merged.filter(x=>{
+    const sig=String(x.id||"")+"|"+key(x.date)+"|"+String(x.category||"")+"|"+Number(x.amount||0)+"|"+String(x.note||"");
+    if(seen.has(sig))return false;seen.add(sig);return true;
+  });
+}
 window.withdraws = (Array.isArray(allWithdrawals)?allWithdrawals:[]).filter(x=>key(x.date)===date);
 const savedTypes = new Set(window.withdraws.map(x=>String(x.type||"").toLowerCase()));
 [["Opening Balance",L.openingWithdraw,["opening balance","opening"]],["Sales Profit",L.salesProfitWithdraw,["sales profit","sales-profit"]],["Service Profit",L.serviceProfitWithdraw,["service profit","service-profit"]],["Stock Investment",L.stockWithdrawTotal,["stock investment","stock"]],["Service Investment",L.serviceWithdrawTotal,["service investment","service"]],["GST Payment",L.gstPaid,["gst payment","gst"]]].forEach(([type,amount,aliases])=>{if(Number(amount)>0&&!aliases.some(a=>savedTypes.has(a)))window.withdraws.push({date,type,amount:Number(amount),note:"Legacy ledger total — individual transaction record was not saved"});});
@@ -296,5 +311,151 @@ window.addEventListener("ledger-ready",()=>{
   };
 });  
   
+
+/* ==========================================================
+   STRUCTURED DAILY STATEMENT — CATEGORY TOTALS + FINAL MATH
+========================================================== */
+(function(){
+  const n=v=>Number.isFinite(Number(v))?Number(v):0;
+  const money=v=>"₹"+n(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const dateKey=v=>{
+    if(!v)return "";
+    const s=String(v);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
+    if(/^\d{2}-\d{2}-\d{4}$/.test(s)){const [d,m,y]=s.split("-");return y+"-"+m+"-"+d;}
+    return s.slice(0,10);
+  };
+  const groupBy=(rows,keyFn)=>{
+    const out={};rows.forEach(row=>{const key=keyFn(row)||"Other";(out[key]??=[]).push(row);});return out;
+  };
+  function model(date){
+    const L=window.loadedLedgerByDate||{};
+    const sales=(window.sales||[]).filter(x=>dateKey(x.date)===date);
+    const services=(window.services||[]).filter(x=>dateKey(x.date_out)===date&&String(x.status||"").toLowerCase()==="paid");
+    const serviceJobs=(window.services||[]).filter(x=>dateKey(x.date_in)===date);
+    const expenses=(window.expenses||[]).filter(x=>dateKey(x.date)===date);
+    const withdrawals=(window.withdraws||[]).filter(x=>dateKey(x.date)===date);
+    const collections=(window.collections||[]).filter(x=>dateKey(x.date)===date);
+    const paidSales=sales.filter(x=>String(x.status||"").toLowerCase()==="paid");
+    const creditSales=sales.filter(x=>String(x.status||"").toLowerCase()!=="paid");
+    const salesGroups=groupBy(paidSales,x=>x.type||"Other");
+    const expenseGroups=groupBy(expenses,x=>x.category||"General");
+    const serviceGroups=groupBy(services,x=>x.workType||x.item||"Service");
+    const sum=(rows,fn)=>rows.reduce((a,x)=>a+n(fn(x)),0);
+    const withdrawalsNoGST=withdrawals.filter(x=>!String(x.type||"").toLowerCase().includes("gst"));
+    const legacyWithdraw=[
+      ["Opening Balance",L.openingWithdraw],["Sales Profit",L.salesProfitWithdraw],
+      ["Service Profit",L.serviceProfitWithdraw],["Stock Investment",L.stockWithdrawTotal],
+      ["Service Investment",L.serviceWithdrawTotal]
+    ];
+    const savedWithdrawalTypes=new Set(withdrawals.map(x=>String(x.type||"").toLowerCase()));
+    legacyWithdraw.forEach(([type,amount])=>{
+      const aliases=type==="Opening Balance"?["opening balance","opening"]:type==="Sales Profit"?["sales profit","sales-profit"]:type==="Service Profit"?["service profit","service-profit"]:type==="Stock Investment"?["stock investment","stock"]:["service investment","service"];
+      if(n(amount)>0&&!aliases.some(a=>savedWithdrawalTypes.has(a)))withdrawalsNoGST.push({type,amount:n(amount),legacy:true});
+    });
+    const withdrawalTotal=sum(withdrawalsNoGST,x=>x.amount);
+    const salesProfit=n(L.salesProfit),serviceProfit=n(L.serviceProfit);
+    const salesInvestment=n(L.salesInvestmentReturn),serviceInvestment=n(L.serviceInvestmentReturn);
+    const expenseTotal=n(L.expensesTotal);
+    const gstCollected=n(L.gstCollected),gstPaid=n(L.gstPaid),gstPayable=Math.max(0,gstCollected-gstPaid);
+    const opening=n(L.openingBalance);
+    const cashIn=salesProfit+serviceProfit+salesInvestment+serviceInvestment+gstCollected;
+    const cashOut=expenseTotal+withdrawalTotal+gstPaid;
+    const calculatedClosing=opening+cashIn-cashOut;
+    const closing=n(L.closingBalance);
+    const detail={
+      salesProfit:sum(paidSales,x=>x.profit),
+      serviceProfit:sum(services,x=>x.profit),
+      salesInvestment:sum(paidSales,x=>x.cost),
+      serviceInvestment:sum(services,x=>x.invest),
+      expenses:sum(expenses,x=>x.amount)
+    };
+    const diffs=[];
+    [["Sales profit",detail.salesProfit,salesProfit],["Service profit",detail.serviceProfit,serviceProfit],["Sales investment",detail.salesInvestment,salesInvestment],["Service investment",detail.serviceInvestment,serviceInvestment],["Expenses",detail.expenses,expenseTotal]].forEach(([label,actual,ledger])=>{if(Math.abs(actual-ledger)>.02)diffs.push({label,actual,ledger,diff:ledger-actual});});
+    if(Math.abs(calculatedClosing-closing)>.02)diffs.push({label:"Closing balance",actual:calculatedClosing,ledger:closing,diff:closing-calculatedClosing});
+    return {date,L,sales,paidSales,creditSales,services,serviceJobs,expenses,withdrawals:withdrawalsNoGST,collections,salesGroups,expenseGroups,serviceGroups,salesProfit,serviceProfit,salesInvestment,serviceInvestment,expenseTotal,withdrawalTotal,gstCollected,gstPaid,gstPayable,opening,cashIn,cashOut,calculatedClosing,closing,netFlow:closing-opening,diffs};
+  }
+  const section=(title,total,body,extra="")=>`<section class="ledger-report-section ${extra}"><div class="ledger-section-title"><h4>${title}</h4><span class="ledger-section-total">${money(total)}</span></div>${body}</section>`;
+  const kpi=(label,value)=>`<div class="ledger-kpi"><span>${label}</span><strong>${money(value)}</strong></div>`;
+  const table=(headers,rows,foot="")=>{
+    if(!rows.length)return '<div class="ledger-empty">ఈ రోజుకు వివరాలు లేవు</div>';
+    return `<div class="ledger-table-wrap"><table class="ledger-table"><thead><tr>${headers.map((x,i)=>`<th class="${i>0&&headers.length>2?"num":""}">${x}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody>${foot?`<tfoot><tr>${foot}</tr></tfoot>`:""}</table></div>`;
+  };
+  function render(date){
+    const box=document.getElementById("dailyLedgerBox");if(!box)return;
+    const m=model(date);
+    const salesRows=Object.entries(m.salesGroups).map(([cat,rows])=>{
+      const qty=rows.reduce((a,x)=>a+n(x.qty||1),0),gross=rows.reduce((a,x)=>a+n(x.total),0),cost=rows.reduce((a,x)=>a+n(x.cost),0),profit=rows.reduce((a,x)=>a+n(x.profit),0),gst=rows.reduce((a,x)=>a+n(x.gstAmount),0);
+      return `<tr><td>${esc(cat)}</td><td class="num">${qty}</td><td class="num">${money(gross)}</td><td class="num">${money(cost)}</td><td class="num">${money(gst)}</td><td class="num">${money(profit)}</td></tr>`;
+    });
+    const expenseRows=Object.entries(m.expenseGroups).map(([cat,rows])=>`<tr><td>${esc(cat)}</td><td>${rows.map(x=>esc(x.note||"-")).join(", ")}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.amount),0))}</td></tr>`);
+    const serviceRows=Object.entries(m.serviceGroups).map(([cat,rows])=>`<tr><td>${esc(cat)}</td><td class="num">${rows.length}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.paid),0))}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.invest),0))}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.profit),0))}</td></tr>`);
+    const withdrawalRows=m.withdrawals.map(x=>`<tr><td>${esc(x.type||"Withdrawal")}${x.legacy?' <small>(legacy total)</small>':""}</td><td>${esc(x.note||"-")}</td><td class="num">${money(x.amount)}</td></tr>`);
+    const collectionGroups=groupBy(m.collections,x=>(x.mode||"Other")+" · "+(x.source||"Collection"));
+    const collectionRows=Object.entries(collectionGroups).map(([label,rows])=>`<tr><td>${esc(label)}</td><td class="num">${rows.length}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.amount),0))}</td></tr>`);
+    const saleDetailRows=m.paidSales.map(x=>`<tr><td>${esc(x.time||"-")}</td><td>${esc(x.type||"-")}</td><td>${esc(x.product||x.item||"Item")}</td><td class="num">${n(x.qty||1)}</td><td class="num">${money(x.total)}</td><td class="num">${money(x.cost)}</td><td class="num">${money(x.profit)}</td></tr>`);
+    const pendingSales=m.creditSales.length?`<div class="ledger-note">Credit / unpaid sales: ${m.creditSales.length} · ${money(m.creditSales.reduce((a,x)=>a+n(x.total),0))} (వసూలు కాని అమ్మకాల లాభం ఈ రోజు Cash calculationలో కలపలేదు)</div>`:"";
+    const serviceDetailRows=m.services.map(x=>`<tr><td>${esc(x.date_out||"-")}</td><td>${esc(x.customer||"-")}</td><td>${esc(x.workType||x.item||"Service")}</td><td class="num">${money(x.paid)}</td><td class="num">${money(x.invest)}</td><td class="num">${money(x.profit)}</td></tr>`);
+    const collectionNote='<div class="ledger-note">Cash / UPI collections అనేవి payment tracking మాత్రమే. Sales, Service amounts ఇప్పటికే పై లెక్కల్లో ఉన్నాయి; మళ్లీ కలపలేదు.</div>';
+    const reconciliation=m.diffs.length?`<div class="ledger-note ledger-warning"><strong>లెక్కల సరిపోలిక పరిశీలన అవసరం</strong><br>${m.diffs.map(x=>`${esc(x.label)}: వివరాల మొత్తం ${money(x.actual)} · Ledger మొత్తం ${money(x.ledger)} · తేడా ${money(x.diff)}`).join("<br>")}</div>`:'<div class="ledger-note ledger-status-good"><strong>✓ Transaction details మరియు Ledger totals సరిపోలాయి.</strong></div>';
+    const calcRows=[
+      ["Opening Balance",m.opening,""],["Sales Profit",m.salesProfit,"+"],["Service Profit",m.serviceProfit,"+"],
+      ["Sales Investment / Cost Return",m.salesInvestment,"+"],["Service Investment Return",m.serviceInvestment,"+"],
+      ["GST Collected",m.gstCollected,"+"],["Operating Expenses",-m.expenseTotal,"−"],
+      ["Withdrawals (GST మినహా)",-m.withdrawalTotal,"−"],["GST Paid",-m.gstPaid,"−"]
+    ];
+    const calcHtml=calcRows.map(([label,value,sign])=>`<div class="ledger-calc-row"><span>${sign} ${label}</span><strong>${money(value)}</strong></div>`).join("");
+    box.innerHTML=`
+      <div class="ledger-report">
+        <header class="ledger-report-head"><div><h3>KHARCHASAATHI · DAILY STATEMENT</h3><p>తేదీ: <strong>${esc(date)}</strong></p></div><strong>రోజువారీ లెక్కలు</strong></header>
+        <section class="ledger-report-section"><div class="ledger-section-title"><h4>రోజు మొత్తం సారాంశం</h4><span class="ledger-section-total">${money(m.closing)}</span></div><div class="ledger-kpis">
+          ${kpi("Sales Profit",m.salesProfit)}${kpi("Service Profit",m.serviceProfit)}${kpi("Total Expenses",m.expenseTotal)}${kpi("Investment Returned",m.salesInvestment+m.serviceInvestment)}${kpi("Withdrawals",m.withdrawalTotal)}${kpi("GST Payable",m.gstPayable)}
+        </div></section>
+        ${section("1. SALES · అమ్మకాల లెక్కలు",m.salesProfit,`<div class="ledger-kpis">${kpi("Paid Sales",m.paidSales.reduce((a,x)=>a+n(x.total),0))}${kpi("Quantity Sold",m.paidSales.reduce((a,x)=>a+n(x.qty||1),0))}${kpi("Cost / Investment",m.salesInvestment)}${kpi("GST Collected",m.paidSales.reduce((a,x)=>a+n(x.gstAmount),0))}${kpi("Profit",m.salesProfit)}${kpi("Credit Sales",m.creditSales.reduce((a,x)=>a+n(x.total),0))}</div>${table(["Category","Qty","Sales Amount","Investment","GST","Profit"],salesRows)}${table(["Time","Category","Product","Qty","Total","Cost","Profit"],saleDetailRows)}${pendingSales}`)}
+        ${section("2. SERVICES · సేవల లెక్కలు",m.serviceProfit,`<div class="ledger-kpis">${kpi("Completed / Paid Jobs",m.services.length)}${kpi("Amount Paid",m.services.reduce((a,x)=>a+n(x.paid),0))}${kpi("Investment",m.serviceInvestment)}${kpi("Profit",m.serviceProfit)}</div>${table(["Service Type","Jobs","Paid","Investment","Profit"],serviceRows)}${table(["Completed","Customer","Work","Paid","Investment","Profit"],serviceDetailRows)}${m.serviceJobs.filter(x=>String(x.status||"").toLowerCase()!=="paid").length?`<div class="ledger-note">ఈ రోజు నమోదైన కానీ ఇంకా Paid/Completed కాని Service Jobs: ${m.serviceJobs.filter(x=>String(x.status||"").toLowerCase()!=="paid").length}. వీటి లాభం ఈ రోజు లెక్కలో కలపలేదు.</div>`:""}`)}
+        ${section("3. EXPENSES · ఖర్చుల లెక్కలు",m.expenseTotal,`<div class="ledger-kpis">${kpi("Expense Entries",m.expenses.length)}${kpi("Total Expenses",m.expenseTotal)}</div>${table(["Expense Category","Note","Amount"],expenseRows)}`)}
+        ${section("4. WITHDRAWALS · తీసుకున్న మొత్తాలు",m.withdrawalTotal,table(["Withdrawal Type","Note","Amount"],withdrawalRows))}
+        ${section("5. GST · పన్ను లెక్కలు",m.gstPayable,`<div class="ledger-kpis">${kpi("GST Collected",m.gstCollected)}${kpi("GST Paid",m.gstPaid)}${kpi("GST Payable",m.gstPayable)}</div><div class="ledger-calculation"><div class="ledger-calc-row"><span>GST Collected − GST Paid</span><strong>${money(m.gstPayable)}</strong></div></div>`)}
+        ${section("6. CASH / UPI COLLECTIONS · వసూళ్లు",m.collections.reduce((a,x)=>a+n(x.amount),0),`${table(["Collection Source · Mode","Entries","Collected"],collectionRows)}${collectionNote}`)}
+        <section class="ledger-report-section"><div class="ledger-section-title"><h4>7. FINAL DAILY CALCULATION</h4><span class="ledger-section-total">Counter Balance</span></div><div class="ledger-calculation">${calcHtml}<div class="ledger-calc-rule"></div><div class="ledger-calc-row"><span><strong>Net Cash Change (Closing − Opening)</strong></span><strong>${money(m.closing-m.opening)}</strong></div><div class="ledger-calc-final"><div class="ledger-calc-row"><span>FINAL CLOSING COUNTER BALANCE</span><strong>${money(m.closing)}</strong></div></div><div class="ledger-note">Calculated Closing Balance: ${money(m.calculatedClosing)} · Ledger Saved Closing Balance: ${money(m.closing)}</div></div></section>
+        ${reconciliation}
+      </div>`;
+  }
+  function textReport(date){
+    const m=model(date),lines=["KHARCHASAATHI — DAILY BUSINESS STATEMENT","Date: "+date,"","1. SALES"];
+    lines.push("Paid Sales: "+money(m.paidSales.reduce((a,x)=>a+n(x.total),0))+" | Investment: "+money(m.salesInvestment)+" | Profit: "+money(m.salesProfit));
+    Object.entries(m.salesGroups).forEach(([cat,rows])=>lines.push(cat+": Qty "+rows.reduce((a,x)=>a+n(x.qty||1),0)+" | Sales "+money(rows.reduce((a,x)=>a+n(x.total),0))+" | Cost "+money(rows.reduce((a,x)=>a+n(x.cost),0))+" | Profit "+money(rows.reduce((a,x)=>a+n(x.profit),0))));
+    lines.push("","2. SERVICES","Investment: "+money(m.serviceInvestment)+" | Profit: "+money(m.serviceProfit));
+    Object.entries(m.serviceGroups).forEach(([cat,rows])=>lines.push(cat+": Paid "+money(rows.reduce((a,x)=>a+n(x.paid),0))+" | Invest "+money(rows.reduce((a,x)=>a+n(x.invest),0))+" | Profit "+money(rows.reduce((a,x)=>a+n(x.profit),0))));
+    lines.push("","3. EXPENSES: "+money(m.expenseTotal));
+    Object.entries(m.expenseGroups).forEach(([cat,rows])=>lines.push(cat+": "+money(rows.reduce((a,x)=>a+n(x.amount),0))));
+    lines.push("","4. WITHDRAWALS: "+money(m.withdrawalTotal));
+    m.withdrawals.forEach(x=>lines.push((x.type||"Withdrawal")+": "+money(x.amount)));
+    lines.push("","5. GST Collected: "+money(m.gstCollected),"GST Paid: "+money(m.gstPaid),"GST Payable: "+money(m.gstPayable),"","6. FINAL CALCULATION", "Opening Balance: "+money(m.opening),"+ Sales Profit: "+money(m.salesProfit),"+ Service Profit: "+money(m.serviceProfit),"+ Sales Investment Return: "+money(m.salesInvestment),"+ Service Investment Return: "+money(m.serviceInvestment),"+ GST Collected: "+money(m.gstCollected),"- Expenses: "+money(m.expenseTotal),"- Withdrawals: "+money(m.withdrawalTotal),"- GST Paid: "+money(m.gstPaid),"Closing Counter Balance: "+money(m.closing),"");
+    if(m.diffs.length){lines.push("RECONCILIATION WARNINGS");m.diffs.forEach(x=>lines.push(x.label+": details "+money(x.actual)+" vs ledger "+money(x.ledger)));}
+    return lines.join("\n");
+  }
+  window.renderDailyLedger=render;
+  window.generateDailyLedgerText=textReport;
+  window.downloadLedgerReport=function(date){
+    const blob=new Blob([textReport(date)],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="kharchasaathi-daily-statement-"+date+".txt";a.click();URL.revokeObjectURL(url);
+  };
+  window.shareLedgerWhatsApp=function(date){window.open("https://wa.me/?text="+encodeURIComponent(textReport(date)),"_blank");};
+  window.downloadLedgerCSV=function(date){
+    const m=model(date),rows=[["Section","Category","Description","Qty","Amount","Investment","GST","Profit"]];
+    m.paidSales.forEach(x=>rows.push(["Sales",x.type||"Other",x.product||x.item||"",n(x.qty||1),n(x.total),n(x.cost),n(x.gstAmount),n(x.profit)]));
+    m.services.forEach(x=>rows.push(["Services",x.workType||x.item||"Service",x.customer||"",1,n(x.paid),n(x.invest),0,n(x.profit)]));
+    m.expenses.forEach(x=>rows.push(["Expenses",x.category||"General",x.note||"",1,n(x.amount),0,0,0]));
+    m.withdrawals.forEach(x=>rows.push(["Withdrawals",x.type||"Withdrawal",x.note||"",1,n(x.amount),0,0,0]));
+    rows.push(["Summary","Opening Balance","",0,m.opening,0,0,0],["Summary","Sales Profit","",0,m.salesProfit,0,0,0],["Summary","Service Profit","",0,m.serviceProfit,0,0,0],["Summary","GST Collected","",0,m.gstCollected,0,m.gstCollected,0],["Summary","GST Paid","",0,m.gstPaid,0,m.gstPaid,0],["Summary","Closing Counter Balance","",0,m.closing,0,0,0]);
+    const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+    const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="kharchasaathi-daily-statement-"+date+".csv";a.click();URL.revokeObjectURL(url);
+  };
+  window.addEventListener("ledger-ready",()=>{const date=document.getElementById("ledgerDate")?.value;if(date)render(date);});
+})();
+
 </script>  </body>  
 </html>
