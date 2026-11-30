@@ -67,15 +67,8 @@ border-radius:6px;
 margin-top:10px;  
 }  
   
-#dailyLedgerBox{  
-background:#111827;  
-color:#e5e7eb;  
-padding:15px;  
-border-radius:8px;  
-font-family:monospace;  
-white-space:pre-wrap;  
-font-size:13px;  
-}  
+#dailyLedgerBox{background:#f8fafc;color:#172033;padding:16px;border:1px solid #e2e8f0;border-radius:12px;font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.65;max-height:none}
+@media print{body{background:#fff!important}.ledger-container{max-width:none;padding:0}.ledger-actions,#ledgerDate,#ledgerStatus,.retention{display:none!important}.ledger-card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}#dailyLedgerBox{background:#fff!important;color:#111!important;border:1px solid #ddd;max-height:none}}  
   
 </style>  </head>  <body>  <div class="ledger-container">  <h2>📒 Daily Ledger</h2>  <!-- DATE SELECTOR -->  <div class="ledger-card ledger-actions">  <input type="date" id="ledgerDate">  <button onclick="loadLedgerByDate()">  
 Load Ledger  
@@ -117,18 +110,18 @@ Load Ledger
 <h2 id="ldClosing">₹0</h2>  
 </div>  </div>  <div id="ledgerStatus"></div>  <div class="ledger-card ledger-actions">  <button class="btn-success" id="closeLedgerBtn">  
 Close Day  
-</button>  </div>  <div class="ledger-card ledger-actions">  <button onclick="downloadLedgerReport(ledgerEngine.getDateKey())">  
+</button>  </div>  <div class="ledger-card ledger-actions">  <button onclick="downloadLedgerReport(document.querySelector('#ledgerDate').value)">  
 📥 Download Report  
-</button>  <button onclick="downloadLedgerCSV(ledgerEngine.getDateKey())">  
+</button>  <button onclick="downloadLedgerCSV(document.querySelector('#ledgerDate').value)">  
 📊 Download Excel  
-</button>  <button onclick="shareLedgerWhatsApp(ledgerEngine.getDateKey())">  
+</button>  <button onclick="shareLedgerWhatsApp(document.querySelector('#ledgerDate').value)">  
 📤 Share WhatsApp  
-</button>  </div>  <div class="ledger-card">  <h3>📄 Daily Ledger Report</h3>  <div id="dailyLedgerBox"></div>  </div>  </div>  <!-- FIREBASE -->  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>  <script src="../js/firebase.js"></script>  <script src="../js/ledger-engine.js"></script>  <script src="../js/withdraw-engine.js"></script>  <script src="../js/expense-engine.js"></script>  <script src="../js/gst-engine.js"></script>  <script src="../js/universalBar.js"></script>  <script>  
+</button> <button onclick="window.print()">🖨 Print Report</button>  </div>  <div class="ledger-card">  <h3>📄 Daily Ledger Report</h3><p style="font-size:12px;color:#64748b">Select any date above. Print or download the report for that day.</p>  <div id="dailyLedgerBox"></div>  </div><div class="ledger-card" style="font-size:12px;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;color:#854d0e"><strong>Data retention:</strong> No automatic date-based deletion. Current transaction arrays are stored in per-type Firestore documents (maximum 1 MiB per Standard document), so no guaranteed number of years can be promised. Check Firebase Console → Firestore → Usage.</div></div>  <!-- FIREBASE -->  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>  <script src="../js/firebase.js"></script>  <script src="../js/ledger-engine.js"></script>  <script src="../js/withdraw-engine.js"></script>  <script src="../js/expense-engine.js"></script>  <script src="../js/gst-engine.js"></script>  <script src="../js/universalBar.js"></script>  <script>  
   
 const qs = s => document.querySelector(s)  
   
 function money(v){  
-return "₹"+Math.round(v||0)  
+return "₹"+Number(v||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})  
 }  
   
   
@@ -189,7 +182,7 @@ if(!box) return
 if(typeof generateDailyLedgerText === "function"){  
 box.textContent =  
 generateDailyLedgerText(  
-ledgerEngine.getDateKey()  
+document.querySelector('#ledgerDate').value  
 )  
 }  
   
@@ -207,92 +200,28 @@ const uid = auth.currentUser.uid
   
 /* ================= LOAD LEDGER ================= */  
   
-const snap = await db  
-.collection("users")  
-.doc(uid)  
-.collection("ledger")  
-.doc(date)  
-.get()  
-  
-if(!snap.exists){  
-alert("No ledger for this date")  
-return  
-}  
-  
-const L = snap.data()  
-  
-/* 🔥 SAVE FOR REPORT */  
-window.loadedLedgerByDate = L  
-  
-  
-/* ======================================================  
-   🔥 LOAD DATA FOR REPORT  
-====================================================== */  
-  
-window.sales       = L.sales || []  
-window.services    = L.services || []  
-window.expenses    = L.expenses || []  
-window.withdraws   = L.withdraws || []  
-window.collections = L.collections || []  
-  
-  
-/* ======================================================  
-   🔥 FALLBACK (IF EMPTY → FETCH)  
-====================================================== */  
-  
-if(!window.sales.length){  
-  
-const salesSnap = await db  
-.collection("users")  
-.doc(uid)  
-.collection("sales")  
-.where("date","==",date)  
-.get()  
-  
-window.sales = salesSnap.docs.map(d=>d.data())  
-  
-}  
-  
-if(!window.services.length){  
-  
-const serviceSnap = await db  
-.collection("users")  
-.doc(uid)  
-.collection("services")  
-.where("date_in","==",date)  
-.get()  
-  
-window.services = serviceSnap.docs.map(d=>d.data())  
-  
-}  
-  
-if(!window.expenses.length){  
-  
-const expenseSnap = await db  
-.collection("users")  
-.doc(uid)  
-.collection("expenses")  
-.where("date","==",date)  
-.get()  
-  
-window.expenses = expenseSnap.docs.map(d=>d.data())  
-  
-}  
-  
-if(!window.withdraws.length){  
-  
-const withdrawSnap = await db  
-.collection("users")  
-.doc(uid)  
-.collection("withdraws")  
-.where("date","==",date)  
-.get()  
-  
-window.withdraws = withdrawSnap.docs.map(d=>d.data())  
-  
-}  
-  
-  
+const snap = await db.collection("users").doc(uid).collection("ledger").doc(date).get();
+const L = snap.exists ? (snap.data() || {}) : {};
+const [allSales,allServices,allExpenses,allWithdrawals,allCollections] = await Promise.all([
+  cloudLoad("sales"),cloudLoad("services"),cloudLoad("expenses"),
+  cloudLoad("withdrawals"),cloudLoad("collections")
+]);
+const key = value => {
+  if(!value) return "";
+  const s=String(value);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if(/^\d{2}-\d{2}-\d{4}$/.test(s)){const [d,m,y]=s.split("-");return y+"-"+m+"-"+d;}
+  return s.slice(0,10);
+};
+window.loadedLedgerByDate = L;
+window.sales = (Array.isArray(allSales)?allSales:[]).filter(x=>key(x.date)===date);
+window.services = (Array.isArray(allServices)?allServices:[]).filter(x=>key(x.date_in)===date||key(x.date_out)===date);
+window.expenses = Array.isArray(L.expenses)?L.expenses:(Array.isArray(allExpenses)?allExpenses:[]).filter(x=>key(x.date)===date);
+window.withdraws = (Array.isArray(allWithdrawals)?allWithdrawals:[]).filter(x=>key(x.date)===date);
+const savedTypes = new Set(window.withdraws.map(x=>String(x.type||"").toLowerCase()));
+[["Opening Balance",L.openingWithdraw,["opening balance","opening"]],["Sales Profit",L.salesProfitWithdraw,["sales profit","sales-profit"]],["Service Profit",L.serviceProfitWithdraw,["service profit","service-profit"]],["Stock Investment",L.stockWithdrawTotal,["stock investment","stock"]],["Service Investment",L.serviceWithdrawTotal,["service investment","service"]],["GST Payment",L.gstPaid,["gst payment","gst"]]].forEach(([type,amount,aliases])=>{if(Number(amount)>0&&!aliases.some(a=>savedTypes.has(a)))window.withdraws.push({date,type,amount:Number(amount),note:"Legacy ledger total — individual transaction record was not saved"});});
+window.collections = (Array.isArray(allCollections)?allCollections:[]).filter(x=>key(x.date)===date);
+
 /* ================= UI UPDATE (ONLY ONCE ✅) ================= */  
   
 document.getElementById("ldOpening").textContent = money(L.openingBalance)  
@@ -312,13 +241,23 @@ const withdrawTotal =
 document.getElementById("ldWithdrawals").textContent = money(withdrawTotal)  
   
 document.getElementById("ldNetFlow").textContent = money(L.netFlow)  
-document.getElementById("ldClosing").textContent = money(L.closingBalance)  
+document.getElementById("ldClosing").textContent = money(L.closingBalance)
+document.getElementById("closeLedgerBtn").disabled = date !== ledgerEngine.getDateKey() || !!L.isClosed  
   
   
 /* ================= RENDER REPORT ================= */  
   
-renderDailyLedger(date)  
-  
+renderDailyLedger(date)
+const detailSalesProfit=window.sales.reduce((sum,x)=>sum+Number(x.profit||0),0);
+const detailServiceProfit=window.services.filter(x=>key(x.date_out)===date).reduce((sum,x)=>sum+Number(x.profit||0),0);
+const detailExpenseTotal=window.expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
+const differences=[];
+if(snap.exists&&Math.abs(detailSalesProfit-Number(L.salesProfit||0))>0.02)differences.push("Sales detail sum differs from ledger total");
+if(snap.exists&&Math.abs(detailServiceProfit-Number(L.serviceProfit||0))>0.02)differences.push("Service detail sum differs from ledger total");
+if(snap.exists&&Math.abs(detailExpenseTotal-Number(L.expensesTotal||0))>0.02)differences.push("Expense detail sum differs from ledger total");
+const expectedClosing=Number(L.openingBalance||0)+Number(L.salesProfit||0)+Number(L.serviceProfit||0)+Number(L.salesInvestmentReturn||0)+Number(L.serviceInvestmentReturn||0)+Number(L.gstCollected||0)-Number(L.expensesTotal||0)-withdrawTotal-Number(L.gstPaid||0);
+if(snap.exists&&Math.abs(expectedClosing-Number(L.closingBalance||0))>0.02)differences.push("Closing balance does not reconcile");
+document.getElementById("ledgerStatus").textContent=(snap.exists?"Ledger summary loaded. ":"No ledger summary document. ")+(window.sales.length+window.services.length+window.expenses.length+window.withdraws.length+window.collections.length)+" details loaded."+(differences.length?" ⚠ "+differences.join("; "):" ✓ Balance checks passed.");
 }  
   
   
@@ -329,7 +268,9 @@ renderDailyLedger(date)
 window.addEventListener("ledger-ready",()=>{  
   
 renderLedger()  
-loadTodayLedger()  
+loadTodayLedger()
+document.getElementById("ledgerDate").value = ledgerEngine.getDateKey()
+loadLedgerByDate()  
   
 })  
   
@@ -348,14 +289,12 @@ ledgerEngine.refresh()
   
 })  
   
-window.addEventListener("ledger-ready",()=>{  
-  
-document  
-.getElementById("closeLedgerBtn")  
-.onclick =  
-window.closeLedgerDay  
-  
-})  
+window.addEventListener("ledger-ready",()=>{
+  document.getElementById("closeLedgerBtn").onclick=()=>{
+    if(document.getElementById("ledgerDate").value!==ledgerEngine.getDateKey()) return alert("Only today ledger can be closed.");
+    window.closeLedgerDay();
+  };
+});  
   
 </script>  </body>  
 </html>

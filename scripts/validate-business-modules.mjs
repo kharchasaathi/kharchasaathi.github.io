@@ -217,3 +217,24 @@ assert.ok(categoryHtml.includes('class="category-guide"'), "Category manager mus
 assert.ok(categoryJs.includes('class="category-subcategory-chip"'), "Subcategories must render as separate chips");
 assert.ok(categoryJs.includes('category-usage-item'), "Category usage must use readable summary chips");
 console.log("Category manager responsive UI checks passed.");
+
+const ledgerPage = fs.readFileSync("tools/daily-ledger.html", "utf8");
+const dailyLedgerEngineSource = fs.readFileSync("js/ledger-engine.js", "utf8");
+assert.match(ledgerPage, /cloudLoad\("sales"\)/, "Daily ledger must load sales from the per-user data document");
+assert.match(ledgerPage, /cloudLoad\("services"\)/, "Daily ledger must load services from the per-user data document");
+assert.match(ledgerPage, /cloudLoad\("withdrawals"\)/, "Daily ledger must load withdrawals from the per-user data document");
+assert.match(ledgerPage, /cloudLoad\("collections"\)/, "Daily ledger must load collections from the per-user data document");
+assert.doesNotMatch(ledgerPage, /collection\("sales"\)/, "Daily ledger must not query a non-existent sales subcollection");
+assert.match(ledgerPage, /Data retention:/, "Ledger must disclose data retention and storage limits");
+assert.match(ledgerPage, /window\.print\(\)/, "Ledger must support printing");
+assert.match(dailyLedgerEngineSource, /Sales Profit \(ledger total\)/, "Report summary must use the selected day's ledger snapshot");
+assert.match(dailyLedgerEngineSource, /COLLECTION DETAILS/, "Daily report must include collection details");
+assert.match(dailyLedgerEngineSource, /box\.replaceChildren\(pre\)/, "Ledger report must render as text to avoid HTML injection");
+console.log("Daily ledger date-report checks passed.");
+
+const ledgerInlineScripts = ledgerPage.split("<script>").slice(1).map(chunk => chunk.split("</script>")[0]);
+assert.ok(ledgerInlineScripts.length > 0, "Daily ledger must have its date-selection script");
+for (const script of ledgerInlineScripts) new vm.Script(script);
+assert.match(ledgerPage, /document\.getElementById\("ledgerDate"\)\.value = ledgerEngine\.getDateKey\(\)/, "Daily ledger must default to today's ledger date");
+assert.match(ledgerPage, /Legacy ledger total/, "Older aggregate-only withdrawals must be represented in history");
+console.log("Daily ledger inline script syntax checks passed.");
