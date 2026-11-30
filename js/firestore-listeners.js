@@ -259,9 +259,22 @@ listen("services",v=>{
 /* ================= EXPENSES ================= */
 
 listen("expenses",v=>{
-  window.expenses = safeArray(v);
-  safeRefresh();
-  console.log("🔄 Expenses synced");
+  const merge=(...lists)=>{
+    const out=[],counts=new Map();
+    lists.forEach(list=>{
+      const local=new Map();
+      safeArray(list).forEach(item=>{
+        if(!item||typeof item!=="object")return;
+        const key=item.id?"id:"+item.id:"legacy:"+[item.date||"",item.category||"General",Number(item.amount||0),item.note||""].join("|");
+        const n=(local.get(key)||0)+1;local.set(key,n);
+        if(n>(counts.get(key)||0)){out.push({...item});counts.set(key,n);}
+      });
+    });
+    return out;
+  };
+  window.expenses=merge(v,Object.values(window.__ledgerExpenseRecords||{}).flat());
+  safeCall("renderExpenses");safeRefresh();
+  console.log("🔄 Expenses synced without dropping ledger-only details");
 });
 
 

@@ -19,6 +19,7 @@ on:
       - fix/daily-ledger-date-reports
       - feat/23-language-user-preference
       - fix/language-selector-default-english-label
+      - fix/expense-sync-source-of-truth
   pull_request:
     branches:
       - main
@@ -44,6 +45,7 @@ jobs:
           node --check js/service.js
           node --check js/types.js
           node --check js/gst-engine.js
+          node --check js/expense-engine.js
           node --check js/firestore-listeners.js
           node --check js/stock.js
           node --check js/withdraw-engine.js

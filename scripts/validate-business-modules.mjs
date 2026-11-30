@@ -17,6 +17,7 @@ const gst = fs.readFileSync("js/gst-engine.js", "utf8");
 const withdraw = fs.readFileSync("js/withdraw-engine.js", "utf8");
 const firebaseCloud = fs.readFileSync("js/firebase.js", "utf8");
 const firestoreListeners = fs.readFileSync("js/firestore-listeners.js", "utf8");
+const expenseEngine = fs.readFileSync("js/expense-engine.js", "utf8");
 
 const requiredDashboardIds = [
   "svcWorkType","svcServiceCategory","svcAdvanceMode","svcPaymentMode","svcServiceName","svcAddress","svcScheduledAt","svcDueDate",
@@ -307,3 +308,14 @@ assert.ok(expenseLedgerPage.includes(String.raw`^\d{2}[-/]\d{2}[-/]\d{4}$`), "Da
 assert.match(expenseLedgerPage, /date:key\(x\.date\)\|\|date/, "Ledger-embedded expenses must recover a missing date from their parent ledger document");
 assert.match(expenseLedgerPage, /Unitemized expense/, "A saved expense total must remain visible when historical item details are unavailable");
 console.log("Daily Ledger expense date normalization and missing-detail fallback checks passed.");
+
+
+assert.match(expenseEngine, /collection\("data"\)\.doc\("expenses"\)/, "New expenses must be persisted in the all-dates expense collection");
+assert.match(expenseEngine, /collection\("ledger"\)\.doc\(date\)/, "New expenses must also be persisted in the selected daily ledger");
+assert.match(expenseEngine, /db\.runTransaction/, "Expense writes must atomically update both storage locations");
+assert.match(expenseEngine, /mergeExpenseLists/, "Expense writes and reads must merge without dropping legacy ledger details");
+assert.match(expenseEngine, /loadExpenses,?\s*\n\s*\}/, "Date-based expense loader must be exposed to the dashboard");
+assert.match(firestoreListeners, /Expenses synced without dropping ledger-only details/, "Realtime expense listener must preserve ledger-only expense records");
+assert.match(dashboard, /id="expenseStatus"/, "Expenses tab must show selected-date loading and empty states");
+assert.match(dashboard, /expenseEngine\?\.loadExpenses\?\.\(dateInput\.value\)/, "Changing expense date must reload that day's expense details");
+console.log("Expense dual-store persistence, legacy merge and date-filter checks passed.");

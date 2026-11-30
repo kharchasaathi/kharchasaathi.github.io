@@ -1261,6 +1261,7 @@ if(data.plan === "free_trial"){
 
   </div>
 
+  <p id="expenseStatus" role="status" aria-live="polite" style="font-size:12px;color:var(--ks-text-muted);margin:4px 0 8px;">Loading expenses…</p>
   <table id="expensesTable">
     <thead>
       <tr>
@@ -1285,23 +1286,26 @@ if(data.plan === "free_trial"){
   </table>
 </section>
   <script>
-  document.getElementById("addExpenseBtn")
-?.addEventListener("click", async ()=>{
-
-  const amount =
-    document.getElementById("expAmount")?.value;
-
-  const note =
-    document.getElementById("expNote")?.value || "";
-
-  if(!amount){
-    alert("Enter amount");
-    return;
-  }
-
-  await expenseEngine.addExpense(Number(amount),note);
-
-});
+  (function(){
+    const dateInput=document.getElementById("expDate"),addButton=document.getElementById("addExpenseBtn");
+    const today=()=>window.ledgerEngine?.getDateKey?.()||new Date().toISOString().slice(0,10);
+    if(dateInput&&!dateInput.value)dateInput.value=today();
+    dateInput?.addEventListener("change",()=>window.expenseEngine?.loadExpenses?.(dateInput.value));
+    addButton?.addEventListener("click",async()=>{
+      const amount=document.getElementById("expAmount")?.value,note=document.getElementById("expNote")?.value||"";
+      if(!amount){alert("Enter amount");return;}
+      const saved=await window.expenseEngine?.addExpense(Number(amount),note);
+      if(saved){const a=document.getElementById("expAmount"),n=document.getElementById("expNote");if(a)a.value="";if(n)n.value="";}
+    });
+    window.addEventListener("ledger-ready",()=>{
+      if(dateInput&&!dateInput.value)dateInput.value=today();
+      window.expenseEngine?.loadExpenses?.(dateInput?.value||today());
+    });
+    window.addEventListener("cloud-data-loaded",()=>{
+      if(dateInput&&!dateInput.value)dateInput.value=today();
+      window.expenseEngine?.loadExpenses?.(dateInput?.value||today());
+    });
+  })();
 </script>
   <!-- =============== PROFIT WITHDRAW =============== -->
 <section id="profitWithdraw" class="section">
