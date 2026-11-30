@@ -59,7 +59,7 @@ updatedAt:Date.now()
 CALCULATE LEDGER
 =========================================================== */
 function calculateLedger(){
-if(!currentLedger) return;
+if(!currentLedger) return false;
 /* NET FLOW = TODAY PROFIT */
 currentLedger.netFlow =
 num(currentLedger.salesProfit)
@@ -303,16 +303,16 @@ let updateLock = false;
 window.updateLedgerField = async function(field, value){
 if(!ledgerFields.has(field)){
 console.warn("Invalid ledger field:",field);
-return;
+return false;
 }
 if(updateLock){
 console.warn("Ledger locked");
-return;
+return false;
 }
 if(!currentLedger) return;
 if(currentLedger.isClosed){
 console.warn("Ledger closed");
-return;
+return false;
 }
 updateLock = true;
 /* ✅ FIXED CORE BUG */
@@ -322,7 +322,7 @@ calculateLedger();
 const user = auth.currentUser;
 if(!user){
 updateLock = false;
-return;
+return false;
 }
 const ref =
 db.collection("users")
@@ -347,9 +347,12 @@ await ref.set(payload, { merge: true });
 }
 catch(err){
 console.error("Ledger update failed",err);
+updateLock = false;
+return false;
 }
 updateLock = false;
 window.dispatchEvent(new Event("ledger-updated"));
+return true;
 };
 /* ===========================================================
 CLOSE DAY
