@@ -161,6 +161,7 @@ function updateTypeDropdowns(){
 
   const addStockType = document.getElementById("ptype");
   const filterStock = document.getElementById("filterType");
+  const stockSubcategory = document.getElementById("psubcategory");
   const saleType = document.getElementById("saleType");
   const wantType = document.getElementById("wantType");
 
@@ -168,8 +169,19 @@ function updateTypeDropdowns(){
     .map(item => `<option value="${esc(item.name)}">${esc(item.name)}</option>`)
     .join("");
 
-  if(addStockType)
+  if(addStockType){
+    const selected=addStockType.value;
     addStockType.innerHTML = `<option value="">Select category</option>` + options;
+    if(types.some(item=>item.name===selected))addStockType.value=selected;
+  }
+
+  if(stockSubcategory){
+    const category=types.find(item=>item.name===addStockType?.value);
+    const subs=Array.isArray(category?.subcategories)?category.subcategories:[];
+    const selected=stockSubcategory.value;
+    stockSubcategory.innerHTML='<option value="">Select subcategory (optional)</option>'+subs.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join("");
+    if(subs.includes(selected))stockSubcategory.value=selected;
+  }
 
   if(filterStock)
     filterStock.innerHTML = `<option value="all">All categories</option>` + options;
@@ -216,6 +228,12 @@ document.addEventListener("click", event => {
   if(deleteButton && !deleteButton.disabled){
     deleteCategory(Number(deleteButton.dataset.deleteCategory));
   }
+});
+
+document.getElementById("ptype")?.addEventListener("change", () => {
+  const sub=document.getElementById("psubcategory");
+  if(sub)sub.value="";
+  updateTypeDropdowns();
 });
 
 document.addEventListener("keydown", event => {
