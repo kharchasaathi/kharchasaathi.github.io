@@ -127,7 +127,7 @@ const hsn=String($("#gstProductHsn")?.value||"").trim();
 const gstCategory=$("#gstProductCategory")?.value||"taxable";
 if(!type||!name||qty<=0||cost<=0)return alert("Enter valid product details.");
 if(gstRate!==null&&(!Number.isFinite(gstRate)||gstRate<0||gstRate>100))return alert("Enter a valid product GST percentage (0–100).");
-if(hsn&&!/^\\d{4,8}$/.test(hsn))return alert("HSN code must contain 4 to 8 digits.");
+if(hsn&&!/^\d{4,8}$/.test(hsn))return alert("HSN code must contain 4 to 8 digits.");
 window.stock=window.stock||[];
 const productId=generateProductId(type,subcategory,name);
 const batch=generateBatch(productId);
