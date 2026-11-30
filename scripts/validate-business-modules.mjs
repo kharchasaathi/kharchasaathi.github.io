@@ -134,7 +134,8 @@ console.log("Optional GST settings, tax calculation, cloud sync and ledger check
 const gstSandbox = {
   window: { addEventListener(){}, dispatchEvent(){}, cloudSaveDebounced(){} },
   document: { getElementById(){ return null; }, querySelectorAll(){ return []; } },
-  console
+  console,
+  Event: class Event { constructor(type){ this.type=type; } }
 };
 vm.runInNewContext(gst, gstSandbox);
 const gstApi = gstSandbox.window.gstEngine;
