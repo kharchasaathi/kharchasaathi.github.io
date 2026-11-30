@@ -196,8 +196,8 @@ console.log("Withdrawal history integration checks passed.");
 
 const baseCss = fs.readFileSync("css/base.css", "utf8");
 const componentCss = fs.readFileSync("css/components.css", "utf8");
-const loginPage = fs.readFileSync("login.html", "utf8");
-const signupPage = fs.readFileSync("signup.html", "utf8");
+const languageLoginPage = fs.readFileSync("login.html", "utf8");
+const languageSignupPage = fs.readFileSync("signup.html", "utf8");
 assert.match(dashboard, /\.ks-choice\.selected[^}]*background:#dbeafe/, "Selected onboarding choices must have a high-contrast blue fill");
 assert.match(dashboard, /\.ks-setup-next\{[^}]*background:linear-gradient\(135deg,#2563eb,#1d4ed8\)/, "Onboarding Continue action must have a clear primary state");
 assert.match(dashboard, /\.stock-pay-btn\[aria-pressed="true"\][^}]*background:#1d4ed8;color:#fff/, "Selected stock payment option must be clearly visible");
@@ -261,21 +261,21 @@ assert.match(ledgerPage, /Transaction records will not be changed/, "Profit reco
 console.log("Negative-profit posting and safe daily ledger reconciliation checks passed.");
 
 const languageModule = fs.readFileSync("js/language.js", "utf8");
-const loginPage = fs.readFileSync("login.html", "utf8");
-const signupPage = fs.readFileSync("signup.html", "utf8");
-const dailyLedgerPage = fs.readFileSync("tools/daily-ledger.html", "utf8");
+const languageLoginPage = fs.readFileSync("login.html", "utf8");
+const languageSignupPage = fs.readFileSync("signup.html", "utf8");
+const languageDailyLedgerPage = fs.readFileSync("tools/daily-ledger.html", "utf8");
 const requiredLanguageCodes = ["en","as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"];
 for (const code of requiredLanguageCodes) {
   assert.ok(languageModule.includes('["' + code + '"'), "Missing supported language: " + code);
 }
-assert.match(loginPage, /data-ks-language-select/, "Login must offer language selection before authentication");
-assert.match(signupPage, /data-ks-language-select/, "Sign up must offer language selection");
+assert.match(languageLoginPage, /data-ks-language-select/, "Login must offer language selection before authentication");
+assert.match(languageSignupPage, /data-ks-language-select/, "Sign up must offer language selection");
 assert.match(dashboard, /data-ks-language-select/, "Dashboard must allow changing language");
-assert.match(dailyLedgerPage, /data-ks-language-select/, "Daily Ledger must allow changing language");
-assert.match(loginPage, /KSLanguage\\?\.save/, "Login must persist selected language to the user preference");
-assert.match(signupPage, /KSLanguage\\?\.save/, "Sign up must persist selected language");
+assert.match(languageDailyLedgerPage, /data-ks-language-select/, "Daily Ledger must allow changing language");
+assert.match(languageLoginPage, /KSLanguage\\?\.save/, "Login must persist selected language to the user preference");
+assert.match(languageSignupPage, /KSLanguage\\?\.save/, "Sign up must persist selected language");
 assert.match(languageModule, /collection\\("settings"\\)\\.doc\\("preferences"\\)/, "Language preference must be stored per user in Firestore");
 assert.match(languageModule, /localStorage\\.setItem\\("ks-language"/, "Language selection must be remembered before login");
 assert.match(languageModule, /MutationObserver/, "Dynamic dashboard and report text must be localized");
-assert.doesNotMatch(dailyLedgerPage, /రోజు మొత్తం సారాంశం|అమ్మకాల లెక్కలు|సేవల లెక్కలు|ఖర్చుల లెక్కలు/, "Daily report must not contain hard-coded Telugu labels in English-default mode");
+assert.doesNotMatch(languageDailyLedgerPage, /రోజు మొత్తం సారాంశం|అమ్మకాల లెక్కలు|సేవల లెక్కలు|ఖర్చుల లెక్కలు/, "Daily report must not contain hard-coded Telugu labels in English-default mode");
 console.log("23-language selection, account preference persistence and English-default report checks passed.");
