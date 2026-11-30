@@ -92,7 +92,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
   text-align:center;
   font-size:13px;
 }
-.login-link{
+.language-choice{margin:0 0 18px}.language-choice label{display:block;font-size:13px;font-weight:650;margin-bottom:7px;color:#475569}.language-choice select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font:inherit;font-size:14px}.login-link{
   margin-top:14px;
   font-size:14px;
   text-align:center;
@@ -108,6 +108,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
 <body>
 
 <div class="card">
+  <div class="language-choice"><label for="ksSignupLanguage">Language / ಭಾಷೆ</label><select id="ksSignupLanguage" data-ks-language-select aria-label="Choose your language"></select></div>
   <h2>Create Account</h2>
 
   <input id="email" type="email" placeholder="Email">
@@ -132,6 +133,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
 
 <script src="/js/firebase.js"></script>
+<script src="/js/language.js"></script>
 
 <script>
 const qs = s => document.querySelector(s);
@@ -171,6 +173,7 @@ qs("#signupBtn").addEventListener("click", async () => {
 
     // 🔥 Use centralized signup logic from firebase.js
     await fsSignUp(email, pass);
+    await window.KSLanguage?.save(document.getElementById("ksSignupLanguage")?.value || "en");
 
     msg.style.color = "green";
     msg.textContent =
