@@ -141,6 +141,11 @@ function renderTypes(){
           Used in records: <strong>${usage.total}</strong><br>
           Stock: ${usage.stock} · Sales: ${usage.sales} · Purchase list: ${usage.wanting}
         </div>
+        <div class="category-subcategory-panel">
+          <strong>Subcategories</strong>
+          <div class="category-subcategory-list">${(Array.isArray(category.subcategories)?category.subcategories:[]).map(sub=>`<span class="category-subcategory-chip">${esc(sub)}</span>`).join("")||"No subcategories yet"}</div>
+          <div class="category-add-row"><input type="text" maxlength="60" placeholder="e.g. Back Guard, 6D Glass, UV Glass" data-subcategory-input="${index}"><button type="button" class="small-btn" data-add-subcategory="${index}">＋ Add subcategory</button></div>
+        </div>
       </article>
     `;
   }).join("");
@@ -196,6 +201,17 @@ document.addEventListener("click", event => {
     return;
   }
 
+  const addSubcategory = event.target.closest("[data-add-subcategory]");
+  if(addSubcategory){
+    const index=Number(addSubcategory.dataset.addSubcategory);
+    const category=(window.types||[])[index];
+    const input=document.querySelector(`[data-subcategory-input="${index}"]`);
+    const name=String(input?.value||"").trim();
+    if(!category||!name)return;
+    category.subcategories=Array.isArray(category.subcategories)?category.subcategories:[];
+    if(category.subcategories.some(x=>String(x).toLowerCase()===name.toLowerCase()))return alert("Subcategory already exists.");
+    category.subcategories.push(name);saveTypes?.();safeRenderTypes();return;
+  }
   const deleteButton = event.target.closest("[data-delete-category]");
   if(deleteButton && !deleteButton.disabled){
     deleteCategory(Number(deleteButton.dataset.deleteCategory));
