@@ -246,7 +246,8 @@ const withdrawTotal =
 document.getElementById("ldWithdrawals").textContent = money(withdrawTotal)  
   
 document.getElementById("ldNetFlow").textContent = money(L.netFlow)  
-document.getElementById("ldClosing").textContent = money(L.closingBalance)  
+document.getElementById("ldClosing").textContent = money(L.closingBalance)
+document.getElementById("closeLedgerBtn").disabled = date !== ledgerEngine.getDateKey() || !!L.isClosed  
   
   
 /* ================= RENDER REPORT ================= */  
