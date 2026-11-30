@@ -29,6 +29,7 @@ function normalize(value){
   s.customRate=safeRate(s.customRate);
   s.priceMode=s.priceMode==="exclusive"?"exclusive":"inclusive";
   s.supplyType=s.supplyType==="inter"?"inter":"intra";
+  if(s.registrationType==="composition")s.supplyType="intra";
   s.gstin=String(s.gstin||"").trim().toUpperCase();
   s.businessState=String(s.businessState||"Andhra Pradesh");
   return s;
