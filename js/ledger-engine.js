@@ -491,7 +491,7 @@ DOWNLOAD CSV
 =========================================================== */
 window.downloadLedgerCSV = function(dateKey){
 const report = buildDailyLedgerReport(dateKey);
-let rows = [["TYPE","DETAIL","AMOUNT"]];
+let rows = [["TYPE","DETAIL","AMOUNT","NOTES / MODE"]];
 /* 🔥 SAFE FALLBACK VALUES */
 report.sales.forEach(s=>{
 rows.push([
@@ -508,11 +508,13 @@ num(j.paid || j.amount || 0)
 ]);
 });
 report.expenses.forEach(e=>{
-rows.push([
-"EXPENSE",
-e.note || "Expense",
-num(e.amount)
-]);
+rows.push(["EXPENSE",e.category || "General",num(e.amount),e.note || ""]);
+});
+report.collections.forEach(c=>{
+rows.push(["COLLECTION",c.source || "Collection",num(c.amount),(c.mode || "")+" "+(c.details || "")]);
+});
+report.withdraws.forEach(w=>{
+rows.push(["WITHDRAWAL",w.type || "Withdrawal",num(w.amount),w.note || ""]);
 });
 report.withdraws.forEach(w=>{
 rows.push([
