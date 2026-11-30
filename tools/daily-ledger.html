@@ -272,7 +272,7 @@ if(snap.exists&&Math.abs(detailServiceProfit-Number(L.serviceProfit||0))>0.02)di
 if(snap.exists&&Math.abs(detailExpenseTotal-Number(L.expensesTotal||0))>0.02)differences.push("Expense detail sum differs from ledger total");
 const expectedClosing=Number(L.openingBalance||0)+Number(L.salesProfit||0)+Number(L.serviceProfit||0)+Number(L.salesInvestmentReturn||0)+Number(L.serviceInvestmentReturn||0)+Number(L.gstCollected||0)-Number(L.expensesTotal||0)-withdrawTotal-Number(L.gstPaid||0);
 if(snap.exists&&Math.abs(expectedClosing-Number(L.closingBalance||0))>0.02)differences.push("Closing balance does not reconcile");
-document.getElementById("ledgerStatus").textContent=(snap.exists?"Ledger summary loaded. ":"No ledger summary document. ")+(window.sales.length+window.services.length+window.expenses.length+window.withdraws.length+window.collections.length)+" details loaded."+(differences.length?" ⚠ "+differences.join("; "):" ✓ Balance checks passed.");
+document.getElementById("ledgerStatus").textContent=(snap.exists?"Daily statement loaded · ":"No saved ledger summary · ")+(window.sales.length+" sales, "+window.services.length+" service records, "+window.expenses.length+" expenses, "+window.withdraws.length+" withdrawals");
 }  
   
   
