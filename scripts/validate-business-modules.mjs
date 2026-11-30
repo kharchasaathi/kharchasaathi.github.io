@@ -297,7 +297,7 @@ assert.match(homeSource, /firebase-firestore-compat\.js/, "Entry page must load 
 assert.doesNotMatch(ledgerPage, /వసూలు కాని అమ్మకాల|లెక్కల సరిపోలిక|మళ్లీ కలపలేదు/, "Default English ledger report must not contain hardcoded Telugu text");
 console.log("23-language selection, account preference persistence, English fallback glossary and ledger language checks passed.");
 
-assert.doesNotMatch(ledgerPage, /[\\u0C00-\\u0C7F]/, "English daily ledger HTML must not contain hardcoded Telugu script");
+assert.doesNotMatch(ledgerPage, /[\u0C00-\u0C7F]/, "English daily ledger HTML must not contain hardcoded Telugu script");
 assert.match(languageSource, /noEntries:"No entries for this date\\."/);
 assert.match(languageSource, /noEntries:"ఈ తేదీకి సంబంధించిన వివరాలు లేవు"/);
 console.log("Daily Ledger empty-state language fallback checks passed.");
