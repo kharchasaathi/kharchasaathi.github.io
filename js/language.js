@@ -21,7 +21,7 @@ const ur={choose:"اپنی زبان منتخب کریں",language:"زبان",con
 const dict={en,te,hi,ta,kn,ml,bn,mr,gu,pa,or,as,ne,ur,brx:as,doi:hi,ks:ur,kok:mr,mai:hi,mni:bn,sa:hi,sat:or,sd:ur};
 // 8th Schedule languages without a fully reviewed term glossary currently use English fallback,
 // while their native-script choice is available. No machine-generated literal translations.
-const aliases={"తేదీ:":"date","రోజువారీ లెక్కలు":"daily","రోజు మొత్తం సారాంశం":"summary","అమ్మకాల లెక్కలు":"salesDetails","సేవల లెక్కలు":"serviceDetails","ఖర్చుల లెక్కలు":"expenseDetails","తీసుకున్న మొత్తాలు":"withdrawDetails","పన్ను లెక్కలు":"gstDetails","వసూళ్లు":"cash","KHARCHASAATHI · DAILY STATEMENT":"statement","Qty":"qty","Expense Category":"expenses","Withdrawal Type":"withdrawals","Counter Balance":"closing","Total":"total","Paid":"paid","Category":"categories","Product":"stock","Time":"date","Customer":"profile","Work":"service"};
+const aliases={"తేదీ:":"date","రోజువారీ లెక్కలు":"daily","రోజు మొత్తం సారాంశం":"summary","అమ్మకాల లెక్కలు":"salesDetails","సేవల లెక్కలు":"serviceDetails","ఖర్చుల లెక్కలు":"expenseDetails","తీసుకున్న మొత్తాలు":"withdrawDetails","పన్ను లెక్కలు":"gstDetails","వసూళ్లు":"cash","KHARCHASAATHI · DAILY STATEMENT":"statement","Withdrawal Type":"withdrawals","Counter Balance":"closing","Category":"categories"};
 const keyByText=new Map(Object.entries(en).map(([k,v])=>[v,k]));
 for(const [k,v] of Object.entries(aliases))keyByText.set(k,v);
 const originals=new WeakMap(),attrOriginals=new WeakMap();let active="en",observer;
