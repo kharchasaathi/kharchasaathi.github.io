@@ -162,9 +162,9 @@ assert.equal(gstApi.calculateSale(118,18,"intra","taxable").gstAmount,0,"Composi
 console.log("GST arithmetic tests passed: inclusive, exclusive, CGST/SGST, IGST, exempt, OFF and composition.");
 
 
-assert.match(gst, /window\\.withdrawEngine\\?\\.withdrawGST/, "Pay GST must use the validated ledger withdrawal engine");
-assert.match(gst, /L\\.gstCollected/, "Pay GST must calculate available unpaid GST from collected tax");
-assert.match(gst, /L\\.gstPaid/, "Pay GST must subtract previously paid GST");
-assert.doesNotMatch(gst, /collection\\("ledger"\\)[\\s\\S]{0,180}gstPayable/, "Pay GST must not write the unsupported gstPayable field");
-assert.match(gst, /async function promptGST\\(\\)[\\s\\S]*await payGST\\(value\\)/, "Pay GST prompt must submit the validated amount");
+assert.ok(gst.includes("window.withdrawEngine?.withdrawGST"), "Pay GST must use the validated ledger withdrawal engine");
+assert.ok(gst.includes("L.gstCollected"), "Pay GST must calculate available unpaid GST from collected tax");
+assert.ok(gst.includes("L.gstPaid"), "Pay GST must subtract previously paid GST");
+assert.ok(!gst.includes('gstPayable'), "Pay GST must not write the unsupported gstPayable field");
+assert.ok(gst.includes("await payGST(value)"), "Pay GST prompt must submit the validated amount");
 console.log("Pay GST integration checks passed.");
