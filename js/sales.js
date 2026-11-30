@@ -133,7 +133,7 @@ const isPaid =
 
   const stockProduct=(window.stock||[]).find(p=>p.type===type&&p.name===product);
   const gstRate=window.gstEngine?.rateForProduct(stockProduct)||0;
-  const tax=window.gstEngine?.calculateSale(qty*price,gstRate,window.gstSettings?.supplyType)||{taxableValue:qty*price,gstAmount:0,cgst:0,sgst:0,igst:0,total:qty*price,rate:0};
+  const tax=window.gstEngine?.calculateSale(qty*price,gstRate,window.gstSettings?.supplyType,stockProduct?.gstCategory)||{taxableValue:qty*price,gstAmount:0,cgst:0,sgst:0,igst:0,total:qty*price,rate:0};
   const total=tax.total;
 
   const profitValue=
@@ -153,6 +153,7 @@ const isPaid =
     price,
     subtotal:tax.taxableValue,
     total,
+    gstCategory:stockProduct?.gstCategory||"taxable",
     gstRate:tax.rate||0,
     gstAmount:tax.gstAmount||0,
     cgst:tax.cgst||0,
@@ -276,7 +277,7 @@ async function collectCreditSale(id){
   s.paymentMode=mode;
 
   s.profit=
-    Number(s.total)-Number(s.cost||0);
+    Number(s.subtotal??s.total)-Number(s.cost||0);
 
   window.saveSales();
 
@@ -375,10 +376,12 @@ function renderSales(){
 
   let totalSum=0;
   let profitSum=0;
+  let gstSum=0;
 
   tbody.innerHTML=list.map(s=>{
 
     totalSum+=Number(s.total||0);
+    gstSum+=Number(s.gstAmount||0);
 
     if(s.status==="Paid")
       profitSum+=Number(s.profit||0);
