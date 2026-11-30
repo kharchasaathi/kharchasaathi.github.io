@@ -245,7 +245,7 @@ assert.match(ledgerPage, /ledger-report-section/, "Daily ledger must render cate
 assert.match(ledgerPage, /FINAL DAILY CALCULATION/, "Daily ledger must show the final closing-balance calculation");
 assert.match(ledgerPage, /Sales Investment \/ Cost Return/, "Final calculation must show sales cost/investment returned");
 assert.match(ledgerPage, /Service Investment Return/, "Final calculation must show service investment returned");
-assert.match(ledgerPage, /const ledgerExpenses=Array\.isArray\(L\.expenses\)/, "Expense details must merge ledger and cloud expense records");
+assert.match(ledgerPage, /const ledgerExpenses=\(Array\.isArray\(L\.expenses\)\?L\.expenses:\[\]\)\.map/, "Expense details must normalize ledger records and merge cloud expense records");
 assert.match(ledgerPage, /window\.generateDailyLedgerText=textReport/, "Text/WhatsApp report must use the same structured statement totals");
 assert.match(ledgerPage, /window\.downloadLedgerCSV=function/, "Excel/CSV export must use categorized transaction data");
 assert.match(ledgerPage, /@media print/, "Structured statement must have a clean print layout");
