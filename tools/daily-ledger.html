@@ -67,15 +67,7 @@ border-radius:6px;
 margin-top:10px;  
 }  
   
-#dailyLedgerBox{  
-background:#111827;  
-color:#e5e7eb;  
-padding:15px;  
-border-radius:8px;  
-font-family:monospace;  
-white-space:pre-wrap;  
-font-size:13px;  
-}  
+#dailyLedgerBox{background:#f8fafc;color:#172033;padding:16px;border:1px solid #e2e8f0;border-radius:12px;font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.65;max-height:none}  
   
 </style>  </head>  <body>  <div class="ledger-container">  <h2>📒 Daily Ledger</h2>  <!-- DATE SELECTOR -->  <div class="ledger-card ledger-actions">  <input type="date" id="ledgerDate">  <button onclick="loadLedgerByDate()">  
 Load Ledger  
@@ -288,14 +280,12 @@ ledgerEngine.refresh()
   
 })  
   
-window.addEventListener("ledger-ready",()=>{  
-  
-document  
-.getElementById("closeLedgerBtn")  
-.onclick =  
-window.closeLedgerDay  
-  
-})  
+window.addEventListener("ledger-ready",()=>{
+  document.getElementById("closeLedgerBtn").onclick=()=>{
+    if(document.getElementById("ledgerDate").value!==ledgerEngine.getDateKey()) return alert("Only today ledger can be closed.");
+    window.closeLedgerDay();
+  };
+});  
   
 </script>  </body>  
 </html>
