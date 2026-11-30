@@ -370,7 +370,10 @@ time:new Date()
 ),
 
 type:batchItem.type,
+subcategory:batchItem.subcategory||"",
 product:batchItem.name,
+brand:batchItem.brand||"",
+model:batchItem.model||"",
 
 productId,
 qty,
