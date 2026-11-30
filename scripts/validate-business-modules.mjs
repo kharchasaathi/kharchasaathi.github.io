@@ -219,7 +219,7 @@ assert.ok(categoryJs.includes('category-usage-item'), "Category usage must use r
 console.log("Category manager responsive UI checks passed.");
 
 const ledgerPage = fs.readFileSync("tools/daily-ledger.html", "utf8");
-const ledgerEngineSource = fs.readFileSync("js/ledger-engine.js", "utf8");
+const dailyLedgerEngineSource = fs.readFileSync("js/ledger-engine.js", "utf8");
 assert.match(ledgerPage, /cloudLoad\("sales"\)/, "Daily ledger must load sales from the per-user data document");
 assert.match(ledgerPage, /cloudLoad\("services"\)/, "Daily ledger must load services from the per-user data document");
 assert.match(ledgerPage, /cloudLoad\("withdrawals"\)/, "Daily ledger must load withdrawals from the per-user data document");
@@ -227,9 +227,9 @@ assert.match(ledgerPage, /cloudLoad\("collections"\)/, "Daily ledger must load c
 assert.doesNotMatch(ledgerPage, /collection\("sales"\)/, "Daily ledger must not query a non-existent sales subcollection");
 assert.match(ledgerPage, /Data retention:/, "Ledger must disclose data retention and storage limits");
 assert.match(ledgerPage, /window\.print\(\)/, "Ledger must support printing");
-assert.match(ledgerEngineSource, /Sales Profit \(ledger total\)/, "Report summary must use the selected day's ledger snapshot");
-assert.match(ledgerEngineSource, /COLLECTION DETAILS/, "Daily report must include collection details");
-assert.match(ledgerEngineSource, /box\.replaceChildren\(pre\)/, "Ledger report must render as text to avoid HTML injection");
+assert.match(dailyLedgerEngineSource, /Sales Profit \(ledger total\)/, "Report summary must use the selected day's ledger snapshot");
+assert.match(dailyLedgerEngineSource, /COLLECTION DETAILS/, "Daily report must include collection details");
+assert.match(dailyLedgerEngineSource, /box\.replaceChildren\(pre\)/, "Ledger report must render as text to avoid HTML injection");
 console.log("Daily ledger date-report checks passed.");
 
 const ledgerInlineScripts = [...ledgerPage.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(match => match[1]);
