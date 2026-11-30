@@ -152,7 +152,7 @@ function renderTypes(){
             ${subcategories.map(sub=>`<span class="category-subcategory-chip">${esc(sub)}</span>`).join("")||'<span class="category-subcategory-empty">No subcategories yet. Add one below.</span>'}
           </div>
           <div class="category-subcategory-add">
-            <input type="text" maxlength="60" placeholder="e.g. Standard, Premium, Small, Large" aria-label="New subcategory for ${esc(name)}" data-subcategory-input="${index}">
+            <input type="text" maxlength="60" placeholder="e.g. Standard, Premium, Small, Large, Type A" aria-label="New subcategory for ${esc(name)}" data-subcategory-input="${index}">
             <button type="button" data-add-subcategory="${index}">＋ Add subcategory</button>
           </div>
         </div>
