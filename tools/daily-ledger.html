@@ -473,8 +473,8 @@ window.reconcileDailyProfitTotals = async function(){
   const dateKey=v=>{
     if(!v)return "";
     const s=String(v);
-    if(/^\\d{4}-\\d{2}-\\d{2}$/.test(s))return s;
-    if(/^\\d{2}-\\d{2}-\\d{4}$/.test(s)){const [d,m,y]=s.split("-");return y+"-"+m+"-"+d;}
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
+    if(/^\d{2}-\d{2}-\d{4}$/.test(s)){const [d,m,y]=s.split("-");return y+"-"+m+"-"+d;}
     return s.slice(0,10);
   };
   const paidSales=(window.sales||[]).filter(x=>dateKey(x.date)===date&&norm(x.status)==="paid");
@@ -494,7 +494,7 @@ window.reconcileDailyProfitTotals = async function(){
     "",
     "Only these two ledger summary fields and the resulting closing/net-flow totals will be updated. Transaction records will not be changed.",
     "Continue?"
-  ].join("\\n");
+  ].join("\n");
   if(!confirm(msg))return;
   const opening=Number(L.openingBalance)||0;
   const salesInvestment=Number(L.salesInvestmentReturn)||0;
