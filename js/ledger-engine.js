@@ -452,155 +452,40 @@ return { sales, services, expenses, withdraws, collections };
 BUILD DAILY LEDGER TEXT (FULL FINANCIAL REPORT)
 =========================================================== */
 window.generateDailyLedgerText = function(dateKey){
-const report = buildDailyLedgerReport(dateKey)
-/* 🔥 KEEP EXISTING LOGIC */
-let L = window.ledgerEngine?.getCurrent?.() || {}
-if(window.loadedLedgerByDate){
-L = window.loadedLedgerByDate
-}
-let txt = ""
-let salesProfitTotal = 0
-let salesInvestmentTotal = 0
-let serviceProfitTotal = 0
-let serviceInvestmentTotal = 0
-let expensesTotal = 0
-let withdrawTotal = 0
-txt += "📒 Shop Ledger Report\n\n"
-txt += "Date: " + dateKey + "\n\n"
-/* ================= SALES PROFIT ================= */
-if(report.sales?.length){
-txt += "🧾 SALES PROFIT\n"
-report.sales.forEach(s=>{
-const profit = num(s.profit)
-salesProfitTotal += profit
-txt += `${s.product || "Item"} Qty:${s.qty || 1} Profit:₹${profit}\n`
-})
-txt += `\nTotal Sales Profit: ₹${salesProfitTotal}\n\n`
-}
-/* ================= SALES INVESTMENT ================= */
-if(report.sales?.length){
-txt += "📦 SALES INVESTMENT\n"
-report.sales.forEach(s=>{
-const invest = num(s.investment || s.cost)
-salesInvestmentTotal += invest
-txt += `${s.product || "Item"} Invest:₹${invest}\n`
-})
-txt += `\nTotal Sales Investment: ₹${salesInvestmentTotal}\n\n`
-}
-/* ================= SERVICE PROFIT ================= */
-if(report.services?.length){
-txt += "🛠 SERVICE PROFIT\n"
-report.services.forEach(j=>{
-const profit = num(j.profit)
-serviceProfitTotal += profit
-txt += `${j.customer || j.job || "Service"} Profit:₹${profit}\n`
-})
-txt += `\nTotal Service Profit: ₹${serviceProfitTotal}\n\n`
-}
-/* ================= SERVICE INVESTMENT ================= */
-if(report.services?.length){
-txt += "🔧 SERVICE INVESTMENT\n"
-report.services.forEach(j=>{
-const invest = num(j.investment || j.cost)
-serviceInvestmentTotal += invest
-txt += `${j.customer || j.job || "Service"} Invest:₹${invest}\n`
-})
-txt += `\nTotal Service Investment: ₹${serviceInvestmentTotal}\n\n`
-}
-/* ================= EXPENSES ================= */
-if(report.expenses?.length){
-txt += "💸 EXPENSES\n"
-report.expenses.forEach(e=>{
-const amt = num(e.amount)
-expensesTotal += amt
-txt += `${e.note || "Expense"} ₹${amt}\n`
-})
-txt += `\nTotal Expenses: ₹${expensesTotal}\n\n`
-}
-/* ================= WITHDRAW ================= */
-let salesW = num(L.salesProfitWithdraw)
-let serviceW = num(L.serviceProfitWithdraw)
-let stockW = num(L.stockWithdrawTotal)
-let serviceInvW = num(L.serviceWithdrawTotal)
-let openingW = num(L.openingWithdraw)
-/* 🔁 FALLBACK */
-if(
-!salesW &&
-!serviceW &&
-!stockW &&
-!serviceInvW &&
-!openingW
-){
-(report.withdraws || []).forEach(w=>{
-const type = (w.type || "").toLowerCase()
-if(type==="sales-profit") salesW += num(w.amount)
-else if(type==="service-profit") serviceW += num(w.amount)
-else if(type==="stock") stockW += num(w.amount)
-else if(type==="service") serviceInvW += num(w.amount)
-else if(type==="opening") openingW += num(w.amount)
-})
-}
-withdrawTotal =
-salesW +
-serviceW +
-stockW +
-serviceInvW +
-openingW
-if(withdrawTotal){
-txt += "💰 WITHDRAW\n"
-if(salesW)
-txt += `Sales Profit Withdraw: ₹${salesW}\n`
-if(serviceW)
-txt += `Service Profit Withdraw: ₹${serviceW}\n`
-if(stockW)
-txt += `Stock Investment Withdraw: ₹${stockW}\n`
-if(serviceInvW)
-txt += `Service Investment Withdraw: ₹${serviceInvW}\n`
-if(openingW)
-txt += `Opening Withdraw: ₹${openingW}\n`
-txt += `\nTotal Withdraw: ₹${withdrawTotal}\n\n`
-}
-/* ================= GST ================= */
-let gstCollected = num(L.gstCollected)
-let gstPaid = num(L.gstPaid)
-if(!gstCollected){
-(report.collections || []).forEach(c=>{
-gstCollected += num(c.gst || 0)
-})
-}
-if(!gstPaid){
-(report.withdraws || []).forEach(w=>{
-if((w.type||"")==="gst"){
-gstPaid += num(w.amount)
-}
-})
-}
-if(gstCollected || gstPaid){
-txt += "🧾 GST\n"
-txt += `GST Collected: ₹${gstCollected}\n`
-txt += `GST Paid: ₹${gstPaid}\n\n`
-}
-/* ================= FINAL SUMMARY ================= */
-txt += "--------------------------------\n\n"
-txt += `Total Sales Profit: ₹${salesProfitTotal}\n`
-txt += `Total Service Profit: ₹${serviceProfitTotal}\n`
-txt += `Total Expenses: ₹${expensesTotal}\n`
-txt += `Total Withdraw: ₹${withdrawTotal}\n\n`
-const netProfit =
-(salesProfitTotal + serviceProfitTotal)
-- expensesTotal
-- withdrawTotal
-txt += `Net Profit: ₹${netProfit}\n\n`
-/* ================= COUNTER BALANCE ================= */
-const ledgerDoc = L
-const opening = num(ledgerDoc.openingBalance)
-const closing = num(ledgerDoc.closingBalance)
-txt += "--------------------------------\n\n"
-txt += `Opening Balance: ₹${opening}\n`
-txt += `Closing Balance: ₹${closing}\n\n`
-txt += `Counter Balance: ₹${closing}\n`
-return txt
-}
+const report=window.buildDailyLedgerReport(dateKey);
+const L=window.loadedLedgerByDate||{};
+const money=v=>"₹"+(Number(v)||0).toFixed(2);
+const lines=["KHARCHASAATHI — DAILY LEDGER","Date: "+dateKey,"","DAY SUMMARY"];
+lines.push("Opening Balance: "+money(L.openingBalance));
+lines.push("Sales Profit (ledger total): "+money(L.salesProfit));
+lines.push("Service Profit (ledger total): "+money(L.serviceProfit));
+lines.push("Sales Investment Return: "+money(L.salesInvestmentReturn));
+lines.push("Service Investment Return: "+money(L.serviceInvestmentReturn));
+lines.push("Expenses: "+money(L.expensesTotal));
+const withdrawTotal=["openingWithdraw","salesProfitWithdraw","serviceProfitWithdraw","stockWithdrawTotal","serviceWithdrawTotal"].reduce((sum,k)=>sum+(Number(L[k])||0),0);
+lines.push("Withdrawals (excluding GST): "+money(withdrawTotal));
+lines.push("GST Collected: "+money(L.gstCollected));
+lines.push("GST Paid: "+money(L.gstPaid));
+lines.push("GST Payable: "+money((Number(L.gstCollected)||0)-(Number(L.gstPaid)||0)));
+lines.push("Net Flow: "+money(L.netFlow));
+lines.push("Closing / Counter Balance: "+money(L.closingBalance),"");
+lines.push("SALES DETAILS");
+(report.sales||[]).forEach(s=>lines.push([s.time||"",s.product||s.item||"Item","Qty "+(s.qty||1),"Total "+money(s.total||s.subtotal||s.price),"Profit "+money(s.profit),s.status||"",s.paymentMode||""].join(" | ")));
+if(!(report.sales||[]).length)lines.push("No sales recorded.");
+lines.push("","SERVICE DETAILS");
+(report.services||[]).forEach(j=>lines.push([j.date_in||"",j.date_out||"",j.customer||"",j.serviceName||j.model||j.item||"Service","Invest "+money(j.invest),"Paid "+money(j.paid),"Profit "+money(j.profit),j.status||""].join(" | ")));
+if(!(report.services||[]).length)lines.push("No service records.");
+lines.push("","EXPENSE DETAILS");
+(report.expenses||[]).forEach(x=>lines.push([x.category||"General",x.note||"",money(x.amount)].join(" | ")));
+if(!(report.expenses||[]).length)lines.push("No expenses recorded.");
+lines.push("","WITHDRAWAL DETAILS");
+(report.withdraws||[]).forEach(x=>lines.push([x.time||"",x.type||"Withdrawal",x.note||"",money(x.amount)].join(" | ")));
+if(!(report.withdraws||[]).length)lines.push("No individual withdrawal details stored for this date.");
+lines.push("","COLLECTION DETAILS");
+(report.collections||[]).forEach(x=>lines.push([x.time||"",x.source||"Collection",x.details||"",x.mode||"",money(x.amount)].join(" | ")));
+if(!(report.collections||[]).length)lines.push("No collection records.");
+return lines.join("\n");
+};
 /* ===========================================================
 DOWNLOAD CSV
 =========================================================== */
@@ -674,8 +559,10 @@ const box = document.getElementById("dailyLedgerBox");
 if(!box) return;
 const txt = generateDailyLedgerText(dateKey);
 /* ✅ FIX: template string + safe render */
-box.innerHTML =
-`<pre style="white-space:pre-wrap;font-size:13px">${txt}</pre>`;
+const pre=document.createElement("pre");
+pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.6;margin:0";
+pre.textContent=txt;
+box.replaceChildren(pre);
 };
 /* ===========================================================
 AUTO DATE LOAD
