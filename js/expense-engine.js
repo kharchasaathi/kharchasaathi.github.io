@@ -172,8 +172,9 @@ window.deleteExpenseById=async function(id,record){
       tx.set(dayRef,{expenses:removeOne(Array.isArray(dd.expenses)?dd.expenses:[]),updatedAt:Date.now()},{merge:true});
     });
   }catch(err){console.error("Expense delete failed",err);alert("Delete failed. No ledger total was changed.");return;}
-  window.expenses=(window.expenses||[]).filter(item=>!matches(item));
-  if(window.__ledgerExpenseRecords?.[date])window.__ledgerExpenseRecords[date]=window.__ledgerExpenseRecords[date].filter(item=>!matches(item));
+  const removeLocalOne=list=>{let removed=false;return list.filter(item=>{if(!removed&&matches(item)){removed=true;return false;}return true;});};
+  window.expenses=removeLocalOne(window.expenses||[]);
+  if(window.__ledgerExpenseRecords?.[date])window.__ledgerExpenseRecords[date]=removeLocalOne(window.__ledgerExpenseRecords[date]);
   if(typeof updateLedgerField==="function"){
     const ok=await updateLedgerField("expensesTotal",-num(record.amount));
     if(ok===false)alert("Expense removed, but ledger total update failed. Refresh and verify the balance.");
