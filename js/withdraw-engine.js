@@ -239,22 +239,22 @@ if(!L) return;
 amount = validateAmount(amount);
 if(!amount) return;
 
-const collected = Number(L.gstCollected || 0);
-const paid = Number(L.gstPaid || 0);
+// GST payments are currency amounts: compare integer paise to avoid
+// floating-point errors (for example, ₹0.88 being stored as 0.879999...).
+const collectedPaise = Math.max(0, Math.round((Number(L.gstCollected) || 0) * 100));
+const paidPaise = Math.max(0, Math.round((Number(L.gstPaid) || 0) * 100));
+const availablePaise = Math.max(0, collectedPaise - paidPaise);
+const amountPaise = Math.round(amount * 100);
 
-const available = collected - paid;
-
-if(amount > available){
-
-alert(
-"GST payment limit exceeded.\n\n" +
-"Available GST: ₹" + Math.round(available)
-);
-
-return;
+if(amountPaise > availablePaise){
+  alert(
+    "GST payment limit exceeded.\n\n" +
+    "Available GST: ₹" + (availablePaise / 100).toFixed(2)
+  );
+  return;
 }
 
-await updateLedgerField("gstPaid",amount);
+await updateLedgerField("gstPaid", amountPaise / 100);
 
 }
 

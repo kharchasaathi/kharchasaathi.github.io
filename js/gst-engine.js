@@ -122,25 +122,31 @@ async function payGST(amount){
 async function promptGST(){
   const L=window.ledgerEngine?.getCurrent?.();
   if(!L){alert("Ledger not loaded");return;}
-  const collected=Math.max(0,Number(L.gstCollected)||0);
-  const paid=Math.max(0,Number(L.gstPaid)||0);
-  const available=Math.max(0,collected-paid);
-  if(available<=0){
-    alert("No unpaid GST balance is available.\\n\\nGST Collected: ₹"+collected.toFixed(2)+"\\nGST Paid: ₹"+paid.toFixed(2));
+  // Work in integer paise so ₹0.88 is never compared as 0.879999...
+  const collectedPaise=Math.max(0,Math.round((Number(L.gstCollected)||0)*100));
+  const paidPaise=Math.max(0,Math.round((Number(L.gstPaid)||0)*100));
+  const availablePaise=Math.max(0,collectedPaise-paidPaise);
+  if(availablePaise<=0){
+    alert("No unpaid GST balance is available.\n\nGST Collected: ₹"+(collectedPaise/100).toFixed(2)+"\nGST Paid: ₹"+(paidPaise/100).toFixed(2));
     return;
   }
-  const amount=prompt("Enter GST payment amount\\nUnpaid GST: ₹"+available.toFixed(2));
+  const amount=prompt("Enter GST payment amount\nUnpaid GST: ₹"+(availablePaise/100).toFixed(2));
   if(amount===null||String(amount).trim()==="")return;
   const value=Number(amount);
   if(!Number.isFinite(value)||value<=0){
     alert("Enter a valid GST payment amount.");
     return;
   }
-  if(value>available){
-    alert("GST payment limit exceeded.\\n\\nAvailable unpaid GST: ₹"+available.toFixed(2));
+  const amountPaise=Math.round(value*100);
+  if(Math.abs(value*100-amountPaise)>1e-7){
+    alert("Enter the amount up to two decimal places (paise).");
     return;
   }
-  await payGST(value);
+  if(amountPaise>availablePaise){
+    alert("GST payment limit exceeded.\n\nAvailable unpaid GST: ₹"+(availablePaise/100).toFixed(2));
+    return;
+  }
+  await payGST(amountPaise/100);
 }
 window.gstEngine={
   payGST,
