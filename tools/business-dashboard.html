@@ -758,7 +758,7 @@ if(data.plan === "free_trial"){
         </label>
         <label id="gstRateBlock" style="min-width:130px;flex:1;font-size:13px;">Default GST rate
           <select id="gstDefaultRate" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
-            <option value="0">0%</option><option value="0.25">0.25%</option><option value="3">3%</option><option value="5">5%</option><option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option><option value="40">40%</option><option value="custom">Custom %</option>
+            <option value="0" selected>0%</option><option value="0.25">0.25%</option><option value="3">3%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option><option value="40">40%</option><option value="custom">Custom %</option>
           </select>
         </label>
         <label id="gstCustomRateWrap" style="min-width:110px;flex:1;font-size:13px;">Custom rate %
@@ -831,6 +831,7 @@ if(data.plan === "free_trial"){
       style="width:130px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
     <select id="gstProductCategory" data-gst-field hidden aria-label="GST product category" title="Tax category" style="width:150px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
       <option value="taxable">Taxable supply</option>
+      <option value="zero-rated">Zero-rated supply</option>
       <option value="nil-rated">Nil-rated</option>
       <option value="exempt">Exempt</option>
       <option value="non-gst">Non-GST</option>
