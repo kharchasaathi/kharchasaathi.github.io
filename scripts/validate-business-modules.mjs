@@ -266,7 +266,7 @@ const signupPage = fs.readFileSync("signup.html", "utf8");
 const dailyLedgerPage = fs.readFileSync("tools/daily-ledger.html", "utf8");
 const requiredLanguageCodes = ["en","as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"];
 for (const code of requiredLanguageCodes) {
-  assert.match(languageModule, new RegExp('["\\\\]' + code + '["\\\\]'), "Missing supported language: " + code);
+  assert.ok(languageModule.includes('["' + code + '"'), "Missing supported language: " + code);
 }
 assert.match(loginPage, /data-ks-language-select/, "Login must offer language selection before authentication");
 assert.match(signupPage, /data-ks-language-select/, "Sign up must offer language selection");
