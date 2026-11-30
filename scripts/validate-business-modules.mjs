@@ -10,6 +10,9 @@ const stock = fs.readFileSync("js/stock.js", "utf8");
 const sales = fs.readFileSync("js/sales.js", "utf8");
 const universalBar = fs.readFileSync("js/universalBar.js", "utf8");
 const collection = fs.readFileSync("js/collection.js", "utf8");
+const gst = fs.readFileSync("js/gst-engine.js", "utf8");
+const firebaseCloud = fs.readFileSync("js/firebase.js", "utf8");
+const firestoreListeners = fs.readFileSync("js/firestore-listeners.js", "utf8");
 
 const requiredDashboardIds = [
   "svcWorkType","svcServiceCategory","svcAdvanceMode","svcPaymentMode","svcServiceName","svcAddress","svcScheduledAt","svcDueDate",
@@ -101,3 +104,27 @@ assert.match(serviceForm, /<summary[^>]*>[\s\S]*More details \(optional\)/, "Adv
 assert.match(serviceForm, /id="svcAdvanceMode"/, "Advanced payment mode field must remain available");
 assert.match(serviceForm, /id="svcMaterialCost"/, "Advanced cost breakdown must remain available");
 console.log("Simplified service work-entry form checks passed.");
+
+
+assert.match(dashboard, /id="gstEnabled"/, "Stock GST master ON/OFF toggle is missing");
+assert.match(dashboard, /id="gstRegistrationType"/, "GST registration type selector is missing");
+assert.match(dashboard, /id="gstDefaultRate"/, "GST rate selector is missing");
+assert.match(dashboard, /id="gstCustomRate"/, "Custom GST percentage input is missing");
+assert.match(dashboard, /id="gstPriceMode"/, "GST inclusive/exclusive price mode is missing");
+assert.match(dashboard, /id="gstSupplyType"/, "Intra/Inter-state supply selector is missing");
+assert.match(dashboard, /id="gstProductHsn"/, "Product HSN field is missing");
+assert.match(dashboard, /id="gstProductCategory"/, "Nil/exempt/non-GST category selector is missing");
+assert.match(gst, /function calculateSale\(/, "GST sale calculation function is missing");
+assert.match(gst, /taxableValue/, "GST taxable value calculation is missing");
+assert.match(gst, /cgst/, "CGST split is missing");
+assert.match(gst, /sgst/, "SGST split is missing");
+assert.match(gst, /igst/, "IGST split is missing");
+assert.match(gst, /cloudSaveDebounced\?\.\("gstSettings"/, "GST settings cloud save is missing");
+assert.match(firebaseCloud, /"gstSettings"/, "GST settings are missing from initial cloud pull");
+assert.match(firestoreListeners, /listen\("gstSettings"/, "GST settings realtime listener is missing");
+assert.match(stock, /gstAmount/, "Stock sale must persist calculated GST");
+assert.match(stock, /updateLedgerField\("gstCollected"/, "Stock sale must post GST collected to ledger");
+assert.match(sales, /updateLedgerField\("gstCollected"/, "Credit/legacy sale GST ledger posting is missing");
+assert.match(sales, /id="gstTotal"|gstTotal/, "Sales GST total rendering is missing");
+assert.match(sales, /Number\(s\.subtotal\?\?s\.total\)/, "Credit sale profit must exclude output GST");
+console.log("Optional GST settings, tax calculation, cloud sync and ledger checks passed.");
