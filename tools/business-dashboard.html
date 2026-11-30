@@ -247,6 +247,33 @@ body{
 [hidden]{display:none!important}
 @media(max-width:560px){.ks-field-grid,.ks-choice-grid{grid-template-columns:1fr}.ks-setup-card{border-radius:18px;padding:20px}.ks-setup-actions{margin-top:22px}}
 
+
+#stockTable .stock-summary-row td{vertical-align:middle}
+.stock-group-toggle{border:0;background:#eff6ff;color:#1d4ed8;border-radius:9px;padding:7px 10px;font-weight:700;cursor:pointer}
+.stock-batch-panel{padding:10px;background:#f8fafc;border:1px solid #dbeafe;border-radius:12px;margin:4px}
+.stock-batch-table{width:100%;border-collapse:collapse;font-size:12px}
+.stock-batch-table th,.stock-batch-table td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:left;white-space:nowrap}
+.stock-batch-table th{background:#eff6ff;color:#334155}
+.stock-sale-modal[hidden]{display:none!important}
+.stock-sale-modal{position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:16px}
+.stock-sale-card{width:min(480px,100%);max-height:92vh;overflow:auto;background:#fff;color:#0f172a;border-radius:22px;padding:20px;box-shadow:0 24px 80px #02061755}
+.stock-sale-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.stock-sale-head h3{margin:0;font-size:19px}
+.stock-sale-close{border:0;background:#f1f5f9;border-radius:50%;width:36px;height:36px;font-size:20px;cursor:pointer}
+.stock-sale-meta{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:11px;margin-bottom:14px;font-size:13px;line-height:1.6}
+.stock-sale-field{display:block;margin:12px 0;font-size:13px;font-weight:650}
+.stock-sale-field input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border:1px solid #cbd5e1;border-radius:11px;font:inherit;font-weight:400}
+.stock-pay-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.stock-pay-btn{border:2px solid #cbd5e1;background:#fff;border-radius:13px;padding:15px 10px;font-weight:750;font-size:15px;cursor:pointer}
+.stock-pay-btn[aria-pressed="true"]{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
+.stock-sale-actions{display:flex;gap:9px;margin-top:18px}
+.stock-sale-actions button{flex:1;padding:13px;border-radius:12px;border:0;font-weight:750;font-size:14px;cursor:pointer}
+.stock-sale-primary{background:#2563eb;color:#fff}
+.stock-sale-secondary{background:#e2e8f0;color:#334155}
+.stock-sale-review{background:#f8fafc;border:1px solid #cbd5e1;border-radius:13px;padding:13px;line-height:1.8;font-size:14px}
+.stock-sale-credit-note{padding:10px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:13px}
+@media(max-width:600px){.stock-sale-card{padding:16px}.stock-batch-table{font-size:11px}.stock-batch-table th,.stock-batch-table td{padding:7px 4px}}
+
 </style>
 
 </head>
@@ -795,17 +822,13 @@ if(data.plan === "free_trial"){
 
     <thead>
       <tr>
-        <th>Date</th>
-        <th>Type</th>
-        <th>Product / Brand / Model</th>
+        <th>Category</th>
+        <th>Product</th>
         <th>Subcategory</th>
-        <th>Batch</th>
-        <th>Qty</th>
+        <th>Total Qty</th>
         <th>Sold</th>
-        <th>Remain</th>
-        <th>Alert</th>
-        <th>Limit</th>
-        <th>Action</th>
+        <th>Remaining</th>
+        <th>Batch Details / Sale</th>
       </tr>
     </thead>
 
@@ -1880,5 +1903,27 @@ document
 
 </script>
 
+
+<div id="stockSaleModal" class="stock-sale-modal" hidden aria-hidden="true">
+  <section class="stock-sale-card" role="dialog" aria-modal="true" aria-labelledby="stockSaleTitle">
+    <div class="stock-sale-head"><h3 id="stockSaleTitle">Complete Stock Sale</h3><button type="button" class="stock-sale-close" onclick="closeStockSale()" aria-label="Close">×</button></div>
+    <div id="stockSaleMeta" class="stock-sale-meta"></div>
+    <div id="stockSaleEntry">
+      <label class="stock-sale-field">Quantity<input id="stockSaleQty" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter quantity"></label>
+      <label class="stock-sale-field">Selling Price per Unit (₹)<input id="stockSalePrice" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Enter selling price"></label>
+      <div id="stockSalePaymentBlock"><div style="font-size:13px;font-weight:700;margin:12px 0 7px">Select Payment Mode</div>
+        <div class="stock-pay-options"><button type="button" class="stock-pay-btn" data-stock-payment="Cash" aria-pressed="false">💵 Cash</button><button type="button" class="stock-pay-btn" data-stock-payment="UPI" aria-pressed="false">📱 UPI</button></div>
+      </div>
+      <div id="stockSaleCreditFields" hidden><div class="stock-sale-credit-note">Credit sale — payment will be collected later.</div>
+        <label class="stock-sale-field">Customer Name (optional)<input id="stockSaleCustomer" type="text" autocomplete="name" placeholder="Customer name"></label>
+        <label class="stock-sale-field">Phone Number (optional)<input id="stockSalePhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone number"></label>
+      </div>
+      <div class="stock-sale-actions"><button type="button" class="stock-sale-secondary" onclick="closeStockSale()">Cancel</button><button type="button" class="stock-sale-primary" onclick="reviewStockSale()">Review Sale</button></div>
+    </div>
+    <div id="stockSaleReview" hidden><div id="stockSaleReviewDetails" class="stock-sale-review"></div>
+      <div class="stock-sale-actions"><button type="button" class="stock-sale-secondary" onclick="backToStockSale()">Edit</button><button type="button" id="stockSaleConfirmBtn" class="stock-sale-primary" onclick="confirmStockSale()">Confirm Sale</button></div>
+    </div>
+  </section>
+</div>
 </body>
 </html>
