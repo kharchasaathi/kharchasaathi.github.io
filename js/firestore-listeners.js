@@ -274,6 +274,16 @@ listen("collections",v=>{
 });
 
 
+/* ================= GST SETTINGS ================= */
+listen("gstSettings",v=>{
+  window.__cloudGstSettingsLoaded=true;
+  window.__cloudGstSettings=v||{};
+  window.gstSettings=Object.assign({},window.gstSettings||{},v||{});
+  window.dispatchEvent(new CustomEvent("gst-settings-loaded",{detail:window.gstSettings}));
+  console.log("🔄 GST settings synced");
+});
+
+
 /* ================= WITHDRAWALS ================= */
 
 listen("withdrawals",v=>{
