@@ -379,7 +379,7 @@ window.addEventListener("ledger-ready",()=>{
   const section=(title,total,body,extra="")=>`<section class="ledger-report-section ${extra}"><div class="ledger-section-title"><h4>${title}</h4><span class="ledger-section-total">${money(total)}</span></div>${body}</section>`;
   const kpi=(label,value)=>`<div class="ledger-kpi"><span>${label}</span><strong>${money(value)}</strong></div>`;
   const table=(headers,rows,foot="")=>{
-    if(!rows.length)return '<div class="ledger-empty">ఈ రోజుకు వివరాలు లేవు</div>';
+    if(!rows.length)return '<div class="ledger-empty">No entries for this date.</div>';
     return `<div class="ledger-table-wrap"><table class="ledger-table"><thead><tr>${headers.map((x,i)=>`<th class="${i>0&&headers.length>2?"num":""}">${x}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody>${foot?`<tfoot><tr>${foot}</tr></tfoot>`:""}</table></div>`;
   };
   function render(date){
