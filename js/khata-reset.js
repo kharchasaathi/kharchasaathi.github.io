@@ -85,7 +85,7 @@
     let paused=false;
     try{
       await window.pauseCloudSavesAndFlush();paused=true;
-      const ref=window.db.collection("users").doc(user.uid).collection("data").doc("creditBookEntries");
+      // Intentionally touch only the creditBookEntries snapshot. Daily ledger documents\n      // and users/{uid}/ledgerPostings idempotency receipts are not deleted.\n      const ref=window.db.collection("users").doc(user.uid).collection("data").doc("creditBookEntries");
       await ref.set({value:[],updated:Date.now()});
       const verify=await ref.get({source:"server"});
       if(!verify.exists||!Array.isArray(verify.data()?.value)||verify.data().value.length!==0){
