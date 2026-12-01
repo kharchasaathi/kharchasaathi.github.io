@@ -11,6 +11,8 @@
 =========================================================== */
 
 
+const escSales = v => String(v ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+
 /* -----------------------------------------------------------
    HELPER — Time in 12hr format
 ----------------------------------------------------------- */
@@ -407,14 +409,14 @@ function renderSales(){
 
     return `
       <tr>
-        <td>${s.date}<br><small>${s.time||""}</small></td>
-        <td>${s.type}</td>
-        <td>${[s.product,s.subcategory].filter(Boolean).join(" · ")}</td>
-        <td>${s.qty}</td>
-        <td>₹${s.price}</td>
-        <td>₹${s.total}</td>
+        <td>${escSales(s.date)}<br><small>${escSales(s.time||"")}</small></td>
+        <td>${escSales(s.type)}</td>
+        <td>${escSales([s.product,s.subcategory].filter(Boolean).join(" · "))}</td>
+        <td>${Number(s.qty)||0}</td>
+        <td>₹${Number(s.price)||0}</td>
+        <td>₹${Number(s.total)||0}</td>
         <td>₹${Number(s.gstAmount||0).toFixed(2)}</td>
-        <td>₹${s.profit}</td>
+        <td>₹${Number(s.profit)||0}</td>
         <td>${statusHTML}</td>
       </tr>`;
   }).join("");

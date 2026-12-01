@@ -199,7 +199,7 @@ const ledgerEngineSource = fs.readFileSync("js/ledger-engine.js", "utf8");
 assert.ok(withdrawEngineSource.includes("window.renderWithdraw=renderWithdraw"), "Withdraw tab must define its renderer");
 assert.ok(withdrawEngineSource.includes('cloudSaveDebounced("withdrawals"'), "Withdrawal records must be saved to cloud data");
 assert.ok(withdrawEngineSource.includes("saveWithdrawalRecord"), "Successful ledger withdrawals must create history records");
-assert.ok(withdrawEngineSource.includes("legacy ledger total"), "Older aggregate ledger withdrawals must remain visible");
+assert.ok(withdrawEngineSource.includes("Earlier ledger total"), "Older aggregate ledger withdrawals must remain visible");
 assert.ok(ledgerEngineSource.includes("return true;") && ledgerEngineSource.includes("return false;"), "Ledger updates must report success or failure to prevent false history records");
 console.log("Withdrawal history integration checks passed.");
 
@@ -329,3 +329,30 @@ assert.match(firestoreListeners, /Expenses synced without dropping ledger-only d
 assert.match(dashboard, /id="expenseStatus"/, "Expenses tab must show selected-date loading and empty states");
 assert.match(dashboard, /expenseEngine\?\.loadExpenses\?\.\(dateInput\.value\)/, "Changing expense date must reload that day's expense details");
 console.log("Expense dual-store persistence, legacy merge and date-filter checks passed.");
+
+
+const collectionPageSection = dashboard.slice(dashboard.indexOf('id="collection"'), dashboard.indexOf('id="reset"'));
+assert.match(collectionPageSection, /id="collPeriod"/, "Collections must offer a date-range filter");
+assert.match(collectionPageSection, /id="collModeFilter"/, "Collections must offer payment-mode filtering");
+assert.match(collectionPageSection, /id="collSearch"/, "Collections must offer receipt search");
+assert.match(collectionPageSection, /id="collExportBtn"/, "Collections must support CSV export");
+assert.match(collectionPageSection, /<th>Date \/ Time<\/th>[\s\S]*?<th>Source<\/th>[\s\S]*?<th>Details<\/th>[\s\S]*?<th>Mode<\/th>[\s\S]*?<th>Amount<\/th>/, "Collection history headings must match all five rendered cells");
+assert.ok(collection.includes('const esc=v=>String(v??"").replace'), "Collection user content must be HTML-escaped before rendering");
+assert.match(collection, /collPeriod/, "Collection engine must apply date-range filters");
+assert.match(collection, /collExportBtn/, "Collection engine must export filtered receipts");
+assert.match(collection, /No receipts match these filters/, "Collections must show a filtered empty state");
+assert.match(withdraw, /function availableWithdrawals\(/, "Withdrawal centre must calculate category-specific available balances");
+for (const id of ["wdType","wdAvailableOpening","wdAvailableSales","wdAvailableService","wdAvailableStock","wdAvailableServiceInvestment","wdAvailableGst","wdHistoryPeriod","wdHistoryType","wdHistorySearch"]) {
+  assert.match(dashboard, new RegExp('id="' + id + '"'), "Withdrawal centre is missing: " + id);
+}
+for (const method of ["withdrawOpening","withdrawSalesProfit","withdrawServiceProfit","withdrawStock","withdrawService","withdrawGST"]) {
+  assert.ok(withdraw.includes(method), "Withdrawal centre must keep the validated ledger path: " + method);
+}
+assert.match(withdraw, /Number\.isFinite\(amount\)/, "Withdrawal amounts must reject Infinity and NaN");
+assert.match(ledgerEngineSource, /local ledger state restored/, "Failed cloud ledger writes must restore the previous local ledger snapshot");
+console.log("Collections receipt safety, filters, exports and category-aware withdrawal checks passed.");
+
+
+assert.match(service, /const esc = v => String\(v \?\? ""\)\.replace/, "Service user-provided text must be HTML-escaped");
+assert.match(sales, /const escSales = v => String\(v \?\? ""\)\.replace/, "Sales user-provided text must be HTML-escaped");
+console.log("Sales and service dynamic HTML escaping checks passed.");

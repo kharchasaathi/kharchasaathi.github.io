@@ -7,7 +7,9 @@
 
 /* -------------------------------------------------- HELPERS */
 const qs = s => document.querySelector(s);
-const esc = v => (v == null ? "" : String(v));
+const esc = v => String(v ?? "").replace(/[&<>"']/g, ch => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+}[ch]));
 const num = v => isNaN(v = Number(v)) ? 0 : v;
 const toDisplay = window.toDisplay || (d => d);
 const toInternal = window.toInternalIfNeeded || (d => d);
