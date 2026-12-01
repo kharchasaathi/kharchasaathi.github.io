@@ -451,3 +451,16 @@ assert.match(creditBookSource, /customerIdFor/, "Phone-based customer matching i
 assert.match(creditBookSource, /kind:"payment"/, "Payment history must be recorded");
 assert.match(creditBookCss, /cb-paper-row/, "Notebook statement styling is missing");
 console.log("Credit Book / Khata integration, persistence, matching, manual entry, charts and reset checks passed.");
+
+const creditBookSource = fs.readFileSync("js/credit-book.js", "utf8");
+const creditBookDashboard = fs.readFileSync("tools/business-dashboard.html", "utf8");
+assert.match(creditBookDashboard, /id="cbAddCustomer"/, "New customer action is missing");
+assert.match(creditBookDashboard, /id="cbActionModal"/, "Khata action dialog is missing");
+assert.match(creditBookSource, /const PAGE_SIZE=12/, "Paged Khata ledger is missing");
+assert.match(creditBookSource, /function buildCustomerPages/, "Automatic page balance calculation is missing");
+assert.match(creditBookSource, /function addCreditLines/, "Multiple product line entry is missing");
+assert.match(creditBookSource, /function editManualEntry/, "Historical entry editing is missing");
+assert.match(creditBookSource, /function allocatePayment/, "Cash/UPI payment allocation is missing");
+assert.match(creditBookSource, /function printCustomer/, "Multi-page print/PDF is missing");
+assert.match(creditBookSource, /creditBookMarkSalePaid=markSalePaid/, "Sales credit payment synchronization export is missing");
+console.log("Customer Khata multi-page, historical edit, payment, print and sales-sync checks passed.");
