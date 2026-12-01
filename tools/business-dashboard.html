@@ -259,6 +259,15 @@ body{
 .category-card-name{font-weight:800;font-size:14px;color:#172033;overflow-wrap:anywhere}
 .category-card-action{border:1px solid #fecaca;background:#fff7f7;color:#b91c1c;border-radius:9px;padding:7px 10px;font-size:11px;font-weight:700;cursor:pointer}
 .category-card-action:disabled{opacity:.45;cursor:not-allowed}
+.category-status{display:inline-flex;margin:9px 0 0;padding:5px 8px;border-radius:999px;font-size:10px;font-weight:750}
+.category-status-new{background:#ecfdf5;color:#166534}
+.category-status-used{background:#eff6ff;color:#1d4ed8}
+.category-status-archived{background:#f1f5f9;color:#475569}
+.category-card-explanation{margin:7px 0 0;color:#64748b;font-size:11px;line-height:1.5}
+.category-card-archive{border-color:#cbd5e1;background:#f8fafc;color:#334155}
+.category-card-restore{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8}
+.category-card-is-archived{background:#fbfcfe;border-style:dashed}
+
 .category-card-usage{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 13px;font-size:11px;color:#64748b}
 .category-usage-item{display:inline-flex;align-items:center;gap:4px;background:#f1f5f9;border-radius:8px;padding:5px 8px}
 .category-usage-item strong{color:#334155}
@@ -793,8 +802,7 @@ if(data.plan === "free_trial"){
     <div id="typeList" class="category-list" aria-live="polite"></div>
 
     <div class="category-safety-note">
-      🔒 <strong>Data safety:</strong> A category that is already used in stock, sales or your purchase list cannot be deleted here.
-      This protects your existing records and reports. There is no “Clear All” button.
+      🔒 <strong>How category actions work:</strong> New categories with no linked records can be deleted. Categories already used in Stock, Sales or Wanting can be archived instead — they disappear from new Stock and Wanting entries, but remain available in filters and all old records/reports. Use Restore to activate an archived category again. Nothing in your transaction history is deleted.
     </div>
   </div>
 </section>
