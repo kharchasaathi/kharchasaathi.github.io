@@ -37,7 +37,7 @@ assert.match(dashboard, /data-ks-open-profile/, "Business Profile editor button 
 assert.match(dashboard, /onclick="openCustomerKhataBook\(\)"/, "Topbar Customer Khata shortcut must remain available");
 assert.doesNotMatch(dashboard, /data-tab="creditBook"/, "Customer Khata must not be duplicated in the lower module tab strip");
 assert.match(dashboard, /transactions made outside KharchaSaathi/, "Khata Book must clearly support independent historical / external balances");
-assert.match(dashboard, /does not create Sales or Stock transactions/, "Independent Khata entries must be distinguished from Sales and Stock");
+assert.match(dashboard, /do not create Sales or Stock transactions/, "Independent Khata entries must be distinguished from Sales and Stock");
 assert.match(css, /\.cb-hero h2[^{]*\{[^}]*color:#fff!important/, "Khata hero heading must have strong white contrast");
 
 assert.match(dashboard, /Services &amp; Work Manager/, "Universal service manager heading is missing");
