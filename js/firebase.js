@@ -208,14 +208,17 @@ async function cloudPullAll(){
     unMetrics,withdrawals,gstSettings
   ] = results;
 
-  if(types!==null) window.types = types;
-  if(stock!==null) window.stock = stock;
-  if(sales!==null) window.sales = sales;
-  if(wanting!==null) window.wanting = wanting;
-  if(expenses!==null) window.expenses = expenses;
-  if(services!==null) window.services = services;
-  if(collections!==null) window.collections = collections;
-  if(creditBookEntries!==null) window.creditBookEntries = Array.isArray(creditBookEntries)?creditBookEntries:[];
+  // Every pull starts from the active UID's cloud snapshot. A missing
+  // document means an empty module for this account, never "keep the
+  // previous account's in-memory array".
+  window.types = Array.isArray(types) ? types : [];
+  window.stock = Array.isArray(stock) ? stock : [];
+  window.sales = Array.isArray(sales) ? sales : [];
+  window.wanting = Array.isArray(wanting) ? wanting : [];
+  window.expenses = Array.isArray(expenses) ? expenses : [];
+  window.services = Array.isArray(services) ? services : [];
+  window.collections = Array.isArray(collections) ? collections : [];
+  window.creditBookEntries = Array.isArray(creditBookEntries) ? creditBookEntries : [];
   if(unMetrics!==null) window.__unMetrics = unMetrics;
   if(withdrawals!==null) window.__withdrawals = withdrawals;
   if(gstSettings!==null){ window.__cloudGstSettingsLoaded=true; window.__cloudGstSettings=gstSettings; window.gstSettings=Object.assign({},window.gstSettings||{},gstSettings); }
@@ -291,6 +294,20 @@ auth.onAuthStateChanged(async user=>{
   }else{
 
     console.log("%c🔓 Logged out","color:#f44336;font-weight:bold;");
+
+    // Remove the previous session's in-memory business data immediately.
+    // The next authenticated session will hydrate only its own UID snapshot.
+    window.types = [];
+    window.stock = [];
+    window.sales = [];
+    window.wanting = [];
+    window.expenses = [];
+    window.services = [];
+    window.collections = [];
+    window.creditBookEntries = [];
+    window.__cloudPulled = false;
+    window.__cloudReady = false;
+    window.__currentUser = null;
 
     window.dispatchEvent(new Event("firebase-auth-ready"));
 
