@@ -64,10 +64,13 @@ function markSalePaid(saleId,mode){
    entries().push(e);
  }
  const amount=Math.max(0,Number(e.amount)||Number(sale.total)||0);
+ const wasAlreadySettled=(Number(e.paidAmount)||0)+0.001>=amount;
  const alreadyRecorded=entries().some(x=>x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===saleId);
  e.paidAmount=amount;e.lastPaymentDate=today();e.status="paid";
  sale.creditPaidAmount=amount;sale.creditBookSynced=true;
- if(!alreadyRecorded){
+ // A customer-level payment row already documents khata collections; do not add
+ // a second sale-level payment row when that same collection settles this sale.
+ if(!wasAlreadySettled&&!alreadyRecorded){
    entries().push({id:uid(),customerId:e.customerId,customerName:e.customerName,phone:e.phone,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit cleared — "+(sale.product||"Credit sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",createdAt:Date.now()});
  }
  save();return true;
