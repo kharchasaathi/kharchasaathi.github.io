@@ -583,7 +583,7 @@ assert.match(service, /localStorage\.removeItem\("service-data"\)/, "Legacy unsc
 assert.doesNotMatch(service, /localStorage\.getItem\("service-data"\)/, "Service records must not load from a browser-global cache");
 assert.doesNotMatch(service, /localStorage\.setItem\([\s\S]{0,100}?service-data/, "Service records must not persist to a browser-global cache");
 for (const key of ["types","stock","sales","wanting","expenses","services","collections","creditBookEntries"]) {
-  assert.match(firebaseCloud, new RegExp("window\\\\." + key + "\\\\s*=\\\\s*Array\\\\.isArray\\\\("), "Cloud pull must replace " + key + " with the active account snapshot or an empty array");
+  assert.match(firebaseCloud, new RegExp("window\\." + key + "\\s*=\\s*Array\\.isArray\\("), "Cloud pull must replace " + key + " with the active account snapshot or an empty array");
 }
 assert.match(firebaseCloud, /window\.creditBookEntries = Array\.isArray\(creditBookEntries\) \? creditBookEntries : \[\]/, "Missing Credit Book data must clear previous account state");
 assert.match(firebaseCloud, /window\.services = \[\]/, "Logout must clear service records from memory");
