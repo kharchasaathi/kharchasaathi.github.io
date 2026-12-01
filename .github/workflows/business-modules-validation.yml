@@ -20,6 +20,7 @@ on:
       - feat/23-language-user-preference
       - fix/language-selector-default-english-label
       - fix/expense-sync-source-of-truth
+      - fix/ledger-expense-entry-count
   pull_request:
     branches:
       - main
