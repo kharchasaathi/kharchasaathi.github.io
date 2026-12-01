@@ -35,13 +35,41 @@ function saveWithdrawalRecord(type, amount, note=""){
   return record;
 }
 
+function availableWithdrawals(){
+  const L=window.ledgerEngine?.getCurrent?.();
+  if(!L)return {opening:0,sales:0,service:0,stock:0,serviceInvestment:0,gst:0};
+  const available=(total,used)=>Math.max(0,Number(total||0)-Number(used||0));
+  return {
+    opening:available(L.openingBalance,L.openingWithdraw),
+    sales:available(L.salesProfit,L.salesProfitWithdraw),
+    service:available(L.serviceProfit,L.serviceProfitWithdraw),
+    stock:available(L.salesInvestmentReturn,L.stockWithdrawTotal),
+    serviceInvestment:available(L.serviceInvestmentReturn,L.serviceWithdrawTotal),
+    gst:available(L.gstCollected,L.gstPaid)
+  };
+}
+window.getAvailableWithdrawals=availableWithdrawals;
+
 function renderWithdraw(){
   const tbody=document.querySelector("#withdrawTable tbody");
-  if(!tbody)return;
-  const rows=Array.isArray(window.__withdrawals)?[...window.__withdrawals]:[];
-  // Show current-day legacy ledger totals too; older releases updated ledger
-  // counters but did not write individual history records.
   const L=window.ledgerEngine?.getCurrent?.();
+  const available=availableWithdrawals();
+  const money=v=>"₹"+(Number(v)||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=money(value);};
+  put("wdAvailableOpening",available.opening);
+  put("wdAvailableSales",available.sales);
+  put("wdAvailableService",available.service);
+  put("wdAvailableStock",available.stock);
+  put("wdAvailableServiceInvestment",available.serviceInvestment);
+  put("wdAvailableGst",available.gst);
+  const status=document.getElementById("wdLedgerStatus");
+  if(status)status.textContent=!L?"Ledger unavailable":L.isClosed?"Today's ledger is closed":"Today's ledger is open";
+  const type=document.getElementById("wdType")?.value||"sales";
+  const selected=document.getElementById("wdSelectedAvailable");
+  if(selected)selected.textContent=money(available[type]||0);
+  if(!tbody)return;
+
+  const rows=Array.isArray(window.__withdrawals)?[...window.__withdrawals]:[];
   const today=window.ledgerEngine?.getDateKey?.();
   if(L&&today){
     const legacy=[
@@ -52,25 +80,37 @@ function renderWithdraw(){
       ["Service Investment",L.serviceWithdrawTotal],
       ["GST Payment",L.gstPaid]
     ];
-    legacy.forEach(([type,value])=>{
-      const amount=Number(value)||0;
-      if(amount<=0)return;
-      const already=rows.some(item=>item.date===today&&item.type===type);
-      if(!already)rows.push({id:"legacy-"+type,date:today,timestamp:0,type,amount,note:"Earlier ledger total (individual note not available)"});
+    legacy.forEach(([category,value])=>{
+      const total=Math.max(0,Number(value)||0);
+      const recorded=rows.filter(item=>item.date===today&&item.type===category).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
+      const remainder=Math.round((total-recorded)*100)/100;
+      if(remainder>0.009)rows.push({id:"legacy-"+category,date:today,timestamp:0,type:category,amount:remainder,note:"Earlier ledger total (history detail unavailable)",legacy:true});
     });
   }
-  const sorted=[...rows].sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0));
-  if(!sorted.length){
-    tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:#64748b;padding:16px;">No withdrawal records yet</td></tr>';
+  const period=document.getElementById("wdHistoryPeriod")?.value||"all";
+  const filterType=document.getElementById("wdHistoryType")?.value||"all";
+  const query=(document.getElementById("wdHistorySearch")?.value||"").trim().toLowerCase();
+  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(period==="7days")start.setDate(start.getDate()-6);
+  const filtered=rows.filter(item=>{
+    if(period==="today"&&item.date!==today)return false;
+    if(period==="7days"){
+      const d=new Date(String(item.date||"")+"T00:00:00");
+      if(Number.isNaN(d.getTime())||d<start||d>now)return false;
+    }
+    if(filterType!=="all"&&item.type!==filterType)return false;
+    if(query&&!([item.type,item.note,item.date].some(v=>String(v??"").toLowerCase().includes(query))))return false;
+    return true;
+  }).sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0));
+  if(!filtered.length){
+    tbody.innerHTML='<tr><td colspan="5" style="text-align:center;color:#64748b;padding:22px;">No withdrawals match these filters.</td></tr>';
     return;
   }
   const safe=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  tbody.innerHTML=sorted.map(item=>`<tr>
-    <td data-label="Date">${safe(item.date||"-")}</td>
-    <td data-label="Type">${safe(item.type||"Withdrawal")}</td>
-    <td data-label="Amount">₹${(Number(item.amount)||0).toFixed(2)}</td>
-    <td data-label="Note">${safe(item.note||"-")}</td>
-  </tr>`).join("");
+  tbody.innerHTML=filtered.map(item=>{
+    const time=item.timestamp?new Date(item.timestamp).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}):"—";
+    return '<tr><td>'+safe(item.date||"-")+'</td><td>'+time+'</td><td>'+safe(item.type||"Withdrawal")+(item.legacy?' <small style="color:#b45309">· legacy</small>':"")+'</td><td class="wd-amount">'+money(item.amount)+'</td><td>'+safe(item.note||"-")+'</td></tr>';
+  }).join("");
 }
 window.renderWithdraw=renderWithdraw;
 window.addEventListener("cloud-data-loaded",renderWithdraw);
@@ -381,21 +421,50 @@ await withdrawService(amt,note);
 
 
 
-/* Manual Profit Withdraw form uses the same validated Sales Profit ledger path. */
+/* Category-aware withdrawal form; all categories use the existing validated ledger paths. */
+document.addEventListener("change",event=>{
+  if(event.target.id==="wdType")renderWithdraw();
+  if(["wdHistoryPeriod","wdHistoryType"].includes(event.target.id))renderWithdraw();
+});
+document.addEventListener("input",event=>{
+  if(event.target.id==="wdHistorySearch")renderWithdraw();
+});
 document.addEventListener("click",async event=>{
   const button=event.target.closest("#withdrawBtn");
   if(!button)return;
   const amount=Number(document.getElementById("wdAmount")?.value);
   const note=document.getElementById("wdNote")?.value||"";
-  if(!Number.isFinite(amount)||amount<=0){alert("Enter a valid withdraw amount");return;}
+  const type=document.getElementById("wdType")?.value||"sales";
+  if(!Number.isFinite(amount)||amount<=0){alert("Enter a valid withdrawal amount.");return;}
+  const methods={
+    opening:withdrawOpening,
+    sales:withdrawSalesProfit,
+    service:withdrawServiceProfit,
+    stock:withdrawStock,
+    serviceInvestment:withdrawService,
+    gst:withdrawGST
+  };
+  const method=methods[type];
+  if(typeof method!=="function"){alert("Select a valid withdrawal category.");return;}
+  const available=availableWithdrawals()[type]||0;
+  if(amount>available+0.000001){alert("Amount exceeds the available balance of ₹"+available.toFixed(2));return;}
   button.disabled=true;
+  button.textContent="Saving withdrawal…";
   try{
-    const saved=await withdrawSalesProfit(amount,note);
+    const saved=type==="gst"?await method(amount):await method(amount,note);
     if(saved){
-      document.getElementById("wdAmount").value="";
-      document.getElementById("wdNote").value="";
+      const amountInput=document.getElementById("wdAmount"),noteInput=document.getElementById("wdNote");
+      if(amountInput)amountInput.value="";
+      if(noteInput)noteInput.value="";
+      renderWithdraw();
     }
-  }finally{button.disabled=false;}
+  }catch(error){
+    console.error("Withdrawal submission failed",error);
+    alert("Withdrawal could not be completed. Please verify the ledger before trying again.");
+  }finally{
+    button.disabled=false;
+    button.textContent="＋ Confirm Withdrawal";
+  }
 });
 window.addEventListener("load",renderWithdraw);
 
