@@ -60,7 +60,10 @@
       if(period==="today"&&date!==todayKey)return false;
       if(period==="7days"||period==="month"){
         const d=new Date(date+"T00:00:00");
-        if(Number.isNaN(d.getTime())||d<start||d>new Date(start.getFullYear(),start.getMonth(),start.getDate()+ (period==="7days"?6:31)))return false;
+        const endExclusive=period==="7days"
+          ?new Date(start.getFullYear(),start.getMonth(),start.getDate()+7)
+          :new Date(now.getFullYear(),now.getMonth()+1,1);
+        if(Number.isNaN(d.getTime())||d<start||d>=endExclusive)return false;
       }
       if(mode!=="all"&&String(e.mode||"")!==mode)return false;
       if(query&&!([e.source,e.details,e.mode,e.date].some(v=>String(v??"").toLowerCase().includes(query))))return false;
