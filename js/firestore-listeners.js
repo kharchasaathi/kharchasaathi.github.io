@@ -245,7 +245,14 @@ listen("wanting",v=>{
 listen("sales",v=>{
   window.sales = safeArray(v);
   safeRefresh();
+  window.dispatchEvent(new Event("sales-updated"));
   console.log("🔄 Sales synced");
+});
+
+listen("creditBookEntries",v=>{
+  window.creditBookEntries = safeArray(v);
+  safeCall("renderCreditBook");
+  console.log("🔄 Credit Book synced");
 });
 
 
