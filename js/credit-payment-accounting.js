@@ -23,7 +23,7 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
  for(const allocation of allocations){
   const sale=sales.find(x=>x&&x.id===allocation.saleId);
   const amount=round(allocation.amount),total=round(sale?.total);
-  if(!sale||!Number.isFinite(amount)||amount<=0||total<=0||amount>total+0.001)return false;
+  if(!sale||!Number.isFinite(amount)||amount<=0||total<=0||amount>total+0.001||round(allocation.priorPaid||0)+amount>total+0.001)return false;
   const investment=round(total?amount*num(sale.cost)/total:0);
   const gst=round(total?amount*num(sale.gstAmount)/total:0);
   const profit=round(amount-investment-gst);
