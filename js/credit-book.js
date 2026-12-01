@@ -7,6 +7,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const PAGE_SIZE=12;
+const paymentLocks=new Set();
 const money=v=>"₹"+(Number(v)||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const round=v=>Math.round((Number(v)||0)*100)/100;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -152,40 +153,54 @@ function editManualEntry(entryId,form){
  e.description=description;e.date=date;e.amount=amount;e.qty=qty;e.updatedAt=Date.now();
  save();closeAction();showCustomer(e.customerId);render();
 }
-function allocatePayment(cid,amount,date,mode,note){
- const c=getCustomer(cid);if(!c||c.balance<=0)return false;
- amount=round(amount);
- if(!Number.isFinite(amount)||amount<=0||amount>c.balance+0.001){alert("చెల్లింపు మొత్తం మిగిలిన బకాయి కంటే ఎక్కువ కాకూడదు.");return false;}
- if(!["Cash","UPI"].includes(mode)){alert("Cash లేదా UPI ఎంచుకోండి.");return false;}
- if(!window.auth?.currentUser||!window.__cloudReady){alert("Cloud connection సిద్ధంగా లేదు. Payment నమోదు కాలేదు.");return false;}
- const paymentId=uid(),allocations=[];
- let remaining=amount;
- const due=c.entries.filter(e=>e.kind!=="payment"&&e.kind!=="customer"&&(Number(e.amount)||0)>(Number(e.paidAmount)||0)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.createdAt||0)-Number(b.createdAt||0));
- due.forEach(e=>{
-  if(remaining<=0)return;
-  const open=Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0));
-  const take=Math.min(open,remaining);
-  e.paidAmount=round((Number(e.paidAmount)||0)+take);e.lastPaymentDate=date;remaining=round(remaining-take);
-  if(e.saleId){
-   const sale=(window.sales||[]).find(s=>s.id===e.saleId);
-   if(sale){
-    sale.creditPaidAmount=e.paidAmount;
-    sale.fromCredit=true;
-    sale.status=e.paidAmount+0.001>=Number(e.amount)?"Paid":"Credit";
-    sale.paymentMode=mode;
-    sale.creditBookSynced=true;
-    allocations.push({saleId:e.saleId,amount:take});
+async function allocatePayment(cid,amount,date,mode,note){
+ const lockKey=String(cid||"");
+ if(!lockKey||paymentLocks.has(lockKey))return false;
+ paymentLocks.add(lockKey);
+ const submitButton=$("cbActionContent")?.querySelector('button[type="submit"]');
+ const originalLabel=submitButton?.textContent||"చెల్లింపు సేవ్ చేయి";
+ if(submitButton){submitButton.disabled=true;submitButton.textContent="Saving…";}
+ try{
+  const c=getCustomer(cid);if(!c||c.balance<=0)return false;
+  amount=round(amount);
+  if(!Number.isFinite(amount)||amount<=0||amount>c.balance+0.001){alert("చెల్లింపు మొత్తం మిగిలిన బకాయి కంటే ఎక్కువ కాకూడదు.");return false;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))||Number.isNaN(new Date(date+"T00:00:00").getTime())){alert("చెల్లింపు తేదీ సరిగా నమోదు చేయండి.");return false;}
+  if(!["Cash","UPI"].includes(mode)){alert("Cash లేదా UPI ఎంచుకోండి.");return false;}
+  if(!window.auth?.currentUser||!window.__cloudReady){alert("Cloud connection సిద్ధంగా లేదు. Payment నమోదు కాలేదు.");return false;}
+  const paymentId=uid(),allocations=[];
+  let remaining=amount;
+  const due=c.entries.filter(e=>e.kind!=="payment"&&e.kind!=="customer"&&(Number(e.amount)||0)>(Number(e.paidAmount)||0)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.createdAt||0)-Number(b.createdAt||0));
+  due.forEach(e=>{
+   if(remaining<=0)return;
+   const open=Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0));
+   const take=Math.min(open,remaining);
+   e.paidAmount=round((Number(e.paidAmount)||0)+take);e.lastPaymentDate=date;remaining=round(remaining-take);
+   if(e.saleId){
+    const sale=(window.sales||[]).find(s=>s.id===e.saleId);
+    if(sale){
+     sale.creditPaidAmount=e.paidAmount;sale.fromCredit=true;
+     sale.status=e.paidAmount+0.001>=Number(e.amount)?"Paid":"Credit";
+     sale.paymentMode=mode;sale.creditBookSynced=true;
+     allocations.push({saleId:e.saleId,amount:take});
+    }
    }
-  }
- });
- if(remaining>0.001){alert("Payment allocation పూర్తికాలేదు. ఎలాంటి రికార్డూ సేవ్ కాలేదు.");return false;}
- entries().push({id:paymentId,paymentId,customerId:cid,customerName:c.name,phone:c.phone,kind:"payment",source:"payment",description:"Payment received",date,time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode+(note?" · "+note:""),paymentMode:mode,allocations,createdAt:Date.now()});
- window.saveSales?.();save();
- if(typeof window.addCollectionEntry==="function")window.addCollectionEntry("Credit Book Payment",c.name+" — "+mode,amount,mode,paymentId);
- window.dispatchEvent(new Event("ledger-updated"));closeAction();showCustomer(cid);render();
- alert("చెల్లింపు నమోదు అయింది.");
- notifyPendingCustomerBalances(cid);
- return true;
+  });
+  if(remaining>0.001){alert("Payment allocation పూర్తికాలేదు. ఎలాంటి రికార్డూ సేవ్ కాలేదు.");return false;}
+  entries().push({id:paymentId,paymentId,customerId:cid,customerName:c.name,phone:c.phone,kind:"payment",source:"payment",description:"Payment received",date,time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode+(note?" · "+note:""),paymentMode:mode,allocations,createdAt:Date.now()});
+  window.saveSales?.();save();
+  let collectionLogged=false;
+  try{
+   if(typeof window.addCollectionEntry==="function")collectionLogged=await window.addCollectionEntry("Credit Book Payment",c.name+" — "+mode,amount,mode,paymentId,date);
+  }catch(error){console.error("Khata payment collection mirror failed:",error);}
+  window.dispatchEvent(new Event("ledger-updated"));closeAction();showCustomer(cid);render();
+  if(collectionLogged)alert("చెల్లింపు నమోదు అయింది.");
+  else alert("Khataలో Payment నమోదు అయింది. కానీ Collection mirror పూర్తికాలేదు. ఈ మొత్తాన్ని మళ్లీ collect చేయవద్దు; Collection syncను పరిశీలించాలి.");
+  notifyPendingCustomerBalances(cid);
+  return true;
+ }finally{
+  paymentLocks.delete(lockKey);
+  if(submitButton){submitButton.disabled=false;submitButton.textContent=originalLabel;}
+ }
 }
 function statementEvents(c){
  const debit=c.entries.filter(e=>e.kind!=="payment"&&e.kind!=="customer"&&(Number(e.amount)||0)>0).map(e=>({type:"debit",date:e.date||"",time:e.time||"",amount:round(e.amount),description:e.description||"Credit entry",qty:Number(e.qty)||0,entry:e,createdAt:Number(e.createdAt)||0}));
@@ -290,11 +305,11 @@ function init(){
  $("cbCustomerModal")?.addEventListener("click",e=>{if(e.target===$("cbCustomerModal"))closeCustomer();handleActionClick(e);});
  $("creditBookPanel")?.addEventListener("click",handleActionClick);
  $("cbActionModal")?.addEventListener("click",e=>{if(e.target===$("cbActionModal"))closeAction();handleActionClick(e);});
- $("cbActionContent")?.addEventListener("submit",e=>{
+ $("cbActionContent")?.addEventListener("submit",async e=>{
   e.preventDefault();const form=e.target;
   if(form.id==="cbCustomerForm")addCustomer(form.elements.name.value,form.elements.phone.value);
   if(form.id==="cbCreditForm")addCreditLines(form.dataset.customer,form);
-  if(form.id==="cbPaymentForm")allocatePayment(form.dataset.customer,form.elements.amount.value,form.elements.paymentDate.value,form.elements.mode.value,form.elements.note.value.trim());
+  if(form.id==="cbPaymentForm")await allocatePayment(form.dataset.customer,form.elements.amount.value,form.elements.paymentDate.value,form.elements.mode.value,form.elements.note.value.trim());
   if(form.id==="cbEditForm")editManualEntry(form.dataset.entry,form);
  });
  $("cbManualDate")&&($("cbManualDate").value=today());

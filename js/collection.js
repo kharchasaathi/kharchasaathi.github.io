@@ -20,7 +20,7 @@
     window.dispatchEvent(new Event("ledger-updated"));
   }
 
-  async function addCollectionEntry(source,details,amount,mode="Cash",idempotencyKey=""){
+  async function addCollectionEntry(source,details,amount,mode="Cash",idempotencyKey="",entryDate=""){
     amount=num(amount);
     if(!Number.isFinite(amount)||amount<=0){alert("Enter a valid collection amount.");return false;}
     if(!window.auth?.currentUser){alert("Login required.");return false;}
@@ -34,7 +34,7 @@
     const entry={
       id:window.uid?.("coll")||("coll_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)),
       ...(key?{idempotencyKey:key}:{}),
-      date:today(),
+      date:/^\d{4}-\d{2}-\d{2}$/.test(String(entryDate||""))?String(entryDate):today(),
       time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),
       source:String(source??"").slice(0,100),
       details:String(details??"").slice(0,240),
