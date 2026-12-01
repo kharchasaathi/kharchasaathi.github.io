@@ -163,7 +163,7 @@ assert.match(firebaseCloud, /"gstSettings"/, "GST settings are missing from init
 assert.match(firestoreListeners, /listen\("gstSettings"/, "GST settings realtime listener is missing");
 assert.match(stock, /gstAmount/, "Stock sale must persist calculated GST");
 assert.match(stock, /updateLedgerField\("gstCollected"/, "Stock sale must post GST collected to ledger");
-assert.match(sales, /updateLedgerField\("gstCollected"/, "Credit/legacy sale GST ledger posting is missing");
+assert.match(sales, /postCreditPaymentToLedger/, "Credit sale GST must be posted through the shared installment accounting service");
 assert.match(sales, /id="gstTotal"|gstTotal/, "Sales GST total rendering is missing");
 assert.match(sales, /Number\(s\.subtotal\?\?s\.total\)/, "Credit sale profit must exclude output GST");
 console.log("Optional GST settings, tax calculation, cloud sync and ledger checks passed.");
@@ -298,7 +298,7 @@ console.log("Structured daily statement, category totals and final calculation c
 const salesAccounting = fs.readFileSync("js/sales.js", "utf8");
 const serviceAccounting = fs.readFileSync("js/service.js", "utf8");
 assert.match(salesAccounting, /if\(profit!==0\)[\s\S]{0,100}updateLedgerField\("salesProfit",profit\)/, "Paid sales must post negative profit/loss values to the ledger");
-assert.match(salesAccounting, /if\(s\.profit!==0\)[\s\S]{0,100}updateLedgerField\([\s\S]{0,60}"salesProfit"/, "Collected credit sales must post negative profit/loss values");
+assert.match(salesAccounting, /postCreditPaymentToLedger/, "Collected credit sales must use the idempotent installment accounting service");
 assert.equal((serviceAccounting.match(/if\(profitVal !== 0\)/g) || []).length, 2, "Paid and credit-collected services must both post negative profit/loss values");
 assert.match(ledgerPage, /window\.reconcileDailyProfitTotals = async function\(\)/, "Daily ledger must offer an explicit transaction-based profit reconciliation");
 assert.match(ledgerPage, /if\(L\.isClosed\)[\s\S]{0,120}Reconciliation is blocked/, "Closed ledger days must be protected from automatic reconciliation");
@@ -505,7 +505,8 @@ assert.match(sales, /const outstanding=Math\.round\(\(total-paidBefore\)\*100\)\
 assert.match(sales, /addCollectionEntry\([\s\S]*?outstanding,[\s\S]*?paymentId\s*\)/, "Each Sales partial payment must be mirrored with an idempotency key");
 assert.match(creditBookSource, /function markSalePaid\(saleId,mode,collectionAmount,paymentId\)/, "Credit Book must accept incremental sale payment amounts");
 assert.match(creditBookSource, /paymentId:id/, "Each sale payment must have a unique payment id");
-assert.match(creditBookSource, /allocations,createdAt/, "Khata payment record must retain sale allocation details");
+assert.match(creditBookSource, /allocations:\[\{saleId,amount,priorPaid:paidBefore\}\]/, "Sales-tab Khata payment record must retain its Sale allocation details");
+assert.match(creditBookSource, /allocations,accountingPostingVersion:1/, "Customer Khata payment must retain all Sale allocation details for accounting recovery");
 assert.match(collectionSource, /function addCollectionEntry\(source,details,amount,mode="Cash",idempotencyKey=""/, "Collections must support idempotent payment mirrors");
 assert.match(collectionSource, /e\.idempotencyKey===key/, "Duplicate collection mirror must be rejected");
 
@@ -642,3 +643,47 @@ assert.match(firebaseCloud, /const pullUser = auth\.currentUser/, "Cloud pulls m
 assert.match(firebaseCloud, /auth\.currentUser\?\.uid !== pullUser\.uid/, "Stale cloud pull responses must not overwrite the active account");
 
 console.log("Account isolation checks passed: no global service cache, missing cloud documents clear state, and logout clears prior-account records.");
+
+
+const creditAccountingSource=fs.readFileSync("js/credit-payment-accounting.js","utf8");
+assert.match(creditAccountingSource,/runTransaction/,"Credit ledger posting and idempotency receipt must be atomic");
+assert.match(creditAccountingSource,/ledgerPostings/,"Credit ledger posting receipt collection is missing");
+assert.match(creditAccountingSource,/isClosed/,"Closed historical ledgers must not be modified");
+assert.match(creditAccountingSource,/postedDate=paymentDate/,"Open payment-date ledger should be preferred");
+assert.match(creditBookSource,/accountingPostingVersion:1/,"New Khata payments must be marked for ledger posting recovery");
+assert.match(creditBookSource,/priorPaid/,"Installment allocation must preserve the prior paid amount");
+assert.match(salesAccounting,/postCreditPaymentToLedger/,"Sales-tab credit payments must use the shared posting service");
+console.log("Credit payment accounting source checks passed.");
+
+
+// Exercise the real posting helper with an in-memory Firestore transaction.
+const ledgerDocs=new Map([["2026-12-01",{openingBalance:1000,salesProfit:0,salesInvestmentReturn:0,gstCollected:0,serviceProfit:0,serviceInvestmentReturn:0,expensesTotal:0,stockWithdrawTotal:0,serviceWithdrawTotal:0,salesProfitWithdraw:0,serviceProfitWithdraw:0,openingWithdraw:0,gstPaid:0,isClosed:false}]]);
+const receiptDocs=new Map();
+const makeRef=(path)=>({path,collection(name){return makeRef(path+"/"+name);},doc(id){return makeRef(path+"/"+id);}});
+const mockDb={collection(name){return makeRef(name);},async runTransaction(work){
+ const tx={async get(ref){const store=ref.path.includes("/ledgerPostings/")?receiptDocs:ledgerDocs;const data=store.get(ref.path.split("/").pop());return {exists:store.has(ref.path.split("/").pop()),data:()=>data};},
+ set(ref,value,options){const store=ref.path.includes("/ledgerPostings/")?receiptDocs:ledgerDocs;const key=ref.path.split("/").pop();store.set(key,options?.merge?{...(store.get(key)||{}),...value}:value);}};
+ return work(tx);
+}};
+const accountingWindow={auth:{currentUser:{uid:"acct-test"}},db:mockDb,__cloudReady:true,todayDate:()=>"2026-12-01",sales:[
+ {id:"sale-A",total:10000,subtotal:9500,cost:8000,gstAmount:500},
+ {id:"sale-B",total:5000,subtotal:4750,cost:3000,gstAmount:250}
+],creditBookEntries:[],ledgerEngine:{refresh:async()=>{}},cloudSaveDebounced:()=>{},dispatchEvent:()=>{}};
+vm.runInNewContext(creditAccountingSource,{window:accountingWindow,console,Date,Math,Number,String,Array,Map,Set,Event});
+const post=accountingWindow.postCreditPaymentToLedger;
+assert.equal(await post({paymentId:"multi-1",paymentDate:"2026-12-01",allocations:[{saleId:"sale-A",amount:2000,priorPaid:0},{saleId:"sale-B",amount:500,priorPaid:0}]}),true);
+let day=ledgerDocs.get("2026-12-01");
+assert.equal(day.salesInvestmentReturn,1900,"Multi-sale investment must be allocated proportionally");
+assert.equal(day.salesProfit,475,"Multi-sale profit must be allocated proportionally");
+assert.equal(day.gstCollected,125,"Multi-sale GST must be allocated proportionally");
+assert.equal(await post({paymentId:"multi-1",paymentDate:"2026-12-01",allocations:[{saleId:"sale-A",amount:2000,priorPaid:0},{saleId:"sale-B",amount:500,priorPaid:0}]}),true);
+day=ledgerDocs.get("2026-12-01");
+assert.equal(day.salesInvestmentReturn,1900,"Duplicate retry must not double-post investment");
+assert.equal(day.salesProfit,475,"Duplicate retry must not double-post profit");
+assert.equal(day.gstCollected,125,"Duplicate retry must not double-post GST");
+assert.equal(await post({paymentId:"part-2",paymentDate:"2026-12-01",allocations:[{saleId:"sale-A",amount:3000,priorPaid:2000}]}),true);
+day=ledgerDocs.get("2026-12-01");
+assert.equal(day.salesInvestmentReturn,4300,"Second installment must add only its investment share");
+assert.equal(day.salesProfit,925,"Second installment must add only its profit share");
+assert.equal(day.gstCollected,275,"Second installment must add only its GST share");
+console.log("Credit payment accounting runtime tests passed: multi-sale allocation, installment proportions and duplicate retry idempotency.");

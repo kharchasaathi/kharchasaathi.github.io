@@ -328,17 +328,9 @@ async function collectCreditSale(id){
     return;
   }
 
-  if(settled&&typeof updateLedgerField==="function"&&!s.ledgerPosted){
-    try{
-      if(s.profit!==0)await updateLedgerField("salesProfit",s.profit);
-      if(Number(s.cost||0)>0)await updateLedgerField("salesInvestmentReturn",Number(s.cost));
-      if(Number(s.gstAmount||0)>0)await updateLedgerField("gstCollected",Number(s.gstAmount));
-      s.ledgerPosted=true;
-    }catch(err){
-      console.warn("Final credit settlement ledger update failed",err);
-      alert("Payment పూర్తయింది. కానీ Profit / Investment / GST ledger updateలో సమస్య వచ్చింది; audit అవసరం.");
-    }
-  }
+  const ledgerPosted=typeof window.postCreditPaymentToLedger==="function"&&await window.postCreditPaymentToLedger({paymentId,paymentDate:s.lastCreditPaymentDate,allocations:[{saleId:s.id,amount:outstanding,priorPaid:paidBefore}]});
+  s.lastCreditLedgerPosted=Boolean(ledgerPosted);
+  if(!ledgerPosted)alert("Payment Khataలో నమోదు అయింది; Daily Ledger posting pending. Paymentను మళ్లీ collect చేయవద్దు.");
 
   s.creditPaymentInProgress=false;
   window.saveSales?.();
