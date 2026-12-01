@@ -17,6 +17,7 @@ const gst = fs.readFileSync("js/gst-engine.js", "utf8");
 const withdraw = fs.readFileSync("js/withdraw-engine.js", "utf8");
 const firebaseCloud = fs.readFileSync("js/firebase.js", "utf8");
 const firestoreListeners = fs.readFileSync("js/firestore-listeners.js", "utf8");
+const resetEngine = fs.readFileSync("js/reset-engine.js", "utf8");
 const expenseEngine = fs.readFileSync("js/expense-engine.js", "utf8");
 
 const requiredDashboardIds = [
@@ -397,3 +398,15 @@ assert.match(sales, /const escSales = v => String\(v \?\? ""\)\.replace/, "Sales
 console.log("Sales and service dynamic HTML escaping checks passed.");
 
 console.log("Withdraw history-only UI and universal balance-card action checks passed.");
+
+
+// Reset must clear the exact withdrawal-history source and prevent stale cloud writes.
+assert.match(firebaseCloud, /pauseCloudSavesAndFlush/, "Cloud saves must be pausable before a reset");
+assert.match(firebaseCloud, /Promise\.allSettled\(pending\)/, "Reset must wait for in-flight cloud writes");
+assert.match(firebaseCloud, /window\.__cloudResetInProgress/, "Cloud writes must be blocked during reset");
+assert.match(resetEngine, /window\.__withdrawals\s*=\s*\[\]/, "Reset must clear the withdrawal-history source array");
+assert.match(resetEngine, /verifyResetState/, "Reset must verify empty cloud snapshots before success");
+assert.match(resetEngine, /get\(\{ source: "server" \}\)/, "Reset verification must read authoritative server data");
+assert.match(resetEngine, /renderWithdraw/, "Reset must refresh the withdrawal history UI");
+assert.match(firestoreListeners, /if\(window\.__cloudResetInProgress\) return/, "Realtime listeners must not restore stale data during reset");
+console.log("KharchaSaathi reset/cloud-race regression checks passed.");

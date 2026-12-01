@@ -196,6 +196,8 @@ function attachListeners(){
     ref.doc(docName)
       .onSnapshot(snap=>{
 
+        // Ignore queued snapshot callbacks while a reset is replacing all business data.
+        if(window.__cloudResetInProgress) return;
         if(!snap.exists) return;
 
         /* FIX #2 SAFE SNAPSHOT */

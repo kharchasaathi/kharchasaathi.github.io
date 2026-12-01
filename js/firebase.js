@@ -125,21 +125,28 @@ window.cloudLoad = cloudLoad;
 CLOUD SAVE
 =========================================================== */
 
+const __cloudPendingWrites = Object.create(null);
+
 function cloudSaveDebounced(key,value){
 
-  if(!window.__cloudReady) return;
+  // A reset pauses new writes so a delayed save cannot restore old records.
+  if(!window.__cloudReady || window.__cloudResetInProgress) return;
   const user = auth.currentUser;
   if(!user) return;
 
-  if(__debounceTimers[key])
+  if(__debounceTimers[key]){
     clearTimeout(__debounceTimers[key]);
+    delete __debounceTimers[key];
+  }
 
   __debounceTimers[key] = setTimeout(async ()=>{
-
+    delete __debounceTimers[key];
+    let writePromise = null;
     try{
+      // Re-check the lock when the debounce fires, not only when scheduled.
+      if(window.__cloudResetInProgress) return;
       const safeValue = JSON.parse(JSON.stringify(value));
-
-      await db
+      writePromise = db
         .collection("users")
         .doc(user.uid)
         .collection("data")
@@ -148,14 +155,34 @@ function cloudSaveDebounced(key,value){
           value: safeValue,
           updated: Date.now()
         });
-
+      __cloudPendingWrites[key] = writePromise;
+      await writePromise;
     }catch(e){
       console.error("Cloud save failed:",key,e);
+    }finally{
+      if(writePromise && __cloudPendingWrites[key] === writePromise){
+        delete __cloudPendingWrites[key];
+      }
     }
-
   },500);
 }
 window.cloudSaveDebounced = cloudSaveDebounced;
+
+// Pause debounced saves, cancel timers, and wait for writes already in flight.
+// Reset code writes the authoritative empty snapshots only after this resolves.
+window.pauseCloudSavesAndFlush = async function(){
+  window.__cloudResetInProgress = true;
+  Object.keys(__debounceTimers).forEach(key=>{
+    clearTimeout(__debounceTimers[key]);
+    delete __debounceTimers[key];
+  });
+  const pending = Object.values(__cloudPendingWrites);
+  if(pending.length) await Promise.allSettled(pending);
+};
+
+window.resumeCloudSaves = function(){
+  window.__cloudResetInProgress = false;
+};
 
 /* ===========================================================
 FULL CLOUD PULL

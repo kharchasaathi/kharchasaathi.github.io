@@ -31,7 +31,7 @@
     const ledgerRef = window.db.collection("users").doc(uid).collection("ledger");
     let deleted = 0;
     while (true) {
-      const snapshot = await ledgerRef.limit(400).get();
+      const snapshot = await ledgerRef.limit(400).get({ source: "server" });
       if (snapshot.empty) break;
       const batch = window.db.batch();
       snapshot.docs.forEach((doc) => batch.delete(doc.ref));
@@ -64,6 +64,32 @@
       batch.set(userData.doc(key), { value, updated });
     });
     await batch.commit();
+    return resetValues;
+  }
+
+  async function verifyResetState(uid, resetValues) {
+    const userData = window.db.collection("users").doc(uid).collection("data");
+    const checks = await Promise.all(Object.entries(resetValues).map(async ([key, expected]) => {
+      const snap = await userData.doc(key).get({ source: "server" });
+      if (!snap.exists) throw new Error("Reset verification failed: missing " + key);
+      const actual = snap.data()?.value;
+      const stable = value => {
+        if (Array.isArray(value)) return value.map(stable);
+        if (value && typeof value === "object") {
+          return Object.keys(value).sort().reduce((out, name) => {
+            out[name] = stable(value[name]);
+            return out;
+          }, {});
+        }
+        return value;
+      };
+      if (JSON.stringify(stable(actual)) !== JSON.stringify(stable(expected))) {
+        throw new Error("Reset verification failed: " + key + " is not empty");
+      }
+    }));
+    const ledger = await window.db.collection("users").doc(uid).collection("ledger").get({ source: "server" });
+    if (!ledger.empty) throw new Error("Reset verification failed: historical ledger documents remain");
+    return true;
   }
 
   function clearLocalBusinessState() {
@@ -76,6 +102,8 @@
     window.wanting = [];
     window.withdrawals = [];
     window.withdraws = [];
+    // Withdrawal History renders from __withdrawals (the cloud-backed source).
+    window.__withdrawals = [];
     window.__withdrawHistory = [];
     window.__offsets = emptyOffsets();
     window.__dashboardOffset = 0;
@@ -101,7 +129,7 @@
     const calls = [
       "renderTypes", "renderStock", "renderSales", "renderWanting",
       "renderExpenses", "renderCollection", "renderUniversalBar",
-      "renderAnalytics", "updateSummaryCards", "renderLedger"
+      "renderAnalytics", "updateSummaryCards", "renderLedger", "renderWithdraw"
     ];
     calls.forEach((name) => {
       try { if (typeof window[name] === "function") window[name](); }
@@ -120,26 +148,36 @@
     const button = $("confirmResetBtn");
     if (!button || button.disabled || $("resetConfirmText")?.value.trim().toUpperCase() !== "RESET") return;
     const user = window.auth?.currentUser;
-    if (!user || !window.db || !window.__cloudReady) {
+    if (!user || !window.db || !window.__cloudReady ||
+        typeof window.pauseCloudSavesAndFlush !== "function") {
       alert("Cloud connection is not ready. No reset was performed. Please refresh and try again.");
       return;
     }
 
     button.disabled = true;
     button.textContent = "Resetting…";
+    let resetPaused = false;
     try {
-      // Delete historical daily ledger documents, then atomically write empty data snapshots.
+      // Stop delayed saves and wait for already-running writes before clearing data.
+      await window.pauseCloudSavesAndFlush();
+      resetPaused = true;
+
+      // Remove historical daily ledger documents and replace every business snapshot.
       const deletedLedgerDocs = await clearUserLedger(user.uid);
-      await writeResetState(user.uid);
+      const resetValues = await writeResetState(user.uid);
+
+      // Do not report success until the server confirms every empty snapshot and ledger deletion.
+      await verifyResetState(user.uid, resetValues);
       clearLocalBusinessState();
       await refreshBusinessUI();
       closeDialog();
-      alert("Business data reset completed. Your login, Business Profile and account settings were kept.");
-      console.info("Business data reset completed for current user. Ledger documents deleted:", deletedLedgerDocs);
+      alert("Business data reset completed and verified. Your login, Business Profile and account settings were kept.");
+      console.info("Business data reset completed and verified. Ledger documents deleted:", deletedLedgerDocs);
     } catch (error) {
       console.error("Business data reset failed:", error);
-      alert("Reset could not be fully completed. Do not repeat it yet. Check your internet connection and contact support with the browser console error.");
+      alert("Reset could not be fully completed or verified. Your data has not been reported as reset. Keep this page open and contact support with the browser console error.");
     } finally {
+      if (resetPaused) window.resumeCloudSaves?.();
       button.textContent = "Reset permanently";
       button.disabled = $("resetConfirmText")?.value.trim().toUpperCase() !== "RESET";
     }
