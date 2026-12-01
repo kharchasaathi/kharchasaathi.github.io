@@ -466,7 +466,7 @@ assert.match(creditBookSource, /creditBookMarkSalePaid=markSalePaid/, "Sales cre
 console.log("Customer Khata multi-page, historical edit, payment, print and sales-sync checks passed.");
 
 assert.match(sales, /const outstanding=Math\.round\(\(total-paidBefore\)\*100\)\/100/, "Sales credit collection must collect only the outstanding balance");
-assert.match(sales, /addCollectionEntry\([\s\S]*?outstanding,[\s\S]*?paymentId\)/, "Each Sales partial payment must be mirrored with an idempotency key");
+assert.match(sales, /addCollectionEntry\([\s\S]*?outstanding,[\s\S]*?paymentId\s*\)/, "Each Sales partial payment must be mirrored with an idempotency key");
 assert.match(creditBookSource, /function markSalePaid\(saleId,mode,collectionAmount,paymentId\)/, "Credit Book must accept incremental sale payment amounts");
 assert.match(creditBookSource, /paymentId:id/, "Each sale payment must have a unique payment id");
 assert.match(creditBookSource, /allocations,createdAt/, "Khata payment record must retain sale allocation details");
