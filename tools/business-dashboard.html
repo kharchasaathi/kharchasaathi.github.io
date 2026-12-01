@@ -1542,7 +1542,7 @@ if(data.plan === "free_trial"){
         <h4>🗑️ Data that will be cleared</h4>
         <ul>
           <li>Categories and stock batches</li>
-          <li>Sales, credit sales and service jobs</li>
+          <li>Sales module records and service jobs (Customer Khata history is preserved)</li>
           <li>Expenses, collections and wanting list</li>
           <li>Withdrawals, financial offsets and dashboard totals</li>
           <li>Daily Ledger records and calculated balances</li>
@@ -1554,15 +1554,30 @@ if(data.plan === "free_trial"){
           <li>Your login account and password</li>
           <li>Business Profile and subscription details</li>
           <li>GST preferences and other account settings</li>
+          <li>Customer Khata Book, all customer transactions and payment history</li>
           <li>Other users' records</li>
         </ul>
       </div>
     </div>
 
+    <div class="reset-card" id="ksStorageUsage" style="margin:16px 0">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><h4 style="margin:0 0 5px">📊 Storage &amp; Data Usage</h4><p style="margin:0;color:#64748b;font-size:12px">Estimated size of data currently loaded for this account</p></div>
+        <button type="button" id="ksStorageRefresh" class="small-btn">↻ Refresh estimate</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0">
+        <div style="padding:12px;border-radius:12px;background:#f1f5f9"><small style="color:#64748b">Loaded data estimate</small><strong id="ksStorageUsed" style="display:block;font-size:22px">Calculating…</strong></div>
+        <div style="padding:12px;border-radius:12px;background:#f1f5f9"><small style="color:#64748b">Remaining capacity</small><strong id="ksStorageRemaining" style="display:block;font-size:18px">Not configured</strong></div>
+      </div>
+      <div id="ksStorageBreakdown" style="display:grid;gap:8px"></div>
+      <p id="ksStorageNote" style="margin:12px 0 4px;padding:10px;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:11px;line-height:1.55">Calculating estimate…</p>
+      <small id="ksStorageUpdated" style="color:#64748b"></small>
+    </div>
+
     <div class="reset-action">
       <div>
         <strong style="color:#991b1b">Danger zone — Reset all business records</strong>
-        <p>Only records belonging to the currently signed-in user are affected. Review the list above before continuing.</p>
+        <p>Customer Khata is never cleared here. Reset is blocked while any customer has an outstanding balance, to protect linked credit-sale accounting details.</p>
       </div>
       <button type="button" id="resetAllDataBtn">🗑️ Reset Business Data</button>
     </div>
@@ -1653,6 +1668,7 @@ if(data.plan === "free_trial"){
 <!-- ================= RESET SYSTEM ================= -->
 
 <script defer src="/js/reset-engine.js"></script>
+<script defer src="/js/storage-usage.js"></script>
 
 
 <!-- ================= SECURITY ================= -->
