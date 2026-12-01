@@ -43,6 +43,10 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check js/firebase.js
+          node --check js/core.js
+          node --check js/login-utils.js
+          node --check js/accounting-audit.js
+          node --check js/security.js
           node --check js/language.js
           node --check js/business-setup.js
           node --check js/service.js
