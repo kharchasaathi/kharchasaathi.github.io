@@ -336,6 +336,15 @@ assert.match(collectionPageSection, /id="collPeriod"/, "Collections must offer a
 assert.match(collectionPageSection, /id="collModeFilter"/, "Collections must offer payment-mode filtering");
 assert.match(collectionPageSection, /id="collSearch"/, "Collections must offer receipt search");
 assert.match(collectionPageSection, /id="collExportBtn"/, "Collections must support CSV export");
+// Sales table column alignment regression checks.
+// Footer spans are checked against the current ten-column layout.
+// Keep this regression guard active for future Sales UI edits.
+// This check is intentionally display-only and does not alter stored amounts.
+const salesTableSection = dashboard.slice(dashboard.indexOf('id="salesTable"'), dashboard.indexOf('id="pendingCreditTotal"'));
+assert.ok(salesTableSection.includes("<th>Subcategory</th>") && salesTableSection.includes("<th>Product</th>"), "Sales table must keep Subcategory and Product as separate columns");
+assert.ok(sales.includes('escSales(s.subcategory||"-")') && sales.includes('escSales(s.product||"-")'), "Sales rows must align subcategory and product with their headers");
+assert.ok(salesTableSection.includes('colspan="6"') && salesTableSection.indexOf('id="salesTotal"') < salesTableSection.indexOf('id="gstTotal"'), "Sales and GST footer totals must align under their matching columns");
+
 assert.match(collectionPageSection, /\.coll-chart\{[\s\S]*?height:280px[\s\S]*?overflow:hidden/, "Collection chart cards must have bounded desktop dimensions");
 assert.match(collectionPageSection, /\.coll-chart canvas\{[\s\S]*?height:220px!important[\s\S]*?max-height:220px!important/, "Collection canvases must not expand beyond their chart cards");
 assert.match(collectionPageSection, /@media\(max-width:600px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)[\s\S]*?max-height:195px!important/, "Collection charts must use compact single-column sizing on mobile");
