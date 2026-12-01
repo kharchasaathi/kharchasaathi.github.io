@@ -98,7 +98,7 @@ function markSalePaid(saleId,mode,collectionAmount,paymentId){
  sale.creditPaidAmount=nextPaid;sale.creditBookSynced=true;sale.fromCredit=true;
  sale.status=nextPaid+0.001>=total?"Paid":"Credit";
  sale.paymentMode=mode||sale.paymentMode||"Cash";
- entries().push({id,paymentId:id,customerId:e.customerId,customerName:e.customerName,phone:e.phone,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit sale payment — "+(sale.product||"Sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",paymentMode:mode||sale.paymentMode||"Cash",createdAt:Date.now()});
+ entries().push({id,paymentId:id,customerId:e.customerId,customerName:e.customerName,phone:e.phone,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit sale payment — "+(sale.product||"Sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",paymentMode:mode||sale.paymentMode||"Cash",allocations:[{saleId,amount,priorPaid}],accountingPostingVersion:paymentId===undefined?0:1,ledgerPosted:false,createdAt:Date.now()});
  save();return true;
 }
 function notifyPendingCustomerBalances(paidCustomerId){
@@ -182,26 +182,34 @@ async function allocatePayment(cid,amount,date,mode,note){
    if(remaining<=0)return;
    const open=Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0));
    const take=Math.min(open,remaining);
-   e.paidAmount=round((Number(e.paidAmount)||0)+take);e.lastPaymentDate=date;remaining=round(remaining-take);
+   const priorPaid=round(Number(e.paidAmount)||0);
+   e.paidAmount=round(priorPaid+take);e.lastPaymentDate=date;remaining=round(remaining-take);
    if(e.saleId){
     const sale=(window.sales||[]).find(s=>s.id===e.saleId);
     if(sale){
      sale.creditPaidAmount=e.paidAmount;sale.fromCredit=true;
      sale.status=e.paidAmount+0.001>=Number(e.amount)?"Paid":"Credit";
      sale.paymentMode=mode;sale.creditBookSynced=true;
-     allocations.push({saleId:e.saleId,amount:take});
+     allocations.push({saleId:e.saleId,amount:take,priorPaid});
     }
    }
   });
   if(remaining>0.001){alert("Payment allocation could not be completed. No payment record was saved.");return false;}
-  entries().push({id:paymentId,paymentId,customerId:cid,customerName:c.name,phone:c.phone,kind:"payment",source:"payment",description:"Payment received",date,time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode+(note?" · "+note:""),paymentMode:mode,allocations,createdAt:Date.now()});
+  const paymentEntry={id:paymentId,paymentId,customerId:cid,customerName:c.name,phone:c.phone,kind:"payment",source:"payment",description:"Payment received",date,time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode+(note?" · "+note:""),paymentMode:mode,allocations,accountingPostingVersion:1,ledgerPosted:false,createdAt:Date.now()};
+  entries().push(paymentEntry);
   window.saveSales?.();save();
   let collectionLogged=false;
   try{
    if(typeof window.addCollectionEntry==="function")collectionLogged=await window.addCollectionEntry("Credit Book Payment",c.name+" — "+mode,amount,mode,paymentId,date);
   }catch(error){console.error("Khata payment collection mirror failed:",error);}
+  let ledgerPosted=true;
+  if(allocations.length&&typeof window.postCreditPaymentToLedger==="function"){
+   ledgerPosted=await window.postCreditPaymentToLedger({paymentId,paymentDate:date,allocations});
+   paymentEntry.ledgerPosted=ledgerPosted;paymentEntry.ledgerPostingPending=!ledgerPosted;save();
+  }else if(allocations.length){ledgerPosted=false;paymentEntry.ledgerPostingPending=true;save();}
   window.dispatchEvent(new Event("ledger-updated"));closeAction();showCustomer(cid);render();
-  if(collectionLogged)alert("Payment recorded.");
+  if(!ledgerPosted)alert("Payment Khataలో నమోదు అయింది; Daily Ledger posting ఇంకా పూర్తికాలేదు. Paymentను మళ్లీ collect చేయవద్దు. Sync retry చేయాలి.");
+  else if(collectionLogged)alert("Payment recorded.");
   else alert("Payment was saved in Khata, but the Collection mirror failed. Do not collect this amount again; review Collection sync.");
   notifyPendingCustomerBalances(cid);
   return true;
