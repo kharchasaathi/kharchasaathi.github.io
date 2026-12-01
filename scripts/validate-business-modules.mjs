@@ -478,6 +478,13 @@ assert.match(creditBookSource, /function buildCustomerPages/, "Automatic page ba
 assert.match(creditBookSource, /function addCreditLines/, "Multiple product line entry is missing");
 assert.match(creditBookSource, /function editManualEntry/, "Historical entry editing is missing");
 assert.match(creditBookSource, /function allocatePayment/, "Cash/UPI payment allocation is missing");
+assert.match(creditBookSource, /function validDate\(value\)/, "Khata entries must validate real calendar dates");
+assert.match(creditBookSource, /function cloudWritable\(\)/, "Manual Khata writes must require an authenticated ready cloud session");
+assert.match(creditBookSource, /function addCustomer\(name,phone\)\{\s*if\(!cloudWritable\(\)\)/, "Customer creation must be blocked until cloud data is ready");
+assert.match(creditBookSource, /function addCreditLines\(cid,form\)\{\s*if\(!cloudWritable\(\)\)/, "Manual credit entries must be blocked until cloud data is ready");
+assert.match(creditBookSource, /function editManualEntry\(entryId,form\)\{\s*if\(!cloudWritable\(\)\)/, "Historical edits must be blocked until cloud data is ready");
+assert.match(creditBookSource, /const allocatable=round\(due\.reduce/, "Payment allocations must be checked before mutating entry balances");
+
 assert.match(creditBookSource, /const paymentLocks=new Set\(\)/, "Khata payment submissions must be protected from duplicate clicks");
 assert.match(creditBookSource, /paymentLocks\.has\(lockKey\)/, "A customer payment must reject duplicate in-flight submissions");
 assert.match(creditBookSource, /await window\.addCollectionEntry\([\s\S]*?paymentId,date\)/, "Khata payment receipt mirror must be awaited and use the entered date");
