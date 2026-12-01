@@ -53,13 +53,50 @@ function addSale(sale){
  save();return true;
 }
 function markSalePaid(saleId,mode){
- const sale=(window.sales||[]).find(s=>s.id===saleId);if(!sale)return;
- const e=entries().find(x=>x.saleId===saleId);if(!e)return;
- e.paidAmount=Number(e.amount)||0;e.lastPaymentDate=today();
- if(!entries().some(x=>x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===saleId)){
-   entries().push({id:uid(),customerId:e.customerId,customerName:e.customerName,phone:e.phone,kind:"payment",source:"sale-credit-collection",saleId,description:"Payment received — "+(sale.product||"Credit sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount:Number(e.amount)||0,note:mode||"Cash",createdAt:Date.now()});
+ const sale=(window.sales||[]).find(s=>s.id===saleId);if(!sale)return false;
+ let e=entries().find(x=>x.saleId===saleId);
+ // Recover a missing linked book row safely when a legacy/older sale is cleared.
+ if(!e){
+   const name=String(sale.customer||"").trim(),phone=normPhone(sale.phone);
+   if(!name||phone.length!==10)return false;
+   const cid=sale.creditCustomerId||customerIdFor(name,phone);
+   e={id:uid(),customerId:cid,customerName:name,phone,kind:"sale",source:"sale",saleId,description:[sale.product||"Product",sale.type||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",amount:Number(sale.total||sale.subtotal||0),paidAmount:0,note:"Recovered from cleared credit sale",createdAt:Date.now()};
+   entries().push(e);
  }
- save();
+ const amount=Math.max(0,Number(e.amount)||Number(sale.total)||0);
+ const wasAlreadySettled=(Number(e.paidAmount)||0)+0.001>=amount;
+ const alreadyRecorded=entries().some(x=>x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===saleId);
+ e.paidAmount=amount;e.lastPaymentDate=today();e.status="paid";
+ sale.creditPaidAmount=amount;sale.creditBookSynced=true;
+ // A customer-level payment row already documents khata collections; do not add
+ // a second sale-level payment row when that same collection settles this sale.
+ if(!wasAlreadySettled&&!alreadyRecorded){
+   entries().push({id:uid(),customerId:e.customerId,customerName:e.customerName,phone:e.phone,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit cleared — "+(sale.product||"Credit sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",createdAt:Date.now()});
+ }
+ save();return true;
+}
+function notifyPendingCustomerBalances(paidCustomerId){
+ const pending=customerSummary().filter(c=>c.balance>0).sort((a,b)=>b.balance-a.balance);
+ if(!pending.length)return;
+ const lines=pending.map(c=>"• "+c.name+" ("+c.phone+") — "+money(c.balance));
+ const total=pending.reduce((sum,c)=>sum+c.balance,0);
+ const title="ఇతర కస్టమర్ల పెండింగ్ బాకీలు";
+ const message=title+"\n\n"+lines.join("\n")+"\n\nమొత్తం పెండింగ్: "+money(total);
+ // Display a reminder only; never alter another customer's balance.
+ alert(message);
+}
+function reconcileClearedSales(){
+ let changed=false;
+ (window.sales||[]).forEach(s=>{
+   if(String(s.status).toLowerCase()==="paid"&&s.fromCredit&&s.id){
+     const e=entries().find(x=>x.saleId===s.id);
+     const paymentExists=entries().some(x=>x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===s.id);
+     if(!e||Number(e.paidAmount||0)+0.001<Number(e.amount||s.total||0)||!paymentExists){
+       if(markSalePaid(s.id,s.paymentMode||"Cash"))changed=true;
+     }
+   }
+ });
+ if(changed)save();
 }
 function addManual(){
  const name=$("cbManualName")?.value.trim(),phone=normPhone($("cbManualPhone")?.value),desc=$("cbManualDesc")?.value.trim(),amount=Number($("cbManualAmount")?.value),date=$("cbManualDate")?.value||today(),note=$("cbManualNote")?.value.trim()||"";
@@ -101,7 +138,10 @@ function recordPayment(cid){
      }catch(err){console.warn("Credit Book ledger posting failed",err);}
    }
  });
- window.dispatchEvent(new Event("ledger-updated"));render();alert("చెల్లింపు నమోదు అయింది.");
+ window.dispatchEvent(new Event("ledger-updated"));render();
+ alert("చెల్లింపు నమోదు అయింది.");
+ // After every credit-book collection, show all customers who still have a balance.
+ notifyPendingCustomerBalances(cid);
 }
 function showCustomer(cid){
  const c=customerSummary().find(x=>x.id===cid);if(!c)return;
@@ -141,6 +181,8 @@ function migrateLegacy(){
 }
 window.creditBookAddSale=addSale;
 window.creditBookMarkSalePaid=markSalePaid;
+window.creditBookNotifyPendingBalances=notifyPendingCustomerBalances;
+window.creditBookReconcileClearedSales=reconcileClearedSales;
 window.creditBookOpenCustomer=showCustomer;
 window.creditBookRecordPayment=recordPayment;
 window.creditBookCloseCustomer=closeCustomer;
@@ -153,7 +195,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  $("cbManualDate").value=today();
  render();
 });
-window.addEventListener("cloud-data-loaded",()=>{if(!Array.isArray(window.creditBookEntries))window.creditBookEntries=[];migrateLegacy();render();});
+window.addEventListener("cloud-data-loaded",()=>{if(!Array.isArray(window.creditBookEntries))window.creditBookEntries=[];migrateLegacy();reconcileClearedSales();render();});
 window.addEventListener("credit-book-updated",render);
-window.addEventListener("sales-updated",()=>{migrateLegacy();render();});
+window.addEventListener("sales-updated",()=>{migrateLegacy();reconcileClearedSales();render();});
 })();

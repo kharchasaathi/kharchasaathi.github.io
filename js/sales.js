@@ -334,6 +334,8 @@ async function collectCreditSale(id){
   );
 
   alert("Credit Collected Successfully!");
+  // Show remaining balances across all customers after the app-level credit clear.
+  window.creditBookNotifyPendingBalances?.(s.creditCustomerId||s.customerId||null);
 }
 window.collectCreditSale=collectCreditSale;
 
