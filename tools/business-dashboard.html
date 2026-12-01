@@ -214,6 +214,8 @@ body{
 }
 .reset-quick-access-btn:active{transform:scale(.99)}
 @media(min-width:721px){.reset-quick-access{padding-left:14px;padding-right:14px}}
+.reset-retention-note{margin:7px 2px 0;padding:8px 10px;border:1px solid #dbeafe;border-radius:9px;background:#eff6ff;color:#1e40af;font-size:11px;line-height:1.5;text-align:center}
+
 
 
 /* SECTION */
@@ -717,6 +719,7 @@ if(data.plan === "free_trial"){
   <button type="button" class="reset-quick-access-btn" onclick="openResetCenter()">
     🛡️ Open Business Data Reset Center
   </button>
+  <p class="reset-retention-note">🔒 Financial history is retained for accurate reports. Use Reset Center only when you intentionally want to clear all business records.</p>
 </div>
 
 <!-- ======================================================
@@ -862,10 +865,6 @@ if(data.plan === "free_trial"){
 
     <button id="setLimitBtn" class="small-btn">Set</button>
 
-    <button id="clearStockBtn" class="small-btn"
-      style="background:#fee2e2;border-color:#fecaca;color:#b91c1c;">
-      Clear All
-    </button>
 
   </div>
 
@@ -989,13 +988,6 @@ if(data.plan === "free_trial"){
     <button id="filterSalesBtn" class="small-btn" style="margin-left:4px">
       Filter
     </button>
-  <!-- Disabled because ledger controlled -->
-    <button id="clearSalesBtn"
-      class="small-btn"
-      disabled
-      style="background:#f3f4f6;color:#9ca3af;border-color:#e5e7eb;margin-left:8px;cursor:not-allowed;">
-      🔒 Clear Locked
-    </button>
   </div>
 
 
@@ -1065,7 +1057,6 @@ if(data.plan === "free_trial"){
     <input id="wantNote" type="text" placeholder="Note"
       style="padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);min-width:160px;">
     <button id="addWantBtn" class="small-btn">Add</button>
-    <button id="clearWantBtn" class="small-btn">Clear</button>
     <button id="printWantBtn" class="small-btn">Print</button>
     
   </div>
@@ -1478,8 +1469,7 @@ if(data.plan === "free_trial"){
     </div>
     <div class="coll-history-head"><div><h4 style="margin:0 0 4px;">Collection history</h4><p class="coll-muted" id="collResultCount">0 receipts</p></div></div>
     <div class="coll-table-wrap"><table id="collectionHistory"><thead><tr><th>Date / Time</th><th>Source</th><th>Details</th><th>Mode</th><th>Amount</th></tr></thead><tbody><tr><td colspan="5">No collection history yet</td></tr></tbody></table></div>
-    <div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" id="clearCollectionBtn" class="coll-danger">Delete all collection history…</button></div>
-    <p class="coll-muted" style="margin-top:8px">Deleting history is permanent and does not reverse sales, service payments or credit balances. Use only for correcting duplicate or test records.</p>
+    <p class="coll-muted" style="margin-top:12px;padding:10px 12px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;color:#1e40af">🔒 Receipt history is retained because it supports sales, service payments and credit-recovery audits. Export filtered records whenever you need a copy.</p>
   </div>
 </section>
 <!-- =============== RESET CENTER =============== -->
