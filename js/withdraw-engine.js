@@ -166,8 +166,11 @@ if(!Number.isFinite(amount) || amount <= 0){
 alert("Invalid amount");
 return null;
 }
-
-return amount;
+if(Math.abs(amount*100-Math.round(amount*100))>1e-7){
+alert("Enter an amount with up to two decimal places.");
+return null;
+}
+return Math.round(amount*100)/100;
 
 }
 
