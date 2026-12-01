@@ -45,6 +45,12 @@ assert.match(dashboard, /reset-retention-note/, "Dashboard must explain the sing
 assert.match(setup, /if\(snap\.exists&&snap\.data\(\)\?\.onboardingCompleted\)\{[\s\S]*?applyModules\(snap\.data\(\)\.enabledModules\);applyServiceCategories\(snap\.data\(\)\);return;\}[\s\S]*?renderShell\(\);/, "Accounts without completed profiles must be shown onboarding");
 assert.doesNotMatch(setup, /migratedFromLegacy/, "Legacy auto-migration must not bypass first-login onboarding");
 assert.match(setup, /onboardingCompleted/, "Business profile completion state is not checked");
+assert.match(setup, /const modules = \["profitWithdraw","creditBook"\]/, "Customer Khata Book must remain enabled for every business profile");
+assert.match(setup, /"creditBook"\]\)/, "Business profile module visibility must always include Customer Khata Book");
+assert.match(dashboard, /data-ks-open-profile/, "Business Profile shortcut must remain available");
+assert.match(dashboard, /onclick="openCustomerKhataBook\(\)"/, "Customer Khata Book must have a persistent topbar shortcut beside Business Profile");
+assert.match(dashboard, /function openCustomerKhataBook\(\)/, "Customer Khata Book shortcut must navigate to its section");
+
 assert.match(setup, /collection\("settings"\)\.doc\("businessProfile"\)/, "User-scoped profile document path is missing");
 assert.match(firebase, /businessSetupRequired:\s*true/, "New users are not marked for onboarding");
 assert.match(service, /workType:/, "Universal service workType field is missing");
