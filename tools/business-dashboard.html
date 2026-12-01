@@ -1063,7 +1063,12 @@ if(data.plan === "free_trial"){
 <!-- =============== WANTING =============== -->
 <section id="creditBook" class="section">
 <div id="creditBookPanel" class="cb-wrap">
- <div class="cb-hero"><div class="cb-kicker">CUSTOMER LEDGER · INDEPENDENT KHATA BOOK</div><h2>📒 Customer Credit Khata Book</h2><p>Maintain customer dues, previous outstanding balances and payment history — even for transactions made outside KharchaSaathi.</p><div class="cb-hero-actions"><button id="cbAddCustomer" class="cb-btn cb-btn-light" type="button">＋ Add Customer</button></div></div>
+ <div class="cb-hero"><div class="cb-kicker">CUSTOMER LEDGER · INDEPENDENT KHATA BOOK</div><h2>📒 Customer Credit Khata Book</h2><p>Maintain customer dues, previous outstanding balances and payment history — even for transactions made outside KharchaSaathi.</p><div class="cb-hero-actions" style="display:flex;gap:8px;flex-wrap:wrap">
+<button id="cbAddCustomer" class="cb-btn cb-btn-light" type="button">＋ Add Customer</button>
+<button id="cbExportBackup" class="cb-btn cb-btn-light" type="button">⬇ Backup Khata</button>
+<button id="cbResetKhata" class="cb-btn cb-btn-light" type="button">♻ Reset Khata</button>
+</div>
+<div id="cbKhataResetModal" class="cb-modal" hidden aria-hidden="true"><section class="cb-modal-card" role="dialog" aria-modal="true" aria-labelledby="cbKhataResetTitle"><div class="cb-modal-top"><h3 id="cbKhataResetTitle">Reset Customer Khata Book</h3><button class="cb-btn" type="button" id="cbKhataResetClose">✕ Close</button></div><div id="cbKhataResetSummary"></div><p>First download your JSON backup. Reset is blocked while any customer has an outstanding balance. Daily Ledger history and payment posting receipts will not be deleted.</p><label for="cbKhataResetPhrase">After downloading the backup, type RESET KHATA</label><input id="cbKhataResetPhrase" autocomplete="off" placeholder="RESET KHATA"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="cb-btn" type="button" id="cbKhataResetCancel">Cancel</button><button class="cb-btn" type="button" id="cbKhataResetConfirm" disabled>Reset Khata</button></div></section></div></div>
  <div class="cb-kpis"><div class="cb-kpi"><small>Total Outstanding</small><b id="cbTotalDue">₹0.00</b></div><div class="cb-kpi"><small>Customer Accounts</small><b id="cbCustomerCount">0</b></div><div class="cb-kpi"><small>Pending Accounts</small><b id="cbOverdueCount">0</b></div></div>
  <article class="cb-card"><div class="cb-list-heading"><div><h3>📖 Customer Accounts</h3><p class="cb-sub">Open an account by customer name or mobile number.</p></div><input id="cbSearch" class="cb-search" placeholder="Search name / mobile" autocomplete="off"></div><div id="cbCustomerRows" class="cb-customer-list"></div></article>
  <p class="cb-ledger-note">This is a separate customer ledger, not the Daily Ledger. Add credit given inside or outside this app, enter old / opening balances from previous records, and record Cash / UPI payments. These entries do not create Sales or Stock transactions. Data is saved to your signed-in cloud account.</p>
@@ -1669,6 +1674,7 @@ if(data.plan === "free_trial"){
 
 <script defer src="/js/reset-engine.js"></script>
 <script defer src="/js/storage-usage.js"></script>
+<script defer src="/js/khata-reset.js"></script>
 
 
 <!-- ================= SECURITY ================= -->
