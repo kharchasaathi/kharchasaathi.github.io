@@ -1413,6 +1413,44 @@ if(data.plan === "free_trial"){
 
 <!-- =============== COLLECTION CENTRE =============== -->
 <section id="collection" class="section">
+  <style>
+    /* Keep Chart.js canvases inside bounded cards on phones and desktops. */
+    #collection .coll-chart-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));
+      gap:14px;
+      align-items:stretch;
+      width:100%;
+      min-width:0;
+    }
+    #collection .coll-chart{
+      position:relative;
+      box-sizing:border-box;
+      width:100%;
+      height:280px;
+      min-height:280px;
+      min-width:0;
+      overflow:hidden;
+      padding:14px;
+      border:1px solid #e2e8f0;
+      border-radius:16px;
+      background:#fff;
+    }
+    #collection .coll-chart h4{margin:0 0 10px;font-size:14px;color:#334155}
+    #collection .coll-chart canvas{
+      display:block!important;
+      box-sizing:border-box;
+      width:100%!important;
+      height:220px!important;
+      max-width:100%!important;
+      max-height:220px!important;
+    }
+    @media(max-width:600px){
+      #collection .coll-chart-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+      #collection .coll-chart{height:250px;min-height:250px;padding:12px}
+      #collection .coll-chart canvas{height:195px!important;max-height:195px!important}
+    }
+  </style>
   <div class="coll-shell">
     <div class="coll-head">
       <div><h3>🪙 Collections Centre</h3><p class="coll-muted">Track money received from sales, services and credit recoveries. Collections are receipts, not additional profit.</p></div>
