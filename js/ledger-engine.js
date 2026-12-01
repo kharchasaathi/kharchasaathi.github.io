@@ -347,21 +347,6 @@ try{
   updateLock=false;
 }
 };
-delete payload.salesList;
-delete payload.servicesList;
-delete payload.expensesList;
-
-await ref.set(payload, { merge: true });
-}
-catch(err){
-console.error("Ledger update failed",err);
-updateLock = false;
-return false;
-}
-updateLock = false;
-window.dispatchEvent(new Event("ledger-updated"));
-return true;
-};
 /* ===========================================================
 CLOSE DAY
 =========================================================== */
