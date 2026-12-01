@@ -13,7 +13,7 @@ const round=v=>Math.round((Number(v)||0)*100)/100;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const normPhone=v=>{let d=String(v||"").replace(/\D/g,"");if(d.length>10&&d.startsWith("91"))d=d.slice(-10);if(d.length===11&&d.startsWith("0"))d=d.slice(1);return d;};
 const today=()=>window.todayDate?window.todayDate():new Date().toISOString().slice(0,10);
-function validDate(value){const m=String(value||"").match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);if(!m)return false;const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return d.getFullYear()===Number(m[1])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[3]);}
+function validDate(value){const m=String(value||"").match(/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/);if(!m)return false;const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return d.getFullYear()===Number(m[1])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[3]);}
 function cloudWritable(){return Boolean(window.auth?.currentUser&&window.__cloudReady);}
 const uid=()=>window.uid?window.uid("khata"):("khata_"+Date.now().toString(36)+Math.random().toString(36).slice(2,8));
 const entries=()=>Array.isArray(window.creditBookEntries)?window.creditBookEntries:(window.creditBookEntries=[]);
