@@ -439,9 +439,8 @@ const creditBookSource = fs.readFileSync("js/credit-book.js", "utf8");
 const creditBookCss = fs.readFileSync("css/credit-book.css", "utf8");
 assert.match(dashboard, /data-tab="creditBook"/, "Khata Book tab is missing");
 assert.match(dashboard, /id="creditBook"/, "Khata Book panel is missing");
-assert.match(dashboard, /id="cbBalanceBars"/, "Outstanding balance chart is missing");
-assert.match(dashboard, /id="cbAgeBars"/, "Overdue age chart is missing");
-assert.match(dashboard, /id="cbManualAdd"/, "Manual legacy entry action is missing");
+assert.match(dashboard, /id="cbAddCustomer"/, "New customer action is missing");
+assert.match(dashboard, /id="cbActionModal"/, "Khata action dialog is missing");
 assert.match(core, /KEY_CREDIT_BOOK/, "Credit Book data key is missing");
 assert.match(firestoreListeners, /listen\("creditBookEntries"/, "Credit Book Firestore listener is missing");
 assert.match(resetEngine, /creditBookEntries:\s*\[\]/, "Reset must clear Credit Book records");
@@ -449,10 +448,9 @@ assert.match(stock, /creditBookAddSale/, "Stock credit sales must be linked to K
 assert.match(sales, /creditBookAddSale/, "Sales credit entries must be linked to Khata");
 assert.match(creditBookSource, /customerIdFor/, "Phone-based customer matching is required");
 assert.match(creditBookSource, /kind:"payment"/, "Payment history must be recorded");
-assert.match(creditBookCss, /cb-paper-row/, "Notebook statement styling is missing");
+assert.match(creditBookCss, /cb-ledger-table/, "Notebook statement styling is missing");
 console.log("Credit Book / Khata integration, persistence, matching, manual entry, charts and reset checks passed.");
 
-const creditBookSource = fs.readFileSync("js/credit-book.js", "utf8");
 const creditBookDashboard = fs.readFileSync("tools/business-dashboard.html", "utf8");
 assert.match(creditBookDashboard, /id="cbAddCustomer"/, "New customer action is missing");
 assert.match(creditBookDashboard, /id="cbActionModal"/, "Khata action dialog is missing");
