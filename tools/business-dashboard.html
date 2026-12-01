@@ -1888,7 +1888,7 @@ document
         <label class="stock-sale-field">Customer Name (optional)<input id="stockSaleCustomer" type="text" autocomplete="name" placeholder="Customer name"></label>
         <label class="stock-sale-field">Phone Number (optional)<input id="stockSalePhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone number"></label>
       </div>
-      <div class="stock-sale-actions"><button type="button" class="stock-sale-secondary" onclick="closeStockSale()">Cancel</button><button type="button" class="stock-sale-primary" onclick="reviewStockSale()">Review Sale</button></div>
+      <div class="stock-sale-actions"><button type="button" class="stock-sale-secondary" onclick="closeStockSale()">Cancel</button><button type="button" id="stockSaleReviewBtn" class="stock-sale-primary" onclick="reviewStockSale()" hidden>Review Credit Sale</button></div>
     </div>
     <div id="stockSaleReview" hidden><div id="stockSaleReviewDetails" class="stock-sale-review"></div>
       <div class="stock-sale-actions"><button type="button" class="stock-sale-secondary" onclick="backToStockSale()">Edit</button><button type="button" id="stockSaleConfirmBtn" class="stock-sale-primary" onclick="confirmStockSale()">Confirm Sale</button></div>
