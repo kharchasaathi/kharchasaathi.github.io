@@ -73,7 +73,17 @@
       const snap = await userData.doc(key).get({ source: "server" });
       if (!snap.exists) throw new Error("Reset verification failed: missing " + key);
       const actual = snap.data()?.value;
-      if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      const stable = value => {
+        if (Array.isArray(value)) return value.map(stable);
+        if (value && typeof value === "object") {
+          return Object.keys(value).sort().reduce((out, name) => {
+            out[name] = stable(value[name]);
+            return out;
+          }, {});
+        }
+        return value;
+      };
+      if (JSON.stringify(stable(actual)) !== JSON.stringify(stable(expected))) {
         throw new Error("Reset verification failed: " + key + " is not empty");
       }
     }));
