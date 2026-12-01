@@ -436,6 +436,7 @@ assert.match(setup, /window\.ksBusinessProfile=\{\.\.\.profile\}/, "Saved Busine
 console.log("Sales invoice, on-demand customer details, saved business profile and print-only flow checks passed.");
 
 const creditBookSource = fs.readFileSync("js/credit-book.js", "utf8");
+const collectionSource = fs.readFileSync("js/collection.js", "utf8");
 const creditBookCss = fs.readFileSync("css/credit-book.css", "utf8");
 assert.match(dashboard, /data-tab="creditBook"/, "Khata Book tab is missing");
 assert.match(dashboard, /id="creditBook"/, "Khata Book panel is missing");
@@ -463,3 +464,13 @@ assert.match(creditBookSource, /function printCustomer/, "Multi-page print/PDF i
 assert.match(creditBookSource, /creditBookPanel.*addEventListener\("click",handleActionClick\)/, "Customer list and detail actions must be wired");
 assert.match(creditBookSource, /creditBookMarkSalePaid=markSalePaid/, "Sales credit payment synchronization export is missing");
 console.log("Customer Khata multi-page, historical edit, payment, print and sales-sync checks passed.");
+
+assert.match(sales, /const outstanding=Math\.round\(\(total-paidBefore\)\*100\)\/100/, "Sales credit collection must collect only the outstanding balance");
+assert.match(sales, /addCollectionEntry\([\s\S]*?outstanding,[\s\S]*?paymentId\)/, "Each Sales partial payment must be mirrored with an idempotency key");
+assert.match(creditBookSource, /function markSalePaid\(saleId,mode,collectionAmount,paymentId\)/, "Credit Book must accept incremental sale payment amounts");
+assert.match(creditBookSource, /paymentId:id/, "Each sale payment must have a unique payment id");
+assert.match(creditBookSource, /allocations,createdAt/, "Khata payment record must retain sale allocation details");
+assert.match(collectionSource, /function addCollectionEntry\(source,details,amount,mode="Cash",idempotencyKey=""/, "Collections must support idempotent payment mirrors");
+assert.match(collectionSource, /e\.idempotencyKey===key/, "Duplicate collection mirror must be rejected");
+
+console.log("Credit partial payments, outstanding-only collection and idempotency checks passed.");
