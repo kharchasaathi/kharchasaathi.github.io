@@ -17,6 +17,7 @@ const collection = fs.readFileSync("js/collection.js", "utf8");
 const gst = fs.readFileSync("js/gst-engine.js", "utf8");
 const withdraw = fs.readFileSync("js/withdraw-engine.js", "utf8");
 const firebaseCloud = fs.readFileSync("js/firebase.js", "utf8");
+const securitySource = fs.readFileSync("js/security.js", "utf8");
 const firestoreListeners = fs.readFileSync("js/firestore-listeners.js", "utf8");
 const resetEngine = fs.readFileSync("js/reset-engine.js", "utf8");
 const expenseEngine = fs.readFileSync("js/expense-engine.js", "utf8");
@@ -305,7 +306,7 @@ assert.match(langPrefDailyLedgerPage, /data-ks-language-select/, "Daily Ledger m
 assert.ok(langPrefLoginPage.includes("KSLanguage?.save"), "Login must persist selected language to the user preference");
 assert.ok(langPrefSignupPage.includes("KSLanguage?.save"), "Sign up must persist selected language");
 assert.ok(languageModule.includes('collection("settings").doc("preferences")'), "Language preference must be stored per user in Firestore");
-assert.ok(languageModule.includes('localStorage.setItem("ks-language"'), "Language selection must be remembered before login");
+assert.doesNotMatch(languageModule, /localStorage\.(?:getItem|setItem)/, "Language preference must not use browser storage");
 assert.match(languageModule, /MutationObserver/, "Dynamic dashboard and report text must be localized");
 assert.doesNotMatch(langPrefDailyLedgerPage, /రోజు మొత్తం సారాంశం|అమ్మకాల లెక్కలు|సేవల లెక్కలు|ఖర్చుల లెక్కలు/, "Daily report must not contain hard-coded Telugu labels in English-default mode");
 console.log("23-language selection, account preference persistence and English-default report checks passed.");
@@ -318,7 +319,7 @@ assert.match(languageSource, /const langs=\[[\s\S]*?\];/, "Language list must be
 const languageListBlock = languageSource.match(/const langs=\[([\s\S]*?)\];/)?.[1] || "";
 assert.equal((languageListBlock.match(/\["[a-z]+","/g) || []).length, 23, "Language selector must contain English plus 22 scheduled Indian languages");
 assert.match(languageSource, /collection\("settings"\)\.doc\("preferences"\)/, "Language preference must be saved per user account");
-assert.match(languageSource, /localStorage\.setItem\("ks-language"/, "Language choice must persist on the current device");
+assert.doesNotMatch(languageSource, /localStorage\.(?:getItem|setItem)/, "Language choice must be cloud-only");
 assert.match(languageSource, /closing:"Closing Balance"/, "Telugu must retain the standard English term Closing Balance where a clear equivalent is not preferred");
 assert.match(loginSource, /data-ks-language-select/, "Login page must offer language selection");
 assert.match(signupSource, /data-ks-language-select/, "Sign-up page must offer language selection");
@@ -579,9 +580,12 @@ console.log("Firestore collection guard runtime test passed: Promise result pres
 
 // Account isolation regression checks: service records must never hydrate from
 // an unscoped browser key, and missing cloud documents must clear prior state.
-assert.match(service, /localStorage\.removeItem\("service-data"\)/, "Legacy unscoped service cache must be retired");
-assert.doesNotMatch(service, /localStorage\.getItem\("service-data"\)/, "Service records must not load from a browser-global cache");
-assert.doesNotMatch(service, /localStorage\.setItem\([\s\S]{0,100}?service-data/, "Service records must not persist to a browser-global cache");
+assert.doesNotMatch(service, /localStorage|sessionStorage/, "Service records must not access browser storage");
+for (const source of [service,fs.readFileSync("js/gst-engine.js","utf8"),securitySource,fs.readFileSync("js/login-utils.js","utf8"),languageSource,dashboard]) {
+  assert.doesNotMatch(source, /localStorage\.(?:getItem|setItem)/, "Application modules must not read or write browser Local Storage");
+}
+assert.match(firebaseCloud, /\["service-data","ks-gst-settings","ks-admin-pw","ks-user-email","ks-language"\]/, "Legacy browser-side app keys must be retired on startup");
+assert.match(securitySource, /reauthenticateWithCredential/, "Sensitive UI actions must verify credentials through Firebase, not a local password");
 for (const key of ["types","stock","sales","wanting","expenses","services","collections","creditBookEntries"]) {
   assert.match(firebaseCloud, new RegExp("window\\." + key + "\\s*=\\s*Array\\.isArray\\("), "Cloud pull must replace " + key + " with the active account snapshot or an empty array");
 }
