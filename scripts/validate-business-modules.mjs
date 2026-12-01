@@ -336,6 +336,7 @@ assert.match(collectionPageSection, /id="collPeriod"/, "Collections must offer a
 assert.match(collectionPageSection, /id="collModeFilter"/, "Collections must offer payment-mode filtering");
 assert.match(collectionPageSection, /id="collSearch"/, "Collections must offer receipt search");
 assert.match(collectionPageSection, /id="collExportBtn"/, "Collections must support CSV export");
+// Sales table column alignment regression checks.
 const salesTableSection = dashboard.slice(dashboard.indexOf('id="salesTable"'), dashboard.indexOf('id="pendingCreditTotal"'));
 assert.ok(salesTableSection.includes("<th>Subcategory</th>") && salesTableSection.includes("<th>Product</th>"), "Sales table must keep Subcategory and Product as separate columns");
 assert.ok(sales.includes('escSales(s.subcategory||"-")') && sales.includes('escSales(s.product||"-")'), "Sales rows must align subcategory and product with their headers");
