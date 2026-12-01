@@ -33,7 +33,7 @@
     }
     const entry={
       id:window.uid?.("coll")||("coll_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)),
-      idempotencyKey:key||undefined,
+      ...(key?{idempotencyKey:key}:{}),
       date:today(),
       time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),
       source:String(source??"").slice(0,100),
