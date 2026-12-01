@@ -126,7 +126,7 @@ const isPaid =
 
   if(!type||!product||qty<=0||price<=0)
     return;
-  if(!isPaid&&(!String(customer||"").trim()||String(phone||"").replace(/\D/g,"").length<10)){alert("Credit sale కోసం కస్టమర్ పేరు మరియు సరైన మొబైల్ నంబర్ తప్పనిసరి.");return;}
+  if(!isPaid){let creditPhone=String(phone||"").replace(/\D/g,"");if(creditPhone.length>10&&creditPhone.startsWith("91"))creditPhone=creditPhone.slice(-10);if(creditPhone.length===11&&creditPhone.startsWith("0"))creditPhone=creditPhone.slice(1);if(!String(customer||"").trim()||creditPhone.length!==10){alert("Credit sale కోసం కస్టమర్ పేరు మరియు సరైన 10 అంకెల మొబైల్ నంబర్ తప్పనిసరి.");return;}}
 
   const deductResult=
     deductStockFIFO(type,product,qty);
