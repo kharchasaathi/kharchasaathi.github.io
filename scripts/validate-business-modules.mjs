@@ -642,3 +642,14 @@ assert.match(firebaseCloud, /const pullUser = auth\.currentUser/, "Cloud pulls m
 assert.match(firebaseCloud, /auth\.currentUser\?\.uid !== pullUser\.uid/, "Stale cloud pull responses must not overwrite the active account");
 
 console.log("Account isolation checks passed: no global service cache, missing cloud documents clear state, and logout clears prior-account records.");
+
+
+const creditAccountingSource=fs.readFileSync("js/credit-payment-accounting.js","utf8");
+assert.match(creditAccountingSource,/runTransaction/,"Credit ledger posting and idempotency receipt must be atomic");
+assert.match(creditAccountingSource,/ledgerPostings/,"Credit ledger posting receipt collection is missing");
+assert.match(creditAccountingSource,/isClosed/,"Closed historical ledgers must not be modified");
+assert.match(creditAccountingSource,/postedDate=paymentDate/,"Open payment-date ledger should be preferred");
+assert.match(credit,/accountingPostingVersion:1/,"New Khata payments must be marked for ledger posting recovery");
+assert.match(credit,/priorPaid/,"Installment allocation must preserve the prior paid amount");
+assert.match(sales,/postCreditPaymentToLedger/,"Sales-tab credit payments must use the shared posting service");
+console.log("Credit payment accounting source checks passed.");
