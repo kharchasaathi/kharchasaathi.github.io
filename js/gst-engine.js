@@ -83,8 +83,12 @@ function bindSettings(){
   $("gstToggleButton")?.addEventListener("click",()=>{
     const input=$("gstEnabled");
     if(!input)return;
-    input.checked=!input.checked;
-    input.dispatchEvent(new Event("change",{bubbles:true}));
+    // Update the single source of truth directly; do not depend on a synthetic
+    // checkbox event to repaint the switch after repeated mobile taps.
+    const nextEnabled=!window.gstSettings.enabled;
+    input.checked=nextEnabled;
+    window.gstSettings.enabled=nextEnabled;
+    saveSettings();
   });
   ["gstRegistrationType","gstDefaultRate","gstCustomRate","gstPriceMode","gstSupplyType","gstin","gstBusinessState"].forEach(id=>{
     $(id)?.addEventListener("change",()=>{
