@@ -67,5 +67,6 @@ jobs:
           node --check js/collection.js
           node --check js/reset-engine.js
           node --check js/storage-usage.js
+          node --check js/khata-reset.js
       - name: Validate onboarding and service integration
         run: node scripts/validate-business-modules.mjs
