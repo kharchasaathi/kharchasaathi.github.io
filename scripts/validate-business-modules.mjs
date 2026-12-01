@@ -532,3 +532,19 @@ assert.equal(salesVmWindow.marked.paymentId,salesVmWindow.collection.paymentId);
 assert.equal(salesVmWindow.sales[0].status,"Paid");
 console.log("Runtime payment tests passed: outstanding-only collection, sequential partial payments, duplicate retry idempotency, legacy reconciliation and collection mirror amount.");
 
+const collectionVmWindow = {
+  collections:[],auth:{currentUser:{uid:"test-user"}},__cloudReady:true,
+  uid:(p)=>p+"_generated",todayDate:()=>"2026-12-01",cloudSaveDebounced:()=>{},
+  dispatchEvent:()=>{},addEventListener:()=>{}
+};
+const collectionVmContext = {window:collectionVmWindow,document:{getElementById:()=>null,querySelector:()=>null},Event,Date,Math,Number,String,Array,Map,Set,alert:()=>{},console};
+vm.runInNewContext(collection,collectionVmContext);
+assert.equal(await collectionVmWindow.addCollectionEntry("Sale Credit Payment","sale-99 / pay-99",125,"UPI","pay-99"),true);
+assert.equal(await collectionVmWindow.addCollectionEntry("Sale Credit Payment","sale-99 / pay-99",125,"UPI","pay-99"),true);
+assert.equal(collectionVmWindow.collections.length,1);
+assert.equal(collectionVmWindow.collections[0].amount,125);
+assert.equal(collectionVmWindow.collections[0].idempotencyKey,"pay-99");
+assert.equal(salesVmWindow.sales[0].creditPaymentInProgress,false);
+
+console.log("Collection runtime test passed: repeated idempotency key creates one receipt only.");
+
