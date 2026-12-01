@@ -179,15 +179,6 @@ document.addEventListener("click", e => {
   if (e.target.id === "addWantBtn")
     return addWantingItem();
 
-  if (e.target.id === "clearWantBtn") {
-    if (!confirm("Clear entire wanting list?")) return;
-    window.wanting = [];
-    saveWanting();
-    renderWanting();
-    window.renderUniversalBar?.();
-    return;
-  }
-
   if (e.target.classList.contains("want-add-btn"))
     return wantingToStock(Number(e.target.dataset.i));
 

@@ -32,6 +32,13 @@ assert.match(dashboard, /\/js\/business-setup\.js/, "Business setup script is no
 assert.match(dashboard, /data-ks-open-profile/, "Business Profile editor button is missing");
 assert.match(dashboard, /Services &amp; Work Manager/, "Universal service manager heading is missing");
 assert.doesNotMatch(dashboard, /id="clearServiceBtn"/, "Destructive clear-all service button must not be exposed");
+assert.doesNotMatch(dashboard, /id="clearStockBtn"|id="clearSalesBtn"|id="clearWantBtn"|id="clearCollectionBtn"/, "Module-level bulk-clear controls must not be exposed");
+assert.doesNotMatch(sales, /clearSalesBtn/, "Sales must not expose a misleading disabled clear control or handler");
+assert.doesNotMatch(wanting, /clearWantBtn/, "Wanting list must use per-item removal, not a bulk clear");
+assert.doesNotMatch(service, /clearServiceBtn|Delete all service history/, "Service history must not have a bulk-delete path");
+assert.doesNotMatch(collection, /clearCollectionBtn|delete ALL collection receipt history/i, "Collection receipts must remain available for audit");
+assert.match(dashboard, /reset-retention-note/, "Dashboard must explain the single reset policy");
+
 assert.match(setup, /if\(snap\.exists&&snap\.data\(\)\?\.onboardingCompleted\)\{applyModules\(snap\.data\(\)\.enabledModules\);applyServiceCategories\(snap\.data\(\)\);return;\}[\s\S]*?renderShell\(\);/, "Accounts without completed profiles must be shown onboarding");
 assert.doesNotMatch(setup, /migratedFromLegacy/, "Legacy auto-migration must not bypass first-login onboarding");
 assert.match(setup, /onboardingCompleted/, "Business profile completion state is not checked");

@@ -452,10 +452,3 @@ document.getElementById("filterSalesBtn")
 
 
 
-/* ===========================================================
-   CLEAR SALES DISABLED
-=========================================================== */
-document.getElementById("clearSalesBtn")
-?.addEventListener("click",()=>{
-  alert("⚠️ Sales deletion disabled. Ledger controlled system.");
-});
