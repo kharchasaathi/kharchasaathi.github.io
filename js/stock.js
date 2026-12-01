@@ -291,6 +291,7 @@ window.openStockSale=openStockSale;
 function closeStockSale(){const modal=document.getElementById("stockSaleModal");if(modal){modal.hidden=true;modal.setAttribute("aria-hidden","true");}document.body.style.overflow="";activeStockSale=null;}
 window.closeStockSale=closeStockSale;
 document.addEventListener("click",e=>{const btn=e.target.closest("[data-stock-payment]");if(!btn||!activeStockSale||activeStockSale.mode!=="Paid")return;activeStockSale.paymentMode=btn.dataset.stockPayment;document.querySelectorAll("[data-stock-payment]").forEach(item=>item.setAttribute("aria-pressed",String(item===btn)));reviewStockSale();});
+function normCreditPhone(value){let d=String(value||"").replace(/\\D/g,"");if(d.length>10&&d.startsWith("91"))d=d.slice(-10);if(d.length===11&&d.startsWith("0"))d=d.slice(1);return d;}
 function reviewStockSale(){
 if(!activeStockSale)return;
 const item=(window.stock||[]).find(x=>x.id===activeStockSale.id);
@@ -301,6 +302,7 @@ const available=getFifoBatches(item.productId).reduce((sum,p)=>sum+num(p.qty)-nu
 if(!Number.isInteger(qty)||qty<=0||qty>available)return alert("Enter a valid quantity (available: "+available+").");
 if(!Number.isFinite(price)||price<=0)return alert("Enter a valid selling price.");
 if(activeStockSale.mode==="Paid"&&!activeStockSale.paymentMode)return alert("Please tap Cash or UPI.");
+if(activeStockSale.mode==="Credit"&&(!document.getElementById("stockSaleCustomer").value.trim()||normCreditPhone(document.getElementById("stockSalePhone").value).length!==10))return alert("Credit sale కోసం కస్టమర్ పేరు మరియు సరైన 10 అంకెల మొబైల్ నంబర్ తప్పనిసరి.");
 const estimate=estimateFifoCost(item.productId,qty);if(estimate.error)return alert(estimate.error);
 const supply=document.getElementById("stockSaleSupplyType")?.value||window.gstSettings?.supplyType||"intra";
 const rate=window.gstEngine?.rateForProduct(item)||0;
@@ -338,7 +340,7 @@ const tax=state.gst||{taxableValue:state.qty*state.price,gstAmount:0,cgst:0,sgst
 const isPaid=state.mode==="Paid";
 const profit=isPaid?tax.taxableValue-cost:0;
 const sale={id:uid("sale"),date:todayDate(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),type:item.type,subcategory:item.subcategory||"",product:[item.name,item.brand,item.model].filter(Boolean).join(" "),productId:item.productId,qty:state.qty,price:state.price,subtotal:tax.taxableValue,total:tax.total,profit,cost,batchBreakdown:deducted.breakdown||[],gstCategory:item.gstCategory||"taxable",gstRate:tax.rate||0,gstAmount:tax.gstAmount||0,cgst:tax.cgst||0,sgst:tax.sgst||0,igst:tax.igst||0,supplyType:tax.supplyType||state.supplyType||"intra",priceMode:tax.priceMode||window.gstSettings?.priceMode||"inclusive",hsn:item.hsn||"",status:isPaid?"Paid":"Credit",fromCredit:!isPaid,paymentMode:isPaid?state.paymentMode:null,creditMode:null,customer:state.customer||"",phone:state.phone||"",collectionLogged:false,ledgerPosted:false};
-window.sales=window.sales||[];window.sales.push(sale);window.saveSales&&window.saveSales();
+window.sales=window.sales||[];if(!isPaid&&window.creditBookAddSale&&!window.creditBookAddSale(sale))throw new Error("Credit Book customer details are required.");window.sales.push(sale);window.saveSales&&window.saveSales();
 if(isPaid&&!sale.ledgerPosted&&typeof updateLedgerField==="function"){
 try{
 if(profit>0)await updateLedgerField("salesProfit",profit);
