@@ -443,6 +443,8 @@ assert.match(dashboard, /id="creditBook"/, "Khata Book panel is missing");
 assert.match(dashboard, /id="cbAddCustomer"/, "New customer action is missing");
 assert.match(dashboard, /id="cbActionModal"/, "Khata action dialog is missing");
 assert.match(core, /KEY_CREDIT_BOOK/, "Credit Book data key is missing");
+assert.match(firebaseCloud, /"expenses","services","collections","creditBookEntries"/, "Initial cloud pull must load existing Credit Book data before reconciliation");
+assert.match(firebaseCloud, /if\(creditBookEntries!==null\) window\.creditBookEntries/, "Initial cloud pull must restore Credit Book entries before cloud-data-loaded");
 assert.match(firestoreListeners, /listen\("creditBookEntries"/, "Credit Book Firestore listener is missing");
 assert.match(resetEngine, /creditBookEntries:\s*\[\]/, "Reset must clear Credit Book records");
 assert.match(stock, /creditBookAddSale/, "Stock credit sales must be linked to Khata");
