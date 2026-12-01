@@ -485,6 +485,11 @@ assert.match(collectionSource, /idempotencyKey="",entryDate=""/, "Collection eng
 assert.match(collectionSource, /date:\/\^\\d\{4\}/, "Collection receipt must retain a valid supplied transaction date");
 
 assert.match(creditBookSource, /function printCustomer/, "Multi-page print/PDF is missing");
+assert.match(creditBookSource, /business\.businessName\|\|business\.name/, "Printed Khata must use the saved business name");
+assert.match(creditBookSource, /Mode: /, "Printed payment history must show the payment mode");
+assert.match(creditBookSource, /Details \/ Reference/, "Printed Khata must include payment reference details");
+assert.doesNotMatch(creditBookSource, /పాత ఎంట్రీ మార్చండి|<th>వివరాలు<\/th>|<th>బాకీ \(\+\)<\/th>/, "English Khata detail view must not contain hard-coded Telugu interface labels");
+
 assert.match(creditBookSource, /creditBookPanel.*addEventListener\("click",handleActionClick\)/, "Customer list and detail actions must be wired");
 assert.match(creditBookSource, /creditBookMarkSalePaid=markSalePaid/, "Sales credit payment synchronization export is missing");
 console.log("Customer Khata multi-page, historical edit, payment, print and sales-sync checks passed.");
@@ -521,6 +526,18 @@ const creditBookVmWindow = {
 };
 const creditBookVmContext = { window:creditBookVmWindow, document:{addEventListener:()=>{}}, Event, Date, Math, Number, String, Array, Map, Set, alert:()=>{}, confirm:()=>true, prompt:()=>"Cash", console };
 vm.runInNewContext(creditBookSource, creditBookVmContext);
+
+creditBookVmWindow.ksBusinessProfile={businessName:"Test Mobile Store",address:"Main Road",phone:"9876543210"};
+let printedKhata="";
+creditBookVmWindow.open=()=>({document:{write(html){printedKhata=html;},close(){}}});
+creditBookVmWindow.creditBookEntries.push({id:"print-debit",customerId:"print-customer",customerName:"Print Test",phone:"9876543210",kind:"manual",date:"2026-11-20",description:"Old handset repair",amount:100,paidAmount:100});
+creditBookVmWindow.creditBookEntries.push({id:"print-payment",paymentId:"print-payment",customerId:"print-customer",customerName:"Print Test",phone:"9876543210",kind:"payment",date:"2026-11-25",description:"Payment received",amount:100,paymentMode:"UPI",note:"UPI · Ref: ABC123"});
+creditBookVmWindow.creditBookPrintCustomer("print-customer");
+assert.match(printedKhata,/Test Mobile Store/);
+assert.match(printedKhata,/Mode: UPI/);
+assert.match(printedKhata,/ABC123/);
+assert.match(printedKhata,/Total Outstanding: ₹0\.00/);
+console.log("Khata print runtime test passed: business profile, payment mode, reference and closing outstanding are included.");
 assert.equal(creditBookVmWindow.creditBookMarkSalePaid("sale-1","Cash",800,"pay-1"), true);
 assert.equal(creditBookVmWindow.creditBookEntries.find(e=>e.saleId==="sale-1").paidAmount,1000);
 assert.equal(creditBookVmWindow.creditBookMarkSalePaid("sale-1","Cash",800,"pay-1"), true);
