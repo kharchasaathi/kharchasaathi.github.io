@@ -1434,6 +1434,11 @@ if(data.plan === "free_trial"){
       <p class="wd-note">GST payments are recorded separately from owner withdrawals. Withdrawals cannot exceed the available amount or be posted after the daily ledger is closed.</p>
     </div>
     <div class="wd-history-head"><div><h4 style="margin:0 0 4px;">Withdrawal history</h4><p class="wd-muted">Includes current records and legacy ledger totals where individual history was not stored.</p></div></div>
+    <div class="wd-form-grid" style="margin:10px 0 12px">
+      <div class="wd-field"><label for="wdHistoryPeriod">Date range</label><select id="wdHistoryPeriod"><option value="all">All dates</option><option value="today">Today</option><option value="7days">Last 7 days</option></select></div>
+      <div class="wd-field"><label for="wdHistoryType">Category</label><select id="wdHistoryType"><option value="all">All categories</option><option>Opening Balance</option><option>Sales Profit</option><option>Service Profit</option><option>Stock Investment</option><option>Service Investment</option><option>GST Payment</option></select></div>
+      <div class="wd-field" style="grid-column:1/-1"><label for="wdHistorySearch">Search history</label><input id="wdHistorySearch" type="search" placeholder="Search category, note or date"></div>
+    </div>
     <div class="wd-table-wrap">
       <table id="withdrawTable"><thead><tr><th>Date</th><th>Time</th><th>Category</th><th>Amount</th><th>Note</th></tr></thead><tbody><tr><td colspan="5">Loading withdrawal history…</td></tr></tbody></table>
     </div>
