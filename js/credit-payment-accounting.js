@@ -69,7 +69,7 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
    return {ok:true,duplicate:false,postedDate};
   });
   if(!result?.ok)return false;
-  if(!result.duplicate&&result.postedDate===today&&window.__ledgerEngineRefresh)await window.__ledgerEngineRefresh();
+  if(!result.duplicate&&result.postedDate===today)await window.ledgerEngine?.refresh?.();
   window.dispatchEvent(new Event("ledger-updated"));
   return true;
  }catch(error){
