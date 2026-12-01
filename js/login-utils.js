@@ -132,18 +132,11 @@ window.logoutUser = logoutUser;
 
         if (user) {
 
-          localStorage.setItem(
-            "ks-user-email",
-            user.email
-          );
-
           if (typeof cloudPullAllIfAvailable === "function") {
             cloudPullAllIfAvailable();
           }
 
         } else {
-
-          localStorage.removeItem("ks-user-email");
 
           if (typeof clearLocalUI === "function") {
             clearLocalUI();
