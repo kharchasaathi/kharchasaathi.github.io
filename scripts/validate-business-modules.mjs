@@ -4,7 +4,6 @@ import vm from "node:vm";
 
 const dashboard = fs.readFileSync("tools/business-dashboard.html", "utf8");
 const core = fs.readFileSync("js/core.js", "utf8");
-const resetEngine = fs.readFileSync("js/reset-engine.js", "utf8");
 const service = fs.readFileSync("js/service.js", "utf8");
 const setup = fs.readFileSync("js/business-setup.js", "utf8");
 const firebase = fs.readFileSync("js/firebase.js", "utf8");
