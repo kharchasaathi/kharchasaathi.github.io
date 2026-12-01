@@ -38,15 +38,10 @@ window.gstSettings=normalize(window.gstSettings);
 function saveSettings(){
   window.gstSettings=normalize(window.gstSettings);
   window.cloudSaveDebounced?.("gstSettings",window.gstSettings);
-  try{localStorage.setItem("ks-gst-settings",JSON.stringify(window.gstSettings));}catch{}
   renderSettings();
   window.dispatchEvent(new Event("gst-settings-updated"));
 }
 function loadSettings(){
-  try{
-    const local=JSON.parse(localStorage.getItem("ks-gst-settings")||"null");
-    if(local)window.gstSettings=normalize(local);
-  }catch{}
   renderSettings();
 }
 function renderSettings(){
