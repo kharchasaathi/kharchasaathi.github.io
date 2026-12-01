@@ -30,7 +30,7 @@
   const $ = (s, root=document) => root.querySelector(s);
   const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let step = 0;
-  const state = { businessName:"", ownerName:"", location:"", phone:"", businessType:"", customType:"", operations:["inventory","services","expenses","collections"], stockChoice:"yes", productCategories:[], serviceCategories:[] };
+  const state = { businessName:"", ownerName:"", location:"", phone:"", address:"", email:"", stateName:"", pincode:"", gstin:"", businessType:"", customType:"", operations:["inventory","services","expenses","collections"], stockChoice:"yes", productCategories:[], serviceCategories:[] };
 
   function modulesFor(ops) {
     const modules = ["profitWithdraw"];
@@ -99,7 +99,7 @@
     nextButton.textContent=step===5?"Finish setup ✓":"Continue →";
     const heading = (eyebrow,title,desc,body) => `<small class="ks-setup-eyebrow">${eyebrow} · STEP ${step+1} OF 6</small><h2>${title}</h2><p class="ks-setup-desc">${desc}</p>${body}`;
     if(step===0) root.innerHTML=heading("WELCOME","Tell us about your business","Let’s personalise KharchaSaathi for the way you work.",`
-      <div class="ks-field-grid"><label>Business name<input id="ksBusinessName" maxlength="100" placeholder="e.g. ABC Traders" value="${esc(state.businessName)}"></label><label>Owner / contact person<input id="ksOwnerName" maxlength="80" placeholder="Your name" value="${esc(state.ownerName)}"></label><label>Location<input id="ksLocation" maxlength="120" placeholder="City / town" value="${esc(state.location)}"></label><label>Phone number<input id="ksPhone" maxlength="20" inputmode="tel" placeholder="Contact number" value="${esc(state.phone)}"></label></div>`);
+      <div class="ks-field-grid"><label>Business name<input id="ksBusinessName" maxlength="100" placeholder="e.g. ABC Traders" value="${esc(state.businessName)}"></label><label>Owner / contact person<input id="ksOwnerName" maxlength="80" placeholder="Your name" value="${esc(state.ownerName)}"></label><label>Location / Town<input id="ksLocation" maxlength="120" placeholder="City / town" value="${esc(state.location)}"></label><label>Shop phone number<input id="ksPhone" maxlength="20" inputmode="tel" placeholder="Contact number" value="${esc(state.phone)}"></label><label class="invoice-profile-wide">Full shop address<input id="ksAddress" maxlength="220" placeholder="Door no., street, area" value="${esc(state.address)}"></label><label>Business email<input id="ksBusinessEmail" maxlength="120" type="email" placeholder="Email (optional)" value="${esc(state.email)}"></label><label>State<input id="ksBusinessState" maxlength="60" placeholder="Andhra Pradesh" value="${esc(state.stateName)}"></label><label>PIN code<input id="ksPincode" maxlength="6" inputmode="numeric" placeholder="PIN code" value="${esc(state.pincode)}"></label><label>Business GSTIN<input id="ksBusinessGstin" maxlength="15" autocapitalize="characters" placeholder="GSTIN (optional)" value="${esc(state.gstin)}"></label></div>`);
     if(step===1) root.innerHTML=heading("BUSINESS TYPE","Which best describes your business?","Choose the closest match. You can customise it later.",`<div class="ks-choice-grid">${cardOptions(BUSINESS_TYPES,state.businessType,"business-type")}</div><label class="ks-custom-field">Or enter your own type<input id="ksCustomType" maxlength="60" placeholder="Your business type" value="${esc(state.customType)}"></label>`);
     if(step===2) root.innerHTML=heading("HOW YOU WORK","What does your business do?","Select all the activities you want to manage in KharchaSaathi.",`<div class="ks-choice-grid">${cardOptions(OPERATIONS,state.operations,"operation",true)}</div>`);
     if(step===3) root.innerHTML=heading("PRODUCTS & STOCK","Do you manage physical products?","This controls whether Stock, Sales and product Categories appear on your dashboard.",`<div class="ks-choice-grid ks-two"><button class="ks-choice ${state.stockChoice==="yes"?"selected":""}" data-stock-choice="yes"><span>📦</span><b>Yes, I maintain stock</b><i>✓</i></button><button class="ks-choice ${state.stockChoice==="no"?"selected":""}" data-stock-choice="no"><span>🧾</span><b>No, services only</b><i>✓</i></button></div><h3 class="ks-mini-heading">Product categories (optional)</h3><div class="ks-chip-wrap">${categoryOptions(PRODUCT_CATEGORIES,state.productCategories,"product-category")}</div><label class="ks-custom-field">Add your own product category<input id="ksAddProductCategory" placeholder="Type a category and press Add"><button type="button" class="ks-inline-add" data-add-category="product">＋ Add category</button></label>`);
@@ -117,7 +117,7 @@
   }
   function toggleCategory(key,value){state[key]=state[key].includes(value)?state[key].filter(x=>x!==value):[...state[key],value];renderStep();}
   function captureInputs() {
-    if(step===0){state.businessName=$("#ksBusinessName")?.value.trim()||"";state.ownerName=$("#ksOwnerName")?.value.trim()||"";state.location=$("#ksLocation")?.value.trim()||"";state.phone=$("#ksPhone")?.value.trim()||"";}
+    if(step===0){state.businessName=$("#ksBusinessName")?.value.trim()||"";state.ownerName=$("#ksOwnerName")?.value.trim()||"";state.location=$("#ksLocation")?.value.trim()||"";state.phone=$("#ksPhone")?.value.trim()||"";state.address=$("#ksAddress")?.value.trim()||"";state.email=$("#ksBusinessEmail")?.value.trim()||"";state.stateName=$("#ksBusinessState")?.value.trim()||"";state.pincode=$("#ksPincode")?.value.trim()||"";state.gstin=$("#ksBusinessGstin")?.value.trim().toUpperCase()||"";}
     if(step===1) state.customType=$("#ksCustomType")?.value.trim()||state.customType;
   }
   async function nextStep() {
@@ -135,6 +135,7 @@
     if(!user||!window.db){alert("Please sign in again. Your setup has not been saved.");return;}
     const profile={
       businessName:state.businessName,ownerName:state.ownerName,location:state.location,phone:state.phone,
+      address:state.address,email:state.email,stateName:state.stateName,pincode:state.pincode,gstin:state.gstin,
       businessType:state.businessType==="other"?(state.customType||"other"):state.businessType,
       businessOperations:state.operations,enabledModules:modulesFor(state.operations),
       productCategories:state.productCategories,serviceCategories:state.serviceCategories,
@@ -145,6 +146,7 @@
       const previous=await profileRef.get();
       profile.createdAt=previous.exists?(previous.data()?.createdAt||Date.now()):Date.now();
       await profileRef.set(profile,{merge:true});
+      window.ksBusinessProfile={...profile};
       if(state.productCategories.length){
         const existing=Array.isArray(window.types)?window.types:[];
         const additions=state.productCategories.filter(n=>!existing.some(t=>String(t.name||"").toLowerCase()===n.toLowerCase())).map(name=>({id:window.uid?.("type")||("type_"+Date.now()),name,subcategories:[]}));
@@ -168,7 +170,7 @@
       const userRef=window.db.collection("users").doc(user.uid);
       const ref=userRef.collection("settings").doc("businessProfile");
       const snap=await ref.get();
-      if(snap.exists&&snap.data()?.onboardingCompleted){applyModules(snap.data().enabledModules);applyServiceCategories(snap.data());return;}
+      if(snap.exists&&snap.data()?.onboardingCompleted){window.ksBusinessProfile={...(snap.data()||{})};applyModules(snap.data().enabledModules);applyServiceCategories(snap.data());return;}
       // No completed profile means the account must complete the setup wizard.
       // This applies to both brand-new accounts and pre-launch development accounts
       // with legacy test data; existing records are not automatically deleted.
@@ -190,6 +192,12 @@
       state.ownerName=p.ownerName||"";
       state.location=p.location||"";
       state.phone=p.phone||"";
+      state.address=p.address||"";
+      state.email=p.email||"";
+      state.stateName=p.stateName||"";
+      state.pincode=p.pincode||"";
+      state.gstin=p.gstin||"";
+      window.ksBusinessProfile={...p};
       state.businessType=known?type:"other";
       state.customType=known?"":type;
       state.operations=Array.isArray(p.businessOperations)?p.businessOperations.slice():["inventory","services","expenses","collections"];
