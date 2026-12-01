@@ -255,11 +255,10 @@ function handleActionClick(event){
 }
 function $$(id){return $(id);}
 function init(){
- $("cbManualAdd")?.addEventListener("click",()=>openCreditForm(getCustomer($("cbManualCustomer")?.value)?.id));
  $("cbSearch")?.addEventListener("input",render);
  $("cbAddCustomer")?.addEventListener("click",openCustomerForm);
- $("cbAddHistorical")?.addEventListener("click",()=>{const first=customerSummary()[0];if(first)openCreditForm(first.id);else openCustomerForm();});
- $("cbCustomerModal")?.addEventListener("click",e=>{if(e.target===$("cbCustomerModal"))closeCustomer();});
+ $("cbCustomerModal")?.addEventListener("click",e=>{if(e.target===$("cbCustomerModal"))closeCustomer();handleActionClick(e);});
+ $("creditBookPanel")?.addEventListener("click",handleActionClick);
  $("cbActionModal")?.addEventListener("click",e=>{if(e.target===$("cbActionModal"))closeAction();handleActionClick(e);});
  $("cbActionContent")?.addEventListener("submit",e=>{
   e.preventDefault();const form=e.target;
