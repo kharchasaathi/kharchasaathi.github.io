@@ -460,5 +460,6 @@ assert.match(creditBookSource, /function addCreditLines/, "Multiple product line
 assert.match(creditBookSource, /function editManualEntry/, "Historical entry editing is missing");
 assert.match(creditBookSource, /function allocatePayment/, "Cash/UPI payment allocation is missing");
 assert.match(creditBookSource, /function printCustomer/, "Multi-page print/PDF is missing");
+assert.match(creditBookSource, /creditBookPanel.*addEventListener\("click",handleActionClick\)/, "Customer list and detail actions must be wired");
 assert.match(creditBookSource, /creditBookMarkSalePaid=markSalePaid/, "Sales credit payment synchronization export is missing");
 console.log("Customer Khata multi-page, historical edit, payment, print and sales-sync checks passed.");
