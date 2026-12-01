@@ -257,6 +257,7 @@ async function collectCreditSale(id){
 
   const s=(window.sales||[]).find(x=>x.id===id);
   if(!s) return;
+  if(s.creditPaymentInProgress)return;
   if(String(s.status).toLowerCase()!=="credit")
     return alert("இந்த Credit Sale ஏற்கனவே முழுமையாக செலுத்தப்பட்டுள்ளது.");
 
@@ -294,11 +295,9 @@ async function collectCreditSale(id){
   const paymentId=window.uid?.("creditpay")||("creditpay_"+Date.now()+"_"+Math.random().toString(36).slice(2,9));
   const nextPaid=Math.round((paidBefore+outstanding)*100)/100;
   const settled=nextPaid+0.001>=total;
-  const previousPaid=Number(s.creditPaidAmount)||0;
-  const previousStatus=s.status;
-  const previousFromCredit=s.fromCredit;
-
+  s.creditPaymentInProgress=true;
   if(!window.creditBookMarkSalePaid(s.id,mode,outstanding,paymentId)){
+    s.creditPaymentInProgress=false;
     alert("Customer Khataలో Payment నమోదు కాలేదు. Sales లేదా Collectionలో మార్పు చేయలేదు.");
     return;
   }
@@ -324,6 +323,7 @@ async function collectCreditSale(id){
     // The Khata payment is already saved; do not pretend the collection mirror succeeded.
     console.error("Credit payment collection mirror failed",err);
     alert("Khata Payment నమోదు అయింది, కానీ Daily Collection mirror విఫలమైంది. ఈ Paymentను మళ్లీ collect చేయవద్దు. Sync పరిశీలించాలి.");
+    s.creditPaymentInProgress=false;
     window.saveSales?.();
     return;
   }
@@ -340,6 +340,7 @@ async function collectCreditSale(id){
     }
   }
 
+  s.creditPaymentInProgress=false;
   window.saveSales?.();
   window.dispatchEvent(new Event("ledger-updated"));
   alert(settled
