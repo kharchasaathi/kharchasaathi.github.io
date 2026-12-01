@@ -339,6 +339,7 @@ assert.match(collectionPageSection, /id="collExportBtn"/, "Collections must supp
 // Sales table column alignment regression checks.
 // Footer spans are checked against the current ten-column layout.
 // Keep this regression guard active for future Sales UI edits.
+// This check is intentionally display-only and does not alter stored amounts.
 const salesTableSection = dashboard.slice(dashboard.indexOf('id="salesTable"'), dashboard.indexOf('id="pendingCreditTotal"'));
 assert.ok(salesTableSection.includes("<th>Subcategory</th>") && salesTableSection.includes("<th>Product</th>"), "Sales table must keep Subcategory and Product as separate columns");
 assert.ok(sales.includes('escSales(s.subcategory||"-")') && sales.includes('escSales(s.product||"-")'), "Sales rows must align subcategory and product with their headers");
