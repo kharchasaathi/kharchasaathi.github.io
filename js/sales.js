@@ -255,86 +255,96 @@ window.addSaleEntry=addSaleEntry;
 =========================================================== */
 async function collectCreditSale(id){
 
-  const s=(window.sales||[])
-    .find(x=>x.id===id);
-
+  const s=(window.sales||[]).find(x=>x.id===id);
   if(!s) return;
-
   if(String(s.status).toLowerCase()!=="credit")
-    return alert("Already Paid.");
+    return alert("இந்த Credit Sale ஏற்கனவே முழுமையாக செலுத்தப்பட்டுள்ளது.");
 
-  const payMode=
-    prompt("Payment Mode? (Cash / UPI)","Cash");
+  const total=Math.round((Number(s.total)||0)*100)/100;
+  const khataEntry=(window.creditBookEntries||[]).find(e=>e.saleId===s.id);
+  const paidBefore=Math.min(total,Math.max(
+    Number(s.creditPaidAmount)||0,
+    Number(khataEntry?.paidAmount)||0
+  ));
+  const outstanding=Math.round((total-paidBefore)*100)/100;
+  if(total<=0||outstanding<=0){
+    alert("இந்த Sale-க்கு Outstanding Amount இல்லை.");
+    return;
+  }
+  if(!window.auth?.currentUser||!window.__cloudReady){
+    alert("Cloud connection தயாராக இல்லை. Payment பதிவு செய்யப்படவில்லை. மீண்டும் முயற்சிக்கவும்.");
+    return;
+  }
+  if(typeof window.creditBookMarkSalePaid!=="function"||typeof window.addCollectionEntry!=="function"){
+    alert("Credit Book / Collection module தயாராக இல்லை. Payment பதிவு செய்யப்படவில்லை.");
+    return;
+  }
 
-  if(!payMode) return;
-
-  const mode=
-    payMode.toLowerCase()==="upi"
-      ?"UPI"
-      :"Cash";
-
-  if(!confirm(`Collect ₹${s.total} via ${mode}?`))
+  const payMode=prompt("Payment Mode? (Cash / UPI)","Cash");
+  if(!payMode)return;
+  const normalizedMode=String(payMode).trim().toLowerCase();
+  if(!["cash","upi"].includes(normalizedMode)){
+    alert("Cash లేదా UPI మాత్రమే ఎంచుకోండి.");
+    return;
+  }
+  const mode=normalizedMode==="upi"?"UPI":"Cash";
+  if(!confirm(`Outstanding ₹${outstanding.toFixed(2)} మాత్రమే ${mode} ద్వారా స్వీకరించాలా?\nమొత్తం Sale: ₹${total.toFixed(2)}\nఇప్పటికే చెల్లించినది: ₹${paidBefore.toFixed(2)}`))
     return;
 
-  s.status="Paid";
+  const paymentId=window.uid?.("creditpay")||("creditpay_"+Date.now()+"_"+Math.random().toString(36).slice(2,9));
+  const nextPaid=Math.round((paidBefore+outstanding)*100)/100;
+  const settled=nextPaid+0.001>=total;
+  const previousPaid=Number(s.creditPaidAmount)||0;
+  const previousStatus=s.status;
+  const previousFromCredit=s.fromCredit;
+
+  if(!window.creditBookMarkSalePaid(s.id,mode,outstanding,paymentId)){
+    alert("Customer Khataలో Payment నమోదు కాలేదు. Sales లేదా Collectionలో మార్పు చేయలేదు.");
+    return;
+  }
+
+  s.creditPaidAmount=nextPaid;
   s.fromCredit=true;
-  window.creditBookMarkSalePaid?.(s.id,mode);
+  s.status=settled?"Paid":"Credit";
   s.paymentMode=mode;
+  s.lastCreditPaymentId=paymentId;
+  s.lastCreditPaymentDate=window.todayDate?.()||new Date().toISOString().slice(0,10);
+  s.profit=Number(s.subtotal??s.total)-Number(s.cost||0);
 
-  s.profit=
-    Number(s.subtotal??s.total)-Number(s.cost||0);
-
-  window.saveSales();
-
-
-  if(typeof updateLedgerField==="function"){
-
-    try{
-
-      if(s.profit!==0)
-        await updateLedgerField(
-          "salesProfit",
-          s.profit
-        );
-
-      if(s.cost>0)
-        await updateLedgerField(
-          "salesInvestmentReturn",
-          s.cost
-        );
-      if(Number(s.gstAmount||0)>0)
-        await updateLedgerField("gstCollected",Number(s.gstAmount));
-
-    }catch(err){
-      console.warn("Ledger update failed",err);
-    }
-
-  }
-
-
-  if(!s.collectionLogged){
-
-    const details=
-      `${s.product} — Qty ${s.qty} × ₹${s.price} = ₹${s.total}`+(Number(s.gstAmount||0)>0?` · GST ${s.gstRate}% ₹${s.gstAmount}`:"")+
-      ` (Credit Cleared — ${mode})`;
-
-    window.addCollectionEntry?.(
-      "Sale Credit Cleared",
-      details,
-      s.total,
-      mode
+  try{
+    const logged=await window.addCollectionEntry(
+      "Sale Credit Payment",
+      `${s.product} — Sale ID: ${s.id} — Payment ID: ${paymentId} — Received ₹${outstanding.toFixed(2)} — Remaining ₹${Math.max(0,total-nextPaid).toFixed(2)} (${mode})`,
+      outstanding,
+      mode,
+      paymentId
     );
-
-    s.collectionLogged=true;
+    if(!logged)throw new Error("Collection entry was not accepted.");
+  }catch(err){
+    // The Khata payment is already saved; do not pretend the collection mirror succeeded.
+    console.error("Credit payment collection mirror failed",err);
+    alert("Khata Payment నమోదు అయింది, కానీ Daily Collection mirror విఫలమైంది. ఈ Paymentను మళ్లీ collect చేయవద్దు. Sync పరిశీలించాలి.");
+    window.saveSales?.();
+    return;
   }
 
+  if(settled&&typeof updateLedgerField==="function"&&!s.ledgerPosted){
+    try{
+      if(s.profit!==0)await updateLedgerField("salesProfit",s.profit);
+      if(Number(s.cost||0)>0)await updateLedgerField("salesInvestmentReturn",Number(s.cost));
+      if(Number(s.gstAmount||0)>0)await updateLedgerField("gstCollected",Number(s.gstAmount));
+      s.ledgerPosted=true;
+    }catch(err){
+      console.warn("Final credit settlement ledger update failed",err);
+      alert("Payment పూర్తయింది. కానీ Profit / Investment / GST ledger updateలో సమస్య వచ్చింది; audit అవసరం.");
+    }
+  }
 
-  window.dispatchEvent(
-    new Event("ledger-updated")
-  );
-
-  alert("Credit Collected Successfully!");
-  // Show remaining balances across all customers after the app-level credit clear.
+  window.saveSales?.();
+  window.dispatchEvent(new Event("ledger-updated"));
+  alert(settled
+    ?"Credit Sale పూర్తిగా చెల్లించబడింది."
+    :`Partial Payment నమోదు అయింది. ఇంకా ₹${Math.max(0,total-nextPaid).toFixed(2)} బాకీ ఉంది.`);
   window.creditBookNotifyPendingBalances?.(s.creditCustomerId||s.customerId||null);
 }
 window.collectCreditSale=collectCreditSale;
