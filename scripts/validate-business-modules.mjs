@@ -653,3 +653,36 @@ assert.match(credit,/accountingPostingVersion:1/,"New Khata payments must be mar
 assert.match(credit,/priorPaid/,"Installment allocation must preserve the prior paid amount");
 assert.match(sales,/postCreditPaymentToLedger/,"Sales-tab credit payments must use the shared posting service");
 console.log("Credit payment accounting source checks passed.");
+
+
+// Exercise the real posting helper with an in-memory Firestore transaction.
+const ledgerDocs=new Map([["2026-12-01",{openingBalance:1000,salesProfit:0,salesInvestmentReturn:0,gstCollected:0,serviceProfit:0,serviceInvestmentReturn:0,expensesTotal:0,stockWithdrawTotal:0,serviceWithdrawTotal:0,salesProfitWithdraw:0,serviceProfitWithdraw:0,openingWithdraw:0,gstPaid:0,isClosed:false}]]);
+const receiptDocs=new Map();
+const makeRef=(path)=>({path,collection(name){return makeRef(path+"/"+name);},doc(id){return makeRef(path+"/"+id);}});
+const mockDb={collection(name){return makeRef(name);},async runTransaction(work){
+ const tx={async get(ref){const store=ref.path.includes("/ledgerPostings/")?receiptDocs:ledgerDocs;const data=store.get(ref.path.split("/").pop());return {exists:store.has(ref.path.split("/").pop()),data:()=>data};},
+ set(ref,value,options){const store=ref.path.includes("/ledgerPostings/")?receiptDocs:ledgerDocs;const key=ref.path.split("/").pop();store.set(key,options?.merge?{...(store.get(key)||{}),...value}:value);}};
+ return work(tx);
+}};
+const accountingWindow={auth:{currentUser:{uid:"acct-test"}},db:mockDb,__cloudReady:true,todayDate:()=>"2026-12-01",sales:[
+ {id:"sale-A",total:10000,subtotal:9500,cost:8000,gstAmount:500},
+ {id:"sale-B",total:5000,subtotal:4750,cost:3000,gstAmount:250}
+],creditBookEntries:[],ledgerEngine:{refresh:async()=>{}},cloudSaveDebounced:()=>{},dispatchEvent:()=>{}};
+vm.runInNewContext(creditAccountingSource,{window:accountingWindow,console,Date,Math,Number,String,Array,Map,Set,Event});
+const post=accountingWindow.postCreditPaymentToLedger;
+assert.equal(await post({paymentId:"multi-1",paymentDate:"2026-12-01",allocations:[{saleId:"sale-A",amount:2000,priorPaid:0},{saleId:"sale-B",amount:500,priorPaid:0}]}),true);
+let day=ledgerDocs.get("2026-12-01");
+assert.equal(day.salesInvestmentReturn,1900,"Multi-sale investment must be allocated proportionally");
+assert.equal(day.salesProfit,475,"Multi-sale profit must be allocated proportionally");
+assert.equal(day.gstCollected,125,"Multi-sale GST must be allocated proportionally");
+assert.equal(await post({paymentId:"multi-1",paymentDate:"2026-12-01",allocations:[{saleId:"sale-A",amount:2000,priorPaid:0},{saleId:"sale-B",amount:500,priorPaid:0}]}),true);
+day=ledgerDocs.get("2026-12-01");
+assert.equal(day.salesInvestmentReturn,1900,"Duplicate retry must not double-post investment");
+assert.equal(day.salesProfit,475,"Duplicate retry must not double-post profit");
+assert.equal(day.gstCollected,125,"Duplicate retry must not double-post GST");
+assert.equal(await post({paymentId:"part-2",paymentDate:"2026-12-01",allocations:[{saleId:"sale-A",amount:3000,priorPaid:2000}]}),true);
+day=ledgerDocs.get("2026-12-01");
+assert.equal(day.salesInvestmentReturn,4300,"Second installment must add only its investment share");
+assert.equal(day.salesProfit,925,"Second installment must add only its profit share");
+assert.equal(day.gstCollected,275,"Second installment must add only its GST share");
+console.log("Credit payment accounting runtime tests passed: multi-sale allocation, installment proportions and duplicate retry idempotency.");
