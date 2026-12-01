@@ -410,3 +410,26 @@ assert.match(resetEngine, /get\(\{ source: "server" \}\)/, "Reset verification m
 assert.match(resetEngine, /renderWithdraw/, "Reset must refresh the withdrawal history UI");
 assert.match(firestoreListeners, /if\(window\.__cloudResetInProgress\) return/, "Realtime listeners must not restore stale data during reset");
 console.log("KharchaSaathi reset/cloud-race regression checks passed.");
+
+
+// Sales invoice regression coverage: a bill is generated from an existing sale only.
+const invoiceSource = fs.readFileSync("js/invoice.js", "utf8");
+const invoiceCssSource = fs.readFileSync("css/invoice.css", "utf8");
+assert.match(dashboard, /\/css\/invoice\.css/, "Invoice styles must be loaded");
+assert.match(dashboard, /\/js\/invoice\.js/, "Invoice module must be loaded");
+assert.match(dashboard, /id="invoiceCustomerModal"/, "Customer details must be collected only in the print-bill modal");
+assert.match(dashboard, /id="invoiceCustomerGstin"/, "Optional customer GSTIN field is missing");
+assert.match(sales, /openSaleInvoice\('\$\{escSales\(s\.id\)\}'\)/, "Each saved sale must expose its own Print Bill action");
+assert.match(invoiceSource, /window\.sales\s*\|\|\s*\[\]/, "Invoice must read the existing sales array");
+assert.match(invoiceSource, /window\.saveSales\(\)/, "Invoice number and customer details must persist on the sale");
+assert.match(invoiceSource, /window\.open\("",\s*"_blank"/, "Invoice must open a print-friendly document");
+assert.match(invoiceSource, /window\.gstSettings\s*&&\s*window\.gstSettings\.gstin/, "Invoice must use the configured business GSTIN when profile GSTIN is absent");
+assert.match(invoiceSource, /sale\.gstAmount/, "Invoice must use the GST values stored with the sale");
+assert.match(invoiceSource, /Invoice No:/, "Invoice number must be visible");
+assert.match(invoiceSource, /Amount in words:/, "Invoice must include amount in words");
+assert.match(invoiceCssSource, /\.invoice-row-btn/, "Sales Print Bill button styling is missing");
+assert.match(setup, /id="ksAddress"/, "Business Profile must capture a shop address for invoices");
+assert.match(setup, /id="ksBusinessEmail"/, "Business Profile must capture an optional business email");
+assert.match(setup, /id="ksBusinessGstin"/, "Business Profile must capture an optional GSTIN");
+assert.match(setup, /window\.ksBusinessProfile=\{\.\.\.profile\}/, "Saved Business Profile must be available to the invoice renderer");
+console.log("Sales invoice, on-demand customer details, saved business profile and print-only flow checks passed.");
