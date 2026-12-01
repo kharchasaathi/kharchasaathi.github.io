@@ -341,12 +341,19 @@ assert.ok(collection.includes('const esc=v=>String(v??"").replace'), "Collection
 assert.match(collection, /collPeriod/, "Collection engine must apply date-range filters");
 assert.match(collection, /collExportBtn/, "Collection engine must export filtered receipts");
 assert.match(collection, /No receipts match these filters/, "Collections must show a filtered empty state");
-assert.match(withdraw, /function availableWithdrawals\(/, "Withdrawal centre must calculate category-specific available balances");
-for (const id of ["wdType","wdAvailableOpening","wdAvailableSales","wdAvailableService","wdAvailableStock","wdAvailableServiceInvestment","wdAvailableGst","wdHistoryPeriod","wdHistoryType","wdHistorySearch"]) {
-  assert.match(dashboard, new RegExp('id="' + id + '"'), "Withdrawal centre is missing: " + id);
+assert.match(withdraw, /function renderWithdraw\(/, "Withdraw tab must render the withdrawal history");
+for (const id of ["wdHistoryPeriod","wdHistoryType","wdHistorySearch","wdExportBtn","wdTotalFiltered","wdTotalToday","wdEntryCount","withdrawTable"]) {
+  assert.match(dashboard, new RegExp('id="' + id + '"'), "Withdraw history is missing: " + id);
 }
+for (const duplicateFormId of ["wdType","wdAmount","wdNote","withdrawBtn","wdSelectedAvailable"]) {
+  assert.ok(!dashboard.includes('id="' + duplicateFormId + '"'), "Withdraw tab must not duplicate balance-card withdrawal controls: " + duplicateFormId);
+}
+assert.match(withdraw, /promptSalesProfitWithdraw/, "Universal balance-card withdrawal action must remain available");
+assert.match(withdraw, /promptOpeningWithdraw/, "Opening balance card withdrawal action must remain available");
+assert.match(withdraw, /wdExportBtn/, "Withdraw history must support filtered CSV export");
+assert.ok(!withdraw.includes('closest("#withdrawBtn")'), "Withdraw tab must not create a second withdrawal submission path");
 for (const method of ["withdrawOpening","withdrawSalesProfit","withdrawServiceProfit","withdrawStock","withdrawService","withdrawGST"]) {
-  assert.ok(withdraw.includes(method), "Withdrawal centre must keep the validated ledger path: " + method);
+  assert.ok(withdraw.includes(method), "Existing validated ledger method must be preserved: " + method);
 }
 assert.match(withdraw, /Number\.isFinite\(amount\)/, "Withdrawal amounts must reject Infinity and NaN");
 assert.match(ledgerEngineSource, /local ledger state restored/, "Failed cloud ledger writes must restore the previous local ledger snapshot");
@@ -356,3 +363,5 @@ console.log("Collections receipt safety, filters, exports and category-aware wit
 assert.match(service, /const esc = v => String\(v \?\? ""\)\.replace/, "Service user-provided text must be HTML-escaped");
 assert.match(sales, /const escSales = v => String\(v \?\? ""\)\.replace/, "Sales user-provided text must be HTML-escaped");
 console.log("Sales and service dynamic HTML escaping checks passed.");
+
+console.log("Withdraw history-only UI and universal balance-card action checks passed.");

@@ -53,25 +53,14 @@ window.getAvailableWithdrawals=availableWithdrawals;
 function renderWithdraw(){
   const tbody=document.querySelector("#withdrawTable tbody");
   const L=window.ledgerEngine?.getCurrent?.();
-  const available=availableWithdrawals();
   const money=v=>"₹"+(Number(v)||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
-  const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=money(value);};
-  put("wdAvailableOpening",available.opening);
-  put("wdAvailableSales",available.sales);
-  put("wdAvailableService",available.service);
-  put("wdAvailableStock",available.stock);
-  put("wdAvailableServiceInvestment",available.serviceInvestment);
-  put("wdAvailableGst",available.gst);
   const status=document.getElementById("wdLedgerStatus");
-  if(status)status.textContent=!L?"Ledger unavailable":L.isClosed?"Today's ledger is closed":"Today's ledger is open";
-  const type=document.getElementById("wdType")?.value||"sales";
-  const selected=document.getElementById("wdSelectedAvailable");
-  if(selected)selected.textContent=money(available[type]||0);
+  if(status)status.textContent=!window.__cloudReady?"Waiting for account data":!L?"Ledger not loaded":L.isClosed?"Today's ledger is closed":"Live withdrawal history";
   if(!tbody)return;
 
   const rows=Array.isArray(window.__withdrawals)?[...window.__withdrawals]:[];
-  const today=window.ledgerEngine?.getDateKey?.();
-  if(L&&today){
+  const today=window.ledgerEngine?.getDateKey?.()||new Date().toLocaleDateString("en-CA");
+  if(L){
     const legacy=[
       ["Opening Balance",L.openingWithdraw],
       ["Sales Profit",L.salesProfitWithdraw],
@@ -87,21 +76,28 @@ function renderWithdraw(){
       if(remainder>0.009)rows.push({id:"legacy-"+category,date:today,timestamp:0,type:category,amount:remainder,note:"Earlier ledger total (history detail unavailable)",legacy:true});
     });
   }
+
   const period=document.getElementById("wdHistoryPeriod")?.value||"all";
   const filterType=document.getElementById("wdHistoryType")?.value||"all";
   const query=(document.getElementById("wdHistorySearch")?.value||"").trim().toLowerCase();
   const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   if(period==="7days")start.setDate(start.getDate()-6);
+  if(period==="month")start.setDate(1);
   const filtered=rows.filter(item=>{
+    const d=new Date(String(item.date||"")+"T00:00:00");
     if(period==="today"&&item.date!==today)return false;
-    if(period==="7days"){
-      const d=new Date(String(item.date||"")+"T00:00:00");
-      if(Number.isNaN(d.getTime())||d<start||d>now)return false;
-    }
+    if((period==="7days"||period==="month")&&(Number.isNaN(d.getTime())||d<start||d>=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)))return false;
     if(filterType!=="all"&&item.type!==filterType)return false;
     if(query&&!([item.type,item.note,item.date].some(v=>String(v??"").toLowerCase().includes(query))))return false;
     return true;
   }).sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0));
+
+  const sum=list=>list.reduce((total,item)=>total+(Number(item.amount)||0),0);
+  const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+  put("wdTotalFiltered",money(sum(filtered)));
+  put("wdTotalToday",money(sum(rows.filter(item=>item.date===today))));
+  put("wdEntryCount",String(filtered.length));
+  put("wdResultCount",filtered.length+" record(s) shown");
   if(!filtered.length){
     tbody.innerHTML='<tr><td colspan="5" style="text-align:center;color:#64748b;padding:22px;">No withdrawals match these filters.</td></tr>';
     return;
@@ -424,50 +420,42 @@ await withdrawService(amt,note);
 
 
 
-/* Category-aware withdrawal form; all categories use the existing validated ledger paths. */
+/* History-only tab: filters and CSV export. Actual withdrawals are initiated
+   exclusively from the existing balance-card buttons via universalBar.js. */
 document.addEventListener("change",event=>{
-  if(event.target.id==="wdType")renderWithdraw();
   if(["wdHistoryPeriod","wdHistoryType"].includes(event.target.id))renderWithdraw();
 });
 document.addEventListener("input",event=>{
   if(event.target.id==="wdHistorySearch")renderWithdraw();
 });
-document.addEventListener("click",async event=>{
-  const button=event.target.closest("#withdrawBtn");
-  if(!button)return;
-  const amount=Number(document.getElementById("wdAmount")?.value);
-  const note=document.getElementById("wdNote")?.value||"";
-  const type=document.getElementById("wdType")?.value||"sales";
-  if(!Number.isFinite(amount)||amount<=0){alert("Enter a valid withdrawal amount.");return;}
-  const methods={
-    opening:withdrawOpening,
-    sales:withdrawSalesProfit,
-    service:withdrawServiceProfit,
-    stock:withdrawStock,
-    serviceInvestment:withdrawService,
-    gst:withdrawGST
-  };
-  const method=methods[type];
-  if(typeof method!=="function"){alert("Select a valid withdrawal category.");return;}
-  const available=availableWithdrawals()[type]||0;
-  if(amount>available+0.000001){alert("Amount exceeds the available balance of ₹"+available.toFixed(2));return;}
-  button.disabled=true;
-  button.textContent="Saving withdrawal…";
-  try{
-    const saved=type==="gst"?await method(amount):await method(amount,note);
-    if(saved){
-      const amountInput=document.getElementById("wdAmount"),noteInput=document.getElementById("wdNote");
-      if(amountInput)amountInput.value="";
-      if(noteInput)noteInput.value="";
-      renderWithdraw();
-    }
-  }catch(error){
-    console.error("Withdrawal submission failed",error);
-    alert("Withdrawal could not be completed. Please verify the ledger before trying again.");
-  }finally{
-    button.disabled=false;
-    button.textContent="＋ Confirm Withdrawal";
+document.getElementById("wdExportBtn")?.addEventListener("click",()=>{
+  const rows=Array.isArray(window.__withdrawals)?[...window.__withdrawals]:[];
+  const today=window.ledgerEngine?.getDateKey?.()||new Date().toLocaleDateString("en-CA");
+  const L=window.ledgerEngine?.getCurrent?.();
+  if(L){
+    [["Opening Balance",L.openingWithdraw],["Sales Profit",L.salesProfitWithdraw],["Service Profit",L.serviceProfitWithdraw],["Stock Investment",L.stockWithdrawTotal],["Service Investment",L.serviceWithdrawTotal],["GST Payment",L.gstPaid]].forEach(([type,total])=>{
+      const recorded=rows.filter(item=>item.date===today&&item.type===type).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
+      const remainder=Math.round((Math.max(0,Number(total)||0)-recorded)*100)/100;
+      if(remainder>0.009)rows.push({date:today,type,amount:remainder,note:"Earlier ledger total (history detail unavailable)",legacy:true});
+    });
   }
+  const period=document.getElementById("wdHistoryPeriod")?.value||"all";
+  const category=document.getElementById("wdHistoryType")?.value||"all";
+  const query=(document.getElementById("wdHistorySearch")?.value||"").trim().toLowerCase();
+  const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(period==="7days")start.setDate(start.getDate()-6);
+  if(period==="month")start.setDate(1);
+  const list=rows.filter(item=>{
+    const d=new Date(String(item.date||"")+"T00:00:00");
+    if(period==="today"&&item.date!==today)return false;
+    if((period==="7days"||period==="month")&&(Number.isNaN(d.getTime())||d<start||d>=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)))return false;
+    if(category!=="all"&&item.type!==category)return false;
+    return !query||[item.type,item.note,item.date].some(v=>String(v??"").toLowerCase().includes(query));
+  }).sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0));
+  const csvRows=[["Date","Time","Category","Amount","Note"],...list.map(item=>[item.date||"",item.timestamp?new Date(item.timestamp).toLocaleTimeString("en-IN"):"",item.type||"",Number(item.amount||0).toFixed(2),item.note||""])];
+  const csv="\uFEFF"+csvRows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  const link=document.createElement("a");link.href=url;link.download="kharchasaathi-withdrawals-"+today+".csv";link.click();URL.revokeObjectURL(url);
 });
 window.addEventListener("load",renderWithdraw);
 
