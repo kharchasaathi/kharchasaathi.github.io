@@ -444,7 +444,7 @@ assert.match(dashboard, /id="cbAddCustomer"/, "New customer action is missing");
 assert.match(dashboard, /id="cbActionModal"/, "Khata action dialog is missing");
 assert.match(core, /KEY_CREDIT_BOOK/, "Credit Book data key is missing");
 assert.match(firebaseCloud, /"expenses","services","collections","creditBookEntries"/, "Initial cloud pull must load existing Credit Book data before reconciliation");
-assert.match(firebaseCloud, /if\(creditBookEntries!==null\) window\.creditBookEntries/, "Initial cloud pull must restore Credit Book entries before cloud-data-loaded");
+assert.match(firebaseCloud, /window\.creditBookEntries = Array\.isArray\(creditBookEntries\) \? creditBookEntries : \[\]/, "Initial cloud pull must restore or clear Credit Book entries before cloud-data-loaded");
 assert.match(firestoreListeners, /listen\("creditBookEntries"/, "Credit Book Firestore listener is missing");
 assert.match(resetEngine, /creditBookEntries:\s*\[\]/, "Reset must clear Credit Book records");
 assert.match(stock, /creditBookAddSale/, "Stock credit sales must be linked to Khata");
@@ -575,3 +575,21 @@ assert.equal(guardCalls.length,3);
 console.log("Firestore collection guard runtime test passed: Promise result preserved, legacy burst guard retained, keyed partial payments pass independently.");
 
 
+
+
+// Account isolation regression checks: service records must never hydrate from
+// an unscoped browser key, and missing cloud documents must clear prior state.
+assert.match(service, /localStorage\.removeItem\("service-data"\)/, "Legacy unscoped service cache must be retired");
+assert.doesNotMatch(service, /localStorage\.getItem\("service-data"\)/, "Service records must not load from a browser-global cache");
+assert.doesNotMatch(service, /localStorage\.setItem\([\s\S]{0,100}?service-data/, "Service records must not persist to a browser-global cache");
+for (const key of ["types","stock","sales","wanting","expenses","services","collections","creditBookEntries"]) {
+  assert.match(firebaseCloud, new RegExp("window\\." + key + "\\s*=\\s*Array\\.isArray\\("), "Cloud pull must replace " + key + " with the active account snapshot or an empty array");
+}
+assert.match(firebaseCloud, /window\.creditBookEntries = Array\.isArray\(creditBookEntries\) \? creditBookEntries : \[\]/, "Missing Credit Book data must clear previous account state");
+assert.match(firebaseCloud, /window\.services = \[\]/, "Logout must clear service records from memory");
+assert.match(firebaseCloud, /window\.__cloudReady = false/, "Logout must disable cloud writes until the next account is loaded");
+assert.match(firebaseCloud, /auth\.currentUser\?\.uid !== user\.uid/, "Delayed writes must be rejected after the authenticated UID changes");
+assert.match(firebaseCloud, /const pullUser = auth\.currentUser/, "Cloud pulls must capture the requesting account");
+assert.match(firebaseCloud, /auth\.currentUser\?\.uid !== pullUser\.uid/, "Stale cloud pull responses must not overwrite the active account");
+
+console.log("Account isolation checks passed: no global service cache, missing cloud documents clear state, and logout clears prior-account records.");

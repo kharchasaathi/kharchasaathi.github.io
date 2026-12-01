@@ -15,16 +15,14 @@ const toDisplay = window.toDisplay || (d => d);
 const toInternal = window.toInternalIfNeeded || (d => d);
 const today = () => new Date().toISOString().slice(0, 10);
 
-/* -------------------------------------------------- LOAD LOCAL CACHE */
+/* -------------------------------------------------- CLOUD-OWNED SERVICE STATE
+   Never hydrate service records from a browser-global key. Firebase is the
+   source of truth; the cloud pull runs after authentication and replaces this
+   empty bootstrap state for the active UID.
+*/
 (function initServiceStore(){
-  try{
-    const raw = localStorage.getItem("service-data");
-    window.services = raw ? JSON.parse(raw) : [];
-    if(!Array.isArray(window.services))
-      window.services = [];
-  }catch{
-    window.services = [];
-  }
+  window.services = Array.isArray(window.services) ? window.services : [];
+  try { localStorage.removeItem("service-data"); } catch {}
 })();
 
 const ensureServices = () => {
@@ -36,13 +34,7 @@ const ensureServices = () => {
 /* -------------------------------------------------- SAVE */
 function saveServices(){
 
-  /* LOCAL */
-  try{
-    localStorage.setItem(
-      "service-data",
-      JSON.stringify(window.services)
-    );
-  }catch{}
+  /* Cloud is the only persistent source for service records. */
 
   /* CLOUD */
   cloudSaveDebounced?.(
