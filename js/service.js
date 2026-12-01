@@ -734,40 +734,6 @@ qs("#svcFilterCalendar")
   clearDropdown();
   refresh();
 });
-/* --------------------------------------------------
-   CLEAR ALL — HISTORY ONLY + PROFIT SAFE
--------------------------------------------------- */
-qs("#clearServiceBtn")
-?.addEventListener("click", () => {
-
-  const list = ensureServices();
-
-  if (!list.length)
-    return alert("No service history.");
-
-  const earnedProfit =
-    list
-      .filter(j => j.status === "paid")
-      .reduce((a,b) => a + num(b.profit), 0);
-
-  if (!confirm(
-`Delete all service history?
-
-Earned Profit: ₹${earnedProfit}
-
-Profit already counted in Net.
-Clearing will NOT change ledger.
-
-Continue?`
-  )) return;
-
-  window.services = [];
-
-  saveServices();
-  refresh();   // 🔥 Only this is needed
-});
-
-
 /* -------------------------------------------------- INIT */
 window.addEventListener("load",()=>{
   refresh();   // 🔥 Removed buildDateFilter()
