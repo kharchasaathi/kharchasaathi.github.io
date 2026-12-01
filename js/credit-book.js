@@ -127,6 +127,7 @@ function editManualEntry(entryId,form){
  const amount=round(form.querySelector('[name="amount"]')?.value);
  const qty=Number(form.querySelector('[name="qty"]')?.value)||0;
  if(!description||!date||amount<=0){alert("తేదీ, వివరాలు, మొత్తం సరిగా నమోదు చేయండి.");return;}
+ if(amount+0.001<(Number(e.paidAmount)||0)){alert("ఇప్పటికే చెల్లించిన మొత్తం కంటే తక్కువగా బాకీ మొత్తాన్ని మార్చలేరు. ముందుగా చెల్లింపు రికార్డును సరిచూడండి.");return;}
  e.description=description;e.date=date;e.amount=amount;e.qty=qty;e.updatedAt=Date.now();
  save();closeAction();showCustomer(e.customerId);render();
 }
@@ -141,7 +142,7 @@ function allocatePayment(cid,amount,date,mode,note){
   if(remaining<=0)return;
   const open=Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0));
   const take=Math.min(open,remaining);
-  e.paidAmount=round((Number(e.paidAmount)||0)+take);remaining=round(remaining-take);
+  e.paidAmount=round((Number(e.paidAmount)||0)+take);e.lastPaymentDate=date;remaining=round(remaining-take);
   if(e.saleId){
    const sale=(window.sales||[]).find(s=>s.id===e.saleId);
    if(sale){sale.creditPaidAmount=e.paidAmount;if(e.paidAmount+0.001>=Number(e.amount)){sale.status="Paid";sale.fromCredit=true;sale.paymentMode=mode;settled.push(sale);}}
