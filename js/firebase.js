@@ -194,7 +194,7 @@ async function cloudPullAll(){
 
   const keys = [
     "types","stock","sales","wanting",
-    "expenses","services","collections",
+    "expenses","services","collections","creditBookEntries",
     "offsets","dashboardOffset",
     "unMetrics","withdrawals","gstSettings"
   ];
@@ -203,7 +203,7 @@ async function cloudPullAll(){
 
   const [
     types,stock,sales,wanting,
-    expenses,services,collections,
+    expenses,services,collections,creditBookEntries,
     offsets,dashboardOffset,
     unMetrics,withdrawals,gstSettings
   ] = results;
@@ -215,6 +215,7 @@ async function cloudPullAll(){
   if(expenses!==null) window.expenses = expenses;
   if(services!==null) window.services = services;
   if(collections!==null) window.collections = collections;
+  if(creditBookEntries!==null) window.creditBookEntries = Array.isArray(creditBookEntries)?creditBookEntries:[];
   if(unMetrics!==null) window.__unMetrics = unMetrics;
   if(withdrawals!==null) window.__withdrawals = withdrawals;
   if(gstSettings!==null){ window.__cloudGstSettingsLoaded=true; window.__cloudGstSettings=gstSettings; window.gstSettings=Object.assign({},window.gstSettings||{},gstSettings); }
