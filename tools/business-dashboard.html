@@ -714,7 +714,7 @@ if(data.plan === "free_trial"){
 
 <!-- Persistent quick access: do not rely on horizontal tab scrolling on mobile. -->
 <div class="reset-quick-access">
-  <button type="button" class="reset-quick-access-btn" onclick="switchTab('reset')">
+  <button type="button" class="reset-quick-access-btn" onclick="openResetCenter()">
     🛡️ Open Business Data Reset Center
   </button>
 </div>
@@ -1671,6 +1671,29 @@ if(data.plan === "free_trial"){
 /* ==========================================================
    SMART TAB SWITCHER — ERP SAFE BUILD
 ========================================================== */
+
+/* Dedicated Reset navigation: explicitly reveal the panel even if tab styles conflict. */
+function openResetCenter(){
+  const resetPanel = document.getElementById("reset");
+  if(!resetPanel){
+    console.error("Reset Center panel was not found in the dashboard DOM.");
+    alert("Reset Center could not be opened. Please refresh and contact support.");
+    return;
+  }
+
+  document.querySelectorAll(".section").forEach(section => {
+    section.classList.remove("active");
+    section.style.display = "none";
+  });
+
+  document.querySelectorAll(".tab").forEach(tab => tab.classList.remove("active"));
+
+  resetPanel.classList.add("active");
+  resetPanel.style.display = "block";
+  resetPanel.removeAttribute("hidden");
+
+  resetPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 
 function switchTab(tabId){
 
