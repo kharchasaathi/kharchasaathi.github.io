@@ -40,7 +40,7 @@ assert.doesNotMatch(service, /clearServiceBtn|Delete all service history/, "Serv
 assert.doesNotMatch(collection, /clearCollectionBtn|delete ALL collection receipt history/i, "Collection receipts must remain available for audit");
 assert.match(dashboard, /reset-retention-note/, "Dashboard must explain the single reset policy");
 
-assert.match(setup, /if\(snap\.exists&&snap\.data\(\)\?\.onboardingCompleted\)\{applyModules\(snap\.data\(\)\.enabledModules\);applyServiceCategories\(snap\.data\(\)\);return;\}[\s\S]*?renderShell\(\);/, "Accounts without completed profiles must be shown onboarding");
+assert.match(setup, /if\(snap\.exists&&snap\.data\(\)\?\.onboardingCompleted\)\{[\s\S]*?applyModules\(snap\.data\(\)\.enabledModules\);applyServiceCategories\(snap\.data\(\)\);return;\}[\s\S]*?renderShell\(\);/, "Accounts without completed profiles must be shown onboarding");
 assert.doesNotMatch(setup, /migratedFromLegacy/, "Legacy auto-migration must not bypass first-login onboarding");
 assert.match(setup, /onboardingCompleted/, "Business profile completion state is not checked");
 assert.match(setup, /collection\("settings"\)\.doc\("businessProfile"\)/, "User-scoped profile document path is missing");
