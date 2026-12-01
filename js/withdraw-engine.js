@@ -162,7 +162,7 @@ function validateAmount(amount){
 
 amount = Number(amount);
 
-if(isNaN(amount) || amount <= 0){
+if(!Number.isFinite(amount) || amount <= 0){
 alert("Invalid amount");
 return null;
 }
