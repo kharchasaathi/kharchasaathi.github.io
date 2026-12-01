@@ -298,7 +298,7 @@ console.log("Structured daily statement, category totals and final calculation c
 const salesAccounting = fs.readFileSync("js/sales.js", "utf8");
 const serviceAccounting = fs.readFileSync("js/service.js", "utf8");
 assert.match(salesAccounting, /if\(profit!==0\)[\s\S]{0,100}updateLedgerField\("salesProfit",profit\)/, "Paid sales must post negative profit/loss values to the ledger");
-assert.match(salesAccounting, /if\(s\.profit!==0\)[\s\S]{0,100}updateLedgerField\([\s\S]{0,60}"salesProfit"/, "Collected credit sales must post negative profit/loss values");
+assert.match(salesAccounting, /postCreditPaymentToLedger/, "Collected credit sales must use the idempotent installment accounting service");
 assert.equal((serviceAccounting.match(/if\(profitVal !== 0\)/g) || []).length, 2, "Paid and credit-collected services must both post negative profit/loss values");
 assert.match(ledgerPage, /window\.reconcileDailyProfitTotals = async function\(\)/, "Daily ledger must offer an explicit transaction-based profit reconciliation");
 assert.match(ledgerPage, /if\(L\.isClosed\)[\s\S]{0,120}Reconciliation is blocked/, "Closed ledger days must be protected from automatic reconciliation");
