@@ -57,24 +57,45 @@ function addSale(sale){
  entries().push({id:uid(),customerId:cid,customerName:name,phone,kind:"sale",source:"sale",saleId:sale.id,description:[sale.product||"Product",sale.type||"",sale.subcategory||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",qty:Number(sale.qty)||0,amount:round(sale.total||sale.subtotal||0),paidAmount:round(sale.creditPaidAmount||0),note:"Auto-added from credit sale",createdAt:Date.now()});
  sale.creditCustomerId=cid;save();return true;
 }
-function markSalePaid(saleId,mode){
+function markSalePaid(saleId,mode,collectionAmount,paymentId){
  const sale=(window.sales||[]).find(s=>s.id===saleId);if(!sale)return false;
  let e=entries().find(x=>x.saleId===saleId);
  if(!e){
   const name=String(sale.customer||"").trim(),phone=normPhone(sale.phone);
   if(!name||phone.length!==10)return false;
   const cid=sale.creditCustomerId||customerIdFor(name,phone);
-  e={id:uid(),customerId:cid,customerName:name,phone,kind:"sale",source:"sale",saleId,description:[sale.product||"Product",sale.type||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",qty:Number(sale.qty)||0,amount:round(sale.total||sale.subtotal||0),paidAmount:0,note:"Recovered from cleared credit sale",createdAt:Date.now()};
+  e={id:uid(),customerId:cid,customerName:name,phone,kind:"sale",source:"sale",saleId,description:[sale.product||"Product",sale.type||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",qty:Number(sale.qty)||0,amount:round(sale.total||sale.subtotal||0),paidAmount:round(sale.creditPaidAmount||0),note:"Recovered from credit sale",createdAt:Date.now()};
   entries().push(e);
  }
- const amount=Math.max(0,Number(e.amount)||Number(sale.total)||0);
- const wasAlreadySettled=(Number(e.paidAmount)||0)+0.001>=amount;
- const alreadyRecorded=entries().some(x=>x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===saleId);
- e.paidAmount=amount;e.lastPaymentDate=today();e.status="paid";
- sale.creditPaidAmount=amount;sale.creditBookSynced=true;
- if(!wasAlreadySettled&&!alreadyRecorded){
-  entries().push({id:uid(),customerId:e.customerId,customerName:e.customerName,phone:e.phone,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit cleared — "+(sale.product||"Credit sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",createdAt:Date.now()});
+ const total=round(Number(e.amount)||Number(sale.total)||0);
+ const id=String(paymentId||("legacy-credit-clear:"+saleId));
+ const duplicate=entries().find(x=>x&&x.kind==="payment"&&(x.paymentId===id||x.id===id));
+ if(duplicate){
+  e.paidAmount=Math.min(total,Math.max(Number(e.paidAmount)||0,Number(sale.creditPaidAmount)||0));
+  sale.creditPaidAmount=e.paidAmount;sale.creditBookSynced=true;sale.fromCredit=true;
+  sale.status=e.paidAmount+0.001>=total?"Paid":"Credit";
+  save();return true;
  }
+ if(paymentId===undefined){
+  const legacyRows=entries().filter(x=>x&&x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===saleId);
+  if(legacyRows.length){
+   const recorded=round(legacyRows.reduce((sum,x)=>sum+(Number(x.amount)||0),0));
+   e.paidAmount=Math.min(total,Math.max(Number(e.paidAmount)||0,recorded));
+   sale.creditPaidAmount=e.paidAmount;sale.creditBookSynced=true;sale.fromCredit=true;
+   sale.status=e.paidAmount+0.001>=total?"Paid":"Credit";
+   save();return true;
+  }
+ }
+ const paidBefore=Math.min(total,Math.max(Number(e.paidAmount)||0,Number(sale.creditPaidAmount)||0));
+ const outstanding=round(total-paidBefore);
+ const amount=collectionAmount===undefined?outstanding:round(collectionAmount);
+ if(amount<=0||amount>outstanding+0.001)return false;
+ const nextPaid=round(Math.min(total,paidBefore+amount));
+ e.paidAmount=nextPaid;e.lastPaymentDate=today();e.status=nextPaid+0.001>=total?"paid":"partial";
+ sale.creditPaidAmount=nextPaid;sale.creditBookSynced=true;sale.fromCredit=true;
+ sale.status=nextPaid+0.001>=total?"Paid":"Credit";
+ sale.paymentMode=mode||sale.paymentMode||"Cash";
+ entries().push({id,paymentId:id,customerId:e.customerId,customerName:e.customerName,phone:e.phone,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit sale payment — "+(sale.product||"Sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",paymentMode:mode||sale.paymentMode||"Cash",createdAt:Date.now()});
  save();return true;
 }
 function notifyPendingCustomerBalances(paidCustomerId){
@@ -135,9 +156,11 @@ function allocatePayment(cid,amount,date,mode,note){
  const c=getCustomer(cid);if(!c||c.balance<=0)return false;
  amount=round(amount);
  if(!Number.isFinite(amount)||amount<=0||amount>c.balance+0.001){alert("చెల్లింపు మొత్తం మిగిలిన బకాయి కంటే ఎక్కువ కాకూడదు.");return false;}
+ if(!["Cash","UPI"].includes(mode)){alert("Cash లేదా UPI ఎంచుకోండి.");return false;}
+ if(!window.auth?.currentUser||!window.__cloudReady){alert("Cloud connection సిద్ధంగా లేదు. Payment నమోదు కాలేదు.");return false;}
+ const paymentId=uid(),allocations=[];
  let remaining=amount;
  const due=c.entries.filter(e=>e.kind!=="payment"&&e.kind!=="customer"&&(Number(e.amount)||0)>(Number(e.paidAmount)||0)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.createdAt||0)-Number(b.createdAt||0));
- const settled=[];
  due.forEach(e=>{
   if(remaining<=0)return;
   const open=Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0));
@@ -145,13 +168,20 @@ function allocatePayment(cid,amount,date,mode,note){
   e.paidAmount=round((Number(e.paidAmount)||0)+take);e.lastPaymentDate=date;remaining=round(remaining-take);
   if(e.saleId){
    const sale=(window.sales||[]).find(s=>s.id===e.saleId);
-   if(sale){sale.creditPaidAmount=e.paidAmount;if(e.paidAmount+0.001>=Number(e.amount)){sale.status="Paid";sale.fromCredit=true;sale.paymentMode=mode;settled.push(sale);}}
+   if(sale){
+    sale.creditPaidAmount=e.paidAmount;
+    sale.fromCredit=true;
+    sale.status=e.paidAmount+0.001>=Number(e.amount)?"Paid":"Credit";
+    sale.paymentMode=mode;
+    sale.creditBookSynced=true;
+    allocations.push({saleId:e.saleId,amount:take});
+   }
   }
  });
- entries().push({id:uid(),customerId:cid,customerName:c.name,phone:c.phone,kind:"payment",source:"payment",description:"Payment received",date,time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode+(note?" · "+note:""),paymentMode:mode,createdAt:Date.now()});
+ if(remaining>0.001){alert("Payment allocation పూర్తికాలేదు. ఎలాంటి రికార్డూ సేవ్ కాలేదు.");return false;}
+ entries().push({id:paymentId,paymentId,customerId:cid,customerName:c.name,phone:c.phone,kind:"payment",source:"payment",description:"Payment received",date,time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode+(note?" · "+note:""),paymentMode:mode,allocations,createdAt:Date.now()});
  window.saveSales?.();save();
- if(typeof window.addCollectionEntry==="function")window.addCollectionEntry("Credit Book Payment",c.name+" — "+mode,amount,mode);
- settled.forEach(s=>window.creditBookMarkSalePaid?.(s.id,mode));
+ if(typeof window.addCollectionEntry==="function")window.addCollectionEntry("Credit Book Payment",c.name+" — "+mode,amount,mode,paymentId);
  window.dispatchEvent(new Event("ledger-updated"));closeAction();showCustomer(cid);render();
  alert("చెల్లింపు నమోదు అయింది.");
  notifyPendingCustomerBalances(cid);

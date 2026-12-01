@@ -20,14 +20,20 @@
     window.dispatchEvent(new Event("ledger-updated"));
   }
 
-  async function addCollectionEntry(source,details,amount,mode="Cash"){
+  async function addCollectionEntry(source,details,amount,mode="Cash",idempotencyKey=""){
     amount=num(amount);
     if(!Number.isFinite(amount)||amount<=0){alert("Enter a valid collection amount.");return false;}
     if(!window.auth?.currentUser){alert("Login required.");return false;}
     if(!window.__cloudReady){alert("Cloud connection is not ready. Please try again.");return false;}
     if(!["Cash","UPI"].includes(mode)){alert("Choose Cash or UPI.");return false;}
+    const key=String(idempotencyKey||"").trim();
+    if(key){
+      const existing=window.collections.find(e=>e&&e.idempotencyKey===key);
+      if(existing)return true;
+    }
     const entry={
       id:window.uid?.("coll")||("coll_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)),
+      ...(key?{idempotencyKey:key}:{}),
       date:today(),
       time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),
       source:String(source??"").slice(0,100),
