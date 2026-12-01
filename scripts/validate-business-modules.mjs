@@ -588,4 +588,8 @@ for (const key of ["types","stock","sales","wanting","expenses","services","coll
 assert.match(firebaseCloud, /window\.creditBookEntries = Array\.isArray\(creditBookEntries\) \? creditBookEntries : \[\]/, "Missing Credit Book data must clear previous account state");
 assert.match(firebaseCloud, /window\.services = \[\]/, "Logout must clear service records from memory");
 assert.match(firebaseCloud, /window\.__cloudReady = false/, "Logout must disable cloud writes until the next account is loaded");
+assert.match(firebaseCloud, /auth\.currentUser\?\.uid !== user\.uid/, "Delayed writes must be rejected after the authenticated UID changes");
+assert.match(firebaseCloud, /const pullUser = auth\.currentUser/, "Cloud pulls must capture the requesting account");
+assert.match(firebaseCloud, /auth\.currentUser\?\.uid !== pullUser\.uid/, "Stale cloud pull responses must not overwrite the active account");
+
 console.log("Account isolation checks passed: no global service cache, missing cloud documents clear state, and logout clears prior-account records.");
