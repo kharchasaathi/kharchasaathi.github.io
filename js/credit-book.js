@@ -1,200 +1,285 @@
 /* =========================================================
-   KHARCHASAATHI — CREDIT BOOK / KHATA
-   Customer-wise credit ledger. Sales remain the source of
-   truth; this module stores linked sale entries and manual
-   legacy entries separately in the user's Firestore data.
+   KHARCHASAATHI — CUSTOMER CREDIT KHATA BOOK
+   Backward-compatible v1: keeps creditBookEntries as the
+   source of persistence; pages and balances are derived.
 ========================================================= */
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
+const PAGE_SIZE=12;
 const money=v=>"₹"+(Number(v)||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const round=v=>Math.round((Number(v)||0)*100)/100;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const normPhone=v=>{let d=String(v||"").replace(/\D/g,"");if(d.length>10&&d.startsWith("91"))d=d.slice(-10);if(d.length===11&&d.startsWith("0"))d=d.slice(1);return d;};
 const today=()=>window.todayDate?window.todayDate():new Date().toISOString().slice(0,10);
-const uid=()=>window.uid?window.uid("khata"):("khata_"+Math.random().toString(36).slice(2,10));
+const uid=()=>window.uid?window.uid("khata"):("khata_"+Date.now().toString(36)+Math.random().toString(36).slice(2,8));
 const entries=()=>Array.isArray(window.creditBookEntries)?window.creditBookEntries:(window.creditBookEntries=[]);
 const save=()=>{window.cloudSaveDebounced?.("creditBookEntries",entries());window.dispatchEvent(new Event("credit-book-updated"));};
+const dateLabel=v=>{if(!v)return "—";const p=String(v).split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:String(v);};
 function customerIdFor(name,phone){
- const p=normPhone(phone), matches=[...new Set(entries().filter(x=>normPhone(x.phone)===p&&p).map(x=>x.customerId))];
+ const p=normPhone(phone),matches=[...new Set(entries().filter(x=>normPhone(x.phone)===p&&p).map(x=>x.customerId))];
  if(!matches.length)return uid();
  if(matches.length===1){
-   const prior=entries().find(x=>x.customerId===matches[0]);
-   if(String(prior?.customerName||"").trim().toLowerCase()===String(name||"").trim().toLowerCase()||!name)return matches[0];
-   return confirm('ఈ ఫోన్ నంబర్ ఇప్పటికే "'+(prior?.customerName||"Customer")+'" ఖాతాలో ఉంది. "'+name+'" కూడా అదే కస్టమరా?\n\nOK = అదే కస్టమర్ ఖాతాలో జోడించు\nCancel = వేరే ఖాతా సృష్టించు')?matches[0]:uid();
+  const prior=entries().find(x=>x.customerId===matches[0]);
+  if(String(prior?.customerName||"").trim().toLowerCase()===String(name||"").trim().toLowerCase()||!name)return matches[0];
+  return confirm('ఈ ఫోన్ నంబర్ ఇప్పటికే "'+(prior?.customerName||"Customer")+'" ఖాతాలో ఉంది. "'+name+'" కూడా అదే కస్టమరా?\n\nOK = అదే ఖాతా\nCancel = వేరే ఖాతా')?matches[0]:uid();
  }
  const labels=matches.map(id=>{const e=entries().find(x=>x.customerId===id);return e?.customerName||"Customer";});
- const answer=prompt("ఈ ఫోన్ నంబర్‌కు ఒకటి కంటే ఎక్కువ ఖాతాలు ఉన్నాయి. సరైన కస్టమర్ నంబర్ ఎంచుకోండి:\n"+labels.map((n,i)=>(i+1)+". "+n).join("\n")+"\n0. కొత్త ఖాతా");
+ const answer=prompt("ఈ ఫోన్ నంబర్‌కు ఒకటి కంటే ఎక్కువ ఖాతాలు ఉన్నాయి. సరైన ఖాతా ఎంచుకోండి:\n"+labels.map((n,i)=>(i+1)+". "+n).join("\n")+"\n0. కొత్త ఖాతా");
  const index=Number(answer)-1;
  return Number.isInteger(index)&&index>=0&&index<matches.length?matches[index]:uid();
 }
 function customerSummary(){
  const map=new Map();
  entries().forEach(e=>{
-   if(!e||!e.customerId)return;
-   let c=map.get(e.customerId);
-   if(!c){c={id:e.customerId,name:e.customerName||"Unnamed customer",phone:e.phone||"",debit:0,paid:0,balance:0,oldest:"",count:0,entries:[]};map.set(e.customerId,c);}
-   if(e.customerName)c.name=e.customerName;
-   if(e.phone)c.phone=e.phone;
-   c.entries.push(e);c.count++;
-   if(e.kind==="payment"){}
-   else {c.debit+=Number(e.amount)||0;c.paid+=Number(e.paidAmount)||0;if((Number(e.amount)||0)>(Number(e.paidAmount)||0)&&(!c.oldest||String(e.date)<c.oldest))c.oldest=e.date;}
+  if(!e||!e.customerId)return;
+  let c=map.get(e.customerId);
+  if(!c){c={id:e.customerId,name:e.customerName||"Unnamed customer",phone:e.phone||"",debit:0,paid:0,balance:0,oldest:"",lastDate:"",count:0,entries:[]};map.set(e.customerId,c);}
+  if(e.customerName)c.name=e.customerName;if(e.phone)c.phone=e.phone;
+  c.entries.push(e);c.count++;
+  if(e.date&&(!c.lastDate||String(e.date)>c.lastDate))c.lastDate=String(e.date);
+  if(e.kind!=="payment"&&e.kind!=="customer"){
+   const amount=Math.max(0,Number(e.amount)||0),paid=Math.min(amount,Math.max(0,Number(e.paidAmount)||0));
+   c.debit+=amount;c.paid+=paid;
+   if(amount>paid&&(!c.oldest||String(e.date)<c.oldest))c.oldest=String(e.date);
+  }
  });
- return [...map.values()].map(c=>({...c,balance:Math.max(0,c.debit-c.paid)})).filter(c=>c.debit>0||c.entries.length);
+ return [...map.values()].map(c=>({...c,debit:round(c.debit),paid:round(c.paid),balance:round(Math.max(0,c.debit-c.paid))})).filter(c=>c.entries.length);
 }
+function getCustomer(cid){return customerSummary().find(c=>c.id===cid);}
 function daysOld(date){if(!date)return 0;const d=new Date(date+"T00:00:00");return Math.max(0,Math.floor((new Date(today()+"T00:00:00")-d)/86400000));}
 function addSale(sale){
  if(!sale||String(sale.status).toLowerCase()!=="credit")return true;
  if(entries().some(e=>e.saleId===sale.id))return true;
  const name=String(sale.customer||"").trim(),phone=normPhone(sale.phone);
  if(!name||phone.length!==10){alert("Credit sale కోసం కస్టమర్ పేరు మరియు సరైన 10 అంకెల మొబైల్ నంబర్ తప్పనిసరి.");return false;}
- const cid=customerIdFor(name,phone);
- entries().push({id:uid(),customerId:cid,customerName:name,phone,kind:"sale",source:"sale",saleId:sale.id,description:[sale.product||"Product",sale.type||"",sale.subcategory||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",amount:Number(sale.total||sale.subtotal||0),paidAmount:Number(sale.creditPaidAmount||0),note:"Auto-added from credit sale",createdAt:Date.now()});
- sale.creditCustomerId=cid;
- save();return true;
+ const cid=sale.creditCustomerId||customerIdFor(name,phone);
+ entries().push({id:uid(),customerId:cid,customerName:name,phone,kind:"sale",source:"sale",saleId:sale.id,description:[sale.product||"Product",sale.type||"",sale.subcategory||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",qty:Number(sale.qty)||0,amount:round(sale.total||sale.subtotal||0),paidAmount:round(sale.creditPaidAmount||0),note:"Auto-added from credit sale",createdAt:Date.now()});
+ sale.creditCustomerId=cid;save();return true;
 }
 function markSalePaid(saleId,mode){
  const sale=(window.sales||[]).find(s=>s.id===saleId);if(!sale)return false;
  let e=entries().find(x=>x.saleId===saleId);
- // Recover a missing linked book row safely when a legacy/older sale is cleared.
  if(!e){
-   const name=String(sale.customer||"").trim(),phone=normPhone(sale.phone);
-   if(!name||phone.length!==10)return false;
-   const cid=sale.creditCustomerId||customerIdFor(name,phone);
-   e={id:uid(),customerId:cid,customerName:name,phone,kind:"sale",source:"sale",saleId,description:[sale.product||"Product",sale.type||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",amount:Number(sale.total||sale.subtotal||0),paidAmount:0,note:"Recovered from cleared credit sale",createdAt:Date.now()};
-   entries().push(e);
+  const name=String(sale.customer||"").trim(),phone=normPhone(sale.phone);
+  if(!name||phone.length!==10)return false;
+  const cid=sale.creditCustomerId||customerIdFor(name,phone);
+  e={id:uid(),customerId:cid,customerName:name,phone,kind:"sale",source:"sale",saleId,description:[sale.product||"Product",sale.type||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",qty:Number(sale.qty)||0,amount:round(sale.total||sale.subtotal||0),paidAmount:0,note:"Recovered from cleared credit sale",createdAt:Date.now()};
+  entries().push(e);
  }
  const amount=Math.max(0,Number(e.amount)||Number(sale.total)||0);
  const wasAlreadySettled=(Number(e.paidAmount)||0)+0.001>=amount;
  const alreadyRecorded=entries().some(x=>x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===saleId);
  e.paidAmount=amount;e.lastPaymentDate=today();e.status="paid";
  sale.creditPaidAmount=amount;sale.creditBookSynced=true;
- // A customer-level payment row already documents khata collections; do not add
- // a second sale-level payment row when that same collection settles this sale.
  if(!wasAlreadySettled&&!alreadyRecorded){
-   entries().push({id:uid(),customerId:e.customerId,customerName:e.customerName,phone:e.phone,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit cleared — "+(sale.product||"Credit sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",createdAt:Date.now()});
+  entries().push({id:uid(),customerId:e.customerId,customerName:e.customerName,phone:e.phone,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit cleared — "+(sale.product||"Credit sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",createdAt:Date.now()});
  }
  save();return true;
 }
 function notifyPendingCustomerBalances(paidCustomerId){
- const pending=customerSummary().filter(c=>c.balance>0).sort((a,b)=>b.balance-a.balance);
+ const pending=customerSummary().filter(c=>c.balance>0&&c.id!==paidCustomerId).sort((a,b)=>String(a.oldest||"9999").localeCompare(String(b.oldest||"9999")));
  if(!pending.length)return;
  const lines=pending.map(c=>"• "+c.name+" ("+c.phone+") — "+money(c.balance));
  const total=pending.reduce((sum,c)=>sum+c.balance,0);
- const title="ఇతర కస్టమర్ల పెండింగ్ బాకీలు";
- const message=title+"\n\n"+lines.join("\n")+"\n\nమొత్తం పెండింగ్: "+money(total);
- // Display a reminder only; never alter another customer's balance.
- alert(message);
+ alert("ఇతర కస్టమర్ల పెండింగ్ బాకీలు\n\n"+lines.join("\n")+"\n\nమొత్తం పెండింగ్: "+money(total));
 }
 function reconcileClearedSales(){
  let changed=false;
  (window.sales||[]).forEach(s=>{
-   if(String(s.status).toLowerCase()==="paid"&&s.fromCredit&&s.id){
-     const e=entries().find(x=>x.saleId===s.id);
-     const paymentExists=entries().some(x=>x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===s.id);
-     if(!e||Number(e.paidAmount||0)+0.001<Number(e.amount||s.total||0)||!paymentExists){
-       if(markSalePaid(s.id,s.paymentMode||"Cash"))changed=true;
-     }
+  if(String(s.status).toLowerCase()==="paid"&&s.fromCredit&&s.id){
+   const e=entries().find(x=>x.saleId===s.id);
+   const paymentExists=entries().some(x=>x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===s.id);
+   if(!e||Number(e.paidAmount||0)+0.001<Number(e.amount||s.total||0)||(!paymentExists&&Number(e?.paidAmount||0)<Number(e?.amount||s.total||0))){
+    if(markSalePaid(s.id,s.paymentMode||"Cash"))changed=true;
    }
+  }
  });
  if(changed)save();
 }
-function addManual(){
- const name=$("cbManualName")?.value.trim(),phone=normPhone($("cbManualPhone")?.value),desc=$("cbManualDesc")?.value.trim(),amount=Number($("cbManualAmount")?.value),date=$("cbManualDate")?.value||today(),note=$("cbManualNote")?.value.trim()||"";
- if(!name||phone.length!==10||!desc||!Number.isFinite(amount)||amount<=0){alert("కస్టమర్ పేరు, సరైన 10 అంకెల నంబర్, వివరాలు, సరైన మొత్తం నమోదు చేయండి.");return;}
+function addCustomer(name,phone){
+ name=String(name||"").trim();phone=normPhone(phone);
+ if(name.length<2||phone.length!==10){alert("కస్టమర్ పేరు మరియు సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి.");return;}
  const cid=customerIdFor(name,phone);
- entries().push({id:uid(),customerId:cid,customerName:name,phone,kind:"manual",source:"manual",description:desc,date,amount,paidAmount:0,note,createdAt:Date.now()});
- save();["cbManualName","cbManualPhone","cbManualDesc","cbManualAmount","cbManualNote"].forEach(id=>{if($(id))$(id).value="";});
- render();alert("పాత బకాయి ఖాతా బుక్‌లో నమోదు అయింది.");
+ const existing=entries().find(e=>e.customerId===cid);
+ if(existing){closeAction();showCustomer(cid);return;}
+ entries().push({id:uid(),customerId:cid,customerName:name,phone,kind:"customer",source:"manual-customer",description:"Customer account created",date:today(),amount:0,paidAmount:0,createdAt:Date.now()});
+ save();closeAction();render();showCustomer(cid);
 }
-function recordPayment(cid){
- const c=customerSummary().find(x=>x.id===cid);if(!c||c.balance<=0)return;
- const raw=prompt(c.name+" — మొత్తం బకాయి "+money(c.balance)+"\nఇప్పుడు అందుకున్న మొత్తం నమోదు చేయండి:");
- if(raw===null||raw.trim()==="")return;
- const amountRaw=Number(raw);if(!Number.isFinite(amountRaw)||amountRaw<=0||Math.abs(amountRaw*100-Math.round(amountRaw*100))>1e-7)return alert("చెల్లింపు మొత్తాన్ని రెండు దశాంశాల వరకు మాత్రమే నమోదు చేయండి.");const amount=Math.round(amountRaw*100)/100;if(amount>c.balance+0.001)return alert("చెల్లింపు మొత్తం బకాయి కంటే ఎక్కువ కాకూడదు.");
- const modeRaw=prompt("Payment mode: Cash / UPI","Cash");if(!modeRaw)return;
- const mode=modeRaw.trim().toLowerCase()==="upi"?"UPI":"Cash";
- let remaining=Math.round(amount*100)/100;
- const due=c.entries.filter(e=>e.kind!=="payment"&&(Number(e.amount)||0)>(Number(e.paidAmount)||0)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+function addCreditLines(cid,form){
+ const c=getCustomer(cid);if(!c)return;
+ const date=form.querySelector('[name="creditDate"]')?.value||today();
+ const note=String(form.querySelector('[name="creditNote"]')?.value||"").trim();
+ const lines=[...form.querySelectorAll("[data-cb-line]")].map(row=>({
+  description:String(row.querySelector('[name="description"]')?.value||"").trim(),
+  qty:Number(row.querySelector('[name="qty"]')?.value)||0,
+  amount:round(row.querySelector('[name="amount"]')?.value)
+ })).filter(x=>x.description&&x.amount>0);
+ if(!lines.length){alert("కనీసం ఒక వస్తువు వివరాలు మరియు సరైన మొత్తం నమోదు చేయండి.");return;}
+ if(lines.some(x=>!Number.isFinite(x.amount)||x.amount<=0)){alert("ప్రతి వస్తువు మొత్తాన్ని సరిగా నమోదు చేయండి.");return;}
+ lines.forEach(line=>entries().push({id:uid(),customerId:cid,customerName:c.name,phone:c.phone,kind:"manual",source:"manual",description:line.description,date,qty:line.qty||0,amount:line.amount,paidAmount:0,note,createdAt:Date.now()}));
+ save();closeAction();showCustomer(cid);render();
+}
+function editManualEntry(entryId,form){
+ const e=entries().find(x=>x.id===entryId&&x.kind==="manual"&&!x.saleId);if(!e)return;
+ const description=String(form.querySelector('[name="description"]')?.value||"").trim();
+ const date=form.querySelector('[name="creditDate"]')?.value||"";
+ const amount=round(form.querySelector('[name="amount"]')?.value);
+ const qty=Number(form.querySelector('[name="qty"]')?.value)||0;
+ if(!description||!date||amount<=0){alert("తేదీ, వివరాలు, మొత్తం సరిగా నమోదు చేయండి.");return;}
+ e.description=description;e.date=date;e.amount=amount;e.qty=qty;e.updatedAt=Date.now();
+ save();closeAction();showCustomer(e.customerId);render();
+}
+function allocatePayment(cid,amount,date,mode,note){
+ const c=getCustomer(cid);if(!c||c.balance<=0)return false;
+ amount=round(amount);
+ if(!Number.isFinite(amount)||amount<=0||amount>c.balance+0.001){alert("చెల్లింపు మొత్తం మిగిలిన బకాయి కంటే ఎక్కువ కాకూడదు.");return false;}
+ let remaining=amount;
+ const due=c.entries.filter(e=>e.kind!=="payment"&&e.kind!=="customer"&&(Number(e.amount)||0)>(Number(e.paidAmount)||0)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.createdAt||0)-Number(b.createdAt||0));
  const settled=[];
  due.forEach(e=>{
-   if(remaining<=0)return;
-   const open=Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0));
-   const take=Math.min(open,remaining);
-   e.paidAmount=Math.round(((Number(e.paidAmount)||0)+take)*100)/100;
-   remaining=Math.round((remaining-take)*100)/100;
-   if(e.saleId){const s=(window.sales||[]).find(x=>x.id===e.saleId);if(s){s.creditPaidAmount=e.paidAmount;if(e.paidAmount+0.001>=Number(e.amount)){s.status="Paid";s.fromCredit=true;s.paymentMode=mode;settled.push(s);}}}
+  if(remaining<=0)return;
+  const open=Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0));
+  const take=Math.min(open,remaining);
+  e.paidAmount=round((Number(e.paidAmount)||0)+take);remaining=round(remaining-take);
+  if(e.saleId){
+   const sale=(window.sales||[]).find(s=>s.id===e.saleId);
+   if(sale){sale.creditPaidAmount=e.paidAmount;if(e.paidAmount+0.001>=Number(e.amount)){sale.status="Paid";sale.fromCredit=true;sale.paymentMode=mode;settled.push(sale);}}
+  }
  });
- entries().push({id:uid(),customerId:cid,customerName:c.name,phone:c.phone,kind:"payment",source:"payment",description:"Payment received",date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount:amount,note:mode,createdAt:Date.now()});
+ entries().push({id:uid(),customerId:cid,customerName:c.name,phone:c.phone,kind:"payment",source:"payment",description:"Payment received",date,time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode+(note?" · "+note:""),paymentMode:mode,createdAt:Date.now()});
  window.saveSales?.();save();
  if(typeof window.addCollectionEntry==="function")window.addCollectionEntry("Credit Book Payment",c.name+" — "+mode,amount,mode);
- // Recognise sale profit/investment/GST only when the linked credit sale is fully settled.
- settled.forEach(async s=>{
-   if(!s.creditLedgerPosted&&typeof window.updateLedgerField==="function"){
-     try{if(Number(s.profit||0)===0)s.profit=Number(s.subtotal??s.total)-Number(s.cost||0);
-       if(s.profit)await window.updateLedgerField("salesProfit",s.profit);
-       if(Number(s.cost)>0)await window.updateLedgerField("salesInvestmentReturn",Number(s.cost));
-       if(Number(s.gstAmount)>0)await window.updateLedgerField("gstCollected",Number(s.gstAmount));
-       s.creditLedgerPosted=true;
-     }catch(err){console.warn("Credit Book ledger posting failed",err);}
-   }
- });
- window.dispatchEvent(new Event("ledger-updated"));render();
+ settled.forEach(s=>window.creditBookMarkSalePaid?.(s.id,mode));
+ window.dispatchEvent(new Event("ledger-updated"));closeAction();showCustomer(cid);render();
  alert("చెల్లింపు నమోదు అయింది.");
- // After every credit-book collection, show all customers who still have a balance.
  notifyPendingCustomerBalances(cid);
+ return true;
+}
+function statementEvents(c){
+ const debit=c.entries.filter(e=>e.kind!=="payment"&&e.kind!=="customer"&&(Number(e.amount)||0)>0).map(e=>({type:"debit",date:e.date||"",time:e.time||"",amount:round(e.amount),description:e.description||"Credit entry",qty:Number(e.qty)||0,entry:e,createdAt:Number(e.createdAt)||0}));
+ const targetPaid=round(debit.reduce((s,x)=>s+Math.min(x.amount,Math.max(0,Number(x.entry.paidAmount)||0)),0));
+ let remaining=targetPaid;
+ const paymentRows=c.entries.filter(e=>e.kind==="payment").sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||String(a.time||"").localeCompare(String(b.time||""))||Number(a.createdAt||0)-Number(b.createdAt||0));
+ const payments=[];
+ paymentRows.forEach(e=>{
+  const amount=Math.min(Math.max(0,Number(e.amount)||0),remaining);
+  if(amount>0){payments.push({type:"payment",date:e.date||"",time:e.time||"",amount:round(amount),description:e.description||"Payment received",entry:e,createdAt:Number(e.createdAt)||0});remaining=round(remaining-amount);}
+ });
+ if(remaining>0){
+  const lastDate=paymentRows.reduce((d,e)=>String(e.date||"")>d?String(e.date):d,"")||c.entries.reduce((d,e)=>String(e.lastPaymentDate||e.date||"")>d?String(e.lastPaymentDate||e.date):d,"");
+  payments.push({type:"payment",date:lastDate||today(),time:"",amount:remaining,description:"పాత చెల్లింపు — మునుపటి రికార్డు",entry:null,createdAt:Number.MAX_SAFE_INTEGER});
+ }
+ return [...debit,...payments].sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.time).localeCompare(String(b.time))||a.createdAt-b.createdAt||(a.type==="debit"?-1:1));
+}
+function buildCustomerPages(c){
+ const events=statementEvents(c),pages=[];let balance=0;
+ for(let i=0;i<events.length;i+=PAGE_SIZE){
+  const group=events.slice(i,i+PAGE_SIZE),opening=round(balance);let credit=0,paid=0;
+  const rows=group.map(ev=>{
+   if(ev.type==="debit"){credit=round(credit+ev.amount);balance=round(balance+ev.amount);}
+   else{paid=round(paid+ev.amount);balance=round(balance-ev.amount);}
+   return {...ev,runningBalance:round(balance)};
+  });
+  pages.push({number:pages.length+1,opening,credit,paid,closing:round(balance),rows});
+ }
+ return pages.length?pages:[{number:1,opening:0,credit:0,paid:0,closing:0,rows:[]}];
+}
+function openAction(html){
+ const modal=$("cbActionModal"),content=$("cbActionContent");if(!modal||!content)return;
+ content.innerHTML=html;modal.hidden=false;modal.setAttribute("aria-hidden","false");
+}
+function closeAction(){const m=$("cbActionModal");if(m){m.hidden=true;m.setAttribute("aria-hidden","true");}}
+function openCustomerForm(){
+ openAction('<form id="cbCustomerForm" class="cb-action-form"><div class="cb-action-head"><div><span class="cb-kicker">NEW ACCOUNT</span><h3>కొత్త కస్టమర్</h3><p>కస్టమర్ వివరాలు నమోదు చేయండి.</p></div><button type="button" class="cb-icon-close" data-action="close-action">×</button></div><label>కస్టమర్ పేరు<input name="name" maxlength="100" required placeholder="పూర్తి పేరు"></label><label>మొబైల్ నంబర్<input name="phone" maxlength="15" inputmode="tel" required placeholder="10 అంకెల నంబర్"></label><div class="cb-form-actions"><button type="button" class="cb-btn" data-action="close-action">రద్దు</button><button class="cb-btn cb-btn-primary" type="submit">కస్టమర్ సేవ్ చేయి</button></div></form>');
+}
+function openCreditForm(cid){
+ const c=getCustomer(cid);if(!c)return;
+ openAction('<form id="cbCreditForm" data-customer="'+esc(cid)+'" class="cb-action-form"><div class="cb-action-head"><div><span class="cb-kicker">NEW CREDIT ENTRY</span><h3>కొత్త బాకీ నమోదు</h3><p>'+esc(c.name)+' · '+esc(c.phone)+'</p></div><button type="button" class="cb-icon-close" data-action="close-action">×</button></div><label>లావాదేవీ తేదీ<input type="date" name="creditDate" value="'+today()+'" required></label><div class="cb-lines-head"><b>వస్తువులు / వివరాలు</b><button type="button" class="cb-btn cb-btn-small" data-action="add-line">＋ మరో వస్తువు</button></div><div id="cbCreditLines">'+creditLineMarkup()+'</div><label>గమనిక (ఐచ్ఛికం)<input name="creditNote" maxlength="240" placeholder="అదనపు వివరాలు"></label><div class="cb-form-actions"><button type="button" class="cb-btn" data-action="close-action">రద్దు</button><button class="cb-btn cb-btn-primary" type="submit">ఖాతాలో నమోదు చేయి</button></div></form>');
+}
+function creditLineMarkup(){return '<div class="cb-credit-line" data-cb-line><label>వస్తువు / వివరాలు<input name="description" maxlength="160" required placeholder="Product / Service"></label><div class="cb-line-bottom"><label>Qty (ఐచ్ఛికం)<input name="qty" type="number" min="0" step="0.01" placeholder="1"></label><label>మొత్తం (₹)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00"></label><button type="button" class="cb-remove-line" data-action="remove-line" aria-label="Remove line">×</button></div></div>';}
+function openPaymentForm(cid){
+ const c=getCustomer(cid);if(!c||c.balance<=0){alert("ఈ కస్టమర్‌కు ప్రస్తుతం బకాయి లేదు.");return;}
+ openAction('<form id="cbPaymentForm" data-customer="'+esc(cid)+'" class="cb-action-form"><div class="cb-action-head"><div><span class="cb-kicker">RECEIVE PAYMENT</span><h3>చెల్లింపు నమోదు</h3><p>'+esc(c.name)+' · '+esc(c.phone)+'</p></div><button type="button" class="cb-icon-close" data-action="close-action">×</button></div><div class="cb-payment-due"><small>ప్రస్తుత బకాయి</small><b>'+money(c.balance)+'</b></div><label>చెల్లింపు తేదీ<input type="date" name="paymentDate" value="'+today()+'" required></label><label>అందుకున్న మొత్తం (₹)<input name="amount" type="number" min="0.01" max="'+c.balance+'" step="0.01" required placeholder="0.00"></label><label>చెల్లింపు విధానం<select name="mode"><option value="Cash">Cash</option><option value="UPI">UPI</option></select></label><label>నోట్ / Reference (ఐచ్ఛికం)<input name="note" maxlength="160" placeholder="UPI reference / note"></label><div class="cb-form-actions"><button type="button" class="cb-btn" data-action="close-action">రద్దు</button><button class="cb-btn cb-btn-primary" type="submit">చెల్లింపు సేవ్ చేయి</button></div></form>');
+}
+function openEditForm(entryId){
+ const e=entries().find(x=>x.id===entryId&&x.kind==="manual"&&!x.saleId);if(!e)return;
+ openAction('<form id="cbEditForm" data-entry="'+esc(entryId)+'" class="cb-action-form"><div class="cb-action-head"><div><span class="cb-kicker">EDIT HISTORICAL ENTRY</span><h3>పాత ఎంట్రీ మార్చండి</h3><p>మార్పు చేసిన వెంటనే అన్ని పేజీల బ్యాలెన్స్‌లు తిరిగి లెక్కించబడతాయి.</p></div><button type="button" class="cb-icon-close" data-action="close-action">×</button></div><label>తేదీ<input type="date" name="creditDate" value="'+esc(e.date||today())+'" required></label><label>వస్తువు / వివరాలు<input name="description" maxlength="160" value="'+esc(e.description||"")+'" required></label><label>Quantity<input name="qty" type="number" min="0" step="0.01" value="'+(Number(e.qty)||"")+'"></label><label>మొత్తం (₹)<input name="amount" type="number" min="0.01" step="0.01" value="'+Number(e.amount||0).toFixed(2)+'" required></label><div class="cb-form-actions"><button type="button" class="cb-btn" data-action="close-action">రద్దు</button><button class="cb-btn cb-btn-primary" type="submit">మార్పులు సేవ్ చేయి</button></div></form>');
 }
 function showCustomer(cid){
- const c=customerSummary().find(x=>x.id===cid);if(!c)return;
+ const c=getCustomer(cid);if(!c)return;
  const modal=$("cbCustomerModal"),body=$("cbCustomerDetails");if(!modal||!body)return;
- const rows=[...c.entries].sort((a,b)=>(String(a.date)+String(a.time||"")).localeCompare(String(b.date)+String(b.time||"")));
- body.innerHTML='<div class="cb-profile-head"><div><div class="cb-kicker">CUSTOMER KHATA</div><h3>'+esc(c.name)+'</h3><p>☎ '+esc(c.phone)+'</p></div><div class="cb-due">'+money(c.balance)+'<small>మిగిలిన బకాయి</small></div></div>'+
- '<div class="cb-ledger-paper"><div class="cb-paper-title">ఖాతా వివరాలు / ACCOUNT STATEMENT</div><div class="cb-paper-head"><span>తేదీ</span><span>వివరాలు</span><span>తీసుకున్నది</span><span>చెల్లించింది</span><span>బాకీ</span></div>'+
- rows.map(e=>{const debit=e.kind==="payment"?0:Number(e.amount)||0,pay=e.kind==="payment"?Number(e.amount)||0:0,paidOnEntry=Number(e.paidAmount)||0;return '<div class="cb-paper-row"><span>'+esc(e.date||"—")+'</span><span><b>'+esc(e.description||"Payment")+'</b><small>'+esc(e.note||e.source||"")+'</small></span><span>'+(debit?money(debit):"—")+'</span><span>'+(pay?money(pay):"—")+'</span><span>'+money(e.kind==="payment"?0:Math.max(0,debit-paidOnEntry))+'</span></div>';}).join("")+
- '</div><div class="cb-detail-actions"><button class="cb-btn cb-btn-primary" onclick="creditBookRecordPayment('+JSON.stringify(cid).replace(/"/g,"&quot;")+')">＋ చెల్లింపు నమోదు</button><button class="cb-btn" onclick="creditBookPrintCustomer('+JSON.stringify(cid).replace(/"/g,"&quot;")+')">ప్రింట్ / PDF</button></div>';
+ const pages=buildCustomerPages(c);
+ body.innerHTML='<div class="cb-profile-head"><div><div class="cb-kicker">CUSTOMER KHATA</div><h3>'+esc(c.name)+'</h3><p>☎ '+esc(c.phone)+'</p><small>చివరి లావాదేవీ: '+dateLabel(c.lastDate)+'</small></div><div class="cb-due">'+money(c.balance)+'<small>ప్రస్తుత బకాయి</small></div></div><div class="cb-detail-toolbar"><button class="cb-btn cb-btn-primary" data-action="add-credit" data-customer="'+esc(cid)+'">＋ కొత్త బాకీ</button><button class="cb-btn" data-action="record-payment" data-customer="'+esc(cid)+'">₹ చెల్లింపు</button><button class="cb-btn" data-action="print-customer" data-customer="'+esc(cid)+'">🖨️ Print / PDF</button></div><div class="cb-pages">'+pages.map(page=>'<article class="cb-page"><div class="cb-page-heading"><b>ఖాతా పుస్తకం · PAGE '+page.number+'</b><span>పేజీ '+page.number+'</span></div><div class="cb-page-opening">Opening Balance <b>'+money(page.opening)+'</b></div><div class="cb-ledger-scroll"><table class="cb-ledger-table"><thead><tr><th>తేదీ</th><th>వివరాలు</th><th>బాకీ (+)</th><th>చెల్లింపు (−)</th><th>మిగులు</th><th></th></tr></thead><tbody>'+page.rows.map(row=>'<tr><td>'+dateLabel(row.date)+'</td><td><b>'+esc(row.description)+'</b>'+(row.qty?'<small>Qty: '+row.qty+'</small>':'')+(row.entry?.note?'<small>'+esc(row.entry.note)+'</small>':'')+'</td><td class="cb-debit">'+(row.type==="debit"?money(row.amount):"—")+'</td><td class="cb-credit">'+(row.type==="payment"?money(row.amount):"—")+'</td><td><b>'+money(row.runningBalance)+'</b></td><td>'+(row.type==="debit"&&row.entry?.kind==="manual"&&!row.entry?.saleId?'<button class="cb-edit-entry" data-action="edit-entry" data-entry="'+esc(row.entry.id)+'" aria-label="Edit entry">✎</button>':'')+'</td></tr>').join("")+'</tbody></table></div><div class="cb-page-totals"><span>ఈ పేజీ బాకీ <b>'+money(page.credit)+'</b></span><span>ఈ పేజీ చెల్లింపు <b>'+money(page.paid)+'</b></span><span>Closing Balance <b>'+money(page.closing)+'</b></span></div></article>').join("")+'</div><p class="cb-ledger-note">Sales నుంచి వచ్చిన entriesను Sales Moduleలోనే మార్చాలి. Manual / Historical entriesను ఇక్కడ Edit చేయవచ్చు. ప్రతి మార్పుతో పేజీ Opening మరియు Closing Balances ఆటోమేటిక్‌గా తిరిగి లెక్కించబడతాయి.</p>';
  modal.hidden=false;modal.setAttribute("aria-hidden","false");
 }
 function closeCustomer(){const m=$("cbCustomerModal");if(m){m.hidden=true;m.setAttribute("aria-hidden","true");}}
 function render(){
  const root=$("creditBookPanel");if(!root)return;
- const customers=customerSummary(),total=customers.reduce((s,c)=>s+c.balance,0),overdue=customers.filter(c=>c.balance>0).length;
- const byBalance=[...customers].filter(c=>c.balance>0).sort((a,b)=>b.balance-a.balance).slice(0,5);
- const byAge=[...customers].filter(c=>c.balance>0).sort((a,b)=>daysOld(a.oldest)-daysOld(b.oldest)).reverse().slice(0,5);
- const maxBal=Math.max(1,...byBalance.map(c=>c.balance)),maxAge=Math.max(1,...byAge.map(c=>daysOld(c.oldest)));
- const search=($("cbSearch")?.value||"").toLowerCase(),filtered=customers.filter(c=>(c.name+" "+c.phone).toLowerCase().includes(search)).sort((a,b)=>a.name.localeCompare(b.name));
- $("cbTotalDue").textContent=money(total);$("cbCustomerCount").textContent=String(customers.length);$("cbOverdueCount").textContent=String(overdue);
- $("cbBalanceBars").innerHTML=byBalance.length?byBalance.map(c=>'<div class="cb-bar-row"><span>'+esc(c.name)+'</span><div class="cb-track"><i style="width:'+Math.max(4,c.balance/maxBal*100)+'%"></i></div><b>'+money(c.balance)+'</b></div>').join(""):'<div class="cb-empty">ఇంకా బకాయిలు లేవు</div>';
- $("cbAgeBars").innerHTML=byAge.length?byAge.map(c=>'<div class="cb-bar-row cb-age-row"><span>'+esc(c.name)+'</span><div class="cb-track"><i style="width:'+Math.max(4,daysOld(c.oldest)/maxAge*100)+'%"></i></div><b>'+daysOld(c.oldest)+' రోజులు</b></div>').join(""):'<div class="cb-empty">పెండింగ్ ఖాతాలు లేవు</div>';
- $("cbCustomerRows").innerHTML=filtered.length?filtered.map((c,i)=>'<button class="cb-customer-row" onclick="creditBookOpenCustomer('+JSON.stringify(c.id).replace(/"/g,"&quot;")+')"><span class="cb-serial">'+(i+1)+'</span><span class="cb-customer-name"><b>'+esc(c.name)+'</b><small>☎ '+esc(c.phone||"నంబర్ లేదు")+' · '+c.count+' entries</small></span><span class="cb-balance">'+money(c.balance)+'<small>బకాయి</small></span><span class="cb-arrow">›</span></button>').join(""):'<div class="cb-empty">కస్టమర్ ఖాతాలు ఇంకా లేవు. క్రెడిట్ సేల్ ఆటోమేటిక్‌గా ఇక్కడ కనిపిస్తుంది లేదా పాత బకాయిని Manual Entry ద్వారా నమోదు చేయండి.</div>';
+ const customers=customerSummary(),total=round(customers.reduce((s,c)=>s+c.balance,0)),pending=customers.filter(c=>c.balance>0).length;
+ const due=$("cbTotalDue"),count=$("cbCustomerCount"),overdue=$("cbOverdueCount");
+ if(due)due.textContent=money(total);if(count)count.textContent=String(customers.length);if(overdue)overdue.textContent=String(pending);
+ const search=String($("cbSearch")?.value||"").trim().toLowerCase();
+ const filtered=customers.filter(c=>(c.name+" "+c.phone).toLowerCase().includes(search)).sort((a,b)=>a.name.localeCompare(b.name));
+ const list=$("cbCustomerRows");
+ if(list)list.innerHTML=filtered.length?filtered.map((c,i)=>'<button class="cb-customer-row" data-action="open-customer" data-customer="'+esc(c.id)+'"><span class="cb-serial">'+(i+1)+'</span><span class="cb-customer-name"><b>'+esc(c.name)+'</b><small>☎ '+esc(c.phone||"నంబర్ లేదు")+' · చివరి లావాదేవీ '+dateLabel(c.lastDate)+'</small><small>మొత్తం క్రెడిట్ '+money(c.debit)+' · చెల్లింపు '+money(c.paid)+'</small></span><span class="cb-balance">'+money(c.balance)+'<small>బకాయి</small></span><span class="cb-arrow">›</span></button>').join(""):'<div class="cb-empty">ఇంకా కస్టమర్ ఖాతాలు లేవు. కొత్త కస్టమర్‌ను జోడించండి లేదా Salesలో Credit Sale నమోదు చేయండి.</div>';
 }
 function printCustomer(cid){
- const c=customerSummary().find(x=>x.id===cid);if(!c)return;
- const rows=c.entries.map(e=>'<tr><td>'+esc(e.date)+'</td><td>'+esc(e.description||"Payment")+'</td><td>'+(e.kind==="payment"?"—":money(e.amount))+'</td><td>'+(e.kind==="payment"?money(e.amount):money(e.paidAmount))+'</td></tr>').join("");
- const w=window.open("","_blank");if(!w)return alert("Allow pop-ups to print this khata.");
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Khata - '+esc(c.name)+'</title><style>body{font:14px Arial;padding:28px;color:#172554}h1{color:#4338ca}table{width:100%;border-collapse:collapse;margin-top:20px}td,th{border:1px solid #c7d2fe;padding:10px;text-align:left}th{background:#eef2ff}.total{font-size:22px;color:#b91c1c;text-align:right;margin-top:20px}</style></head><body><h1>KHARCHASAATHI · ఖాతా బుక్</h1><h2>'+esc(c.name)+'</h2><p>'+esc(c.phone)+'</p><table><thead><tr><th>Date</th><th>Details</th><th>Credit</th><th>Paid</th></tr></thead><tbody>'+rows+'</tbody></table><div class="total">Balance Due: '+money(c.balance)+'</div><script>window.print()<\/script></body></html>');w.document.close();
+ const c=getCustomer(cid);if(!c)return;
+ const pages=buildCustomerPages(c);
+ const pageHtml=pages.map(p=>'<section class="page"><h3>ఖాతా పుస్తకం · Page '+p.number+'</h3><p>Opening Balance: '+money(p.opening)+'</p><table><thead><tr><th>Date</th><th>Details</th><th>Credit</th><th>Payment</th><th>Balance</th></tr></thead><tbody>'+p.rows.map(r=>'<tr><td>'+dateLabel(r.date)+'</td><td>'+esc(r.description)+(r.qty?' · Qty '+r.qty:"")+'</td><td>'+(r.type==="debit"?money(r.amount):"—")+'</td><td>'+(r.type==="payment"?money(r.amount):"—")+'</td><td>'+money(r.runningBalance)+'</td></tr>').join("")+'</tbody></table><p class="closing">Page Credit: '+money(p.credit)+' | Payment: '+money(p.paid)+' | Closing Balance: '+money(p.closing)+'</p></section>').join("");
+ const business=window.ksBusinessProfile||{};
+ const w=window.open("","_blank");if(!w){alert("Print కోసం browser pop-ups అనుమతించండి.");return;}
+ w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Khata - '+esc(c.name)+'</title><style>body{font:13px Arial,sans-serif;color:#172033;padding:22px}h1{margin:0;color:#3730a3}.meta{margin:8px 0 20px}.page{page-break-after:always;margin-bottom:24px}.page:last-child{page-break-after:auto}h3{background:#eef2ff;padding:10px;border:1px solid #c7d2fe}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}.closing{text-align:right;font-weight:bold;margin-top:12px}.grand{font-size:18px;text-align:right;font-weight:bold;color:#991b1b}@media print{body{padding:0}.page{break-after:page}}</style></head><body><h1>'+esc(business.name||"KHARCHASAATHI")+' · ఖాతా బుక్</h1><div class="meta"><b>Customer:</b> '+esc(c.name)+'<br><b>Mobile:</b> '+esc(c.phone)+'<br><b>Generated:</b> '+dateLabel(today())+'</div>'+pageHtml+'<p class="grand">మొత్తం బకాయి: '+money(c.balance)+'</p><script>window.onload=()=>window.print()<\/script></body></html>');
+ w.document.close();
 }
 function migrateLegacy(){
  let changed=false;
  (window.sales||[]).filter(s=>String(s.status).toLowerCase()==="credit"&&s.customer&&normPhone(s.phone).length===10).forEach(s=>{
-   if(!entries().some(e=>e.saleId===s.id)){addSale(s);changed=true;}
+  if(!entries().some(e=>e.saleId===s.id)){addSale(s);changed=true;}
  });
  if(changed)render();
+}
+function handleActionClick(event){
+ const button=event.target.closest("[data-action]");if(!button)return;
+ const action=button.dataset.action,cid=button.dataset.customer;
+ if(action==="close-action")closeAction();
+ if(action==="open-customer")showCustomer(cid);
+ if(action==="add-credit")openCreditForm(cid);
+ if(action==="record-payment")openPaymentForm(cid);
+ if(action==="print-customer")printCustomer(cid);
+ if(action==="edit-entry")openEditForm(button.dataset.entry);
+ if(action==="add-line")$("cbCreditLines")?.insertAdjacentHTML("beforeend",creditLineMarkup());
+ if(action==="remove-line"){const lines=$$("cbCreditLines");if(lines?.children.length>1)button.closest("[data-cb-line]")?.remove();}
+}
+function $$(id){return $(id);}
+function init(){
+ $("cbManualAdd")?.addEventListener("click",()=>openCreditForm(getCustomer($("cbManualCustomer")?.value)?.id));
+ $("cbSearch")?.addEventListener("input",render);
+ $("cbAddCustomer")?.addEventListener("click",openCustomerForm);
+ $("cbAddHistorical")?.addEventListener("click",()=>{const first=customerSummary()[0];if(first)openCreditForm(first.id);else openCustomerForm();});
+ $("cbCustomerModal")?.addEventListener("click",e=>{if(e.target===$("cbCustomerModal"))closeCustomer();});
+ $("cbActionModal")?.addEventListener("click",e=>{if(e.target===$("cbActionModal"))closeAction();handleActionClick(e);});
+ $("cbActionContent")?.addEventListener("submit",e=>{
+  e.preventDefault();const form=e.target;
+  if(form.id==="cbCustomerForm")addCustomer(form.elements.name.value,form.elements.phone.value);
+  if(form.id==="cbCreditForm")addCreditLines(form.dataset.customer,form);
+  if(form.id==="cbPaymentForm")allocatePayment(form.dataset.customer,form.elements.amount.value,form.elements.paymentDate.value,form.elements.mode.value,form.elements.note.value.trim());
+  if(form.id==="cbEditForm")editManualEntry(form.dataset.entry,form);
+ });
+ $("cbManualDate")&&($("cbManualDate").value=today());
+ render();
 }
 window.creditBookAddSale=addSale;
 window.creditBookMarkSalePaid=markSalePaid;
 window.creditBookNotifyPendingBalances=notifyPendingCustomerBalances;
 window.creditBookReconcileClearedSales=reconcileClearedSales;
 window.creditBookOpenCustomer=showCustomer;
-window.creditBookRecordPayment=recordPayment;
+window.creditBookRecordPayment=cid=>openPaymentForm(cid);
 window.creditBookCloseCustomer=closeCustomer;
 window.creditBookPrintCustomer=printCustomer;
 window.renderCreditBook=render;
-document.addEventListener("DOMContentLoaded",()=>{
- $("cbManualAdd")?.addEventListener("click",addManual);
- $("cbSearch")?.addEventListener("input",render);
- $("cbCustomerModal")?.addEventListener("click",e=>{if(e.target===$("cbCustomerModal"))closeCustomer();});
- $("cbManualDate").value=today();
- render();
-});
+document.addEventListener("DOMContentLoaded",init);
 window.addEventListener("cloud-data-loaded",()=>{if(!Array.isArray(window.creditBookEntries))window.creditBookEntries=[];migrateLegacy();reconcileClearedSales();render();});
 window.addEventListener("credit-book-updated",render);
 window.addEventListener("sales-updated",()=>{migrateLegacy();reconcileClearedSales();render();});
