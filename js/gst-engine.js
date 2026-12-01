@@ -55,7 +55,8 @@ function renderSettings(){
   if(enabled)enabled.checked=s.enabled;
   const toggle=$("gstToggleButton");
   if(toggle){
-    toggle.textContent=s.enabled?"ON":"OFF";
+    const label=toggle.querySelector(".gst-toggle-label");
+    if(label)label.textContent=s.enabled?"ON":"OFF";
     toggle.classList.toggle("is-on",!!s.enabled);
     toggle.classList.toggle("is-off",!s.enabled);
     toggle.setAttribute("aria-pressed",String(!!s.enabled));
