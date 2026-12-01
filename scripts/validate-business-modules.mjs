@@ -474,3 +474,61 @@ assert.match(collectionSource, /function addCollectionEntry\(source,details,amou
 assert.match(collectionSource, /e\.idempotencyKey===key/, "Duplicate collection mirror must be rejected");
 
 console.log("Credit partial payments, outstanding-only collection and idempotency checks passed.");
+
+const creditBookVmWindow = {
+  creditBookEntries: [
+    { id:"khata-sale-1", customerId:"cust-1", customerName:"Test Customer", phone:"9876543210", kind:"sale", saleId:"sale-1", amount:1000, paidAmount:200 },
+    { id:"khata-sale-2", customerId:"cust-1", customerName:"Test Customer", phone:"9876543210", kind:"sale", saleId:"sale-2", amount:1000, paidAmount:0 },
+    { id:"khata-sale-3", customerId:"cust-1", customerName:"Test Customer", phone:"9876543210", kind:"sale", saleId:"sale-3", amount:1000, paidAmount:0 },
+    { id:"legacy-sale", customerId:"cust-1", customerName:"Test Customer", phone:"9876543210", kind:"sale", saleId:"legacy-sale", amount:500, paidAmount:0 },
+    { id:"legacy-payment", customerId:"cust-1", customerName:"Test Customer", phone:"9876543210", kind:"payment", source:"sale-credit-collection", saleId:"legacy-sale", amount:500 }
+  ],
+  sales: [
+    { id:"sale-1", customer:"Test Customer", phone:"9876543210", total:1000, creditPaidAmount:200, status:"Credit" },
+    { id:"sale-2", customer:"Test Customer", phone:"9876543210", total:1000, creditPaidAmount:0, status:"Credit" },
+    { id:"sale-3", customer:"Test Customer", phone:"9876543210", total:1000, creditPaidAmount:0, status:"Credit" },
+    { id:"legacy-sale", customer:"Test Customer", phone:"9876543210", total:500, creditPaidAmount:0, status:"Paid", fromCredit:true }
+  ],
+  uid:(p)=>p+"_"+Math.random().toString(36).slice(2,8),
+  todayDate:()=>"2026-12-01",
+  cloudSaveDebounced:()=>{},
+  dispatchEvent:()=>{},
+  addEventListener:()=>{}
+};
+const creditBookVmContext = { window:creditBookVmWindow, document:{addEventListener:()=>{}}, Event, Date, Math, Number, String, Array, Map, Set, alert:()=>{}, confirm:()=>true, prompt:()=>"Cash", console };
+vm.runInNewContext(creditBookSource, creditBookVmContext);
+assert.equal(creditBookVmWindow.creditBookMarkSalePaid("sale-1","Cash",800,"pay-1"), true);
+assert.equal(creditBookVmWindow.creditBookEntries.find(e=>e.saleId==="sale-1").paidAmount,1000);
+assert.equal(creditBookVmWindow.creditBookMarkSalePaid("sale-1","Cash",800,"pay-1"), true);
+assert.equal(creditBookVmWindow.creditBookEntries.filter(e=>e.saleId==="sale-1"&&e.kind==="payment").length,1);
+assert.equal(creditBookVmWindow.creditBookEntries.find(e=>e.saleId==="sale-1"&&e.kind==="payment").amount,800);
+assert.equal(creditBookVmWindow.creditBookMarkSalePaid("sale-2","Cash",200,"p2-1"), true);
+assert.equal(creditBookVmWindow.creditBookMarkSalePaid("sale-2","UPI",300,"p2-2"), true);
+assert.equal(creditBookVmWindow.creditBookMarkSalePaid("sale-2","Cash",500,"p2-3"), true);
+assert.equal(creditBookVmWindow.creditBookEntries.filter(e=>e.saleId==="sale-2"&&e.kind==="payment").length,3);
+assert.equal(creditBookVmWindow.creditBookEntries.filter(e=>e.saleId==="sale-2"&&e.kind==="payment").reduce((n,e)=>n+e.amount,0),1000);
+assert.equal(creditBookVmWindow.creditBookMarkSalePaid("sale-2","Cash",500,"p2-2"), true);
+assert.equal(creditBookVmWindow.creditBookEntries.find(e=>e.saleId==="sale-2").paidAmount,1000);
+assert.equal(creditBookVmWindow.creditBookEntries.filter(e=>e.saleId==="sale-2"&&e.kind==="payment").length,3);
+assert.equal(creditBookVmWindow.creditBookMarkSalePaid("legacy-sale","Cash"), true);
+assert.equal(creditBookVmWindow.creditBookEntries.find(e=>e.saleId==="legacy-sale").paidAmount,500);
+assert.equal(creditBookVmWindow.creditBookEntries.filter(e=>e.saleId==="legacy-sale"&&e.kind==="payment").length,1);
+
+const salesVmWindow = {
+  sales:[{id:"sale-partial",product:"Test Phone",qty:1,price:1000,total:1000,subtotal:1000,cost:400,status:"Credit",creditPaidAmount:250,fromCredit:true,customer:"Test Customer",phone:"9876543210",ledgerPosted:true}],
+  creditBookEntries:[{saleId:"sale-partial",kind:"sale",amount:1000,paidAmount:250}],
+  auth:{currentUser:{uid:"test-user"}},__cloudReady:true,
+  uid:(p)=>p+"_new-payment",
+  creditBookMarkSalePaid:(id,mode,amount,paymentId)=>{salesVmWindow.marked={id,mode,amount,paymentId};return true;},
+  addCollectionEntry:async(source,details,amount,mode,paymentId)=>{salesVmWindow.collection={source,details,amount,mode,paymentId};return true;},
+  saveSales:()=>{},dispatchEvent:()=>{},creditBookNotifyPendingBalances:()=>{},todayDate:()=>"2026-12-01"
+};
+const salesVmContext = {window:salesVmWindow,document:{getElementById:()=>null},Event,Date,Math,Number,String,Array,Map,Set,prompt:()=>"Cash",confirm:()=>true,alert:()=>{},console};
+vm.runInNewContext(sales,salesVmContext);
+await salesVmWindow.collectCreditSale("sale-partial");
+assert.equal(salesVmWindow.marked.amount,750);
+assert.equal(salesVmWindow.collection.amount,750);
+assert.equal(salesVmWindow.marked.paymentId,salesVmWindow.collection.paymentId);
+assert.equal(salesVmWindow.sales[0].status,"Paid");
+console.log("Runtime payment tests passed: outstanding-only collection, sequential partial payments, duplicate retry idempotency, legacy reconciliation and collection mirror amount.");
+
