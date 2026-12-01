@@ -68,19 +68,30 @@ function markSalePaid(saleId,mode,collectionAmount,paymentId){
   entries().push(e);
  }
  const total=round(Number(e.amount)||Number(sale.total)||0);
- const paidBefore=Math.min(total,Math.max(Number(e.paidAmount)||0,Number(sale.creditPaidAmount)||0));
- const outstanding=round(total-paidBefore);
- const amount=collectionAmount===undefined?outstanding:round(collectionAmount);
- if(amount<=0||amount>outstanding+0.001)return false;
  const id=String(paymentId||("legacy-credit-clear:"+saleId));
  const duplicate=entries().find(x=>x&&x.kind==="payment"&&(x.paymentId===id||x.id===id));
  if(duplicate){
-  const alreadyApplied=round(Number(duplicate.amount)||0);
-  e.paidAmount=Math.min(total,Math.max(Number(e.paidAmount)||0,round(paidBefore+alreadyApplied)));
+  e.paidAmount=Math.min(total,Math.max(Number(e.paidAmount)||0,Number(sale.creditPaidAmount)||0));
   sale.creditPaidAmount=e.paidAmount;sale.creditBookSynced=true;sale.fromCredit=true;
   sale.status=e.paidAmount+0.001>=total?"Paid":"Credit";
   save();return true;
  }
+ // Old versions stored one whole-sale payment row without a stable payment id.
+ // Reconcile it instead of appending a second copy.
+ if(paymentId===undefined){
+  const legacyRows=entries().filter(x=>x&&x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===saleId);
+  if(legacyRows.length){
+   const recorded=round(legacyRows.reduce((sum,x)=>sum+(Number(x.amount)||0),0));
+   e.paidAmount=Math.min(total,Math.max(Number(e.paidAmount)||0,recorded));
+   sale.creditPaidAmount=e.paidAmount;sale.creditBookSynced=true;sale.fromCredit=true;
+   sale.status=e.paidAmount+0.001>=total?"Paid":"Credit";
+   save();return true;
+  }
+ }
+ const paidBefore=Math.min(total,Math.max(Number(e.paidAmount)||0,Number(sale.creditPaidAmount)||0));
+ const outstanding=round(total-paidBefore);
+ const amount=collectionAmount===undefined?outstanding:round(collectionAmount);
+ if(amount<=0||amount>outstanding+0.001)return false;
  const nextPaid=round(Math.min(total,paidBefore+amount));
  e.paidAmount=nextPaid;e.lastPaymentDate=today();e.status=nextPaid+0.001>=total?"paid":"partial";
  sale.creditPaidAmount=nextPaid;sale.creditBookSynced=true;sale.fromCredit=true;
