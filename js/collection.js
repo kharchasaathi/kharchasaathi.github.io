@@ -34,7 +34,7 @@
     const entry={
       id:window.uid?.("coll")||("coll_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)),
       ...(key?{idempotencyKey:key}:{}),
-      date:/^\\d{4}-\\d{2}-\\d{2}$/.test(String(entryDate||""))?String(entryDate):today(),
+      date:/^\d{4}-\d{2}-\d{2}$/.test(String(entryDate||""))?String(entryDate):today(),
       time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),
       source:String(source??"").slice(0,100),
       details:String(details??"").slice(0,240),
