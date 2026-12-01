@@ -1357,88 +1357,54 @@ if(data.plan === "free_trial"){
   <!-- =============== WITHDRAW CENTRE =============== -->
 <section id="profitWithdraw" class="section">
   <style>
-    #profitWithdraw .wd-shell,#collection .coll-shell{max-width:1120px;margin:0 auto}
-    #profitWithdraw .wd-head,#collection .coll-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:2px 0 16px}
-    #profitWithdraw .wd-head h3,#collection .coll-head h3{margin:0 0 5px;font-size:22px}
-    #profitWithdraw .wd-muted,#collection .coll-muted{color:#64748b;font-size:12px;line-height:1.55}
-    #profitWithdraw .wd-stats,#collection .coll-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}
-    #profitWithdraw .wd-stat,#collection .coll-stat{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:13px;box-shadow:0 4px 14px rgba(15,23,42,.04);min-width:0}
-    #profitWithdraw .wd-stat small,#collection .coll-stat small{display:block;color:#64748b;font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
-    #profitWithdraw .wd-stat strong,#collection .coll-stat strong{display:block;margin-top:7px;color:#0f172a;font-size:20px;font-weight:850;overflow-wrap:anywhere}
-    #profitWithdraw .wd-stat span{display:block;color:#64748b;font-size:10px;margin-top:4px}
-    #profitWithdraw .wd-form-card,#collection .coll-panel{background:#fff;border:1px solid #e2e8f0;border-radius:17px;padding:16px;margin:14px 0;box-shadow:0 5px 18px rgba(15,23,42,.04)}
-    #profitWithdraw .wd-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-    #profitWithdraw .wd-field label{display:block;font-size:12px;font-weight:750;color:#334155;margin-bottom:6px}
-    #profitWithdraw .wd-field input,#profitWithdraw .wd-field select,#collection .coll-filter input,#collection .coll-filter select{width:100%;min-width:0;min-height:42px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font:inherit;font-size:13px}
-    #profitWithdraw .wd-available{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:11px;margin:12px 0;color:#1e40af;font-size:12px}
-    #profitWithdraw .wd-available strong{font-size:17px}
-    #profitWithdraw #withdrawBtn{width:100%;min-height:46px;border:0;border-radius:11px;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;font-weight:800;font-size:14px;box-shadow:0 6px 15px #16a34a30}
-    #profitWithdraw #withdrawBtn:disabled{opacity:.6;cursor:wait}
-    #profitWithdraw .wd-note{font-size:11px;color:#64748b;margin:9px 0 0;line-height:1.5}
-    #profitWithdraw .wd-history-head,#collection .coll-history-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
-    #profitWithdraw .wd-table-wrap,#collection .coll-table-wrap{overflow:auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px}
-    #profitWithdraw table,#collection table{width:100%;border-collapse:collapse;min-width:620px}
-    #profitWithdraw th,#profitWithdraw td,#collection th,#collection td{padding:11px 12px;border-bottom:1px solid #edf1f6;text-align:left;font-size:12px;vertical-align:middle}
-    #profitWithdraw th,#collection th{background:#f8fafc;color:#475569;font-size:10px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
-    #profitWithdraw tbody tr:last-child td,#collection tbody tr:last-child td{border-bottom:0}
+    #profitWithdraw .wd-shell{max-width:1120px;margin:0 auto}
+    #profitWithdraw .wd-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:2px 0 16px}
+    #profitWithdraw .wd-head h3{margin:0 0 5px;font-size:22px}
+    #profitWithdraw .wd-muted{color:#64748b;font-size:12px;line-height:1.55}
+    #profitWithdraw .wd-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+    #profitWithdraw .wd-stat{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:14px;box-shadow:0 4px 14px rgba(15,23,42,.04);min-width:0}
+    #profitWithdraw .wd-stat small{display:block;color:#64748b;font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+    #profitWithdraw .wd-stat strong{display:block;margin-top:7px;color:#0f172a;font-size:21px;font-weight:850;overflow-wrap:anywhere}
+    #profitWithdraw .wd-filter-panel{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;margin:14px 0;box-shadow:0 4px 14px rgba(15,23,42,.04)}
+    #profitWithdraw .wd-filters{display:grid;grid-template-columns:1fr 1fr 2fr auto;gap:9px}
+    #profitWithdraw .wd-field label{display:block;font-size:11px;font-weight:750;color:#475569;margin-bottom:6px}
+    #profitWithdraw .wd-field input,#profitWithdraw .wd-field select{width:100%;min-width:0;min-height:42px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font:inherit;font-size:13px}
+    #profitWithdraw .wd-actions{display:flex;gap:8px;align-items:flex-end}
+    #profitWithdraw .wd-export{min-height:42px;padding:9px 13px;border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:10px;font-weight:750;white-space:nowrap}
+    #profitWithdraw .wd-history-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
+    #profitWithdraw .wd-table-wrap{overflow:auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px}
+    #profitWithdraw table{width:100%;border-collapse:collapse;min-width:620px}
+    #profitWithdraw th,#profitWithdraw td{padding:11px 12px;border-bottom:1px solid #edf1f6;text-align:left;font-size:12px;vertical-align:middle}
+    #profitWithdraw th{background:#f8fafc;color:#475569;font-size:10px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+    #profitWithdraw tbody tr:last-child td{border-bottom:0}
     #profitWithdraw .wd-amount{font-weight:800;color:#b91c1c;white-space:nowrap}
-    #collection .coll-filter{display:grid;grid-template-columns:1fr 1fr 2fr auto;gap:9px}
-    #collection .coll-chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
-    #collection .coll-chart{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:13px;min-width:0;min-height:220px}
-    #collection .coll-chart h4{font-size:12px;color:#475569;margin:0 0 10px}
-    #collection .coll-chart canvas{width:100%!important;max-height:210px}
-    #collection .coll-actions{display:flex;gap:8px;flex-wrap:wrap}
-    #collection .coll-export{border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:10px;padding:9px 13px;font-weight:750}
-    #collection .coll-danger{border:1px solid #fecaca;background:#fff7f7;color:#b91c1c;border-radius:10px;padding:9px 13px;font-weight:750}
     @media(max-width:620px){
-      #profitWithdraw .wd-form-grid{grid-template-columns:1fr}
-      #profitWithdraw .wd-form-card,#collection .coll-panel{padding:12px}
-      #collection .coll-filter{grid-template-columns:1fr 1fr}
-      #collection #collSearch{grid-column:1/-1}
-      #collection .coll-filter button{grid-column:1/-1}
-      #profitWithdraw .wd-head h3,#collection .coll-head h3{font-size:20px}
+      #profitWithdraw .wd-filters{grid-template-columns:1fr 1fr}
+      #profitWithdraw #wdHistorySearch{grid-column:1/-1}
+      #profitWithdraw .wd-actions{grid-column:1/-1}
+      #profitWithdraw .wd-export{width:100%}
+      #profitWithdraw .wd-head h3{font-size:20px}
     }
   </style>
   <div class="wd-shell">
     <div class="wd-head">
-      <div><h3>💸 Withdraw Centre</h3><p class="wd-muted">Withdraw available business funds by category. Every successful withdrawal updates today's ledger and keeps a history record.</p></div>
-      <span class="wd-muted" id="wdLedgerStatus" role="status">Loading today's ledger…</span>
+      <div><h3>💸 Withdraw History</h3><p class="wd-muted">A single place to review every withdrawal made from the dashboard. To make a new withdrawal, use the existing Withdraw buttons on the balance cards above.</p></div>
+      <span class="wd-muted" id="wdLedgerStatus" role="status">Loading withdrawal records…</span>
     </div>
     <div class="wd-stats">
-      <div class="wd-stat"><small>Opening balance available</small><strong id="wdAvailableOpening">₹0.00</strong><span>Opening funds less withdrawals</span></div>
-      <div class="wd-stat"><small>Sales profit available</small><strong id="wdAvailableSales">₹0.00</strong><span>Collected sales profit</span></div>
-      <div class="wd-stat"><small>Service profit available</small><strong id="wdAvailableService">₹0.00</strong><span>Collected service profit</span></div>
-      <div class="wd-stat"><small>Stock investment return</small><strong id="wdAvailableStock">₹0.00</strong><span>Returned stock cost</span></div>
-      <div class="wd-stat"><small>Service investment return</small><strong id="wdAvailableServiceInvestment">₹0.00</strong><span>Returned service investment</span></div>
-      <div class="wd-stat"><small>GST payable available</small><strong id="wdAvailableGst">₹0.00</strong><span>Collected GST less GST paid</span></div>
+      <div class="wd-stat"><small>Filtered withdrawals</small><strong id="wdTotalFiltered">₹0.00</strong></div>
+      <div class="wd-stat"><small>Today's withdrawals</small><strong id="wdTotalToday">₹0.00</strong></div>
+      <div class="wd-stat"><small>Recorded entries</small><strong id="wdEntryCount">0</strong></div>
     </div>
-    <div class="wd-form-card">
-      <h4 style="margin:0 0 5px;font-size:16px;">Record a withdrawal</h4>
-      <p class="wd-muted" style="margin-bottom:14px;">Choose the fund category first. The available amount is checked again before saving.</p>
-      <div class="wd-form-grid">
-        <div class="wd-field"><label for="wdType">Withdrawal category</label>
-          <select id="wdType">
-            <option value="sales">Sales Profit</option>
-            <option value="service">Service Profit</option>
-            <option value="opening">Opening Balance</option>
-            <option value="stock">Stock Investment Return</option>
-            <option value="serviceInvestment">Service Investment Return</option>
-            <option value="gst">GST Payment</option>
-          </select>
-        </div>
-        <div class="wd-field"><label for="wdAmount">Amount (₹)</label><input id="wdAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Enter amount"></div>
-        <div class="wd-field" style="grid-column:1/-1"><label for="wdNote">Note (optional)</label><input id="wdNote" type="text" maxlength="160" placeholder="e.g. Cash taken by owner"></div>
+    <div class="wd-filter-panel">
+      <div class="wd-filters">
+        <div class="wd-field"><label for="wdHistoryPeriod">Date range</label><select id="wdHistoryPeriod"><option value="all">All dates</option><option value="today">Today</option><option value="7days">Last 7 days</option><option value="month">This month</option></select></div>
+        <div class="wd-field"><label for="wdHistoryType">Category</label><select id="wdHistoryType"><option value="all">All categories</option><option>Opening Balance</option><option>Sales Profit</option><option>Service Profit</option><option>Stock Investment</option><option>Service Investment</option><option>GST Payment</option></select></div>
+        <div class="wd-field"><label for="wdHistorySearch">Search history</label><input id="wdHistorySearch" type="search" placeholder="Search category, note or date"></div>
+        <div class="wd-actions"><button type="button" class="wd-export" id="wdExportBtn">↓ Export CSV</button></div>
       </div>
-      <div class="wd-available"><span>Available for selected category</span><strong id="wdSelectedAvailable">₹0.00</strong></div>
-      <button id="withdrawBtn" type="button">＋ Confirm Withdrawal</button>
-      <p class="wd-note">GST payments are recorded separately from owner withdrawals. Withdrawals cannot exceed the available amount or be posted after the daily ledger is closed.</p>
     </div>
-    <div class="wd-history-head"><div><h4 style="margin:0 0 4px;">Withdrawal history</h4><p class="wd-muted">Includes current records and legacy ledger totals where individual history was not stored.</p></div></div>
-    <div class="wd-form-grid" style="margin:10px 0 12px">
-      <div class="wd-field"><label for="wdHistoryPeriod">Date range</label><select id="wdHistoryPeriod"><option value="all">All dates</option><option value="today">Today</option><option value="7days">Last 7 days</option></select></div>
-      <div class="wd-field"><label for="wdHistoryType">Category</label><select id="wdHistoryType"><option value="all">All categories</option><option>Opening Balance</option><option>Sales Profit</option><option>Service Profit</option><option>Stock Investment</option><option>Service Investment</option><option>GST Payment</option></select></div>
-      <div class="wd-field" style="grid-column:1/-1"><label for="wdHistorySearch">Search history</label><input id="wdHistorySearch" type="search" placeholder="Search category, note or date"></div>
-    </div>
+    <div class="wd-history-head"><div><h4 style="margin:0 0 4px;">Withdrawal records</h4><p class="wd-muted" id="wdResultCount">0 records</p></div></div>
     <div class="wd-table-wrap">
       <table id="withdrawTable"><thead><tr><th>Date</th><th>Time</th><th>Category</th><th>Amount</th><th>Note</th></tr></thead><tbody><tr><td colspan="5">Loading withdrawal history…</td></tr></tbody></table>
     </div>
