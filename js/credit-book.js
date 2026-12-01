@@ -52,10 +52,14 @@ function addSale(sale){
  sale.creditCustomerId=cid;
  save();return true;
 }
-function markSalePaid(saleId){
+function markSalePaid(saleId,mode){
  const sale=(window.sales||[]).find(s=>s.id===saleId);if(!sale)return;
  const e=entries().find(x=>x.saleId===saleId);if(!e)return;
- e.paidAmount=Number(e.amount)||0;e.lastPaymentDate=today();save();
+ e.paidAmount=Number(e.amount)||0;e.lastPaymentDate=today();
+ if(!entries().some(x=>x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===saleId)){
+   entries().push({id:uid(),customerId:e.customerId,customerName:e.customerName,phone:e.phone,kind:"payment",source:"sale-credit-collection",saleId,description:"Payment received — "+(sale.product||"Credit sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount:Number(e.amount)||0,note:mode||"Cash",createdAt:Date.now()});
+ }
+ save();
 }
 function addManual(){
  const name=$("cbManualName")?.value.trim(),phone=normPhone($("cbManualPhone")?.value),desc=$("cbManualDesc")?.value.trim(),amount=Number($("cbManualAmount")?.value),date=$("cbManualDate")?.value||today(),note=$("cbManualNote")?.value.trim()||"";
