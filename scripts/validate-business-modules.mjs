@@ -163,7 +163,7 @@ assert.match(firebaseCloud, /"gstSettings"/, "GST settings are missing from init
 assert.match(firestoreListeners, /listen\("gstSettings"/, "GST settings realtime listener is missing");
 assert.match(stock, /gstAmount/, "Stock sale must persist calculated GST");
 assert.match(stock, /updateLedgerField\("gstCollected"/, "Stock sale must post GST collected to ledger");
-assert.match(sales, /updateLedgerField\("gstCollected"/, "Credit/legacy sale GST ledger posting is missing");
+assert.match(sales, /postCreditPaymentToLedger/, "Credit sale GST must be posted through the shared installment accounting service");
 assert.match(sales, /id="gstTotal"|gstTotal/, "Sales GST total rendering is missing");
 assert.match(sales, /Number\(s\.subtotal\?\?s\.total\)/, "Credit sale profit must exclude output GST");
 console.log("Optional GST settings, tax calculation, cloud sync and ledger checks passed.");
