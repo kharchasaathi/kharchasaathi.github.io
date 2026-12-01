@@ -452,7 +452,9 @@ console.log("Sales invoice, on-demand customer details, saved business profile a
 const creditBookSource = fs.readFileSync("js/credit-book.js", "utf8");
 const collectionSource = fs.readFileSync("js/collection.js", "utf8");
 const creditBookCss = fs.readFileSync("css/credit-book.css", "utf8");
-assert.match(dashboard, /data-tab="creditBook"/, "Khata Book tab is missing");
+assert.match(dashboard, /id="creditBook"/, "Khata Book panel is missing");
+assert.match(dashboard, /onclick="openCustomerKhataBook\\(\\)"/, "Khata Book topbar shortcut is missing");
+assert.doesNotMatch(dashboard, /data-tab="creditBook"/, "Khata Book must not appear twice in the lower module tabs");
 assert.match(dashboard, /id="creditBook"/, "Khata Book panel is missing");
 assert.match(dashboard, /id="cbAddCustomer"/, "New customer action is missing");
 assert.match(dashboard, /id="cbActionModal"/, "Khata action dialog is missing");
