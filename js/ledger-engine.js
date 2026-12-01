@@ -309,35 +309,43 @@ if(updateLock){
 console.warn("Ledger locked");
 return false;
 }
-if(!currentLedger) return;
+if(!currentLedger)return false;
 if(currentLedger.isClosed){
 console.warn("Ledger closed");
 return false;
 }
-updateLock = true;
-/* ✅ FIXED CORE BUG */
-currentLedger[field] =
-num(currentLedger[field]) + num(value);
-calculateLedger();
-const user = auth.currentUser;
-if(!user){
-updateLock = false;
-return false;
-}
-const ref =
-db.collection("users")
-.doc(user.uid)
-.collection("ledger")
-.doc(currentDateKey);
+const user=auth.currentUser;
+if(!user)return false;
+const numericValue=Number(value);
+if(!Number.isFinite(numericValue))return false;
+updateLock=true;
+const previousState={...currentLedger};
 try{
-/* ✅ IMPORTANT — field also save చేయాలి */
-calculateLedger(); // 🔥 ensure latest values
-
-const payload = {
-  ...currentLedger,
-  closingBalance: num(currentLedger.closingBalance),
-  netFlow: num(currentLedger.netFlow),
-  updatedAt: Date.now()
+  currentLedger[field]=num(currentLedger[field])+numericValue;
+  calculateLedger();
+  const ref=db.collection("users").doc(user.uid).collection("ledger").doc(currentDateKey);
+  const payload={
+    ...currentLedger,
+    closingBalance:num(currentLedger.closingBalance),
+    netFlow:num(currentLedger.netFlow),
+    updatedAt:Date.now()
+  };
+  delete payload.salesList;
+  delete payload.servicesList;
+  delete payload.expensesList;
+  await ref.set(payload,{merge:true});
+  window.dispatchEvent(new Event("ledger-updated"));
+  return true;
+}catch(err){
+  // A failed cloud write must not leave the browser showing a balance
+  // that was never committed to Firestore.
+  Object.assign(currentLedger,previousState);
+  calculateLedger();
+  console.error("Ledger update failed; local ledger state restored",err);
+  return false;
+}finally{
+  updateLock=false;
+}
 };
 delete payload.salesList;
 delete payload.servicesList;
