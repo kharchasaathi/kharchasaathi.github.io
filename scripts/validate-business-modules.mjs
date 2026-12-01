@@ -548,3 +548,28 @@ assert.equal(salesVmWindow.sales[0].creditPaymentInProgress,false);
 
 console.log("Collection runtime test passed: repeated idempotency key creates one receipt only.");
 
+// Verify the realtime Firestore collection guard preserves return values and
+// does not block payment records that carry an idempotency key.
+const guardCalls=[];
+const guardAuth={currentUser:{uid:"test-user"},onAuthStateChanged(callback){this.callback=callback;}};
+const guardRef={doc(){return {onSnapshot(){return ()=>{};}};}};
+const guardDb={collection(){return {doc(){return {collection(){return guardRef;}};}};}};
+const guardWindow={
+  db:guardDb,auth:guardAuth,__cloudReady:true,__fsListenersAttached:false,__fsUnsubs:[],
+  addCollectionEntry:(...args)=>{guardCalls.push(args);return Promise.resolve(true);},
+  addEventListener:()=>{},dispatchEvent:()=>{}
+};
+const guardContext={window:guardWindow,console,Promise,Array,Map,Set,Number,String,Date,Math,Event,setInterval:()=>1,clearInterval:()=>{},setTimeout:()=>1};
+vm.runInNewContext(firestoreListeners,guardContext);
+guardAuth.callback(guardAuth.currentUser);
+assert.equal(await guardWindow.addCollectionEntry("Sale Credit Payment","keyed-1",750,"Cash","payment-1"),true);
+assert.equal(guardCalls.length,1);
+assert.equal(await guardWindow.addCollectionEntry("Other","legacy-1",10,"Cash"),true);
+assert.equal(guardCalls.length,2);
+assert.equal(await guardWindow.addCollectionEntry("Other","legacy-duplicate",10,"Cash"),false);
+assert.equal(guardCalls.length,2);
+assert.equal(await guardWindow.addCollectionEntry("Sale Credit Payment","keyed-2",250,"UPI","payment-2"),true);
+assert.equal(guardCalls.length,3);
+console.log("Firestore collection guard runtime test passed: Promise result preserved, legacy burst guard retained, keyed partial payments pass independently.");
+
+

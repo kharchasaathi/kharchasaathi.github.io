@@ -103,15 +103,22 @@ function attachCollectionWriteGuard(){
 
   window.addCollectionEntry = function (...args){
 
+    // New credit-payment flows carry a stable idempotency key.
+    // Let the collection engine deduplicate those by key and preserve its Promise result.
+    const idempotencyKey=String(args[4]||"").trim();
+    if(idempotencyKey){
+      return oldAdd(...args);
+    }
+
     if(window.__collectionWriteLock){
       console.warn("🚫 Duplicate collection blocked");
-      return;
+      return Promise.resolve(false);
     }
 
     window.__collectionWriteLock = true;
 
     try{
-      oldAdd(...args);
+      return oldAdd(...args);
     }
     finally{
 
