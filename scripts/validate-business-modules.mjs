@@ -336,6 +336,10 @@ assert.match(collectionPageSection, /id="collPeriod"/, "Collections must offer a
 assert.match(collectionPageSection, /id="collModeFilter"/, "Collections must offer payment-mode filtering");
 assert.match(collectionPageSection, /id="collSearch"/, "Collections must offer receipt search");
 assert.match(collectionPageSection, /id="collExportBtn"/, "Collections must support CSV export");
+assert.match(collectionPageSection, /\.coll-chart\{[\s\S]*?height:280px[\s\S]*?overflow:hidden/, "Collection chart cards must have bounded desktop dimensions");
+assert.match(collectionPageSection, /\.coll-chart canvas\{[\s\S]*?height:220px!important[\s\S]*?max-height:220px!important/, "Collection canvases must not expand beyond their chart cards");
+assert.match(collectionPageSection, /@media\(max-width:600px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)[\s\S]*?max-height:195px!important/, "Collection charts must use compact single-column sizing on mobile");
+
 assert.match(collectionPageSection, /<th>Date \/ Time<\/th>[\s\S]*?<th>Source<\/th>[\s\S]*?<th>Details<\/th>[\s\S]*?<th>Mode<\/th>[\s\S]*?<th>Amount<\/th>/, "Collection history headings must match all five rendered cells");
 assert.ok(collection.includes('const esc=v=>String(v??"").replace'), "Collection user content must be HTML-escaped before rendering");
 assert.match(collection, /collPeriod/, "Collection engine must apply date-range filters");
