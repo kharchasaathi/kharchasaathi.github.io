@@ -59,6 +59,7 @@ jobs:
           node --check js/ledger-engine.js
           node --check js/wanting.js
           node --check js/sales.js
+          node --check js/invoice.js
           node --check js/universalBar.js
           node --check js/collection.js
           node --check js/reset-engine.js

@@ -419,6 +419,7 @@ function renderSales(){
         <td>₹${Number(s.gstAmount||0).toFixed(2)}</td>
         <td>₹${Number(s.profit)||0}</td>
         <td>${statusHTML}</td>
+        <td><button type="button" class="invoice-row-btn" onclick="openSaleInvoice('${escSales(s.id)}')">🧾 Print Bill</button></td>
       </tr>`;
   }).join("");
 

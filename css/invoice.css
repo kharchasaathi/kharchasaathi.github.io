@@ -1,0 +1,26 @@
+/* Sales invoice UI */
+.invoice-row-btn{border:1px solid #c7d2fe;background:linear-gradient(135deg,#eef2ff,#f0fdfa);color:#3730a3;border-radius:9px;padding:7px 10px;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 2px 6px #312e8110}
+.invoice-row-btn:hover{border-color:#818cf8;background:#e0e7ff}
+.invoice-modal[hidden]{display:none!important}
+.invoice-modal{position:fixed;inset:0;z-index:11000;background:#0f172acc;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.invoice-modal-card{width:min(560px,100%);max-height:92vh;overflow:auto;background:#fff;color:#172033;border:1px solid #c7d2fe;border-radius:20px;padding:22px;box-shadow:0 24px 80px #02061766}
+.invoice-modal-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:18px}
+.invoice-eyebrow{font-size:10px;font-weight:850;letter-spacing:.13em;color:#4f46e5}
+.invoice-modal-head h3{font-size:20px;margin:6px 0;color:#172554}
+.invoice-modal-head p{font-size:12px;color:#64748b;margin:0;line-height:1.5}
+.invoice-close{width:34px;height:34px;border:0;border-radius:50%;background:#eef2ff;color:#3730a3;font-size:21px;cursor:pointer;flex:0 0 auto}
+.invoice-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.invoice-form-grid label{display:block;font-size:12px;font-weight:750;color:#334155;min-width:0}
+.invoice-form-grid label span{font-weight:500;color:#94a3b8}
+.invoice-form-grid input,.invoice-form-grid textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#172033;font:inherit;font-size:13px;outline:none}
+.invoice-form-grid input:focus,.invoice-form-grid textarea:focus{border-color:#6366f1;box-shadow:0 0 0 3px #6366f120}
+.invoice-field-wide{grid-column:1/-1}
+.invoice-modal-note{margin-top:15px;padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:11px;line-height:1.5}
+.invoice-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.invoice-btn{border:0;border-radius:10px;padding:11px 15px;font-size:12px;font-weight:800;cursor:pointer}
+.invoice-btn:disabled{opacity:.55;cursor:wait}
+.invoice-btn-light{background:#f1f5f9;color:#475569}
+.invoice-btn-primary{background:linear-gradient(135deg,#4f46e5,#0f766e);color:#fff;box-shadow:0 6px 15px #4338ca35}
+.invoice-profile-wide{grid-column:1/-1}
+@media(max-width:560px){.invoice-modal-card{padding:17px;border-radius:16px}.invoice-form-grid{grid-template-columns:1fr}.invoice-field-wide{grid-column:auto}.invoice-modal-actions{flex-direction:column-reverse}.invoice-btn{width:100%}}
+@media(max-width:720px){#salesTable{min-width:900px}}
