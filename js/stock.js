@@ -291,7 +291,7 @@ window.openStockSale=openStockSale;
 function closeStockSale(){const modal=document.getElementById("stockSaleModal");if(modal){modal.hidden=true;modal.setAttribute("aria-hidden","true");}document.body.style.overflow="";activeStockSale=null;}
 window.closeStockSale=closeStockSale;
 document.addEventListener("click",e=>{const btn=e.target.closest("[data-stock-payment]");if(!btn||!activeStockSale||activeStockSale.mode!=="Paid")return;activeStockSale.paymentMode=btn.dataset.stockPayment;document.querySelectorAll("[data-stock-payment]").forEach(item=>item.setAttribute("aria-pressed",String(item===btn)));reviewStockSale();});
-function normCreditPhone(value){let d=String(value||"").replace(/\\D/g,"");if(d.length>10&&d.startsWith("91"))d=d.slice(-10);if(d.length===11&&d.startsWith("0"))d=d.slice(1);return d;}
+function normCreditPhone(value){let d=String(value||"").replace(/\D/g,"");if(d.length>10&&d.startsWith("91"))d=d.slice(-10);if(d.length===11&&d.startsWith("0"))d=d.slice(1);return d;}
 function reviewStockSale(){
 if(!activeStockSale)return;
 const item=(window.stock||[]).find(x=>x.id===activeStockSale.id);
