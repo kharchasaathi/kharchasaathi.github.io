@@ -145,13 +145,6 @@
     const url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download="kharchasaathi-collections-"+today()+".csv";a.click();URL.revokeObjectURL(url);
   });
-  document.addEventListener("click",e=>{
-    if(!e.target.closest("#clearCollectionBtn"))return;
-    if(!confirm("Permanently delete ALL collection receipt history for this account? This does not reverse sales, service payments or credit balances. Continue only if these are duplicate/test receipts."))return;
-    window.collections=[];
-    saveCollections();
-    refreshCollectionView();
-  });
   window.addEventListener("cloud-data-loaded",refreshCollectionView);
   window.addEventListener("collections-updated",refreshCollectionView);
   window.addEventListener("DOMContentLoaded",refreshCollectionView);
