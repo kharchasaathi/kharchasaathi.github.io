@@ -69,6 +69,8 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
    return {ok:true,duplicate:false,postedDate};
   });
   if(!result?.ok)return false;
+  const paymentEntry=(window.creditBookEntries||[]).find(x=>x&&(x.paymentId===String(paymentId)||x.id===String(paymentId)));
+  if(paymentEntry){paymentEntry.ledgerPosted=true;paymentEntry.ledgerPostingPending=false;window.cloudSaveDebounced?.("creditBookEntries",window.creditBookEntries);}
   if(!result.duplicate&&result.postedDate===today)await window.ledgerEngine?.refresh?.();
   window.dispatchEvent(new Event("ledger-updated"));
   return true;
@@ -77,4 +79,13 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
   return false;
  }
 };
+window.addEventListener("cloud-data-loaded",async()=>{
+ const pending=(window.creditBookEntries||[]).filter(x=>x&&x.accountingPostingVersion===1&&!x.ledgerPosted&&x.paymentId&&Array.isArray(x.allocations)&&x.allocations.length);
+ for(const payment of pending){
+  const ok=await window.postCreditPaymentToLedger({paymentId:payment.paymentId,paymentDate:payment.date,allocations:payment.allocations});
+  if(!ok){payment.ledgerPostingPending=true;continue;}
+ }
+ if(pending.length)window.cloudSaveDebounced?.("creditBookEntries",window.creditBookEntries);
+});
+
 })();
