@@ -53,6 +53,14 @@ function renderSettings(){
   const s=window.gstSettings;
   const enabled=$("gstEnabled");
   if(enabled)enabled.checked=s.enabled;
+  const toggle=$("gstToggleButton");
+  if(toggle){
+    toggle.textContent=s.enabled?"ON":"OFF";
+    toggle.classList.toggle("is-on",!!s.enabled);
+    toggle.classList.toggle("is-off",!s.enabled);
+    toggle.setAttribute("aria-pressed",String(!!s.enabled));
+    toggle.setAttribute("aria-label",s.enabled?"Turn GST off":"Turn GST on");
+  }
   const fields=$("gstConfigFields");
   if(fields)fields.hidden=!s.enabled;
   const reg=$("gstRegistrationType");if(reg)reg.value=s.registrationType;
@@ -71,6 +79,12 @@ function bindSettings(){
   if(!$("gstEnabled")||$("gstEnabled").dataset.bound)return;
   $("gstEnabled").dataset.bound="1";
   $("gstEnabled").addEventListener("change",e=>{window.gstSettings.enabled=e.target.checked;saveSettings();});
+  $("gstToggleButton")?.addEventListener("click",()=>{
+    const input=$("gstEnabled");
+    if(!input)return;
+    input.checked=!input.checked;
+    input.dispatchEvent(new Event("change",{bubbles:true}));
+  });
   ["gstRegistrationType","gstDefaultRate","gstCustomRate","gstPriceMode","gstSupplyType","gstin","gstBusinessState"].forEach(id=>{
     $(id)?.addEventListener("change",()=>{
       const s={...window.gstSettings};
