@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="/css/table.css" />
 <link rel="stylesheet" href="/css/style.css" />
 <link rel="stylesheet" href="/css/invoice.css" />
+<link rel="stylesheet" href="/css/credit-book.css" />
 
 <!-- Inline theme + layout (kept inline for stability) -->
 <style>
@@ -741,6 +742,7 @@ if(data.plan === "free_trial"){
   <div class="tab active" data-tab="types">📁 Categories</div>
   <div class="tab" data-tab="stock">📦 Stock</div>
   <div class="tab" data-tab="sales">📈 Sales</div>
+  <div class="tab" data-tab="creditBook">📒 Khata Book</div>
   <div class="tab" data-tab="wanting">🛒 Wanting</div>
   <div class="tab" data-tab="service">🛠 Service</div>
   <div class="tab" data-tab="expenses">💸 Expenses</div>
@@ -1059,6 +1061,15 @@ if(data.plan === "free_trial"){
 </section>
 
 <!-- =============== WANTING =============== -->
+<section id="creditBook" class="section"><div id="creditBookPanel" class="cb-wrap">
+<div class="cb-hero"><div class="cb-kicker">KHARCHASAATHI · CUSTOMER LEDGER</div><h2>📒 ఖాతా బుక్</h2><p>క్రెడిట్ సేల్స్ ఆటోమేటిక్‌గా చేరతాయి. పాత బకాయిలను కూడా నమోదు చేయండి.</p></div>
+<div class="cb-kpis"><div class="cb-kpi"><small>మొత్తం రావాల్సింది</small><b id="cbTotalDue">₹0.00</b></div><div class="cb-kpi"><small>కస్టమర్ ఖాతాలు</small><b id="cbCustomerCount">0</b></div><div class="cb-kpi"><small>పెండింగ్ ఖాతాలు</small><b id="cbOverdueCount">0</b></div></div>
+<div class="cb-grid"><article class="cb-card"><h3>💰 ఎక్కువ బకాయి ఉన్నవారు</h3><p class="cb-sub">ఎక్కువ మొత్తం చెల్లించాల్సిన కస్టమర్లు</p><div id="cbBalanceBars"></div></article><article class="cb-card"><h3>⏳ ఎక్కువ రోజుల పెండింగ్</h3><p class="cb-sub">పాత బకాయి తేదీ ఆధారంగా</p><div id="cbAgeBars"></div></article></div>
+<article class="cb-card"><h3>✍️ పాత బకాయి / Manual Entry</h3><p class="cb-sub">ఈ యాప్‌లో లేని పాత అప్పులను ఒక్కొక్కటిగా నమోదు చేయండి.</p><div class="cb-manual-grid">
+<label class="cb-field">కస్టమర్ పేరు<input id="cbManualName" maxlength="100" placeholder="పేరు"></label><label class="cb-field">మొబైల్ నంబర్<input id="cbManualPhone" maxlength="15" inputmode="tel" placeholder="10 అంకెల నంబర్"></label>
+<label class="cb-field cb-wide">వస్తువు / అప్పు వివరాలు<input id="cbManualDesc" maxlength="160" placeholder="ఉదా: పాత మొబైల్ బిల్లు / Repair charge"></label><label class="cb-field">మొత్తం (₹)<input id="cbManualAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></label><label class="cb-field">తేదీ<input id="cbManualDate" type="date"></label><label class="cb-field cb-wide">నోట్ (ఐచ్ఛికం)<input id="cbManualNote" maxlength="240" placeholder="అదనపు వివరాలు"></label></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button id="cbManualAdd" class="cb-btn cb-btn-primary" type="button">＋ ఖాతాలో నమోదు చేయి</button></div></article>
+<article class="cb-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h3>📖 కస్టమర్ ఖాతాలు</h3><p class="cb-sub">పేరు నొక్కితే పూర్తి ఖాతా వివరాలు కనిపిస్తాయి.</p></div><input id="cbSearch" class="cb-search" style="max-width:260px" placeholder="పేరు లేదా ఫోన్‌తో వెతకండి"></div><div id="cbCustomerRows" class="cb-customer-list"></div></article><p class="cb-sub">🔒 ఖాతాలు మీ అకౌంట్‌లోనే సేవ్ అవుతాయి. మొత్తం ఖాతా బుక్‌ను రీసెట్ చేయడానికి Business Data Reset Center ఉపయోగించండి.</p></div></section>
+<div id="cbCustomerModal" class="cb-modal" hidden aria-hidden="true"><section class="cb-modal-card" role="dialog" aria-modal="true" aria-label="Customer Khata"><div style="display:flex;justify-content:flex-end"><button class="cb-btn" type="button" onclick="creditBookCloseCustomer()">✕ Close</button></div><div id="cbCustomerDetails"></div></section></div>
 <section id="wanting" class="section">
   <h3>🛒 Wanting List</h3>
   <div class="want-form" style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;">
@@ -1615,6 +1626,7 @@ if(data.plan === "free_trial"){
 <!-- ================= BUSINESS MODULES ================= -->
 
 <script defer src="/js/types.js"></script>
+<script defer src="/js/credit-book.js"></script>
 <script defer src="/js/stock.js"></script>
 <script defer src="/js/sales.js"></script>
 <script defer src="/js/invoice.js"></script>
@@ -1725,6 +1737,10 @@ function switchTab(tabId){
         renderSales?.();
         renderAnalytics?.();
         renderUniversalBar?.();
+      break;
+
+      case "creditBook":
+        renderCreditBook?.();
       break;
 
       case "wanting":
@@ -1899,8 +1915,8 @@ document
         <div class="stock-pay-options"><button type="button" class="stock-pay-btn" data-stock-payment="Cash" aria-pressed="false">💵 Cash</button><button type="button" class="stock-pay-btn" data-stock-payment="UPI" aria-pressed="false">📱 UPI</button></div>
       </div>
       <div id="stockSaleCreditFields" hidden><div class="stock-sale-credit-note">Credit sale — payment will be collected later.</div>
-        <label class="stock-sale-field">Customer Name (optional)<input id="stockSaleCustomer" type="text" autocomplete="name" placeholder="Customer name"></label>
-        <label class="stock-sale-field">Phone Number (optional)<input id="stockSalePhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone number"></label>
+        <label class="stock-sale-field">Customer Name *<input id="stockSaleCustomer" type="text" required autocomplete="name" placeholder="Customer name"></label>
+        <label class="stock-sale-field">Phone Number *<input id="stockSalePhone" type="tel" required maxlength="15" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number"></label><small class="stock-sale-credit-note">ఫోన్ నంబర్ ఆధారంగా పాత ఖాతాను గుర్తిస్తాం. పేరు వేరుగా ఉంటే నిర్ధారణ అడుగుతాం.</small>
       </div>
       <div class="stock-sale-actions"><button type="button" class="stock-sale-secondary" onclick="closeStockSale()">Cancel</button><button type="button" id="stockSaleReviewBtn" class="stock-sale-primary" onclick="reviewStockSale()" hidden>Review Credit Sale</button></div>
     </div>
