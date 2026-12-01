@@ -351,3 +351,8 @@ for (const method of ["withdrawOpening","withdrawSalesProfit","withdrawServicePr
 assert.match(withdraw, /Number\.isFinite\(amount\)/, "Withdrawal amounts must reject Infinity and NaN");
 assert.match(ledgerEngineSource, /local ledger state restored/, "Failed cloud ledger writes must restore the previous local ledger snapshot");
 console.log("Collections receipt safety, filters, exports and category-aware withdrawal checks passed.");
+
+
+assert.match(service, /const esc = v => String\(v \?\? ""\)\.replace/, "Service user-provided text must be HTML-escaped");
+assert.match(sales, /const escSales = v => String\(v \?\? ""\)\.replace/, "Sales user-provided text must be HTML-escaped");
+console.log("Sales and service dynamic HTML escaping checks passed.");
