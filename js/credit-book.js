@@ -98,7 +98,7 @@ function markSalePaid(saleId,mode,collectionAmount,paymentId){
  sale.creditPaidAmount=nextPaid;sale.creditBookSynced=true;sale.fromCredit=true;
  sale.status=nextPaid+0.001>=total?"Paid":"Credit";
  sale.paymentMode=mode||sale.paymentMode||"Cash";
- entries().push({id,paymentId:id,customerId:e.customerId,customerName:e.customerName,phone:e.phone,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit sale payment — "+(sale.product||"Sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",paymentMode:mode||sale.paymentMode||"Cash",allocations:[{saleId,amount,priorPaid}],accountingPostingVersion:paymentId===undefined?0:1,ledgerPosted:false,createdAt:Date.now()});
+ entries().push({id,paymentId:id,customerId:e.customerId,customerName:e.customerName,phone:e.phone,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit sale payment — "+(sale.product||"Sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",paymentMode:mode||sale.paymentMode||"Cash",allocations:[{saleId,amount,priorPaid:paidBefore}],accountingPostingVersion:paymentId===undefined?0:1,ledgerPosted:false,createdAt:Date.now()});
  save();return true;
 }
 function notifyPendingCustomerBalances(paidCustomerId){
