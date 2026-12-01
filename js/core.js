@@ -17,6 +17,7 @@ const KEY_WANTING="wanting";
 const KEY_EXPENSES="expenses";
 const KEY_SERVICES="services";
 const KEY_COLLECTIONS="collections";
+const KEY_CREDIT_BOOK="creditBookEntries";
 
 /* ARRAY SAFE */
 const toArray=v=>Array.isArray(v)?v:[];
@@ -60,6 +61,7 @@ window.wanting=[];
 window.expenses=[];
 window.services=[];
 window.collections=[];
+window.creditBookEntries=[];
 
 /* LIMIT */
 window.globalLimit=0;
@@ -78,7 +80,8 @@ function ensureArrays(){
     "wanting",
     "expenses",
     "services",
-    "collections"
+    "collections",
+    "creditBookEntries"
   ].forEach(k=>{
     if(!Array.isArray(window[k])){
       window[k]=[];
@@ -144,6 +147,7 @@ window.saveWanting=()=>cloudSync(KEY_WANTING,window.wanting);
 window.saveExpenses=()=>cloudSync(KEY_EXPENSES,window.expenses);
 window.saveServices=()=>cloudSync(KEY_SERVICES,window.services);
 window.saveCollections=()=>cloudSync(KEY_COLLECTIONS,window.collections);
+window.saveCreditBook=()=>cloudSync(KEY_CREDIT_BOOK,window.creditBookEntries);
 
 /* ===========================================================
    TYPES
