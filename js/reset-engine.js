@@ -31,7 +31,7 @@
     const ledgerRef = window.db.collection("users").doc(uid).collection("ledger");
     let deleted = 0;
     while (true) {
-      const snapshot = await ledgerRef.limit(400).get();
+      const snapshot = await ledgerRef.limit(400).get({ source: "server" });
       if (snapshot.empty) break;
       const batch = window.db.batch();
       snapshot.docs.forEach((doc) => batch.delete(doc.ref));
