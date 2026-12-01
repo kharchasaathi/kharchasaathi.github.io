@@ -337,7 +337,7 @@ assert.match(collectionPageSection, /id="collModeFilter"/, "Collections must off
 assert.match(collectionPageSection, /id="collSearch"/, "Collections must offer receipt search");
 assert.match(collectionPageSection, /id="collExportBtn"/, "Collections must support CSV export");
 assert.match(collectionPageSection, /<th>Date \/ Time<\/th>[\s\S]*?<th>Source<\/th>[\s\S]*?<th>Details<\/th>[\s\S]*?<th>Mode<\/th>[\s\S]*?<th>Amount<\/th>/, "Collection history headings must match all five rendered cells");
-assert.match(collection, /const esc=v=>String\\(v\\?\\?""\\)\\.replace/, "Collection user content must be HTML-escaped before rendering");
+assert.ok(collection.includes('const esc=v=>String(v??"").replace'), "Collection user content must be HTML-escaped before rendering");
 assert.match(collection, /collPeriod/, "Collection engine must apply date-range filters");
 assert.match(collection, /collExportBtn/, "Collection engine must export filtered receipts");
 assert.match(collection, /No receipts match these filters/, "Collections must show a filtered empty state");
