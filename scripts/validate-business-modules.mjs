@@ -575,3 +575,17 @@ assert.equal(guardCalls.length,3);
 console.log("Firestore collection guard runtime test passed: Promise result preserved, legacy burst guard retained, keyed partial payments pass independently.");
 
 
+
+
+// Account isolation regression checks: service records must never hydrate from
+// an unscoped browser key, and missing cloud documents must clear prior state.
+assert.match(service, /localStorage\.removeItem\("service-data"\)/, "Legacy unscoped service cache must be retired");
+assert.doesNotMatch(service, /localStorage\.getItem\("service-data"\)/, "Service records must not load from a browser-global cache");
+assert.doesNotMatch(service, /localStorage\.setItem\([\s\S]{0,100}?service-data/, "Service records must not persist to a browser-global cache");
+for (const key of ["types","stock","sales","wanting","expenses","services","collections","creditBookEntries"]) {
+  assert.match(firebaseCloud, new RegExp("window\\\\." + key + "\\\\s*=\\\\s*Array\\\\.isArray\\\\("), "Cloud pull must replace " + key + " with the active account snapshot or an empty array");
+}
+assert.match(firebaseCloud, /window\.creditBookEntries = Array\.isArray\(creditBookEntries\) \? creditBookEntries : \[\]/, "Missing Credit Book data must clear previous account state");
+assert.match(firebaseCloud, /window\.services = \[\]/, "Logout must clear service records from memory");
+assert.match(firebaseCloud, /window\.__cloudReady = false/, "Logout must disable cloud writes until the next account is loaded");
+console.log("Account isolation checks passed: no global service cache, missing cloud documents clear state, and logout clears prior-account records.");
