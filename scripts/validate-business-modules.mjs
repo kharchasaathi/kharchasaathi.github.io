@@ -463,6 +463,12 @@ assert.match(creditBookSource, /function buildCustomerPages/, "Automatic page ba
 assert.match(creditBookSource, /function addCreditLines/, "Multiple product line entry is missing");
 assert.match(creditBookSource, /function editManualEntry/, "Historical entry editing is missing");
 assert.match(creditBookSource, /function allocatePayment/, "Cash/UPI payment allocation is missing");
+assert.match(creditBookSource, /const paymentLocks=new Set\(\)/, "Khata payment submissions must be protected from duplicate clicks");
+assert.match(creditBookSource, /paymentLocks\.has\(lockKey\)/, "A customer payment must reject duplicate in-flight submissions");
+assert.match(creditBookSource, /await window\.addCollectionEntry\([\s\S]*?paymentId,date\)/, "Khata payment receipt mirror must be awaited and use the entered date");
+assert.match(collectionSource, /idempotencyKey="",entryDate=""/, "Collection engine must accept a transaction date");
+assert.match(collectionSource, /date:\/\^\\\\d\{4\}/, "Collection receipt must retain a valid supplied transaction date");
+
 assert.match(creditBookSource, /function printCustomer/, "Multi-page print/PDF is missing");
 assert.match(creditBookSource, /creditBookPanel.*addEventListener\("click",handleActionClick\)/, "Customer list and detail actions must be wired");
 assert.match(creditBookSource, /creditBookMarkSalePaid=markSalePaid/, "Sales credit payment synchronization export is missing");
