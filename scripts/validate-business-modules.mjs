@@ -237,6 +237,15 @@ for (const selector of [".category-subcategory-list{display:flex", ".category-su
 assert.ok(categoryHtml.includes('class="category-guide"'), "Category manager must use the simplified guide");
 assert.ok(categoryJs.includes('class="category-subcategory-chip"'), "Subcategories must render as separate chips");
 assert.ok(categoryJs.includes('category-usage-item'), "Category usage must use readable summary chips");
+assert.ok(categoryJs.includes("function archiveCategory(index)"), "Used categories must support safe archive and restore");
+assert.ok(categoryJs.includes('category.archived = true'), "Archiving must persist an archived category state");
+assert.ok(categoryJs.includes('const activeTypes = types.filter(item => item.archived !== true)'), "Archived categories must be excluded from new entry selectors");
+assert.ok(categoryJs.includes('const allOptions = types'), "Historical category filters must retain archived categories");
+assert.ok(categoryJs.includes('data-archive-category'), "Category cards must expose archive and restore actions");
+assert.ok(categoryJs.includes('usage.total === 0'), "Unused categories must retain a direct delete action");
+assert.ok(categoryJs.includes("Archive it to stop new entries"), "Users must be told why used categories cannot be deleted");
+assert.ok(categoryHtml.includes("How category actions work:"), "Category manager must explain delete, archive and restore behavior");
+
 console.log("Category manager responsive UI checks passed.");
 
 const ledgerPage = fs.readFileSync("tools/daily-ledger.html", "utf8");
