@@ -278,7 +278,7 @@ async function collectCreditSale(id){
 
   s.status="Paid";
   s.fromCredit=true;
-  window.creditBookMarkSalePaid?.(s.id);
+  window.creditBookMarkSalePaid?.(s.id,mode);
   s.paymentMode=mode;
 
   s.profit=
