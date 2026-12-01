@@ -307,6 +307,8 @@ const expenseLedgerPage = fs.readFileSync("tools/daily-ledger.html", "utf8");
 assert.ok(expenseLedgerPage.includes(String.raw`^\d{2}[-/]\d{2}[-/]\d{4}$`), "Daily Ledger must normalize legacy slash and dash date formats");
 assert.match(expenseLedgerPage, /date:key\(x\.date\)\|\|date/, "Ledger-embedded expenses must recover a missing date from their parent ledger document");
 assert.match(expenseLedgerPage, /Unitemized expense/, "A saved expense total must remain visible when historical item details are unavailable");
+assert.match(expenseLedgerPage, /kpiCount\("Expense Entries",m\.expenses\.length\)/, "Expense entry count must use a non-currency count formatter");
+assert.ok(expenseLedgerPage.includes("Math.max(0,Math.trunc(n(value)))"), "Count KPI formatter must render integer values without a rupee symbol");
 console.log("Daily Ledger expense date normalization and missing-detail fallback checks passed.");
 
 
