@@ -505,7 +505,8 @@ assert.match(sales, /const outstanding=Math\.round\(\(total-paidBefore\)\*100\)\
 assert.match(sales, /addCollectionEntry\([\s\S]*?outstanding,[\s\S]*?paymentId\s*\)/, "Each Sales partial payment must be mirrored with an idempotency key");
 assert.match(creditBookSource, /function markSalePaid\(saleId,mode,collectionAmount,paymentId\)/, "Credit Book must accept incremental sale payment amounts");
 assert.match(creditBookSource, /paymentId:id/, "Each sale payment must have a unique payment id");
-assert.match(creditBookSource, /allocations,createdAt/, "Khata payment record must retain sale allocation details");
+assert.match(creditBookSource, /allocations:\[\{saleId,amount,priorPaid:paidBefore\}\]/, "Sales-tab Khata payment record must retain its Sale allocation details");
+assert.match(creditBookSource, /allocations,accountingPostingVersion:1/, "Customer Khata payment must retain all Sale allocation details for accounting recovery");
 assert.match(collectionSource, /function addCollectionEntry\(source,details,amount,mode="Cash",idempotencyKey=""/, "Collections must support idempotent payment mirrors");
 assert.match(collectionSource, /e\.idempotencyKey===key/, "Duplicate collection mirror must be rejected");
 
