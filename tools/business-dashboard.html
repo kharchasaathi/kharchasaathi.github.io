@@ -743,7 +743,6 @@ if(data.plan === "free_trial"){
   <div class="tab active" data-tab="types">📁 Categories</div>
   <div class="tab" data-tab="stock">📦 Stock</div>
   <div class="tab" data-tab="sales">📈 Sales</div>
-  <div class="tab" data-tab="creditBook">📒 Khata Book</div>
   <div class="tab" data-tab="wanting">🛒 Wanting</div>
   <div class="tab" data-tab="service">🛠 Service</div>
   <div class="tab" data-tab="expenses">💸 Expenses</div>
@@ -1064,10 +1063,10 @@ if(data.plan === "free_trial"){
 <!-- =============== WANTING =============== -->
 <section id="creditBook" class="section">
 <div id="creditBookPanel" class="cb-wrap">
- <div class="cb-hero"><div class="cb-kicker">KHARCHASAATHI · CUSTOMER LEDGER</div><h2>📒 కస్టమర్ క్రెడిట్ ఖాతా బుక్</h2><p>ప్రతి కస్టమర్‌కు ప్రత్యేక ఖాతా పుస్తకం · పేజీ వారీ బాకీ · చెల్లింపుల చరిత్ర</p><div class="cb-hero-actions"><button id="cbAddCustomer" class="cb-btn cb-btn-light" type="button">＋ కొత్త కస్టమర్</button></div></div>
- <div class="cb-kpis"><div class="cb-kpi"><small>మొత్తం రావాల్సింది</small><b id="cbTotalDue">₹0.00</b></div><div class="cb-kpi"><small>కస్టమర్ ఖాతాలు</small><b id="cbCustomerCount">0</b></div><div class="cb-kpi"><small>పెండింగ్ ఖాతాలు</small><b id="cbOverdueCount">0</b></div></div>
- <article class="cb-card"><div class="cb-list-heading"><div><h3>📖 కస్టమర్ ఖాతాలు</h3><p class="cb-sub">కస్టమర్ పేరు లేదా మొబైల్ నంబర్‌తో వెతికి ఖాతా తెరవండి.</p></div><input id="cbSearch" class="cb-search" placeholder="పేరు / మొబైల్‌తో వెతకండి" autocomplete="off"></div><div id="cbCustomerRows" class="cb-customer-list"></div></article>
- <p class="cb-ledger-note">Daily Ledger వేరే Module. ఈ Customer Khata Bookలో కస్టమర్‌కు ఇచ్చిన క్రెడిట్, పాత బాకీలు, Cash / UPI చెల్లింపులు మాత్రమే నమోదు అవుతాయి. ఖాతా డేటా మీ ప్రస్తుత Firebase User Dataలోనే సేవ్ అవుతుంది.</p>
+ <div class="cb-hero"><div class="cb-kicker">CUSTOMER LEDGER · INDEPENDENT KHATA BOOK</div><h2>📒 Customer Credit Khata Book</h2><p>Maintain customer dues, previous outstanding balances and payment history — even for transactions made outside KharchaSaathi.</p><div class="cb-hero-actions"><button id="cbAddCustomer" class="cb-btn cb-btn-light" type="button">＋ Add Customer</button></div></div>
+ <div class="cb-kpis"><div class="cb-kpi"><small>Total Outstanding</small><b id="cbTotalDue">₹0.00</b></div><div class="cb-kpi"><small>Customer Accounts</small><b id="cbCustomerCount">0</b></div><div class="cb-kpi"><small>Pending Accounts</small><b id="cbOverdueCount">0</b></div></div>
+ <article class="cb-card"><div class="cb-list-heading"><div><h3>📖 Customer Accounts</h3><p class="cb-sub">Open an account by customer name or mobile number.</p></div><input id="cbSearch" class="cb-search" placeholder="Search name / mobile" autocomplete="off"></div><div id="cbCustomerRows" class="cb-customer-list"></div></article>
+ <p class="cb-ledger-note">This is a separate customer ledger, not the Daily Ledger. Add credit given inside or outside this app, enter old / opening balances from previous records, and record Cash / UPI payments. These entries do not create Sales or Stock transactions. Data is saved to your signed-in cloud account.</p>
 </div></section>
 <div id="cbCustomerModal" class="cb-modal" hidden aria-hidden="true"><section class="cb-modal-card" role="dialog" aria-modal="true" aria-label="Customer Khata"><div class="cb-modal-top"><button class="cb-btn" type="button" onclick="creditBookCloseCustomer()">✕ Close</button></div><div id="cbCustomerDetails"></div></section></div>
 <div id="cbActionModal" class="cb-modal" hidden aria-hidden="true"><section class="cb-action-card" role="dialog" aria-modal="true" aria-label="Khata action"><div id="cbActionContent"></div></section></div>

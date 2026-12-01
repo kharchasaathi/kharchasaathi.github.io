@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 
 const dashboard = fs.readFileSync("tools/business-dashboard.html", "utf8");
+const css = fs.readFileSync("css/credit-book.css", "utf8");
 const core = fs.readFileSync("js/core.js", "utf8");
 const service = fs.readFileSync("js/service.js", "utf8");
 const setup = fs.readFileSync("js/business-setup.js", "utf8");
@@ -33,6 +34,12 @@ for (const id of requiredDashboardIds) {
 }
 assert.match(dashboard, /\/js\/business-setup\.js/, "Business setup script is not loaded");
 assert.match(dashboard, /data-ks-open-profile/, "Business Profile editor button is missing");
+assert.match(dashboard, /onclick="openCustomerKhataBook\(\)"/, "Topbar Customer Khata shortcut must remain available");
+assert.doesNotMatch(dashboard, /data-tab="creditBook"/, "Customer Khata must not be duplicated in the lower module tab strip");
+assert.match(dashboard, /transactions made outside KharchaSaathi/, "Khata Book must clearly support independent historical / external balances");
+assert.match(dashboard, /do not create Sales or Stock transactions/, "Independent Khata entries must be distinguished from Sales and Stock");
+assert.match(css, /\.cb-hero h2[^{]*\{[^}]*color:#fff!important/, "Khata hero heading must have strong white contrast");
+
 assert.match(dashboard, /Services &amp; Work Manager/, "Universal service manager heading is missing");
 assert.doesNotMatch(dashboard, /id="clearServiceBtn"/, "Destructive clear-all service button must not be exposed");
 assert.doesNotMatch(dashboard, /id="clearStockBtn"|id="clearSalesBtn"|id="clearWantBtn"|id="clearCollectionBtn"/, "Module-level bulk-clear controls must not be exposed");
@@ -445,7 +452,9 @@ console.log("Sales invoice, on-demand customer details, saved business profile a
 const creditBookSource = fs.readFileSync("js/credit-book.js", "utf8");
 const collectionSource = fs.readFileSync("js/collection.js", "utf8");
 const creditBookCss = fs.readFileSync("css/credit-book.css", "utf8");
-assert.match(dashboard, /data-tab="creditBook"/, "Khata Book tab is missing");
+assert.match(dashboard, /id="creditBook"/, "Khata Book panel is missing");
+assert.ok(dashboard.includes('onclick="openCustomerKhataBook()"'), "Khata Book topbar shortcut is missing");
+assert.doesNotMatch(dashboard, /data-tab="creditBook"/, "Khata Book must not appear twice in the lower module tabs");
 assert.match(dashboard, /id="creditBook"/, "Khata Book panel is missing");
 assert.match(dashboard, /id="cbAddCustomer"/, "New customer action is missing");
 assert.match(dashboard, /id="cbActionModal"/, "Khata action dialog is missing");
