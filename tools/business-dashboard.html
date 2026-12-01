@@ -300,6 +300,12 @@ body{
 .stock-sale-credit-note{padding:10px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:13px}
 @media(max-width:600px){.stock-sale-card{padding:16px}.stock-batch-table{font-size:11px}.stock-batch-table th,.stock-batch-table td{padding:7px 4px}}
 
+
+.gst-toggle-btn{min-width:76px;padding:9px 18px;border:0;border-radius:999px;color:#fff;font-size:13px;font-weight:850;letter-spacing:.04em;cursor:pointer;box-shadow:0 2px 7px rgba(15,23,42,.16);transition:background .16s ease,transform .16s ease}
+.gst-toggle-btn:active{transform:scale(.96)}
+.gst-toggle-btn.is-on{background:#16a34a}
+.gst-toggle-btn.is-off{background:#dc2626}
+.gst-toggle-btn:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}
 </style>
 
 </head>
@@ -760,10 +766,11 @@ if(data.plan === "free_trial"){
   <div class="card" id="gstSettingsPanel" style="margin:10px 0;padding:12px;border:1px solid var(--ks-border-soft);">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
       <div><b>🧾 GST</b><div style="font-size:12px;color:var(--ks-text-soft);margin-top:3px;">Optional tax calculation for stock sales</div></div>
-      <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">
-        <input id="gstEnabled" type="checkbox" style="width:20px;height:20px;accent-color:#16a34a;">
-        <span>GST ON / OFF</span>
-      </label>
+      <div style="display:flex;align-items:center;gap:10px;font-weight:700;">
+        <span>GST Status</span>
+        <input id="gstEnabled" type="checkbox" hidden aria-hidden="true" tabindex="-1">
+        <button id="gstToggleButton" class="gst-toggle-btn is-off" type="button" aria-label="Turn GST on" aria-pressed="false">OFF</button>
+      </div>
     </div>
     <div id="gstConfigFields" hidden style="margin-top:12px;border-top:1px solid var(--ks-border-soft);padding-top:12px;">
       <div class="row-inline" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
