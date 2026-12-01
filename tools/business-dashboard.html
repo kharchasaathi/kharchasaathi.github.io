@@ -1061,15 +1061,15 @@ if(data.plan === "free_trial"){
 </section>
 
 <!-- =============== WANTING =============== -->
-<section id="creditBook" class="section"><div id="creditBookPanel" class="cb-wrap">
-<div class="cb-hero"><div class="cb-kicker">KHARCHASAATHI · CUSTOMER LEDGER</div><h2>📒 ఖాతా బుక్</h2><p>క్రెడిట్ సేల్స్ ఆటోమేటిక్‌గా చేరతాయి. పాత బకాయిలను కూడా నమోదు చేయండి.</p></div>
-<div class="cb-kpis"><div class="cb-kpi"><small>మొత్తం రావాల్సింది</small><b id="cbTotalDue">₹0.00</b></div><div class="cb-kpi"><small>కస్టమర్ ఖాతాలు</small><b id="cbCustomerCount">0</b></div><div class="cb-kpi"><small>పెండింగ్ ఖాతాలు</small><b id="cbOverdueCount">0</b></div></div>
-<div class="cb-grid"><article class="cb-card"><h3>💰 ఎక్కువ బకాయి ఉన్నవారు</h3><p class="cb-sub">ఎక్కువ మొత్తం చెల్లించాల్సిన కస్టమర్లు</p><div id="cbBalanceBars"></div></article><article class="cb-card"><h3>⏳ ఎక్కువ రోజుల పెండింగ్</h3><p class="cb-sub">పాత బకాయి తేదీ ఆధారంగా</p><div id="cbAgeBars"></div></article></div>
-<article class="cb-card"><h3>✍️ పాత బకాయి / Manual Entry</h3><p class="cb-sub">ఈ యాప్‌లో లేని పాత అప్పులను ఒక్కొక్కటిగా నమోదు చేయండి.</p><div class="cb-manual-grid">
-<label class="cb-field">కస్టమర్ పేరు<input id="cbManualName" maxlength="100" placeholder="పేరు"></label><label class="cb-field">మొబైల్ నంబర్<input id="cbManualPhone" maxlength="15" inputmode="tel" placeholder="10 అంకెల నంబర్"></label>
-<label class="cb-field cb-wide">వస్తువు / అప్పు వివరాలు<input id="cbManualDesc" maxlength="160" placeholder="ఉదా: పాత మొబైల్ బిల్లు / Repair charge"></label><label class="cb-field">మొత్తం (₹)<input id="cbManualAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></label><label class="cb-field">తేదీ<input id="cbManualDate" type="date"></label><label class="cb-field cb-wide">నోట్ (ఐచ్ఛికం)<input id="cbManualNote" maxlength="240" placeholder="అదనపు వివరాలు"></label></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button id="cbManualAdd" class="cb-btn cb-btn-primary" type="button">＋ ఖాతాలో నమోదు చేయి</button></div></article>
-<article class="cb-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h3>📖 కస్టమర్ ఖాతాలు</h3><p class="cb-sub">పేరు నొక్కితే పూర్తి ఖాతా వివరాలు కనిపిస్తాయి.</p></div><input id="cbSearch" class="cb-search" style="max-width:260px" placeholder="పేరు లేదా ఫోన్‌తో వెతకండి"></div><div id="cbCustomerRows" class="cb-customer-list"></div></article><p class="cb-sub">🔒 ఖాతాలు మీ అకౌంట్‌లోనే సేవ్ అవుతాయి. మొత్తం ఖాతా బుక్‌ను రీసెట్ చేయడానికి Business Data Reset Center ఉపయోగించండి.</p></div></section>
-<div id="cbCustomerModal" class="cb-modal" hidden aria-hidden="true"><section class="cb-modal-card" role="dialog" aria-modal="true" aria-label="Customer Khata"><div style="display:flex;justify-content:flex-end"><button class="cb-btn" type="button" onclick="creditBookCloseCustomer()">✕ Close</button></div><div id="cbCustomerDetails"></div></section></div>
+<section id="creditBook" class="section">
+<div id="creditBookPanel" class="cb-wrap">
+ <div class="cb-hero"><div class="cb-kicker">KHARCHASAATHI · CUSTOMER LEDGER</div><h2>📒 కస్టమర్ క్రెడిట్ ఖాతా బుక్</h2><p>ప్రతి కస్టమర్‌కు ప్రత్యేక ఖాతా పుస్తకం · పేజీ వారీ బాకీ · చెల్లింపుల చరిత్ర</p><div class="cb-hero-actions"><button id="cbAddCustomer" class="cb-btn cb-btn-light" type="button">＋ కొత్త కస్టమర్</button></div></div>
+ <div class="cb-kpis"><div class="cb-kpi"><small>మొత్తం రావాల్సింది</small><b id="cbTotalDue">₹0.00</b></div><div class="cb-kpi"><small>కస్టమర్ ఖాతాలు</small><b id="cbCustomerCount">0</b></div><div class="cb-kpi"><small>పెండింగ్ ఖాతాలు</small><b id="cbOverdueCount">0</b></div></div>
+ <article class="cb-card"><div class="cb-list-heading"><div><h3>📖 కస్టమర్ ఖాతాలు</h3><p class="cb-sub">కస్టమర్ పేరు లేదా మొబైల్ నంబర్‌తో వెతికి ఖాతా తెరవండి.</p></div><input id="cbSearch" class="cb-search" placeholder="పేరు / మొబైల్‌తో వెతకండి" autocomplete="off"></div><div id="cbCustomerRows" class="cb-customer-list"></div></article>
+ <p class="cb-ledger-note">Daily Ledger వేరే Module. ఈ Customer Khata Bookలో కస్టమర్‌కు ఇచ్చిన క్రెడిట్, పాత బాకీలు, Cash / UPI చెల్లింపులు మాత్రమే నమోదు అవుతాయి. ఖాతా డేటా మీ ప్రస్తుత Firebase User Dataలోనే సేవ్ అవుతుంది.</p>
+</div></section>
+<div id="cbCustomerModal" class="cb-modal" hidden aria-hidden="true"><section class="cb-modal-card" role="dialog" aria-modal="true" aria-label="Customer Khata"><div class="cb-modal-top"><button class="cb-btn" type="button" onclick="creditBookCloseCustomer()">✕ Close</button></div><div id="cbCustomerDetails"></div></section></div>
+<div id="cbActionModal" class="cb-modal" hidden aria-hidden="true"><section class="cb-action-card" role="dialog" aria-modal="true" aria-label="Khata action"><div id="cbActionContent"></div></section></div>
 <section id="wanting" class="section">
   <h3>🛒 Wanting List</h3>
   <div class="want-form" style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;">
