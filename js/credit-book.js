@@ -36,7 +36,7 @@ function customerSummary(){
    if(e.customerName)c.name=e.customerName;
    if(e.phone)c.phone=e.phone;
    c.entries.push(e);c.count++;
-   if(e.kind==="payment")c.paid+=Number(e.amount)||0;
+   if(e.kind==="payment"){}
    else {c.debit+=Number(e.amount)||0;c.paid+=Number(e.paidAmount)||0;if((Number(e.amount)||0)>(Number(e.paidAmount)||0)&&(!c.oldest||String(e.date)<c.oldest))c.oldest=e.date;}
  });
  return [...map.values()].map(c=>({...c,balance:Math.max(0,c.debit-c.paid)})).filter(c=>c.debit>0||c.entries.length);
@@ -105,7 +105,7 @@ function showCustomer(cid){
  const rows=[...c.entries].sort((a,b)=>(String(a.date)+String(a.time||"")).localeCompare(String(b.date)+String(b.time||"")));
  body.innerHTML='<div class="cb-profile-head"><div><div class="cb-kicker">CUSTOMER KHATA</div><h3>'+esc(c.name)+'</h3><p>☎ '+esc(c.phone)+'</p></div><div class="cb-due">'+money(c.balance)+'<small>మిగిలిన బకాయి</small></div></div>'+
  '<div class="cb-ledger-paper"><div class="cb-paper-title">ఖాతా వివరాలు / ACCOUNT STATEMENT</div><div class="cb-paper-head"><span>తేదీ</span><span>వివరాలు</span><span>తీసుకున్నది</span><span>చెల్లించింది</span><span>బాకీ</span></div>'+
- rows.map(e=>{const debit=e.kind==="payment"?0:Number(e.amount)||0,pay=e.kind==="payment"?Number(e.amount)||0:Number(e.paidAmount)||0;return '<div class="cb-paper-row"><span>'+esc(e.date||"—")+'</span><span><b>'+esc(e.description||"Payment")+'</b><small>'+esc(e.note||e.source||"")+'</small></span><span>'+(debit?money(debit):"—")+'</span><span>'+(pay?money(pay):"—")+'</span><span>'+money(e.kind==="payment"?0:Math.max(0,debit-pay))+'</span></div>';}).join("")+
+ rows.map(e=>{const debit=e.kind==="payment"?0:Number(e.amount)||0,pay=e.kind==="payment"?Number(e.amount)||0:0;return '<div class="cb-paper-row"><span>'+esc(e.date||"—")+'</span><span><b>'+esc(e.description||"Payment")+'</b><small>'+esc(e.note||e.source||"")+'</small></span><span>'+(debit?money(debit):"—")+'</span><span>'+(pay?money(pay):"—")+'</span><span>'+money(e.kind==="payment"?0:Math.max(0,debit-pay))+'</span></div>';}).join("")+
  '</div><div class="cb-detail-actions"><button class="cb-btn cb-btn-primary" onclick="creditBookRecordPayment('+JSON.stringify(cid).replace(/"/g,"&quot;")+')">＋ చెల్లింపు నమోదు</button><button class="cb-btn" onclick="creditBookPrintCustomer('+JSON.stringify(cid).replace(/"/g,"&quot;")+')">ప్రింట్ / PDF</button></div>';
  modal.hidden=false;modal.setAttribute("aria-hidden","false");
 }
