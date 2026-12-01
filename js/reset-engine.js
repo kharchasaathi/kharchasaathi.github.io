@@ -48,7 +48,6 @@
       types: [],
       stock: [],
       sales: [],
-      creditBookEntries: [],
       services: [],
       expenses: [],
       collections: [],
@@ -97,7 +96,6 @@
     window.types = [];
     window.stock = [];
     window.sales = [];
-    window.creditBookEntries = [];
     window.services = [];
     window.expenses = [];
     window.collections = [];
@@ -160,11 +158,31 @@
     button.textContent = "Resetting…";
     let resetPaused = false;
     try {
+      // Protect the independent Customer Khata Book. A global reset is blocked
+      // while any customer still owes money because live Sale snapshots are
+      // required for future installment investment/profit/GST posting.
+      const khataRows = Array.isArray(window.creditBookEntries) ? window.creditBookEntries : [];
+      const customerBalances = new Map();
+      khataRows.forEach((entry) => {
+        if (!entry?.customerId || entry.kind === "customer" || entry.kind === "payment") return;
+        const amount = Math.max(0, Number(entry.amount) || 0);
+        const paid = Math.min(amount, Math.max(0, Number(entry.paidAmount) || 0));
+        customerBalances.set(entry.customerId, (customerBalances.get(entry.customerId) || 0) + amount - paid);
+      });
+      const outstanding = [...customerBalances.values()].reduce((sum, amount) => sum + amount, 0);
+      const pendingCustomers = [...customerBalances.entries()].filter(([, amount]) => amount > 0.009).length;
+      if (outstanding > 0.009) {
+        alert("Business Reset blocked. Customer Khata is preserved, and " + pendingCustomers +
+          " customer account(s) still have ₹" + outstanding.toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2}) +
+          " outstanding. Settle the balances first. This protects the Sale accounting snapshots needed for future credit installments.");
+        return;
+      }
+
       // Stop delayed saves and wait for already-running writes before clearing data.
       await window.pauseCloudSavesAndFlush();
       resetPaused = true;
 
-      // Remove historical daily ledger documents and replace every business snapshot.
+      // Remove daily ledger documents and reset business snapshots; Customer Khata is intentionally excluded.
       const deletedLedgerDocs = await clearUserLedger(user.uid);
       const resetValues = await writeResetState(user.uid);
 
