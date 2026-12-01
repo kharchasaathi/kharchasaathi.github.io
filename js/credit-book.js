@@ -13,6 +13,8 @@ const round=v=>Math.round((Number(v)||0)*100)/100;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const normPhone=v=>{let d=String(v||"").replace(/\D/g,"");if(d.length>10&&d.startsWith("91"))d=d.slice(-10);if(d.length===11&&d.startsWith("0"))d=d.slice(1);return d;};
 const today=()=>window.todayDate?window.todayDate():new Date().toISOString().slice(0,10);
+function validDate(value){const m=String(value||"").match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);if(!m)return false;const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return d.getFullYear()===Number(m[1])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[3]);}
+function cloudWritable(){return Boolean(window.auth?.currentUser&&window.__cloudReady);}
 const uid=()=>window.uid?window.uid("khata"):("khata_"+Date.now().toString(36)+Math.random().toString(36).slice(2,8));
 const entries=()=>Array.isArray(window.creditBookEntries)?window.creditBookEntries:(window.creditBookEntries=[]);
 const save=()=>{window.cloudSaveDebounced?.("creditBookEntries",entries());window.dispatchEvent(new Event("credit-book-updated"));};
@@ -120,6 +122,7 @@ function reconcileClearedSales(){
  if(changed)save();
 }
 function addCustomer(name,phone){
+ if(!cloudWritable()){alert("Cloud connection is not ready. No customer account was saved. Please wait and try again.");return;}
  name=String(name||"").trim();phone=normPhone(phone);
  if(name.length<2||phone.length!==10){alert("Enter a customer name and a valid 10-digit mobile number.");return;}
  const cid=customerIdFor(name,phone);
@@ -129,8 +132,10 @@ function addCustomer(name,phone){
  save();closeAction();render();showCustomer(cid);
 }
 function addCreditLines(cid,form){
+ if(!cloudWritable()){alert("Cloud connection is not ready. No credit entry was saved. Please wait and try again.");return;}
  const c=getCustomer(cid);if(!c)return;
  const date=form.querySelector('[name="creditDate"]')?.value||today();
+ if(!validDate(date)){alert("Enter a valid credit entry date.");return;}
  const note=String(form.querySelector('[name="creditNote"]')?.value||"").trim();
  const lines=[...form.querySelectorAll("[data-cb-line]")].map(row=>({
   description:String(row.querySelector('[name="description"]')?.value||"").trim(),
@@ -138,17 +143,18 @@ function addCreditLines(cid,form){
   amount:round(row.querySelector('[name="amount"]')?.value)
  })).filter(x=>x.description&&x.amount>0);
  if(!lines.length){alert("Enter at least one item description and a valid amount.");return;}
- if(lines.some(x=>!Number.isFinite(x.amount)||x.amount<=0)){alert("Enter a valid amount for every item.");return;}
+ if(lines.some(x=>!Number.isFinite(x.amount)||x.amount<=0||!Number.isFinite(x.qty)||x.qty<0)){alert("Enter a valid non-negative quantity and positive amount for every item.");return;}
  lines.forEach(line=>entries().push({id:uid(),customerId:cid,customerName:c.name,phone:c.phone,kind:"manual",source:"manual",description:line.description,date,qty:line.qty||0,amount:line.amount,paidAmount:0,note,createdAt:Date.now()}));
  save();closeAction();showCustomer(cid);render();
 }
 function editManualEntry(entryId,form){
+ if(!cloudWritable()){alert("Cloud connection is not ready. No changes were saved. Please wait and try again.");return;}
  const e=entries().find(x=>x.id===entryId&&x.kind==="manual"&&!x.saleId);if(!e)return;
  const description=String(form.querySelector('[name="description"]')?.value||"").trim();
  const date=form.querySelector('[name="creditDate"]')?.value||"";
  const amount=round(form.querySelector('[name="amount"]')?.value);
  const qty=Number(form.querySelector('[name="qty"]')?.value)||0;
- if(!description||!date||amount<=0){alert("Enter a valid date, description and amount.");return;}
+ if(!description||!validDate(date)||!Number.isFinite(amount)||amount<=0||!Number.isFinite(qty)||qty<0){alert("Enter a valid date, description, quantity and positive amount.");return;}
  if(amount+0.001<(Number(e.paidAmount)||0)){alert("The revised amount cannot be less than the amount already paid. Review the payment record first.");return;}
  e.description=description;e.date=date;e.amount=amount;e.qty=qty;e.updatedAt=Date.now();
  save();closeAction();showCustomer(e.customerId);render();
@@ -165,11 +171,13 @@ async function allocatePayment(cid,amount,date,mode,note){
   amount=round(amount);
   if(!Number.isFinite(amount)||amount<=0||amount>c.balance+0.001){alert("Payment cannot exceed the current outstanding balance.");return false;}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))||Number.isNaN(new Date(date+"T00:00:00").getTime())){alert("Enter a valid payment date.");return false;}
-  if(!["Cash","UPI"].includes(mode)){alert("Cash లేదా UPI ఎంచుకోండి.");return false;}
+  if(!["Cash","UPI"].includes(mode)){alert("Choose Cash or UPI.");return false;}
   if(!window.auth?.currentUser||!window.__cloudReady){alert("Cloud connection is not ready. No payment was recorded.");return false;}
   const paymentId=uid(),allocations=[];
   let remaining=amount;
   const due=c.entries.filter(e=>e.kind!=="payment"&&e.kind!=="customer"&&(Number(e.amount)||0)>(Number(e.paidAmount)||0)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.createdAt||0)-Number(b.createdAt||0));
+  const allocatable=round(due.reduce((sum,e)=>sum+Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0)),0));
+  if(amount>allocatable+0.001){alert("Payment exceeds the allocatable outstanding balance. No records were changed.");return false;}
   due.forEach(e=>{
    if(remaining<=0)return;
    const open=Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0));
@@ -193,7 +201,7 @@ async function allocatePayment(cid,amount,date,mode,note){
    if(typeof window.addCollectionEntry==="function")collectionLogged=await window.addCollectionEntry("Credit Book Payment",c.name+" — "+mode,amount,mode,paymentId,date);
   }catch(error){console.error("Khata payment collection mirror failed:",error);}
   window.dispatchEvent(new Event("ledger-updated"));closeAction();showCustomer(cid);render();
-  if(collectionLogged)alert("Paid నమోదు అయింది.");
+  if(collectionLogged)alert("Payment recorded.");
   else alert("Payment was saved in Khata, but the Collection mirror failed. Do not collect this amount again; review Collection sync.");
   notifyPendingCustomerBalances(cid);
   return true;
@@ -214,7 +222,7 @@ function statementEvents(c){
  });
  if(remaining>0){
   const lastDate=paymentRows.reduce((d,e)=>String(e.date||"")>d?String(e.date):d,"")||c.entries.reduce((d,e)=>String(e.lastPaymentDate||e.date||"")>d?String(e.lastPaymentDate||e.date):d,"");
-  payments.push({type:"payment",date:lastDate||today(),time:"",amount:remaining,description:"పాత Paid — మునుపటి రికార్డు",entry:null,createdAt:Number.MAX_SAFE_INTEGER});
+  payments.push({type:"payment",date:lastDate||today(),time:"",amount:remaining,description:"Legacy payment — previous record",entry:null,createdAt:Number.MAX_SAFE_INTEGER});
  }
  return [...debit,...payments].sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.time).localeCompare(String(b.time))||a.createdAt-b.createdAt||(a.type==="debit"?-1:1));
 }
