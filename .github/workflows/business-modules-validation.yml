@@ -21,6 +21,7 @@ on:
       - fix/language-selector-default-english-label
       - fix/expense-sync-source-of-truth
       - fix/ledger-expense-entry-count
+      - feat/gst-on-off-toggle
   pull_request:
     branches:
       - main
