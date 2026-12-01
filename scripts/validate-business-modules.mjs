@@ -113,8 +113,8 @@ console.log("Simplified service work-entry form checks passed.");
 
 assert.match(dashboard, /id="gstEnabled"/, "Stock GST master ON/OFF toggle is missing");
 assert.match(dashboard, /id="gstToggleButton"[^>]*>[\s\S]*?gst-toggle-label[^>]*>OFF<\/span>[\s\S]*?gst-toggle-thumb/, "GST must use a visible OFF button instead of a checkbox UI");
-assert.match(dashboard, /\.gst-toggle-btn\.is-on\{background:#16a34a\}/, "GST ON button must be green");
-assert.match(dashboard, /\.gst-toggle-btn\.is-off\{background:#dc2626\}/, "GST OFF button must be red");
+assert.match(dashboard, /\.gst-toggle-btn\.is-on[^\{]*\{background-color:#16a34a!important;color:#fff!important\}/, "GST ON state must remain green across focus states");
+assert.match(dashboard, /\.gst-toggle-btn\.is-off[^\{]*\{background-color:#dc2626!important;color:#fff!important\}/, "GST OFF state must remain red across focus states");
 assert.match(gst, /const nextEnabled=!window\\.gstSettings\\.enabled/, "GST repeated clicks must toggle from the current in-memory source of truth");
 assert.match(gst, /window\\.gstSettings\\.enabled=nextEnabled;[\\s\\S]*?saveSettings\\(\\);/, "GST click must save and repaint immediately without a synthetic checkbox event");
 assert.match(dashboard, /\\.gst-toggle-btn\\.is-on[^\\{]*\\{background-color:#16a34a!important;color:#fff!important\\}/, "GST ON state must retain its green background across focus states");
