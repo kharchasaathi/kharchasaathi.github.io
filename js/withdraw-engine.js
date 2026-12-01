@@ -453,7 +453,7 @@ document.getElementById("wdExportBtn")?.addEventListener("click",()=>{
     return !query||[item.type,item.note,item.date].some(v=>String(v??"").toLowerCase().includes(query));
   }).sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0));
   const csvRows=[["Date","Time","Category","Amount","Note"],...list.map(item=>[item.date||"",item.timestamp?new Date(item.timestamp).toLocaleTimeString("en-IN"):"",item.type||"",Number(item.amount||0).toFixed(2),item.note||""])];
-  const csv="\\uFEFF"+csvRows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");
+  const csv="\uFEFF"+csvRows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   const link=document.createElement("a");link.href=url;link.download="kharchasaathi-withdrawals-"+today+".csv";link.click();URL.revokeObjectURL(url);
 });
