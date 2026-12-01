@@ -79,7 +79,7 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
   return false;
  }
 };
-window.addEventListener("cloud-data-loaded",async()=>{
+window.addEventListener?.("cloud-data-loaded",async()=>{
  const pending=(window.creditBookEntries||[]).filter(x=>x&&x.accountingPostingVersion===1&&!x.ledgerPosted&&x.paymentId&&Array.isArray(x.allocations)&&x.allocations.length);
  for(const payment of pending){
   const ok=await window.postCreditPaymentToLedger({paymentId:payment.paymentId,paymentDate:payment.date,allocations:payment.allocations});
