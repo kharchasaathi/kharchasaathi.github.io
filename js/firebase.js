@@ -145,6 +145,9 @@ function cloudSaveDebounced(key,value){
     try{
       // Re-check the lock when the debounce fires, not only when scheduled.
       if(window.__cloudResetInProgress) return;
+      // A debounce created under one session must never write after the
+      // browser has authenticated a different UID.
+      if(auth.currentUser?.uid !== user.uid) return;
       const safeValue = JSON.parse(JSON.stringify(value));
       writePromise = db
         .collection("users")
@@ -191,6 +194,8 @@ FULL CLOUD PULL
 async function cloudPullAll(){
 
   if(window.__cloudPulled) return;
+  const pullUser = auth.currentUser;
+  if(!pullUser) return;
 
   const keys = [
     "types","stock","sales","wanting",
@@ -200,6 +205,10 @@ async function cloudPullAll(){
   ];
 
   const results = await Promise.all(keys.map(k => cloudLoad(k)));
+
+  // Discard a response if the active Firebase account changed while the
+  // Firestore reads were in flight.
+  if(auth.currentUser?.uid !== pullUser.uid) return;
 
   const [
     types,stock,sales,wanting,
