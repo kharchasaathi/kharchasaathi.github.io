@@ -23,6 +23,7 @@ on:
       - fix/ledger-expense-entry-count
       - feat/gst-on-off-toggle
       - fix/reset-center-single-safe-flow
+      - feat/credit-book-khata-ledger
   pull_request:
     branches:
       - main
@@ -60,6 +61,7 @@ jobs:
           node --check js/wanting.js
           node --check js/sales.js
           node --check js/invoice.js
+          node --check js/credit-book.js
           node --check js/universalBar.js
           node --check js/collection.js
           node --check js/reset-engine.js

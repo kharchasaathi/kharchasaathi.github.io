@@ -126,6 +126,7 @@ const isPaid =
 
   if(!type||!product||qty<=0||price<=0)
     return;
+  if(!isPaid){let creditPhone=String(phone||"").replace(/\D/g,"");if(creditPhone.length>10&&creditPhone.startsWith("91"))creditPhone=creditPhone.slice(-10);if(creditPhone.length===11&&creditPhone.startsWith("0"))creditPhone=creditPhone.slice(1);if(!String(customer||"").trim()||creditPhone.length!==10){alert("Credit sale కోసం కస్టమర్ పేరు మరియు సరైన 10 అంకెల మొబైల్ నంబర్ తప్పనిసరి.");return;}}
 
   const deductResult=
     deductStockFIFO(type,product,qty);
@@ -183,6 +184,7 @@ const isPaid =
   };
 
   window.sales=window.sales||[];
+  if(!isPaid&&window.creditBookAddSale&&!window.creditBookAddSale(saleObj))return;
   window.sales.push(saleObj);
 
 
@@ -276,6 +278,7 @@ async function collectCreditSale(id){
 
   s.status="Paid";
   s.fromCredit=true;
+  window.creditBookMarkSalePaid?.(s.id,mode);
   s.paymentMode=mode;
 
   s.profit=

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 
 const dashboard = fs.readFileSync("tools/business-dashboard.html", "utf8");
+const core = fs.readFileSync("js/core.js", "utf8");
 const service = fs.readFileSync("js/service.js", "utf8");
 const setup = fs.readFileSync("js/business-setup.js", "utf8");
 const firebase = fs.readFileSync("js/firebase.js", "utf8");
@@ -433,3 +434,20 @@ assert.match(setup, /id="ksBusinessEmail"/, "Business Profile must capture an op
 assert.match(setup, /id="ksBusinessGstin"/, "Business Profile must capture an optional GSTIN");
 assert.match(setup, /window\.ksBusinessProfile=\{\.\.\.profile\}/, "Saved Business Profile must be available to the invoice renderer");
 console.log("Sales invoice, on-demand customer details, saved business profile and print-only flow checks passed.");
+
+const creditBookSource = fs.readFileSync("js/credit-book.js", "utf8");
+const creditBookCss = fs.readFileSync("css/credit-book.css", "utf8");
+assert.match(dashboard, /data-tab="creditBook"/, "Khata Book tab is missing");
+assert.match(dashboard, /id="creditBook"/, "Khata Book panel is missing");
+assert.match(dashboard, /id="cbBalanceBars"/, "Outstanding balance chart is missing");
+assert.match(dashboard, /id="cbAgeBars"/, "Overdue age chart is missing");
+assert.match(dashboard, /id="cbManualAdd"/, "Manual legacy entry action is missing");
+assert.match(core, /KEY_CREDIT_BOOK/, "Credit Book data key is missing");
+assert.match(firestoreListeners, /listen\("creditBookEntries"/, "Credit Book Firestore listener is missing");
+assert.match(resetEngine, /creditBookEntries:\s*\[\]/, "Reset must clear Credit Book records");
+assert.match(stock, /creditBookAddSale/, "Stock credit sales must be linked to Khata");
+assert.match(sales, /creditBookAddSale/, "Sales credit entries must be linked to Khata");
+assert.match(creditBookSource, /customerIdFor/, "Phone-based customer matching is required");
+assert.match(creditBookSource, /kind:"payment"/, "Payment history must be recorded");
+assert.match(creditBookCss, /cb-paper-row/, "Notebook statement styling is missing");
+console.log("Credit Book / Khata integration, persistence, matching, manual entry, charts and reset checks passed.");
