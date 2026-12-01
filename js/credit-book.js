@@ -73,7 +73,7 @@ function recordPayment(cid){
  const c=customerSummary().find(x=>x.id===cid);if(!c||c.balance<=0)return;
  const raw=prompt(c.name+" — మొత్తం బకాయి "+money(c.balance)+"\nఇప్పుడు అందుకున్న మొత్తం నమోదు చేయండి:");
  if(raw===null||raw.trim()==="")return;
- const amount=Number(raw);if(!Number.isFinite(amount)||amount<=0||amount>c.balance+0.001)return alert("చెల్లింపు మొత్తం బకాయి కంటే ఎక్కువ కాకూడదు.");
+ const amountRaw=Number(raw);if(!Number.isFinite(amountRaw)||amountRaw<=0||Math.abs(amountRaw*100-Math.round(amountRaw*100))>1e-7)return alert("చెల్లింపు మొత్తాన్ని రెండు దశాంశాల వరకు మాత్రమే నమోదు చేయండి.");const amount=Math.round(amountRaw*100)/100;if(amount>c.balance+0.001)return alert("చెల్లింపు మొత్తం బకాయి కంటే ఎక్కువ కాకూడదు.");
  const modeRaw=prompt("Payment mode: Cash / UPI","Cash");if(!modeRaw)return;
  const mode=modeRaw.trim().toLowerCase()==="upi"?"UPI":"Cash";
  let remaining=Math.round(amount*100)/100;
