@@ -411,7 +411,8 @@ function renderSales(){
       <tr>
         <td>${escSales(s.date)}<br><small>${escSales(s.time||"")}</small></td>
         <td>${escSales(s.type)}</td>
-        <td>${escSales([s.product,s.subcategory].filter(Boolean).join(" · "))}</td>
+        <td>${escSales(s.subcategory||"-")}</td>
+        <td>${escSales(s.product||"-")}</td>
         <td>${Number(s.qty)||0}</td>
         <td>₹${Number(s.price)||0}</td>
         <td>₹${Number(s.total)||0}</td>
