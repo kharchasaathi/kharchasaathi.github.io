@@ -552,6 +552,7 @@ if(data.plan === "free_trial"){
     <a class="small-btn" href="/index.html">🏠 Home</a>
 
     <button class="small-btn" type="button" data-ks-open-profile>🏢 Business Profile</button>
+    <button class="small-btn" type="button" onclick="openCustomerKhataBook()" aria-label="Open Customer Khata Book">📒 Khata Book</button>
     <a class="small-btn" href="/tools/daily-ledger.html">
       📒 Ledger
     </a>
@@ -1667,6 +1668,12 @@ if(data.plan === "free_trial"){
 ========================================================== */
 
 /* Dedicated Reset navigation: explicitly reveal the panel even if tab styles conflict. */
+function openCustomerKhataBook(){
+  if(typeof switchTab==="function") switchTab("creditBook");
+  const panel=document.getElementById("creditBook");
+  if(panel) panel.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
 function openResetCenter(){
   const resetPanel = document.getElementById("reset");
   if(!resetPanel){
