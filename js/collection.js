@@ -1,445 +1,156 @@
 /* ===========================================================
-   COLLECTION ENGINE v3 (ERP SAFE)
-
-   ✔ Credit recovery logs
-   ✔ Sales auto collection log
-   ✔ Service auto collection log
-   ✔ Collection analytics
-   ✔ Charts
-   ✔ Ledger SAFE (No direct ledger updates)
+   COLLECTION ENGINE v4 — RECEIPTS, FILTERS & SAFE RENDERING
+   Keeps existing sales/service/credit collection integrations.
+   Collection entries remain receipt records; no profit is posted here.
 =========================================================== */
-
 (function(){
+  "use strict";
+  if(window.__collectionEngineLoaded)return;
+  window.__collectionEngineLoaded=true;
 
-if(window.__collectionEngineLoaded) return;
-window.__collectionEngineLoaded = true;
+  const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0;};
+  const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const today=()=>window.todayDate?.()||window.ledgerEngine?.getDateKey?.()||new Date().toLocaleDateString("en-CA");
+  const money=v=>"₹"+num(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  window.collections=Array.isArray(window.collections)?window.collections:[];
 
-console.log("%c📥 Collection Engine v3 Loading...",
-"color:#0ea5e9;font-weight:bold");
-
-
-/* ----------------------------------------------------------
-   HELPERS
----------------------------------------------------------- */
-
-const num = v => isNaN(v = Number(v)) ? 0 : v;
-
-const esc = v =>
-  (v===undefined || v===null) ? "" : String(v);
-
-const today = () =>
-  window.todayDate?.() ||
-  new Date().toLocaleDateString("en-CA");
-
-
-/* ----------------------------------------------------------
-   GLOBAL STORAGE
----------------------------------------------------------- */
-
-window.collections =
-  window.collections || [];
-
-
-/* ----------------------------------------------------------
-   CLOUD SAVE
----------------------------------------------------------- */
-
-function saveCollections(){
-
-  cloudSaveDebounced?.(
-    "collections",
-    window.collections
-  );
-
-  window.dispatchEvent(
-    new Event("collections-updated")
-  );
-   window.dispatchEvent(new Event("ledger-updated"));
-
-}
-
-
-/* ===========================================================
-   ➕ CORE COLLECTION ENTRY
-=========================================================== */
-
-async function addCollectionEntry(
-  source,
-  details,
-  amount,
-  mode="Cash"
-){
-
-  amount = num(amount);
-
-  if(amount<=0){
-    alert("Invalid collection amount");
-    return;
+  function saveCollections(){
+    if(typeof window.cloudSaveDebounced==="function")window.cloudSaveDebounced("collections",window.collections);
+    window.dispatchEvent(new Event("collections-updated"));
+    window.dispatchEvent(new Event("ledger-updated"));
   }
 
-  const entry = {
+  async function addCollectionEntry(source,details,amount,mode="Cash"){
+    amount=num(amount);
+    if(!Number.isFinite(amount)||amount<=0){alert("Enter a valid collection amount.");return false;}
+    if(!window.auth?.currentUser){alert("Login required.");return false;}
+    if(!window.__cloudReady){alert("Cloud connection is not ready. Please try again.");return false;}
+    if(!["Cash","UPI"].includes(mode)){alert("Choose Cash or UPI.");return false;}
+    const entry={
+      id:window.uid?.("coll")||("coll_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)),
+      date:today(),
+      time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),
+      source:String(source??"").slice(0,100),
+      details:String(details??"").slice(0,240),
+      amount:Number(amount.toFixed(2)),
+      mode
+    };
+    window.collections=[entry,...window.collections];
+    saveCollections();
+    renderCollection();
+    runCollectionAnalytics();
+    window.renderUniversalBar?.();
+    return true;
+  }
+  window.addCollectionEntry=addCollectionEntry;
+  window.logSaleCollection=(saleId,amount,mode="Cash")=>addCollectionEntry("Sale Payment","Sale ID: "+saleId,amount,mode);
+  window.logServiceCollection=(serviceId,amount,mode="Cash")=>addCollectionEntry("Service Payment","Service ID: "+serviceId,amount,mode);
+  window.logCreditRecovery=(invoiceId,amount,mode="Cash")=>addCollectionEntry("Credit Recovered","Invoice: "+invoiceId,amount,mode);
 
-    id: uid("coll"),
+  function getFilteredCollections(){
+    const period=document.getElementById("collPeriod")?.value||"all";
+    const mode=document.getElementById("collModeFilter")?.value||"all";
+    const query=(document.getElementById("collSearch")?.value||"").trim().toLowerCase();
+    const now=new Date(),todayKey=today();
+    const start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    if(period==="7days")start.setDate(start.getDate()-6);
+    if(period==="month")start.setDate(1);
+    return (Array.isArray(window.collections)?window.collections:[]).filter(e=>{
+      const date=String(e.date||"");
+      if(period==="today"&&date!==todayKey)return false;
+      if(period==="7days"||period==="month"){
+        const d=new Date(date+"T00:00:00");
+        if(Number.isNaN(d.getTime())||d<start||d>new Date(start.getFullYear(),start.getMonth(),start.getDate()+ (period==="7days"?6:31)))return false;
+      }
+      if(mode!=="all"&&String(e.mode||"")!==mode)return false;
+      if(query&&!([e.source,e.details,e.mode,e.date].some(v=>String(v??"").toLowerCase().includes(query))))return false;
+      return true;
+    }).sort((a,b)=>(String(b.date||"")+" "+String(b.time||"")).localeCompare(String(a.date||"")+" "+String(a.time||"")));
+  }
 
-    date: today(),
-     time:new Date().toLocaleTimeString("en-IN",{
-hour:"2-digit",
-minute:"2-digit"
-}),
+  function runCollectionAnalytics(list=getFilteredCollections()){
+    let total=0,cash=0,upi=0,creditRecovered=0;
+    const sourceMap={},dailyMap={};
+    list.forEach(e=>{
+      const amount=num(e.amount);total+=amount;
+      if(e.mode==="Cash")cash+=amount;
+      if(e.mode==="UPI")upi+=amount;
+      if(String(e.source||"").toLowerCase().includes("credit"))creditRecovered+=amount;
+      const source=String(e.source||"Other");
+      sourceMap[source]=(sourceMap[source]||0)+amount;
+      const date=String(e.date||"Unknown");
+      dailyMap[date]=(dailyMap[date]||0)+amount;
+    });
+    window.__collectionAnalytics={total,cash,upi,creditRecovered,sourceMap,dailyMap};
+    updateCollectionSummaryUI();
+    renderCollectionCharts();
+    return window.__collectionAnalytics;
+  }
+  window.runCollectionAnalytics=runCollectionAnalytics;
 
-    source: esc(source),
+  function updateCollectionSummaryUI(){
+    const a=window.__collectionAnalytics;if(!a)return;
+    [["collTotal",a.total],["collCash",a.cash],["collUPI",a.upi],["collCreditRecovered",a.creditRecovered]].forEach(([id,v])=>{
+      const el=document.getElementById(id);if(el)el.textContent=money(v);
+    });
+    const count=document.getElementById("collResultCount");
+    if(count)count.textContent=getFilteredCollections().length+" receipt(s) · filtered view";
+  }
 
-    details: esc(details),
+  let charts={mode:null,source:null,daily:null};
+  function renderCollectionCharts(){
+    const a=window.__collectionAnalytics;if(!a||typeof Chart==="undefined")return;
+    const specs=[
+      ["mode","collModeChart","doughnut",["Cash","UPI"],[a.cash,a.upi],"Payment method"],
+      ["source","collSourceChart","bar",Object.keys(a.sourceMap),Object.values(a.sourceMap),"By source"],
+      ["daily","collDailyChart","line",Object.keys(a.dailyMap).sort(),Object.keys(a.dailyMap).sort().map(k=>a.dailyMap[k]),"Daily receipts"]
+    ];
+    specs.forEach(([key,id,type,labels,data,label])=>{
+      const canvas=document.getElementById(id);if(!canvas)return;
+      charts[key]?.destroy();
+      charts[key]=new Chart(canvas,{type,data:{labels,datasets:[{label,data,tension:.3,borderWidth:2,fill:key==="daily"?false:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type==="doughnut",position:"bottom"}},scales:type==="doughnut"?{}:{y:{beginAtZero:true}}}});
+    });
+  }
 
-    amount,
-
-    mode
-
-  };
-
-  window.collections.push(entry);
-
-  saveCollections();
-
-  renderCollection();
-  runCollectionAnalytics();
-
-  /* universal bar refresh */
-  window.renderUniversalBar?.();
-
-}
-
-window.addCollectionEntry = addCollectionEntry;
-
-
-/* ===========================================================
-   AUTO SALES COLLECTION
-=========================================================== */
-
-window.logSaleCollection = function(
-  saleId,
-  amount,
-  mode="Cash"
-){
-
-  addCollectionEntry(
-    "Sale Payment",
-    "Sale ID: "+saleId,
-    amount,
-    mode
-  );
-
-};
-
-
-/* ===========================================================
-   AUTO SERVICE COLLECTION
-=========================================================== */
-
-window.logServiceCollection = function(
-  serviceId,
-  amount,
-  mode="Cash"
-){
-
-  addCollectionEntry(
-    "Service Payment",
-    "Service ID: "+serviceId,
-    amount,
-    mode
-  );
-
-};
-
-
-/* ===========================================================
-   CREDIT RECOVERY
-=========================================================== */
-
-window.logCreditRecovery = function(
-  invoiceId,
-  amount,
-  mode="Cash"
-){
-
-  addCollectionEntry(
-    "Credit Recovered",
-    "Invoice: "+invoiceId,
-    amount,
-    mode
-  );
-
-};
-
-
-/* ===========================================================
-   COLLECTION ANALYTICS
-=========================================================== */
-
-window.runCollectionAnalytics = function(){
-
-  const list =
-    window.collections || [];
-
-  let total=0;
-  let cash=0;
-  let upi=0;
-  let creditRecovered=0;
-
-  const sourceMap={};
-  const dailyMap={};
-
-  list.forEach(e=>{
-
-    const amt = num(e.amount);
-
-    total += amt;
-
-    if(e.mode==="Cash") cash+=amt;
-    if(e.mode==="UPI")  upi+=amt;
-
-    if(
-      String(e.source)
-      .toLowerCase()
-      .includes("credit")
-    )
-      creditRecovered += amt;
-
-    sourceMap[e.source] =
-      (sourceMap[e.source]||0) + amt;
-
-    dailyMap[e.date] =
-      (dailyMap[e.date]||0) + amt;
-
-  });
-
-  window.__collectionAnalytics = {
-
-    total,
-    cash,
-    upi,
-    creditRecovered,
-    sourceMap,
-    dailyMap
-
-  };
-
-  updateCollectionSummaryUI();
-
-  renderCollectionCharts();
-
-};
-
-
-/* ===========================================================
-   SUMMARY UI
-=========================================================== */
-
-function updateCollectionSummaryUI(){
-
-  const a =
-    window.__collectionAnalytics;
-
-  if(!a) return;
-
-  const set=(id,val)=>{
-
+  function renderCollection(){
+    const tbody=document.querySelector("#collectionHistory tbody");if(!tbody)return;
+    const list=getFilteredCollections();
+    if(!list.length){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;color:#64748b;padding:22px;">No receipts match these filters.</td></tr>';return;}
+    tbody.innerHTML=list.map(e=>'<tr>'+
+      '<td>'+esc(e.date||"-")+'<br><small style="color:#64748b">'+esc(e.time||"")+'</small></td>'+
+      '<td>'+esc(e.source||"Other")+'</td>'+
+      '<td>'+esc(e.details||"-")+'</td>'+
+      '<td>'+esc(e.mode||"-")+'</td>'+
+      '<td style="font-weight:800;white-space:nowrap">'+money(e.amount)+'</td>'+
+      '</tr>').join("");
+  }
+  window.renderCollection=renderCollection;
+  function refreshCollectionView(){renderCollection();runCollectionAnalytics();}
+  ["collPeriod","collModeFilter","collSearch"].forEach(id=>{
     const el=document.getElementById(id);
-
-    if(el)
-      el.textContent="₹"+Math.round(val);
-
-  };
-
-  set("collTotal",a.total);
-  set("collCash",a.cash);
-  set("collUPI",a.upi);
-  set("collCreditRecovered",
-      a.creditRecovered);
-
-}
-
-
-/* ===========================================================
-   CHART ENGINE
-=========================================================== */
-
-let collModeChart=null;
-let collSourceChart=null;
-let collDailyChart=null;
-
-function renderCollectionCharts(){
-
-  const a =
-    window.__collectionAnalytics;
-
-  if(!a) return;
-
-  const modeCtx =
-    document.getElementById("collModeChart");
-
-  if(modeCtx && typeof Chart!=="undefined"){
-
-    collModeChart?.destroy();
-
-    collModeChart = new Chart(modeCtx,{
-      type:"pie",
-      data:{
-        labels:["Cash","UPI"],
-        datasets:[{
-          data:[a.cash,a.upi]
-        }]
-      }
-    });
-
-  }
-
-  const sourceCtx =
-    document.getElementById("collSourceChart");
-
-  if(sourceCtx && typeof Chart!=="undefined"){
-
-    collSourceChart?.destroy();
-
-    collSourceChart = new Chart(sourceCtx,{
-      type:"bar",
-      data:{
-        labels:Object.keys(a.sourceMap),
-        datasets:[{
-          data:Object.values(a.sourceMap)
-        }]
-      }
-    });
-
-  }
-
-  const dailyCtx =
-    document.getElementById("collDailyChart");
-
-  if(dailyCtx && typeof Chart!=="undefined"){
-
-    collDailyChart?.destroy();
-
-    const dates =
-      Object.keys(a.dailyMap).sort();
-
-    collDailyChart =
-      new Chart(dailyCtx,{
-
-      type:"line",
-
-      data:{
-        labels:dates,
-        datasets:[{
-          label:"Daily Collection",
-          data:dates.map(
-            d=>a.dailyMap[d]
-          ),
-          tension:0.3
-        }]
-      }
-
-    });
-
-  }
-
-}
-
-
-/* ===========================================================
-   TABLE RENDER
-=========================================================== */
-
-window.renderCollection = function(){
-
-  const tbody =
-    document.querySelector(
-      "#collectionHistory tbody"
-    );
-
-  if(!tbody) return;
-
-  const list =
-    window.collections || [];
-
-  if(!list.length){
-
-    tbody.innerHTML=
-      `<tr>
-        <td colspan="5"
-        style="text-align:center;opacity:0.6">
-        No collection history yet
-        </td>
-      </tr>`;
-
-    return;
-
-  }
-
-  tbody.innerHTML = list.map(e=>`
-
-    <tr>
-
-      <td>${e.date}<br><small>${e.time||""}</small></td>
-
-      <td>${esc(e.source)}</td>
-
-      <td>${esc(e.details)}</td>
-
-      <td>${esc(e.mode)}</td>
-
-      <td>₹${num(e.amount)}</td>
-
-    </tr>
-
-  `).join("");
-
-};
-
-
-/* ===========================================================
-   CLEAR HISTORY
-=========================================================== */
-
-document.addEventListener("click",e=>{
-
-  if(e.target.id!=="clearCollectionBtn")
-    return;
-
-  if(!confirm(
-    "Clear entire collection history?"
-  )) return;
-
-  window.collections=[];
-
-  saveCollections();
-
-  renderCollection();
-  runCollectionAnalytics();
-
-});
-
-
-/* ===========================================================
-   INIT
-=========================================================== */
-
-window.addEventListener(
-  "cloud-data-loaded",
-  ()=>{
-    renderCollection();
-    runCollectionAnalytics();
-  }
-);
-
-window.addEventListener(
-  "DOMContentLoaded",
-  ()=>{
-    renderCollection();
-    runCollectionAnalytics();
-
-    console.log("📊 Collection engine ready");
-  }
-);
-
+    el?.addEventListener(el.tagName==="INPUT"?"input":"change",refreshCollectionView);
+  });
+  document.getElementById("collClearFilters")?.addEventListener("click",()=>{
+    const p=document.getElementById("collPeriod"),m=document.getElementById("collModeFilter"),s=document.getElementById("collSearch");
+    if(p)p.value="all";if(m)m.value="all";if(s)s.value="";
+    refreshCollectionView();
+  });
+  document.getElementById("collExportBtn")?.addEventListener("click",()=>{
+    const rows=[["Date","Time","Source","Details","Mode","Amount"],...getFilteredCollections().map(e=>[e.date,e.time,e.source,e.details,e.mode,num(e.amount).toFixed(2)])];
+    const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="kharchasaathi-collections-"+today()+".csv";a.click();URL.revokeObjectURL(url);
+  });
+  document.addEventListener("click",e=>{
+    if(!e.target.closest("#clearCollectionBtn"))return;
+    if(!confirm("Permanently delete ALL collection receipt history for this account? This does not reverse sales, service payments or credit balances. Continue only if these are duplicate/test receipts."))return;
+    window.collections=[];
+    saveCollections();
+    refreshCollectionView();
+  });
+  window.addEventListener("cloud-data-loaded",refreshCollectionView);
+  window.addEventListener("collections-updated",refreshCollectionView);
+  window.addEventListener("DOMContentLoaded",refreshCollectionView);
+  console.log("📊 Collection Engine v4 ready");
 })();
