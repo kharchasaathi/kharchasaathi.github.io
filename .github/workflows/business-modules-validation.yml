@@ -66,5 +66,6 @@ jobs:
           node --check js/universalBar.js
           node --check js/collection.js
           node --check js/reset-engine.js
+          node --check js/storage-usage.js
       - name: Validate onboarding and service integration
         run: node scripts/validate-business-modules.mjs
