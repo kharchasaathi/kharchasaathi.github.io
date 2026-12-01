@@ -279,6 +279,7 @@ document.getElementById("stockSalePrice").value="";document.getElementById("stoc
 document.getElementById("stockSaleEntry").hidden=false;document.getElementById("stockSaleReview").hidden=true;
 document.getElementById("stockSalePaymentBlock").hidden=activeStockSale.mode==="Credit";
 document.getElementById("stockSaleCreditFields").hidden=activeStockSale.mode!=="Credit";
+const reviewBtn=document.getElementById("stockSaleReviewBtn");if(reviewBtn){reviewBtn.hidden=activeStockSale.mode!=="Credit";reviewBtn.textContent="Review Credit Sale";}
 const gstActive=!!window.gstSettings?.enabled&&window.gstSettings?.registrationType==="regular";
 const supplyWrap=document.getElementById("stockSaleSupplyWrap");if(supplyWrap)supplyWrap.hidden=!gstActive;
 const supplySelect=document.getElementById("stockSaleSupplyType");if(supplySelect)supplySelect.value=window.gstSettings?.supplyType||"intra";
@@ -289,7 +290,7 @@ modal.hidden=false;modal.setAttribute("aria-hidden","false");document.body.style
 window.openStockSale=openStockSale;
 function closeStockSale(){const modal=document.getElementById("stockSaleModal");if(modal){modal.hidden=true;modal.setAttribute("aria-hidden","true");}document.body.style.overflow="";activeStockSale=null;}
 window.closeStockSale=closeStockSale;
-document.addEventListener("click",e=>{const btn=e.target.closest("[data-stock-payment]");if(!btn)return;if(activeStockSale)activeStockSale.paymentMode=btn.dataset.stockPayment;document.querySelectorAll("[data-stock-payment]").forEach(item=>item.setAttribute("aria-pressed",String(item===btn)));});
+document.addEventListener("click",e=>{const btn=e.target.closest("[data-stock-payment]");if(!btn||!activeStockSale||activeStockSale.mode!=="Paid")return;activeStockSale.paymentMode=btn.dataset.stockPayment;document.querySelectorAll("[data-stock-payment]").forEach(item=>item.setAttribute("aria-pressed",String(item===btn)));reviewStockSale();});
 function reviewStockSale(){
 if(!activeStockSale)return;
 const item=(window.stock||[]).find(x=>x.id===activeStockSale.id);

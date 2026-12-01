@@ -77,6 +77,9 @@ assert.ok(dashboard.includes('id="stockSaleModal"'), "Tap-based stock sale modal
 assert.ok(dashboard.includes('data-stock-payment="Cash"'), "Cash payment button is missing");
 assert.ok(dashboard.includes('data-stock-payment="UPI"'), "UPI payment button is missing");
 assert.ok(dashboard.includes("onclick=\"reviewStockSale()\""), "Sale review step is missing");
+assert.ok(dashboard.includes('id="stockSaleReviewBtn"'), "Credit sale review button is missing");
+assert.ok(stock.includes("reviewStockSale();"), "Cash/UPI selection must immediately open the review step");
+assert.ok(stock.includes('reviewBtn.hidden=activeStockSale.mode!=="Credit"'), "Paid sales must not show a redundant Review Sale button");
 assert.ok(dashboard.includes("onclick=\"confirmStockSale()\""), "Sale confirmation step is missing");
 assert.ok(stock.includes("function estimateFifoCost("), "FIFO cost preview is missing");
 assert.ok(stock.includes("function reviewStockSale("), "Sale review handler is missing");
