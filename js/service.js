@@ -22,7 +22,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 */
 (function initServiceStore(){
   window.services = Array.isArray(window.services) ? window.services : [];
-  try { localStorage.removeItem("service-data"); } catch {}
+  // Browser storage is intentionally not used for business records.
 })();
 
 const ensureServices = () => {

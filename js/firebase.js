@@ -44,6 +44,15 @@ const db   = firebase.firestore();
 window.auth = auth;
 window.db   = db;
 
+// One-time retirement of legacy browser-side application data.
+// No business data or preferences are read from browser storage anymore.
+try{
+  ["service-data","ks-gst-settings","ks-admin-pw","ks-user-email","ks-language"]
+    .forEach(key=>localStorage.removeItem(key));
+}catch(error){
+  console.warn("Legacy browser data cleanup was unavailable:",error);
+}
+
 console.log("%c☁️ Firebase connected!","color:#4caf50;font-weight:bold;");
 
 /* ===========================================================
