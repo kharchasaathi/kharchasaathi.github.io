@@ -91,7 +91,12 @@
     if(!root) return;
     $("#ksSetupProgress").style.width=((step+1)/6*100)+"%";
     $("#ksSetupBack").disabled=step===0;
-    $("#ksSetupNext").textContent=step===5?"Finish setup ✓":"Continue →";
+    const nextButton=$("#ksSetupNext");
+    // Continue remains available on each wizard step; validation runs on click.
+    // Clear any stale disabled state left by browser restoration or prior UI state.
+    nextButton.disabled=false;
+    nextButton.removeAttribute("aria-disabled");
+    nextButton.textContent=step===5?"Finish setup ✓":"Continue →";
     const heading = (eyebrow,title,desc,body) => `<small class="ks-setup-eyebrow">${eyebrow} · STEP ${step+1} OF 6</small><h2>${title}</h2><p class="ks-setup-desc">${desc}</p>${body}`;
     if(step===0) root.innerHTML=heading("WELCOME","Tell us about your business","Let’s personalise KharchaSaathi for the way you work.",`
       <div class="ks-field-grid"><label>Business name<input id="ksBusinessName" maxlength="100" placeholder="e.g. ABC Traders" value="${esc(state.businessName)}"></label><label>Owner / contact person<input id="ksOwnerName" maxlength="80" placeholder="Your name" value="${esc(state.ownerName)}"></label><label>Location<input id="ksLocation" maxlength="120" placeholder="City / town" value="${esc(state.location)}"></label><label>Phone number<input id="ksPhone" maxlength="20" inputmode="tel" placeholder="Contact number" value="${esc(state.phone)}"></label></div>`);
