@@ -182,6 +182,21 @@ body{
   color:var(--ks-text-main);
 }
 
+/* Keep every dashboard module, including Reset, directly discoverable on phones. */
+@media(max-width:720px){
+  .tabs{
+    flex-wrap:wrap;
+    overflow-x:visible;
+    gap:7px;
+    padding:9px 10px;
+  }
+  .tabs .tab{
+    flex:0 0 auto;
+    padding:8px 12px;
+    font-size:12px;
+  }
+}
+
 .tab.active{
   background:linear-gradient(135deg,var(--ks-accent-soft),var(--ks-accent));
   color:#fff;
