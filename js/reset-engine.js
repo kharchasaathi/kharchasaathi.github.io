@@ -48,6 +48,7 @@
       types: [],
       stock: [],
       sales: [],
+      creditBookEntries: [],
       services: [],
       expenses: [],
       collections: [],
@@ -96,6 +97,7 @@
     window.types = [];
     window.stock = [];
     window.sales = [];
+    window.creditBookEntries = [];
     window.services = [];
     window.expenses = [];
     window.collections = [];
@@ -127,7 +129,7 @@
 
   async function refreshBusinessUI() {
     const calls = [
-      "renderTypes", "renderStock", "renderSales", "renderWanting",
+      "renderTypes", "renderStock", "renderSales", "renderCreditBook", "renderWanting",
       "renderExpenses", "renderCollection", "renderUniversalBar",
       "renderAnalytics", "updateSummaryCards", "renderLedger", "renderWithdraw"
     ];
