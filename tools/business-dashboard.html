@@ -1681,15 +1681,18 @@ function openResetCenter(){
     return;
   }
 
+  // Use the dashboard's existing .section/.section.active CSS contract.
+  // Do not set inline display styles: switchTab() relies on the active class
+  // to show the next module, and inline display:none would keep it hidden.
   document.querySelectorAll(".section").forEach(section => {
     section.classList.remove("active");
-    section.style.display = "none";
+    section.style.removeProperty("display");
   });
 
   document.querySelectorAll(".tab").forEach(tab => tab.classList.remove("active"));
 
   resetPanel.classList.add("active");
-  resetPanel.style.display = "block";
+  resetPanel.style.removeProperty("display");
   resetPanel.removeAttribute("hidden");
 
   resetPanel.scrollIntoView({ behavior: "smooth", block: "start" });
