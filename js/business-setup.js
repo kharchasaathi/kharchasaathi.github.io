@@ -33,7 +33,7 @@
   const state = { businessName:"", ownerName:"", location:"", phone:"", address:"", email:"", stateName:"", pincode:"", gstin:"", businessType:"", customType:"", operations:["inventory","services","expenses","collections"], stockChoice:"yes", productCategories:[], serviceCategories:[] };
 
   function modulesFor(ops) {
-    const modules = ["profitWithdraw","creditBook"];
+    const modules = ["profitWithdraw","creditBook","financialOverview","reset"];
     if (ops.includes("expenses")) modules.push("expenses");
     if (ops.includes("inventory")) modules.push("types","stock","sales","wanting");
     if (ops.some(x => ["services","appointments","projects"].includes(x))) modules.push("service");
@@ -49,7 +49,14 @@
     select.innerHTML='<option value="">Select service category</option>'+values.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join("");
   }
   function applyModules(modules) {
-    const allowed = new Set([...(Array.isArray(modules) ? modules : ["types","stock","sales","wanting","service","expenses","collection","profitWithdraw","reset"]), "creditBook"]);
+    // Financial Overview and Reset are core workspace utilities, not optional
+    // business-operation modules. Keep them visible for older saved profiles too.
+    const allowed = new Set([
+      ...(Array.isArray(modules) ? modules : ["types","stock","sales","wanting","service","expenses","collection","profitWithdraw"]),
+      "creditBook",
+      "financialOverview",
+      "reset"
+    ]);
     document.querySelectorAll(".tab[data-tab]").forEach(tab => {
       tab.hidden = !allowed.has(tab.dataset.tab);
     });
