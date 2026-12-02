@@ -715,3 +715,61 @@ body:has(.pw-wrapper) button:hover,body:has(.login-link) button:hover{background
   #service #svcSplitView{display:flex!important;flex-direction:column!important}
   #service #svcSplitView>.card,#service #svcMoneyBox{width:100%!important;max-width:none!important}
 }
+
+/* Phase 5 — Expenses & Collections presentation refresh.
+   CSS-only: preserve expense records, collection receipts, filters,
+   export actions, chart data, IDs, accounting and Firestore workflows. */
+#expenses,#collection{--ks-fin-ink:#1d2b42;--ks-fin-muted:#6d7b91;--ks-fin-line:#e2eaf3}
+#expenses>h3{display:flex;align-items:center;gap:10px;margin:0 0 14px!important;padding:17px 19px!important;border:1px solid #dce7f5!important;border-radius:17px!important;background:linear-gradient(112deg,#fff4ed 0%,#fff 58%,#fef2f2 100%)!important;color:#78350f!important;font-size:clamp(18px,2vw,22px)!important;box-shadow:0 8px 24px rgba(120,53,15,.055)!important}
+#expenses>.row-inline{gap:10px!important;padding:14px!important;margin:0 0 12px!important;border:1px solid var(--ks-fin-line)!important;border-radius:15px!important;background:linear-gradient(145deg,#fff,#f8fbff)!important;box-shadow:0 5px 18px rgba(31,48,78,.04)!important}
+#expenses>.row-inline input{box-sizing:border-box!important;min-width:0!important;min-height:42px!important;padding:10px 12px!important;border:1px solid #dce3ed!important;border-radius:10px!important;background:#fff!important;color:#24334b!important;font-size:13px!important}
+#expenses #addExpenseBtn{min-height:42px!important;padding:10px 16px!important;border:1px solid #2457c5!important;border-radius:10px!important;background:#2457c5!important;color:#fff!important;font-weight:700!important;box-shadow:0 5px 12px rgba(36,87,197,.14)!important}
+#expenses #expenseStatus{padding:8px 10px!important;border-radius:9px!important;background:#f4f7fc!important}
+#expenses #expensesTable{width:100%!important;max-width:100%!important;border:1px solid var(--ks-fin-line)!important;border-radius:14px!important;border-collapse:separate!important;border-spacing:0!important;background:#fff!important;box-shadow:0 5px 18px rgba(31,48,78,.04)!important}
+#expenses #expensesTable th{padding:12px 10px!important;background:#f4f7fc!important;color:#5d6c82!important;font-size:10px!important;font-weight:750!important;letter-spacing:.035em!important;text-transform:uppercase!important}
+#expenses #expensesTable td{padding:11px 10px!important;border-bottom:1px solid #edf1f6!important;color:#34445d!important;font-size:12px!important;vertical-align:middle!important}
+#expenses #expensesTable tfoot td{background:#f7faff!important;color:#1d3558!important;font-weight:800!important}
+#collection .coll-shell{max-width:1160px;margin:0 auto}
+#collection .coll-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:2px 0 15px}
+#collection .coll-head h3{margin:0 0 5px!important;padding:17px 19px!important;border:1px solid #dce7f5!important;border-radius:17px!important;background:linear-gradient(112deg,#edf4ff 0%,#fff 58%,#effaf4 100%)!important;color:#1d3558!important;font-size:clamp(18px,2vw,22px)!important;box-shadow:0 8px 24px rgba(30,64,120,.055)!important}
+#collection .coll-muted{color:var(--ks-fin-muted)!important;font-size:12px!important;line-height:1.55!important}
+#collection .coll-export{min-height:40px!important;padding:9px 13px!important;border:1px solid #bfdbfe!important;border-radius:10px!important;background:#eff6ff!important;color:#1d4ed8!important;font-weight:750!important}
+#collection .coll-stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;margin:14px 0!important}
+#collection .coll-stat{min-width:0!important;padding:14px!important;border:1px solid var(--ks-fin-line)!important;border-radius:15px!important;background:#fff!important;box-shadow:0 4px 15px rgba(31,48,78,.045)!important}
+#collection .coll-stat small{display:block;color:#6d7b91!important;font-size:10px!important;font-weight:750!important;letter-spacing:.035em!important;text-transform:uppercase!important}
+#collection .coll-stat strong{display:block;margin-top:7px;color:#1d2b42!important;font-size:clamp(17px,2vw,22px)!important;font-weight:800!important;font-variant-numeric:tabular-nums!important;overflow-wrap:anywhere!important}
+#collection .coll-panel{margin:14px 0!important;padding:14px!important;border:1px solid var(--ks-fin-line)!important;border-radius:16px!important;background:linear-gradient(145deg,#fff,#f8fbff)!important;box-shadow:0 5px 18px rgba(31,48,78,.04)!important}
+#collection .coll-filter{display:grid!important;grid-template-columns:1fr 1fr minmax(180px,2fr) auto!important;gap:9px!important;margin-top:12px!important}
+#collection .coll-filter select,#collection .coll-filter input{box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:42px!important;padding:10px 12px!important;border:1px solid #dce3ed!important;border-radius:10px!important;background:#fff!important;color:#24334b!important;font-size:13px!important}
+#collection .coll-chart{border-color:var(--ks-fin-line)!important;border-radius:15px!important;box-shadow:0 4px 15px rgba(31,48,78,.04)!important}
+#collection .coll-chart h4,#collection .coll-history-head h4{color:#34445d!important;font-weight:700!important}
+#collection .coll-table-wrap{max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch!important;border:1px solid var(--ks-fin-line)!important;border-radius:14px!important;background:#fff!important;box-shadow:0 5px 18px rgba(31,48,78,.04)!important}
+#collection #collectionHistory{width:100%!important;min-width:680px!important;border-collapse:collapse!important}
+#collection #collectionHistory th{padding:11px 10px!important;background:#f4f7fc!important;color:#5d6c82!important;font-size:10px!important;font-weight:750!important;letter-spacing:.035em!important;text-transform:uppercase!important;white-space:nowrap!important}
+#collection #collectionHistory td{padding:11px 10px!important;border-bottom:1px solid #edf1f6!important;color:#34445d!important;font-size:12px!important;vertical-align:middle!important}
+#collection .coll-shell>p.coll-muted{border-color:#dbeafe!important;border-radius:11px!important;background:#f4f8ff!important;color:#34527a!important}
+@media(min-width:761px) and (max-width:1100px){
+ #expenses>.row-inline{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ #expenses>.row-inline input{width:100%!important;min-width:0!important}
+ #expenses #expNote{grid-column:span 2}
+ #expenses #expensesTable{display:table!important;table-layout:fixed!important}
+ #expenses #expensesTable th,#expenses #expensesTable td{padding:8px 6px!important;font-size:10px!important;overflow-wrap:anywhere!important}
+ #expenses #expensesTable th:nth-child(1){width:17%}#expenses #expensesTable th:nth-child(2){width:18%}#expenses #expensesTable th:nth-child(3){width:15%}#expenses #expensesTable th:nth-child(4){width:32%}#expenses #expensesTable th:nth-child(5){width:18%}
+ #collection .coll-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #collection .coll-filter{grid-template-columns:1fr 1fr!important}
+ #collection #collSearch{grid-column:1/-1}
+}
+@media(max-width:760px){
+ #expenses>.row-inline{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #expenses>.row-inline input{width:100%!important;min-width:0!important}
+ #expenses #expNote,#expenses #addExpenseBtn{grid-column:1/-1}
+ #expenses #addExpenseBtn{width:100%!important}
+ #expenses #expensesTable{display:block!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch!important}
+ #expenses #expensesTable thead,#expenses #expensesTable tbody,#expenses #expensesTable tfoot{min-width:640px!important}
+ #collection .coll-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #collection .coll-stat{padding:11px!important}
+ #collection .coll-filter{grid-template-columns:1fr!important}
+ #collection .coll-filter>*{width:100%!important}
+ #collection .coll-chart-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(prefers-reduced-motion:reduce){#expenses #addExpenseBtn,#collection .coll-export{transition:none!important}}
