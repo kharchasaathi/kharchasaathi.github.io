@@ -100,7 +100,7 @@ body:has(.pw-wrapper) button:hover,body:has(.login-link) button:hover{background
  body:has(.topbar){padding-bottom:calc(70px + env(safe-area-inset-bottom))!important}
  body:has(.topbar) .topbar{position:relative!important;padding:10px 12px!important;gap:8px!important}
  body:has(.topbar) .topbar h1{font-size:15px!important}
- body:has(.topbar) .tabs{position:relative!important;top:auto!important;left:auto!important;bottom:auto!important;width:100%!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important;padding:7px 9px!important;overflow-x:auto!important;overflow-y:hidden!important;border-right:0!important;border-bottom:1px solid var(--ks-saas-line)!important}
+ body:has(.topbar) .tabs{display:none!important}
  body:has(.topbar) .tabs .tab{flex:0 0 auto!important;min-height:34px!important;padding:7px 10px!important;font-size:11px!important;white-space:nowrap!important}
  body:has(.topbar) .section{margin:0!important;padding:12px 10px 24px!important;width:100%!important}
  .ub-card{min-height:88px!important;border-radius:12px!important}
