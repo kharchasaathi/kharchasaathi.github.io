@@ -24,6 +24,7 @@ on:
       - feat/gst-on-off-toggle
       - fix/reset-center-single-safe-flow
       - feat/credit-book-khata-ledger
+      - feat/firebase-hosting-migration
   pull_request:
     branches:
       - main
