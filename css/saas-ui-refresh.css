@@ -1,0 +1,119 @@
+/* KharchaSaathi SaaS UI Refresh — Phase 1
+   Presentation-only stylesheet. Do not add business logic here.
+   Existing IDs, data attributes, event handlers and workflows remain untouched. */
+:root{
+  --ks-saas-bg:#f4f7fb;
+  --ks-saas-surface:#ffffff;
+  --ks-saas-surface-soft:#f8fafc;
+  --ks-saas-ink:#172033;
+  --ks-saas-muted:#718096;
+  --ks-saas-line:#e5eaf1;
+  --ks-saas-primary:#2457c5;
+  --ks-saas-primary-dark:#173f9b;
+  --ks-saas-primary-soft:#edf3ff;
+  --ks-saas-green:#159b62;
+  --ks-saas-green-soft:#eaf8f0;
+  --ks-saas-red:#d94b58;
+  --ks-saas-red-soft:#fff0f1;
+  --ks-saas-amber:#c88722;
+  --ks-saas-radius:16px;
+  --ks-saas-shadow:0 5px 22px rgba(28,45,78,.055);
+}
+html{background:var(--ks-saas-bg);-webkit-font-smoothing:antialiased}
+body{background:var(--ks-saas-bg)!important;color:var(--ks-saas-ink)!important;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif!important}
+button,.btn,.small-btn,input,select,textarea{font-family:inherit}
+button,.btn,.small-btn{transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(48,111,220,.28)!important;outline-offset:2px}
+input,select,textarea{border:1px solid #dce3ed!important;border-radius:10px!important;background:#fff!important;color:var(--ks-saas-ink)!important;box-shadow:none!important}
+input:focus,select:focus,textarea:focus{border-color:#7da2ec!important;box-shadow:0 0 0 3px rgba(36,87,197,.09)!important}
+.card,.ledger-card,.category-card,.category-add-panel,.ledger-report-section{border:1px solid var(--ks-saas-line)!important;border-radius:var(--ks-saas-radius)!important;background:var(--ks-saas-surface)!important;box-shadow:var(--ks-saas-shadow)!important}
+table{border:1px solid var(--ks-saas-line)!important;border-radius:12px!important;overflow:hidden;box-shadow:none!important}
+thead,th{background:#f5f8fc!important;color:#59677d!important}
+tbody tr:nth-child(even){background:#fbfcfe!important}
+th,td{border-color:#edf0f5!important}
+a{color:var(--ks-saas-primary)}
+/* Business Manager desktop shell */
+@media(min-width:901px){
+ body:has(.topbar) .topbar{position:sticky!important;top:0;z-index:100!important;min-height:66px;padding:10px 24px 10px 248px!important;background:rgba(255,255,255,.94)!important;border-bottom:1px solid var(--ks-saas-line)!important;box-shadow:0 2px 10px rgba(25,42,72,.035)!important;backdrop-filter:blur(16px)}
+ body:has(.topbar) .topbar h1{font-size:17px!important;letter-spacing:.045em!important;color:#172033!important}
+ body:has(.topbar) .tabs{position:fixed!important;z-index:90!important;top:66px!important;bottom:0!important;left:0!important;width:224px!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;padding:18px 12px 24px!important;overflow-x:hidden!important;overflow-y:auto!important;background:#fff!important;border-right:1px solid var(--ks-saas-line)!important;border-bottom:0!important}
+ body:has(.topbar) .tabs .tab{display:flex!important;align-items:center!important;justify-content:flex-start!important;min-height:42px!important;padding:10px 13px!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#657187!important;font-size:13px!important;font-weight:560!important;text-align:left!important;box-shadow:none!important;white-space:normal!important}
+ body:has(.topbar) .tabs .tab:hover{background:#f5f8fd!important;color:#26354d!important}
+ body:has(.topbar) .tabs .tab.active{background:var(--ks-saas-primary-soft)!important;color:var(--ks-saas-primary)!important;font-weight:700!important;box-shadow:inset 3px 0 0 var(--ks-saas-primary)!important}
+ body:has(.topbar) .section{max-width:none!important;margin:0 0 0 224px!important;padding:22px 26px 34px!important;width:auto!important}
+ body:has(.topbar) .universal-bar{max-width:none!important;margin:0 auto 18px!important}
+ body:has(.topbar) .ub-card{border:1px solid var(--ks-saas-line)!important;border-radius:14px!important;box-shadow:var(--ks-saas-shadow)!important}
+}
+.topbar{background:rgba(255,255,255,.96)!important;border-bottom:1px solid var(--ks-saas-line)!important;box-shadow:0 2px 10px rgba(25,42,72,.035)!important;backdrop-filter:blur(14px)}
+.topbar h1{color:var(--ks-saas-ink)!important}
+.topbar-logo{background:linear-gradient(145deg,#21a66e,#2457c5)!important;box-shadow:none!important}
+.topbar-right .small-btn,.theme-btn,.small-btn{border:1px solid var(--ks-saas-line)!important;border-radius:10px!important;background:#fff!important;color:#43516a!important;box-shadow:none!important}
+#logoutBtn{background:#fff3f3!important;color:#c23d49!important;border-color:#f5d5d8!important;box-shadow:none!important}
+.section h2,.section h3,.section h4{color:var(--ks-saas-ink)!important;letter-spacing:-.02em!important}
+.tabs{background:#fff!important}
+.ub-grid{gap:12px!important}
+.ub-card{border:1px solid var(--ks-saas-line)!important;border-radius:14px!important;box-shadow:var(--ks-saas-shadow)!important}
+.ub-card.opening{background:linear-gradient(145deg,#f1f5ff,#fff)!important;border-color:#dfe8ff!important}
+.ub-card.income{background:linear-gradient(145deg,#effaf4,#fff)!important;border-color:#d9f0e2!important}
+.ub-card.expense{background:linear-gradient(145deg,#fff4f4,#fff)!important;border-color:#f5dfe1!important}
+.ub-title{color:#68758a!important;letter-spacing:.025em!important}
+.ub-amount{color:#1c2c45!important;font-variant-numeric:tabular-nums}
+.ub-btn,.btn-success{background:var(--ks-saas-primary)!important;border:1px solid var(--ks-saas-primary)!important;border-radius:9px!important;color:#fff!important;box-shadow:none!important}
+.ub-btn:hover,.btn-success:hover{background:var(--ks-saas-primary-dark)!important}
+.ub-profit{background:var(--ks-saas-green-soft)!important;border:1px solid #d7efdf!important;color:#16784c!important}
+.ub-counter{background:var(--ks-saas-primary-soft)!important;border:1px solid #dce7ff!important;color:var(--ks-saas-primary)!important}
+.category-guide{border-radius:12px!important}
+.category-suggestion,.category-add-panel{border-radius:12px!important}
+.section button:not(.tab),.ledger-container button{border-radius:9px}
+.section input,.section select,.section textarea{max-width:100%}
+/* Daily Ledger */
+.ledger-container{max-width:1240px!important;padding:24px!important}
+.ledger-container>div:first-child h2{font-size:23px!important;font-weight:720!important;letter-spacing:-.035em!important}
+.ledger-card{padding:16px!important;margin-bottom:14px!important}
+.ledger-box,.ledger-kpi{background:#f8fafc!important;border:1px solid #edf1f6!important;border-radius:12px!important}
+.ledger-box h4,.ledger-kpi span{color:#718096!important}
+.ledger-box h2,.ledger-kpi strong{color:#1b2a41!important;font-variant-numeric:tabular-nums}
+.ledger-section-title{background:#f6f8fc!important}
+.ledger-report-head{border-color:#dce4ef!important}
+.ledger-report-section{overflow:hidden}
+.ledger-calc-final{background:var(--ks-saas-green-soft)!important;border-color:#d5efdf!important}
+/* Public home */
+.header{background:rgba(255,255,255,.94)!important;border-bottom:1px solid var(--ks-saas-line)!important;box-shadow:0 2px 10px rgba(25,42,72,.035)!important;backdrop-filter:blur(14px)}
+.header-title{color:var(--ks-saas-ink)!important;letter-spacing:-.035em}
+.section-title{color:var(--ks-saas-ink)!important;letter-spacing:-.025em}
+.tools-grid{max-width:1180px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.tool-card{min-height:150px;padding:24px!important;border:1px solid #dce6fa!important;border-radius:18px!important;background:linear-gradient(135deg,#2457c5,#1a438f)!important;box-shadow:0 12px 28px rgba(36,87,197,.16)!important}
+.tool-card:hover{transform:translateY(-2px)!important;box-shadow:0 16px 34px rgba(36,87,197,.2)!important}
+.tool-card:after{display:none!important}
+.tool-title{font-size:20px!important}
+.coming-line{color:#748197!important}
+/* Authentication pages */
+body:has(.pw-wrapper),body:has(.login-link),body:has(#msg) {background:radial-gradient(circle at 12% 8%,#eaf1ff 0,transparent 34%),linear-gradient(135deg,#f6f8fc,#eef3f9)!important}
+body:has(.pw-wrapper) .card,body:has(.login-link) .card,body:has(#msg) .card{border:1px solid rgba(220,228,240,.9)!important;border-radius:20px!important;box-shadow:0 18px 55px rgba(28,45,78,.10)!important}
+body:has(.pw-wrapper) h2,body:has(.login-link) h2{color:var(--ks-saas-ink)!important;font-size:25px!important;letter-spacing:-.035em!important}
+body:has(.pw-wrapper) button,body:has(.login-link) button,body:has(#msg) button{border-radius:11px!important;background:var(--ks-saas-primary)!important;box-shadow:none!important}
+body:has(.pw-wrapper) button:hover,body:has(.login-link) button:hover{background:var(--ks-saas-primary-dark)!important;transform:translateY(-1px)!important}
+@media(max-width:900px){
+ .ledger-container{padding:14px!important}
+}
+@media(max-width:720px){
+ body:has(.topbar){padding-bottom:calc(70px + env(safe-area-inset-bottom))!important}
+ body:has(.topbar) .topbar{position:relative!important;padding:10px 12px!important;gap:8px!important}
+ body:has(.topbar) .topbar h1{font-size:15px!important}
+ body:has(.topbar) .tabs{position:relative!important;top:auto!important;left:auto!important;bottom:auto!important;width:100%!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important;padding:7px 9px!important;overflow-x:auto!important;overflow-y:hidden!important;border-right:0!important;border-bottom:1px solid var(--ks-saas-line)!important}
+ body:has(.topbar) .tabs .tab{flex:0 0 auto!important;min-height:34px!important;padding:7px 10px!important;font-size:11px!important;white-space:nowrap!important}
+ body:has(.topbar) .section{margin:0!important;padding:12px 10px 24px!important;width:100%!important}
+ .ub-card{min-height:88px!important;border-radius:12px!important}
+ .ledger-container{padding:11px!important}
+ .ledger-card{padding:12px!important;margin-bottom:10px!important}
+ .ledger-container>div:first-child h2{font-size:19px!important}
+ .tools-grid{grid-template-columns:1fr;padding:0 14px}
+ .tool-card{min-height:120px;padding:20px!important}
+ .section-title{margin:24px 14px 14px!important}
+ .header{padding:14px!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+@media print{
+ body{background:#fff!important}
+ .ledger-card,.ledger-report-section{box-shadow:none!important}
+}
