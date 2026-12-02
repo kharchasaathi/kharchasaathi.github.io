@@ -609,12 +609,13 @@ if(data.plan === "free_trial"){
     #financialOverview .fo-hero p{margin:7px 0 0;color:#64748b;font-size:13px;font-weight:550;line-height:1.6}
     #financialOverview .fo-hero-mark{display:grid;place-items:center;width:58px;height:58px;flex:0 0 58px;border:1px solid #bfdbfe;border-radius:18px;background:#fff;color:#1d4ed8;font-size:28px;box-shadow:0 6px 18px rgba(37,99,235,.12)}
     #financialOverview .universal-bar{width:100%;max-width:none;margin:0;padding:0}
-    #financialOverview .ub-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-    #financialOverview .ub-card{height:auto;min-height:142px;padding:17px;border-radius:17px;gap:10px}
-    #financialOverview .ub-title{font-size:11px;font-weight:850;letter-spacing:.065em;line-height:1.45}
-    #financialOverview .ub-amount{font-size:clamp(22px,2.4vw,29px);font-weight:900;letter-spacing:-.035em;line-height:1.15;overflow-wrap:anywhere}
-    #financialOverview .ub-sub{font-size:12px;font-weight:750}
-    #financialOverview .ub-btn{min-height:38px;border-radius:11px;font-weight:800}
+    #financialOverview .ub-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    /* Compact finance tiles: show more business figures without oversized empty card space. */
+    #financialOverview .ub-card{height:auto;min-height:104px;padding:12px;border-radius:13px;gap:6px}
+    #financialOverview .ub-title{font-size:10px;font-weight:750;letter-spacing:.035em;line-height:1.3}
+    #financialOverview .ub-amount{font-size:clamp(19px,2vw,24px);font-weight:800;letter-spacing:-.025em;line-height:1.1;overflow-wrap:anywhere}
+    #financialOverview .ub-sub{font-size:11px;font-weight:650}
+    #financialOverview .ub-btn{min-height:30px;padding:5px 10px;border-radius:9px;font-size:11px;font-weight:700}
     #financialOverview .ub-bottom-bar{margin-top:0;gap:14px}
     #financialOverview .ub-profit,#financialOverview .ub-counter{min-height:78px;display:flex;align-items:center;gap:8px;padding:18px 20px;border-radius:16px;font-size:15px;font-weight:850}
     #financialOverview .ub-profit span,#financialOverview .ub-counter span{font-weight:750}
@@ -629,10 +630,10 @@ if(data.plan === "free_trial"){
       #financialOverview .fo-hero-mark{width:46px;height:46px;flex-basis:46px;font-size:23px}
       #financialOverview .fo-hero p{font-size:12px}
       #financialOverview .ub-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-      #financialOverview .ub-card{min-height:126px;padding:12px;border-radius:14px;gap:8px}
-      #financialOverview .ub-title{font-size:10px;line-height:1.4}
-      #financialOverview .ub-amount{font-size:clamp(19px,5.5vw,24px)}
-      #financialOverview .ub-btn{min-height:36px;font-size:11px}
+      #financialOverview .ub-card{min-height:94px;padding:10px;border-radius:12px;gap:5px}
+      #financialOverview .ub-title{font-size:9px;line-height:1.3}
+      #financialOverview .ub-amount{font-size:clamp(18px,4.8vw,22px)}
+      #financialOverview .ub-btn{min-height:29px;padding:4px 8px;font-size:10px}
       #financialOverview .ub-bottom-bar{grid-template-columns:1fr;gap:9px}
       #financialOverview .ub-profit,#financialOverview .ub-counter{min-height:64px;padding:14px;font-size:13px;flex-wrap:wrap}
       #financialOverview .ub-profit span,#financialOverview .ub-counter span{font-size:10px!important}
