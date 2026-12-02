@@ -117,3 +117,85 @@ body:has(.pw-wrapper) button:hover,body:has(.login-link) button:hover{background
  body{background:#fff!important}
  .ledger-card,.ledger-report-section{box-shadow:none!important}
 }
+
+/* Phase 2 — Financial Overview dashboard polish.
+   Presentation-only: all values continue to come from existing finance IDs. */
+#financialOverview .fo-hero{
+  position:relative!important;overflow:hidden!important;
+  border:1px solid #d8e5fb!important;
+  background:linear-gradient(112deg,#edf4ff 0%,#fff 48%,#effaf4 100%)!important;
+  box-shadow:0 12px 30px rgba(30,64,120,.07)!important;
+}
+#financialOverview .fo-hero:after{
+  content:"";position:absolute;right:76px;top:-58px;width:190px;height:190px;
+  border-radius:50%;background:radial-gradient(circle,rgba(59,130,246,.10),rgba(59,130,246,0) 70%);
+  pointer-events:none;
+}
+#financialOverview .fo-hero-mark{
+  position:relative;z-index:1;border:1px solid #dce7fa!important;
+  background:linear-gradient(145deg,#fff,#f1f6ff)!important;
+  color:#2457c5!important;box-shadow:0 8px 22px rgba(36,87,197,.12)!important;
+}
+#financialOverview .fo-note{
+  display:flex;align-items:center;gap:9px;
+  border-color:#dce8f7!important;background:linear-gradient(90deg,#f6f9ff,#fff)!important;
+  color:#53647d!important;
+}
+#financialOverview #universalBar .ub-grid{align-items:stretch!important}
+#financialOverview #universalBar .ub-card{
+  position:relative!important;overflow:hidden!important;
+  display:flex!important;flex-direction:column!important;justify-content:center!important;
+  border:1px solid #e3eaf3!important;
+  background:linear-gradient(155deg,#fff 0%,#fbfcff 100%)!important;
+  box-shadow:0 4px 15px rgba(31,48,78,.045)!important;
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease!important;
+}
+#financialOverview #universalBar .ub-card:after{
+  content:"";position:absolute;right:-22px;top:-25px;width:74px;height:74px;
+  border-radius:50%;background:rgba(59,130,246,.055);pointer-events:none;
+}
+#financialOverview #universalBar .ub-card:hover{
+  transform:translateY(-2px)!important;border-color:#cbdaf2!important;
+  box-shadow:0 9px 22px rgba(31,48,78,.085)!important;
+}
+#financialOverview #universalBar .ub-card.opening{border-top:3px solid #4776d0!important}
+#financialOverview #universalBar .ub-card.income{border-top:3px solid #22a06b!important}
+#financialOverview #universalBar .ub-card.expense{border-top:3px solid #dc6570!important}
+#financialOverview #universalBar .ub-title{
+  position:relative;z-index:1;color:#68778e!important;
+  font-size:10px!important;font-weight:700!important;letter-spacing:.025em!important;
+}
+#financialOverview #universalBar .ub-amount{
+  position:relative;z-index:1;color:#1c2b42!important;
+  font-variant-numeric:tabular-nums!important;font-feature-settings:"tnum"!important;
+}
+#financialOverview #universalBar .ub-card.income .ub-amount{color:#14794e!important}
+#financialOverview #universalBar .ub-card.expense .ub-amount{color:#bd4652!important}
+#financialOverview #universalBar .ub-btn{
+  position:relative;z-index:1;align-self:flex-start!important;margin-top:3px!important;
+  background:#edf3ff!important;border:1px solid #dbe6fb!important;color:#2457c5!important;
+}
+#financialOverview #universalBar .ub-btn:hover{background:#e2ecff!important}
+#financialOverview #universalBar .ub-bottom-bar{align-items:stretch!important}
+#financialOverview #universalBar .ub-profit,
+#financialOverview #universalBar .ub-counter{
+  box-shadow:0 5px 16px rgba(25,45,72,.045)!important;
+  border-width:1px!important;
+}
+#financialOverview #universalBar .ub-profit:not(.ub-withdraw-bar){
+  background:linear-gradient(105deg,#eaf8f0,#fff)!important;border-color:#d5eddf!important;color:#176b48!important;
+}
+#financialOverview #universalBar .ub-counter{
+  background:linear-gradient(105deg,#edf4ff,#fff)!important;border-color:#dbe7fb!important;color:#2856a5!important;
+}
+@media(max-width:620px){
+  #financialOverview .fo-hero{gap:10px!important}
+  #financialOverview .fo-hero:after{right:18px;top:-75px;width:150px;height:150px}
+  #financialOverview #universalBar .ub-card{min-width:0!important}
+  #financialOverview #universalBar .ub-card:hover{transform:none!important}
+  #financialOverview #universalBar .ub-profit,
+  #financialOverview #universalBar .ub-counter{box-shadow:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #financialOverview #universalBar .ub-card{transition:none!important}
+}
