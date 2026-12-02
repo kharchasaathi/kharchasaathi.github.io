@@ -598,3 +598,120 @@ body:has(.pw-wrapper) button:hover,body:has(.login-link) button:hover{background
   #stock #stockTable tbody td:nth-child(7) .stock-group-toggle{width:100%!important}
   #stock #stockTable tbody td:nth-child(7) button:not(.stock-group-toggle){width:calc(50% - 4px)!important}
 }
+
+
+/* Phase 4 — Services & Work Manager presentation refresh.
+   CSS-only: preserve service job records, payment accounting, statuses,
+   chart data, filters, IDs and all existing event handlers. */
+#service{
+  --svc-ink:#1d2b42;
+  --svc-muted:#6d7b91;
+  --svc-line:#e2eaf3;
+}
+#service>h3{
+  display:flex;align-items:center;gap:10px;
+  margin:0 0 12px!important;padding:17px 19px!important;
+  border:1px solid #dce7f5!important;border-radius:17px!important;
+  background:linear-gradient(112deg,#edf4ff 0%,#fff 56%,#effaf4 100%)!important;
+  color:#1d3558!important;font-size:clamp(18px,2vw,22px)!important;
+  box-shadow:0 8px 24px rgba(30,64,120,.055)!important;
+}
+#service>p{
+  margin:0 2px 16px!important;
+  color:var(--svc-muted)!important;font-size:13px!important;
+}
+#service details.card{
+  border:1px solid var(--svc-line)!important;border-radius:16px!important;
+  background:linear-gradient(145deg,#fff,#f8fbff)!important;
+  box-shadow:0 5px 18px rgba(31,48,78,.045)!important;
+}
+#service details.card>summary{
+  color:#263b5a!important;font-size:14px!important;font-weight:700!important;
+}
+#service details details{
+  border-color:var(--svc-line)!important;
+}
+#service .flex-row{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(145px,1fr))!important;
+  gap:12px!important;margin:12px 0!important;
+  align-items:stretch!important;
+}
+#service .flex-row>.card{
+  box-sizing:border-box!important;min-width:0!important;
+  padding:14px!important;border:1px solid var(--svc-line)!important;
+  border-radius:14px!important;background:#fff!important;
+  box-shadow:0 4px 15px rgba(31,48,78,.045)!important;
+}
+#service .flex-row>.card small{
+  display:block;color:#6d7b91!important;font-size:11px!important;
+  font-weight:700!important;letter-spacing:.025em!important;
+}
+#service .flex-row>.card div[id^="svc"]{
+  margin-top:5px!important;color:#1d2b42!important;
+  font-size:22px!important;font-weight:750!important;
+  font-variant-numeric:tabular-nums!important;
+}
+#service h4{
+  margin:20px 0 10px!important;color:#263b5a!important;
+  font-size:15px!important;font-weight:720!important;
+}
+#service .row-inline{
+  gap:9px!important;align-items:center!important;
+}
+#service input,#service select,#service textarea{
+  box-sizing:border-box!important;min-height:40px;
+  border:1px solid #dce3ed!important;border-radius:10px!important;
+  background:#fff!important;color:#24334b!important;
+}
+#service textarea{min-height:64px!important}
+#service button{
+  border-radius:10px!important;font-weight:650!important;
+}
+#service #addServiceBtn{
+  background:#2457c5!important;border:1px solid #2457c5!important;
+  color:#fff!important;box-shadow:0 5px 12px rgba(36,87,197,.14)!important;
+}
+#service #svcTable,#service #svcHistoryTable{
+  width:100%!important;border:1px solid var(--svc-line)!important;
+  border-radius:13px!important;background:#fff!important;
+  box-shadow:0 4px 15px rgba(31,48,78,.035)!important;
+}
+#service #svcTable th,#service #svcHistoryTable th{
+  padding:11px 9px!important;background:#f4f7fc!important;
+  color:#5d6c82!important;font-size:10px!important;
+  font-weight:750!important;letter-spacing:.025em!important;
+}
+#service #svcTable td,#service #svcHistoryTable td{
+  padding:10px 9px!important;color:#34445d!important;
+  font-size:11px!important;vertical-align:middle!important;
+}
+#service #svcSplitView{
+  gap:14px!important;align-items:stretch!important;
+}
+#service #svcSplitView>.card,#service #svcMoneyBox{
+  min-width:0!important;border:1px solid var(--svc-line)!important;
+  border-radius:15px!important;background:#fff!important;
+  box-shadow:0 5px 18px rgba(31,48,78,.045)!important;
+}
+@media(min-width:761px) and (max-width:1100px){
+  #service .flex-row{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #service #svcSplitView{flex-wrap:wrap!important}
+  #service #svcSplitView>.card,#service #svcMoneyBox{
+    flex:1 1 280px!important;max-width:none!important;
+  }
+  #service #svcTable,#service #svcHistoryTable{
+    display:table!important;table-layout:auto!important;
+  }
+  #service #svcTable th,#service #svcTable td,
+  #service #svcHistoryTable th,#service #svcHistoryTable td{
+    padding:8px 6px!important;font-size:10px!important;
+    overflow-wrap:anywhere!important;
+  }
+}
+@media(max-width:720px){
+  #service .flex-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  #service .flex-row>.card{padding:11px!important}
+  #service #svcSplitView{display:flex!important;flex-direction:column!important}
+  #service #svcSplitView>.card,#service #svcMoneyBox{width:100%!important;max-width:none!important}
+}
