@@ -95,3 +95,21 @@ th,td{font-size:12px!important}
  .ub-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Shared finance-report page refinements */
+.ledger-container{max-width:1120px!important;padding:12px!important}
+.ledger-container>h2{font-size:19px!important;font-weight:650!important;margin:3px 0 10px!important}
+.ledger-card{padding:12px!important;margin-bottom:9px!important}
+.ledger-box{padding:10px!important}
+.ledger-box h4{font-weight:550!important;font-size:11px!important}
+.ledger-box h2{font-size:17px!important;font-weight:650!important}
+.ledger-report-head h3,.ledger-section-title h4{font-weight:600!important}
+.ledger-section-title{padding:9px 11px!important}
+.ledger-kpi strong,.ledger-calc-row strong,.ledger-calc-final strong{font-weight:650!important}
+@media(max-width:600px){
+ .ledger-container{padding:9px!important}
+ .ledger-card{padding:9px!important}
+ .ledger-box h2{font-size:15px!important}
+ .ledger-report{gap:9px!important}
+ .ledger-kpis{gap:6px!important}
+}
