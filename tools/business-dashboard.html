@@ -206,20 +206,6 @@ body{
   box-shadow:0 10px 20px rgba(37,99,235,.35);
 }
 
-/* Always-visible Reset shortcut, independent of the horizontally scrollable tabs. */
-.reset-quick-access{padding:7px 10px 0;background:#f8fafc}
-.reset-quick-access-btn{
-  display:flex;align-items:center;justify-content:center;gap:8px;
-  width:100%;min-height:40px;padding:9px 14px;border:1px solid #fecaca;
-  border-radius:11px;background:linear-gradient(135deg,#fff1f2,#fff7ed);
-  color:#991b1b;font-size:13px;font-weight:800;cursor:pointer;
-  box-shadow:0 2px 8px rgba(127,29,29,.07)
-}
-.reset-quick-access-btn:active{transform:scale(.99)}
-@media(min-width:721px){.reset-quick-access{padding-left:14px;padding-right:14px}}
-.reset-retention-note{margin:7px 2px 0;padding:8px 10px;border:1px solid #dbeafe;border-radius:9px;background:#eff6ff;color:#1e40af;font-size:11px;line-height:1.5;text-align:center}
-
-
 
 /* SECTION */
 
@@ -590,14 +576,6 @@ if(data.plan === "free_trial"){
   });
 })();
 </script>
-
-<!-- Persistent quick access: do not rely on horizontal tab scrolling on mobile. -->
-<div class="reset-quick-access">
-  <button type="button" class="reset-quick-access-btn" onclick="openResetCenter()">
-    🛡️ Open Business Data Reset Center
-  </button>
-  <p class="reset-retention-note">🔒 Financial history is retained for accurate reports. Use Reset Center only when you intentionally want to clear all business records.</p>
-</div>
 
 <!-- ======================================================
                         MAIN TABS

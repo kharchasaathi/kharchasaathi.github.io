@@ -47,7 +47,8 @@ assert.doesNotMatch(sales, /clearSalesBtn/, "Sales must not expose a misleading 
 assert.doesNotMatch(wanting, /clearWantBtn/, "Wanting list must use per-item removal, not a bulk clear");
 assert.doesNotMatch(service, /clearServiceBtn|Delete all service history/, "Service history must not have a bulk-delete path");
 assert.doesNotMatch(collection, /clearCollectionBtn|delete ALL collection receipt history/i, "Collection receipts must remain available for audit");
-assert.match(dashboard, /reset-retention-note/, "Dashboard must explain the single reset policy");
+assert.doesNotMatch(dashboard, /reset-quick-access|reset-retention-note|Open Business Data Reset Center/, "The duplicate global Reset shortcut must stay removed");
+assert.match(dashboard, /data-tab="reset"/, "The dedicated Reset tab must remain available");
 
 assert.match(setup, /if\(snap\.exists&&snap\.data\(\)\?\.onboardingCompleted\)\{[\s\S]*?applyModules\(snap\.data\(\)\.enabledModules\);applyServiceCategories\(snap\.data\(\)\);return;\}[\s\S]*?renderShell\(\);/, "Accounts without completed profiles must be shown onboarding");
 assert.doesNotMatch(setup, /migratedFromLegacy/, "Legacy auto-migration must not bypass first-login onboarding");
