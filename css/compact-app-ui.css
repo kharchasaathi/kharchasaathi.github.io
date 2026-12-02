@@ -113,3 +113,34 @@ th,td{font-size:12px!important}
  .ledger-report{gap:9px!important}
  .ledger-kpis{gap:6px!important}
 }
+
+/* Financial Overview desktop grid override.
+   The shared desktop .ub-grid rule above uses !important and was
+   overriding the page's five-column layout. Keep the finance page
+   explicitly five columns on desktop; retain tablet/mobile layouts. */
+@media(min-width:901px){
+  #financialOverview .ub-grid{
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    gap:6px!important;
+  }
+  #financialOverview .ub-card{
+    min-height:66px!important;
+    height:auto!important;
+    padding:6px 8px!important;
+    gap:3px!important;
+  }
+  #financialOverview .ub-title{
+    font-size:8px!important;
+    line-height:1.15!important;
+    letter-spacing:0!important;
+  }
+  #financialOverview .ub-amount{
+    font-size:16px!important;
+    line-height:1.05!important;
+  }
+  #financialOverview .ub-btn{
+    min-height:21px!important;
+    padding:2px 7px!important;
+    font-size:9px!important;
+  }
+}
