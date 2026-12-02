@@ -199,3 +199,133 @@ body:has(.pw-wrapper) button:hover,body:has(.login-link) button:hover{background
 @media(prefers-reduced-motion:reduce){
   #financialOverview #universalBar .ub-card{transition:none!important}
 }
+
+/* Phase 3 — Stock & Purchase presentation refresh.
+   CSS-only: preserve all stock controls, IDs, FIFO logic, GST settings and records. */
+#stock{
+  --stock-ink:#1d2b42;
+  --stock-muted:#68778e;
+  --stock-line:#e2eaf3;
+}
+#stock>h3{
+  display:flex;align-items:center;gap:10px;
+  margin:0 0 16px!important;padding:17px 19px!important;
+  border:1px solid #dce7f5!important;border-radius:17px!important;
+  background:linear-gradient(112deg,#edf4ff 0%,#fff 55%,#effaf4 100%)!important;
+  color:#1d3558!important;font-size:clamp(18px,2vw,22px)!important;
+  box-shadow:0 8px 24px rgba(30,64,120,.055)!important;
+}
+#stock #gstSettingsPanel{
+  border:1px solid #dce7f5!important;border-radius:16px!important;
+  background:linear-gradient(145deg,#fff,#f8fbff)!important;
+  box-shadow:0 5px 18px rgba(31,48,78,.045)!important;
+}
+#stock #gstSettingsPanel>div:first-child{min-height:38px}
+#stock #gstSettingsPanel b{color:#243b5c;font-size:14px}
+#stock #gstSettingsPanel label{color:#52627a;font-weight:650}
+#stock #gstConfigFields{border-color:#e5edf7!important}
+#stock #gstConfigFields input,
+#stock #gstConfigFields select{
+  min-height:42px!important;border:1px solid #d9e3ef!important;
+  border-radius:10px!important;background:#fff!important;
+  color:#1e293b!important;padding:9px 11px!important;
+  box-shadow:0 1px 2px rgba(15,23,42,.025)!important;
+}
+#stock #gstConfigFields input:focus,
+#stock #gstConfigFields select:focus,
+#stock #pdate:focus,#stock #ptype:focus,#stock #psubcategory:focus,
+#stock #pname:focus,#stock #pqty:focus,#stock #pcost:focus,
+#stock #globalLimit:focus,#stock #filterType:focus,#stock #productSearch:focus{
+  outline:3px solid rgba(59,130,246,.14)!important;border-color:#83a9e8!important;
+}
+#stock .row-inline{
+  padding:12px!important;border:1px solid #e5edf6!important;
+  border-radius:14px!important;background:#fff!important;
+  box-shadow:0 3px 12px rgba(31,48,78,.035)!important;
+}
+#stock .row-inline label,#stock .row-inline b{
+  color:#52627a!important;font-size:12px!important;font-weight:750!important;
+}
+#stock #globalLimit,#stock #pdate,#stock #ptype,#stock #psubcategory,
+#stock #pname,#stock #pqty,#stock #pcost,#stock #filterType,#stock #productSearch{
+  box-sizing:border-box!important;min-height:42px!important;
+  padding:9px 11px!important;border:1px solid #dbe4ef!important;
+  border-radius:10px!important;background:#fff!important;color:#1e293b!important;
+  font:inherit!important;font-size:13px!important;
+}
+#stock #pname{flex:1 1 180px!important;min-width:145px!important}
+#stock #pdate{flex:0 1 150px}
+#stock #ptype,#stock #psubcategory{flex:1 1 145px;min-width:125px}
+#stock #pqty{flex:0 1 82px}
+#stock #pcost{flex:0 1 110px}
+#stock #gstProductRate,#stock #gstProductHsn,#stock #gstProductCategory{
+  min-height:42px!important;border:1px solid #dbe4ef!important;border-radius:10px!important;
+}
+#stock #addStockBtn,#stock #setLimitBtn,
+#stock #exportStockBtn,#stock #importStockBtn{
+  min-height:40px!important;padding:9px 15px!important;border-radius:10px!important;
+  font-weight:750!important;box-shadow:0 3px 9px rgba(37,99,235,.10)!important;
+}
+#stock #addStockBtn{background:linear-gradient(135deg,#2563eb,#1d4ed8)!important;color:#fff!important}
+#stock #stockInvBox{
+  max-width:none!important;width:min(100%,360px)!important;box-sizing:border-box!important;
+  margin:14px 0 12px auto!important;padding:15px!important;
+  border:1px solid #f2dfa4!important;border-radius:15px!important;
+  background:linear-gradient(125deg,#fff9e8,#fff)!important;
+  color:#79551a!important;box-shadow:0 5px 16px rgba(146,102,20,.055)!important;
+}
+#stock #stockInvValue{font-size:20px!important;font-weight:850!important;color:#9a670b!important}
+#stock #stockTable{
+  width:100%!important;margin-top:12px!important;border-collapse:separate!important;
+  border-spacing:0!important;overflow:hidden!important;border:1px solid #e1e9f2!important;
+  border-radius:15px!important;background:#fff!important;
+  box-shadow:0 5px 18px rgba(31,48,78,.045)!important;
+}
+#stock #stockTable thead th{
+  padding:13px 11px!important;background:#f1f6fd!important;
+  color:#425675!important;border-bottom:1px solid #dce6f2!important;
+  font-size:11px!important;font-weight:800!important;letter-spacing:.035em!important;
+  text-transform:uppercase!important;white-space:nowrap!important;
+}
+#stock #stockTable tbody td{
+  padding:12px 11px!important;border-bottom:1px solid #edf1f6!important;
+  color:#334155!important;font-size:13px!important;vertical-align:middle!important;
+}
+#stock #stockTable tbody tr:last-child td{border-bottom:0!important}
+#stock #stockTable tbody tr:hover td{background:#f8fbff!important}
+#stock .stock-group-toggle{
+  border:1px solid #d7e5fb!important;background:#edf4ff!important;
+  color:#2457b8!important;border-radius:9px!important;padding:8px 11px!important;
+  font-weight:750!important;
+}
+#stock .stock-batch-panel{
+  margin:7px 0!important;padding:12px!important;border:1px solid #dce7f5!important;
+  border-radius:13px!important;background:#f8fbff!important;
+}
+#stock .stock-batch-table{
+  border:1px solid #e2eaf3!important;border-radius:10px!important;
+  overflow:hidden!important;background:#fff!important;
+}
+#stock .stock-batch-table th{
+  background:#edf4ff!important;color:#405675!important;
+  font-size:11px!important;font-weight:800!important;
+}
+#stock .stock-batch-table td{color:#334155!important}
+@media(max-width:760px){
+  #stock>h3{padding:14px!important;margin-bottom:12px!important}
+  #stock .row-inline{padding:10px!important;gap:8px!important}
+  #stock #stockInvBox{width:100%!important;margin:12px 0!important}
+  #stock #stockTable{
+    display:block!important;max-width:100%!important;overflow-x:auto!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  #stock #stockTable thead,#stock #stockTable tbody{min-width:680px}
+  #stock #stockTable th,#stock #stockTable td{padding:10px 8px!important}
+  #stock .stock-batch-panel{overflow-x:auto!important}
+  #stock .stock-batch-table{min-width:520px}
+}
+@media(max-width:420px){
+  #stock #pdate,#stock #ptype,#stock #psubcategory,#stock #pname,
+  #stock #pqty,#stock #pcost{flex:1 1 100%!important;width:100%!important;max-width:none!important}
+  #stock #addStockBtn{width:100%!important}
+}
