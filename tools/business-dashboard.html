@@ -591,7 +591,85 @@ if(data.plan === "free_trial"){
 })();
 </script>
 
+<!-- Persistent quick access: do not rely on horizontal tab scrolling on mobile. -->
+<div class="reset-quick-access">
+  <button type="button" class="reset-quick-access-btn" onclick="openResetCenter()">
+    🛡️ Open Business Data Reset Center
+  </button>
+  <p class="reset-retention-note">🔒 Financial history is retained for accurate reports. Use Reset Center only when you intentionally want to clear all business records.</p>
+</div>
+
 <!-- ======================================================
+                        MAIN TABS
+====================================================== -->
+
+<div class="tabs" role="tablist">
+
+  <div class="tab active" data-tab="types">📁 Categories</div>
+  <div class="tab" data-tab="stock">📦 Stock</div>
+  <div class="tab" data-tab="sales">📈 Sales</div>
+  <div class="tab" data-tab="wanting">🛒 Wanting</div>
+  <div class="tab" data-tab="service">🛠 Service</div>
+  <div class="tab" data-tab="expenses">💸 Expenses</div>
+<div class="tab" data-tab="collection">🪙 Collection</div>
+
+  <div class="tab" data-tab="profitWithdraw">💰 Withdraw</div>
+  <div class="tab" data-tab="reset">🧨 Reset</div>
+  <div class="tab" data-tab="financialOverview">📊 Financial Overview</div>
+
+</div>
+
+<!-- =============== FINANCIAL OVERVIEW =============== -->
+<section id="financialOverview" class="section">
+  <style>
+    #financialOverview{max-width:1240px;padding-top:22px}
+    #financialOverview .fo-shell{display:grid;gap:18px}
+    #financialOverview .fo-hero{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:22px 24px;border:1px solid #bfdbfe;border-radius:20px;background:linear-gradient(120deg,#eff6ff 0%,#fff 58%,#ecfdf5 100%);box-shadow:0 10px 28px rgba(15,23,42,.06)}
+    #financialOverview .fo-eyebrow{display:block;margin-bottom:6px;color:#2563eb;font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+    #financialOverview .fo-hero h2{margin:0;color:#0f172a;font-size:clamp(22px,3vw,30px);font-weight:900;letter-spacing:-.035em}
+    #financialOverview .fo-hero p{margin:7px 0 0;color:#64748b;font-size:13px;font-weight:550;line-height:1.6}
+    #financialOverview .fo-hero-mark{display:grid;place-items:center;width:58px;height:58px;flex:0 0 58px;border:1px solid #bfdbfe;border-radius:18px;background:#fff;color:#1d4ed8;font-size:28px;box-shadow:0 6px 18px rgba(37,99,235,.12)}
+    #financialOverview .universal-bar{width:100%;max-width:none;margin:0;padding:0}
+    #financialOverview .ub-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+    #financialOverview .ub-card{height:auto;min-height:142px;padding:17px;border-radius:17px;gap:10px}
+    #financialOverview .ub-title{font-size:11px;font-weight:850;letter-spacing:.065em;line-height:1.45}
+    #financialOverview .ub-amount{font-size:clamp(22px,2.4vw,29px);font-weight:900;letter-spacing:-.035em;line-height:1.15;overflow-wrap:anywhere}
+    #financialOverview .ub-sub{font-size:12px;font-weight:750}
+    #financialOverview .ub-btn{min-height:38px;border-radius:11px;font-weight:800}
+    #financialOverview .ub-bottom-bar{margin-top:0;gap:14px}
+    #financialOverview .ub-profit,#financialOverview .ub-counter{min-height:78px;display:flex;align-items:center;gap:8px;padding:18px 20px;border-radius:16px;font-size:15px;font-weight:850}
+    #financialOverview .ub-profit span,#financialOverview .ub-counter span{font-weight:750}
+    #financialOverview .ub-withdraw-bar{background:linear-gradient(135deg,#fff1f2,#fff);border:1px solid #fecaca;color:#b91c1c}
+    #financialOverview .ub-netflow-bar{background:linear-gradient(135deg,#ecfdf5,#fff);border:1px solid #86efac;color:#15803d}
+    #financialOverview .fo-note{padding:12px 15px;border:1px solid #dbeafe;border-radius:13px;background:#f8fbff;color:#475569;font-size:12px;font-weight:600;line-height:1.6}
+    @media(max-width:900px){#financialOverview .ub-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:620px){
+      #financialOverview{padding:14px 10px 24px}
+      #financialOverview .fo-shell{gap:12px}
+      #financialOverview .fo-hero{padding:16px;border-radius:16px}
+      #financialOverview .fo-hero-mark{width:46px;height:46px;flex-basis:46px;font-size:23px}
+      #financialOverview .fo-hero p{font-size:12px}
+      #financialOverview .ub-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+      #financialOverview .ub-card{min-height:126px;padding:12px;border-radius:14px;gap:8px}
+      #financialOverview .ub-title{font-size:10px;line-height:1.4}
+      #financialOverview .ub-amount{font-size:clamp(19px,5.5vw,24px)}
+      #financialOverview .ub-btn{min-height:36px;font-size:11px}
+      #financialOverview .ub-bottom-bar{grid-template-columns:1fr;gap:9px}
+      #financialOverview .ub-profit,#financialOverview .ub-counter{min-height:64px;padding:14px;font-size:13px;flex-wrap:wrap}
+      #financialOverview .ub-profit span,#financialOverview .ub-counter span{font-size:10px!important}
+    }
+  </style>
+  <div class="fo-shell">
+    <header class="fo-hero">
+      <div>
+        <span class="fo-eyebrow">KHARCHASAATHI · BUSINESS FINANCE</span>
+        <h2>📊 Financial Overview</h2>
+        <p>Complete view of your business balances, profits, investments, GST and cash flow.</p>
+      </div>
+      <div class="fo-hero-mark" aria-hidden="true">₹</div>
+    </header>
+    <div class="fo-note">🔒 All figures are calculated from your existing business records. Use the action buttons below to manage eligible withdrawals and GST payments.</div>
+    <!-- ======================================================
                     UNIVERSAL FINANCE BAR
 ====================================================== -->
 
@@ -751,34 +829,9 @@ if(data.plan === "free_trial"){
   </div>
 
 </div>
+  </div>
+</section>
 
-<!-- Persistent quick access: do not rely on horizontal tab scrolling on mobile. -->
-<div class="reset-quick-access">
-  <button type="button" class="reset-quick-access-btn" onclick="openResetCenter()">
-    🛡️ Open Business Data Reset Center
-  </button>
-  <p class="reset-retention-note">🔒 Financial history is retained for accurate reports. Use Reset Center only when you intentionally want to clear all business records.</p>
-</div>
-
-<!-- ======================================================
-                        MAIN TABS
-====================================================== -->
-
-<div class="tabs" role="tablist">
-
-  <div class="tab active" data-tab="types">📁 Categories</div>
-  <div class="tab" data-tab="stock">📦 Stock</div>
-  <div class="tab" data-tab="sales">📈 Sales</div>
-  <div class="tab" data-tab="wanting">🛒 Wanting</div>
-  <div class="tab" data-tab="service">🛠 Service</div>
-  <div class="tab" data-tab="expenses">💸 Expenses</div>
-<div class="tab" data-tab="collection">🪙 Collection</div>
-
-  <div class="tab" data-tab="profitWithdraw">💰 Withdraw</div>
-  <div class="tab" data-tab="reset">🧨 Reset</div>
-
-</div>
-  
 <!-- =============== UNIVERSAL CATEGORIES =============== -->
 <section id="types" class="section active">
   <div class="category-page">
@@ -1818,6 +1871,10 @@ function switchTab(tabId){
 
       case "profitWithdraw":
         
+        renderUniversalBar?.();
+      break;
+
+      case "financialOverview":
         renderUniversalBar?.();
       break;
 
