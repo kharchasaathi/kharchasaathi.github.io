@@ -90,3 +90,26 @@ Current per-account usage feature is an estimate of Firestore document sizes for
 Start by reviewing the current Firebase Console Firestore Rules and repository's authentication/data paths. Confirm the exact security gap and prepare a minimal secure rules proposal. Do not deploy production Rules until the user explicitly approves. Then proceed through the launch roadmap in order, prioritizing financial integrity and Customer Khata safety.
 
 Goal: deliver a secure, reliable, multi-user KharchaSaathi Business Management SaaS that can be used daily in a real business.
+
+
+## Chat continuity and context-limit protocol (mandatory)
+
+### Every assistant work update
+At the end of each meaningful work update, include a compact status footer:
+- Project / task
+- Current branch and exact HEAD commit SHA
+- PR number/state (if any)
+- Latest relevant CI result and run link
+- What is completed and what remains
+- Next exact action
+- Any user action/approval needed
+- Chat/context limit status: state plainly that the exact remaining message/context allowance is not exposed to the assistant. Never invent a percentage, token count, message count or warning threshold.
+
+### Checkpoint cadence
+- Update this repository continuation record (or a focused project checkpoint file) after each major milestone: new branch/PR, CI result, merge, deployment, security decision, or important user-approved change.
+- Before changing to a new chat, create a fresh, copy-ready continuation prompt containing the latest verified repository state, exact SHAs, PRs, Actions runs, completed work, blockers, pending approvals and next action.
+- Do not wait for the user to reconstruct the work from screenshots or memory. Preserve durable project state in GitHub documentation.
+- At the beginning of every new chat, fetch current GitHub state and compare it with the checkpoint. Treat the live repository and Actions evidence as authoritative; the checkpoint is a handover aid, not proof of current state.
+
+### Limit transparency
+The assistant cannot inspect the ChatGPT account's remaining message quota or exact context-window usage. It must not claim to know when the limit will end. Use the status footer on every work-focused response, and prepare a handover checkpoint whenever a natural milestone is reached or the user asks to switch chats. If a visible client-side warning is supplied by the user, use that evidence to prepare the handover promptly.
