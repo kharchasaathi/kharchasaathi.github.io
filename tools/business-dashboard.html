@@ -540,7 +540,13 @@ if(data.plan === "free_trial"){
     KHARCHASAATHI
   </h1>
 
-  <div class="topbar-right">
+  <button class="topbar-toggle" id="topbarToggle" type="button"
+          aria-controls="dashboardTopbarContent" aria-expanded="true"
+          aria-label="Collapse dashboard header">
+    <span aria-hidden="true">⌃</span>
+  </button>
+
+  <div class="topbar-right" id="dashboardTopbarContent">
 
     <span id="emailTag">Checking login…</span>
     <select id="ksDashboardLanguage" data-ks-language-select aria-label="Choose your language"></select>
@@ -565,6 +571,25 @@ if(data.plan === "free_trial"){
   </div>
 
 </div>
+
+<script>
+/* Mobile dashboard header: let users reclaim screen space without hiding navigation permanently. */
+(function () {
+  const header = document.querySelector(".topbar");
+  const toggle = document.getElementById("topbarToggle");
+  if (!header || !toggle) return;
+
+  toggle.addEventListener("click", function () {
+    const collapsed = header.classList.toggle("topbar-collapsed");
+    toggle.setAttribute("aria-expanded", String(!collapsed));
+    toggle.setAttribute(
+      "aria-label",
+      collapsed ? "Expand dashboard header" : "Collapse dashboard header"
+    );
+    toggle.querySelector("span").textContent = collapsed ? "⌄" : "⌃";
+  });
+})();
+</script>
 
 <!-- ======================================================
                     UNIVERSAL FINANCE BAR
