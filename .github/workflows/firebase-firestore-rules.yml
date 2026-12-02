@@ -1,0 +1,51 @@
+name: Firebase Firestore Rules Deployment
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "firestore.rules"
+      - "firebase.json"
+      - "tests/firestore.rules.test.mjs"
+      - "package.json"
+      - ".github/workflows/firebase-firestore-rules.yml"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: firebase-firestore-rules-production
+  cancel-in-progress: false
+
+jobs:
+  validate-and-deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run Firestore Rules Emulator tests
+        run: npm run test:rules
+
+      - name: Authenticate to Google Cloud with Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Deploy Firestore Rules only
+        run: firebase deploy --only firestore:rules --project kharchasaathi-main
