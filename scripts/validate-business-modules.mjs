@@ -49,6 +49,13 @@ assert.doesNotMatch(service, /clearServiceBtn|Delete all service history/, "Serv
 assert.doesNotMatch(collection, /clearCollectionBtn|delete ALL collection receipt history/i, "Collection receipts must remain available for audit");
 assert.doesNotMatch(dashboard, /reset-quick-access|reset-retention-note|Open Business Data Reset Center/, "The duplicate global Reset shortcut must stay removed");
 assert.match(dashboard, /data-tab="reset"/, "The dedicated Reset tab must remain available");
+assert.match(dashboard, /class="ks-bottom-nav"/, "Compact primary navigation is missing");
+assert.match(dashboard, /id="ksMoreSheet"/, "The all-modules sheet is missing");
+assert.match(dashboard, /data-ks-bottom="stock"/, "Stock shortcut is missing from bottom navigation");
+assert.match(dashboard, /data-ks-bottom="sales"/, "Sales shortcut is missing from bottom navigation");
+assert.match(dashboard, /data-ks-bottom="creditBook"/, "Khata shortcut is missing from bottom navigation");
+assert.match(dashboard, /compact-app-ui\.css/, "Shared compact UI stylesheet is not linked");
+
 
 assert.match(setup, /if\(snap\.exists&&snap\.data\(\)\?\.onboardingCompleted\)\{[\s\S]*?applyModules\(snap\.data\(\)\.enabledModules\);applyServiceCategories\(snap\.data\(\)\);return;\}[\s\S]*?renderShell\(\);/, "Accounts without completed profiles must be shown onboarding");
 assert.doesNotMatch(setup, /migratedFromLegacy/, "Legacy auto-migration must not bypass first-login onboarding");

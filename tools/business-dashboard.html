@@ -342,6 +342,7 @@ body{
 .gst-toggle-btn:focus-visible{outline:2px solid #93c5fd!important;outline-offset:2px}
 </style>
 
+<link rel="stylesheet" href="/css/compact-app-ui.css" />
 </head>
 <body>
 
@@ -2020,5 +2021,60 @@ document
     <div class="invoice-modal-actions"><button type="button" class="invoice-btn invoice-btn-light" onclick="closeInvoiceForm()">Cancel</button><button type="button" class="invoice-btn invoice-btn-primary" onclick="printSaleInvoiceNow()">🖨️ Preview &amp; Print Bill</button></div>
   </section>
 </div>
+
+<!-- Compact primary navigation: frequent actions stay within thumb reach. -->
+<nav class="ks-bottom-nav" aria-label="Primary navigation">
+  <button type="button" data-ks-bottom="financialOverview" onclick="ksNavigateModule('financialOverview')"><span class="ks-nav-icon">⌂</span><span>Overview</span></button>
+  <button type="button" data-ks-bottom="stock" onclick="ksNavigateModule('stock')"><span class="ks-nav-icon">▦</span><span>Stock</span></button>
+  <button type="button" data-ks-bottom="sales" onclick="ksNavigateModule('sales')"><span class="ks-nav-icon">↗</span><span>Sales</span></button>
+  <button type="button" data-ks-bottom="creditBook" onclick="openCustomerKhataBook();ksSetBottomActive('creditBook')"><span class="ks-nav-icon">▤</span><span>Khata</span></button>
+  <button type="button" data-ks-bottom="more" onclick="ksOpenMoreModules()"><span class="ks-nav-icon">☷</span><span>More</span></button>
+</nav>
+<div class="ks-more-sheet" id="ksMoreSheet" hidden onclick="if(event.target===this)ksCloseMoreModules()">
+  <section class="ks-more-panel" role="dialog" aria-modal="true" aria-labelledby="ksMoreTitle">
+    <h3 id="ksMoreTitle">All modules</h3>
+    <div class="ks-more-grid">
+      <button type="button" onclick="ksNavigateModule('types')"><span>▧</span>Categories</button>
+      <button type="button" onclick="ksNavigateModule('wanting')"><span>🛒</span>Wanting</button>
+      <button type="button" onclick="ksNavigateModule('service')"><span>🛠</span>Service</button>
+      <button type="button" onclick="ksNavigateModule('expenses')"><span>−</span>Expenses</button>
+      <button type="button" onclick="ksNavigateModule('collection')"><span>₹</span>Collection</button>
+      <button type="button" onclick="ksNavigateModule('profitWithdraw')"><span>⇧</span>Withdraw</button>
+      <button type="button" onclick="ksNavigateModule('financialOverview')"><span>▥</span>Finance</button>
+      <button type="button" onclick="ksNavigateModule('reset')"><span>↺</span>Reset</button>
+      <a href="/tools/daily-ledger.html"><span>▤</span>Daily Ledger</a>
+      <button type="button" onclick="document.querySelector('[data-ks-open-profile]')?.click();ksCloseMoreModules()"><span>⚙</span>Business Profile</button>
+      <a href="/index.html"><span>⌂</span>Home</a>
+      <button type="button" onclick="document.getElementById('logoutBtn')?.click();ksCloseMoreModules()"><span>⇥</span>Logout</button>
+    </div>
+  </section>
+</div>
+<script>
+function ksSetBottomActive(target){
+  document.querySelectorAll("[data-ks-bottom]").forEach(b=>{
+    const active=b.dataset.ksBottom===target || (target==="creditBook"&&b.dataset.ksBottom==="creditBook");
+    if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+  });
+}
+function ksNavigateModule(target){
+  if(typeof switchTab==="function")switchTab(target);
+  ksSetBottomActive(target);
+  ksCloseMoreModules();
+}
+function ksOpenMoreModules(){
+  const sheet=document.getElementById("ksMoreSheet");
+  if(sheet)sheet.hidden=false;
+}
+function ksCloseMoreModules(){
+  const sheet=document.getElementById("ksMoreSheet");
+  if(sheet)sheet.hidden=true;
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")ksCloseMoreModules()});
+(function(){
+  const current=document.querySelector(".tabs .tab.active")?.dataset.tab;
+  if(["financialOverview","stock","sales","creditBook"].includes(current))ksSetBottomActive(current);
+  else document.querySelectorAll("[data-ks-bottom]").forEach(b=>b.removeAttribute("aria-current"));
+})();
+</script>
 </body>
 </html>
