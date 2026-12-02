@@ -2024,7 +2024,7 @@ document
 
 <!-- Compact primary navigation: frequent actions stay within thumb reach. -->
 <nav class="ks-bottom-nav" aria-label="Primary navigation">
-  <button type="button" data-ks-bottom="financialOverview" aria-current="page" onclick="ksNavigateModule('financialOverview')"><span class="ks-nav-icon">⌂</span><span>Overview</span></button>
+  <button type="button" data-ks-bottom="financialOverview" onclick="ksNavigateModule('financialOverview')"><span class="ks-nav-icon">⌂</span><span>Overview</span></button>
   <button type="button" data-ks-bottom="stock" onclick="ksNavigateModule('stock')"><span class="ks-nav-icon">▦</span><span>Stock</span></button>
   <button type="button" data-ks-bottom="sales" onclick="ksNavigateModule('sales')"><span class="ks-nav-icon">↗</span><span>Sales</span></button>
   <button type="button" data-ks-bottom="creditBook" onclick="openCustomerKhataBook();ksSetBottomActive('creditBook')"><span class="ks-nav-icon">▤</span><span>Khata</span></button>
@@ -2070,6 +2070,11 @@ function ksCloseMoreModules(){
   if(sheet)sheet.hidden=true;
 }
 document.addEventListener("keydown",e=>{if(e.key==="Escape")ksCloseMoreModules()});
+(function(){
+  const current=document.querySelector(".tabs .tab.active")?.dataset.tab;
+  if(["financialOverview","stock","sales","creditBook"].includes(current))ksSetBottomActive(current);
+  else document.querySelectorAll("[data-ks-bottom]").forEach(b=>b.removeAttribute("aria-current"));
+})();
 </script>
 </body>
 </html>
