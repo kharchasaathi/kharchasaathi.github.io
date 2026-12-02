@@ -1,0 +1,362 @@
+/* KharchaSaathi mobile-first dashboard refinements.
+   Presentation-only overrides: no business logic, data, or Firebase behavior changes. */
+
+html {
+  width: 100%;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.topbar,
+.universal-bar,
+.reset-quick-access,
+.tabs,
+.section {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.topbar {
+  gap: 12px;
+}
+
+.topbar h1 {
+  min-width: 0;
+}
+
+.topbar-right > * {
+  max-width: 100%;
+}
+
+.section {
+  width: 100%;
+}
+
+.section img,
+.section canvas,
+.section video {
+  max-width: 100%;
+}
+
+.section input,
+.section select,
+.section textarea,
+.topbar select {
+  max-width: 100%;
+}
+
+@media (max-width: 720px) {
+  body {
+    background: #f3f6fc;
+  }
+
+  .topbar {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 14px 14px 12px;
+    background: rgba(255,255,255,.97);
+  }
+
+  .topbar h1 {
+    justify-content: center;
+    width: 100%;
+    font-size: clamp(17px, 5vw, 21px);
+    letter-spacing: .09em;
+    line-height: 1.25;
+  }
+
+  .topbar-logo {
+    flex: 0 0 32px;
+  }
+
+  .topbar-right {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    justify-content: stretch;
+    gap: 8px;
+    width: 100%;
+  }
+
+  #emailTag,
+  #ksDashboardLanguage,
+  .simple-clock {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    text-align: center;
+  }
+
+  #emailTag {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 7px 10px;
+  }
+
+  #ksDashboardLanguage {
+    min-height: 42px;
+    border-radius: 12px;
+    font-size: 14px;
+  }
+
+  .simple-clock {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+  }
+
+  .topbar-right > a.small-btn,
+  .topbar-right > button.small-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 42px;
+    width: 100%;
+    padding: 9px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Financial summary cards: two balanced columns on phones. */
+  .universal-bar {
+    width: 100%;
+    margin: 12px auto 14px;
+    padding: 0 10px;
+  }
+
+  .ub-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .ub-card {
+    width: 100%;
+    min-width: 0;
+    min-height: 112px;
+    height: auto;
+    padding: 11px;
+    border-radius: 14px;
+    gap: 8px;
+  }
+
+  .ub-title {
+    font-size: 10px;
+    line-height: 1.35;
+    letter-spacing: .045em;
+    overflow-wrap: anywhere;
+  }
+
+  .ub-amount {
+    font-size: clamp(17px, 5vw, 21px);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .ub-btn {
+    align-self: stretch;
+    width: 100%;
+    min-height: 34px;
+    margin-top: auto;
+    padding: 7px 8px;
+    font-size: 11px;
+  }
+
+  .ub-bottom-bar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+    margin-top: 10px;
+  }
+
+  .ub-profit,
+  .ub-counter {
+    min-width: 0;
+    padding: 13px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .reset-quick-access {
+    padding: 8px 10px 0;
+  }
+
+  .reset-quick-access-btn {
+    min-height: 42px;
+    font-size: 12px;
+  }
+
+  .reset-retention-note {
+    font-size: 10px;
+  }
+
+  /* Keep all modules reachable in a compact, swipeable tab strip. */
+  .tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 7px;
+    width: 100%;
+    padding: 9px 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scroll-snap-type: x proximity;
+  }
+
+  .tabs .tab {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 9px 12px;
+    font-size: 12px;
+    scroll-snap-align: start;
+  }
+
+  .section {
+    padding: 13px 10px 28px;
+  }
+
+  .section > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .category-page h3 {
+    font-size: 19px;
+  }
+
+  .category-suggestions,
+  .category-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .category-suggestion {
+    min-width: 0;
+    padding: 8px;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+
+  .category-add-panel,
+  .category-card {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .category-add-row {
+    flex-wrap: wrap;
+  }
+
+  .category-add-row input {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .category-add-row .small-btn {
+    width: 100%;
+  }
+
+  /* Prevent long fields and action rows from pushing the viewport sideways. */
+  .section form,
+  .section fieldset,
+  .section .card,
+  .section .panel,
+  .section .modal-card {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .section input,
+  .section select,
+  .section textarea {
+    min-width: 0;
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .section button,
+  .section .small-btn {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .section table {
+    max-width: 100%;
+  }
+
+  .stock-sale-card,
+  .invoice-modal-card {
+    width: min(100% - 20px, 560px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    padding: 14px;
+  }
+
+  .invoice-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .invoice-field-wide {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .topbar {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .topbar-right {
+    gap: 6px;
+  }
+
+  .topbar-right > a.small-btn,
+  .topbar-right > button.small-btn {
+    font-size: 11px;
+    padding: 8px 5px;
+  }
+
+  .ub-grid {
+    gap: 7px;
+  }
+
+  .ub-card {
+    padding: 9px;
+  }
+
+  .category-suggestions,
+  .category-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar *,
+  .tabs *,
+  .ub-card *,
+  .section * {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
