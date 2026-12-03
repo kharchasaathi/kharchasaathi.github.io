@@ -875,8 +875,8 @@ body:has(.pw-wrapper) button:hover,body:has(.login-link) button:hover{background
   #reset .reset-hero{align-items:flex-start!important;padding:14px!important}
   #reset .reset-grid{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
   #reset .reset-card{padding:13px!important}
-  #reset #ksStorageUsage>div:nth-of-type(1){display:grid!important;grid-template-columns:minmax(0,1fr)!important}
-  #reset #ksStorageUsage>div:nth-of-type(1)>div{width:100%!important;box-sizing:border-box!important}
+  #reset #ksStorageUsage>div:nth-of-type(2){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+  #reset #ksStorageUsage>div:nth-of-type(2)>div{width:100%!important;box-sizing:border-box!important}
   #reset .reset-action{align-items:stretch!important;flex-direction:column!important;padding:14px!important}
   #reset #resetAllDataBtn{width:100%!important}
   #reset .reset-dialog{width:min(100%,440px)!important;padding:17px!important}
