@@ -124,7 +124,7 @@ Close Day
 📊 Download Excel  
 </button>  <button onclick="shareLedgerWhatsApp(document.querySelector('#ledgerDate').value)">  
 📤 Share WhatsApp  
-</button> <button onclick="window.print()">🖨 Print Report</button>  </div>  <div class="ledger-card">  <h3>📄 Daily Ledger Report</h3><p style="font-size:12px;color:#64748b">Select any date above. Print or download the report for that day.</p>  <div id="dailyLedgerBox"></div>  </div><div class="ledger-card" style="font-size:12px;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;color:#854d0e"><strong>Data retention:</strong> No automatic date-based deletion. Current transaction arrays are stored in per-type Firestore documents (maximum 1 MiB per Standard document), so no guaranteed number of years can be promised. Check Firebase Console → Firestore → Usage.</div></div>  <!-- FIREBASE -->  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>  <script src="../js/firebase.js"></script><script src="../js/language.js"></script>  <script src="../js/ledger-engine.js"></script>  <script src="../js/withdraw-engine.js"></script>  <script src="../js/expense-engine.js"></script>  <script src="../js/gst-engine.js"></script>  <script src="../js/universalBar.js"></script>  <script>  
+</button> <button onclick="window.print()">🖨 Print Report</button>  </div>  <div class="ledger-card">  <h3>📄 Daily Ledger Report</h3><p style="font-size:12px;color:#64748b">Select any date above. Print or download the report for that day.</p>  <div id="dailyLedgerBox"></div>  </div><div class="ledger-card" style="font-size:12px;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;color:#854d0e"><strong>Data retention:</strong> No automatic date-based deletion. Current transaction arrays are stored in per-type Firestore documents (maximum 1 MiB per Standard document), so no guaranteed number of years can be promised. Check Firebase Console → Firestore → Usage.</div></div>  <!-- FIREBASE -->  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>  <script src="../js/firebase.js"></script><script src="../js/language.js"></script>  <script src="../js/ledger-engine.js"></script><script src="../js/daily-ledger-accounting.js"></script>  <script src="../js/withdraw-engine.js"></script>  <script src="../js/expense-engine.js"></script>  <script src="../js/gst-engine.js"></script>  <script src="../js/universalBar.js"></script>  <script>  
   
 const qs = s => document.querySelector(s)  
   
@@ -358,7 +358,8 @@ window.addEventListener("ledger-ready",()=>{
     const expenses=(window.expenses||[]).filter(x=>dateKey(x.date)===date);
     const withdrawals=(window.withdraws||[]).filter(x=>dateKey(x.date)===date);
     const collections=(window.collections||[]).filter(x=>dateKey(x.date)===date);
-    const paidSales=sales.filter(x=>String(x.status||"").toLowerCase()==="paid");
+    const salesAccounting=window.buildDailySalesAccounting?window.buildDailySalesAccounting(date,window.sales||[],window.creditBookEntries||[]):{cashSales:[],creditCollections:[],profit:0,investment:0,gst:0,creditCollected:0};
+    const paidSales=salesAccounting.cashSales;
     const creditSales=sales.filter(x=>String(x.status||"").toLowerCase()!=="paid");
     const salesGroups=groupBy(paidSales,x=>x.type||"Other");
     const expenseGroups=groupBy(expenses,x=>x.category||"General");
@@ -386,16 +387,17 @@ window.addEventListener("ledger-ready",()=>{
     const calculatedClosing=opening+cashIn-cashOut;
     const closing=n(L.closingBalance);
     const detail={
-      salesProfit:sum(paidSales,x=>x.profit),
+      salesProfit:salesAccounting.profit,
       serviceProfit:sum(services,x=>x.profit),
-      salesInvestment:sum(paidSales,x=>x.cost),
+      salesInvestment:salesAccounting.investment,
+      salesGST:salesAccounting.gst,
       serviceInvestment:sum(services,x=>x.invest),
       expenses:sum(expenses,x=>x.amount)
     };
     const diffs=[];
-    [["Sales profit",detail.salesProfit,salesProfit],["Service profit",detail.serviceProfit,serviceProfit],["Sales investment",detail.salesInvestment,salesInvestment],["Service investment",detail.serviceInvestment,serviceInvestment],["Expenses",detail.expenses,expenseTotal]].forEach(([label,actual,ledger])=>{if(Math.abs(actual-ledger)>.02)diffs.push({label,actual,ledger,diff:ledger-actual});});
+    [["Sales profit",detail.salesProfit,salesProfit],["Service profit",detail.serviceProfit,serviceProfit],["Sales investment",detail.salesInvestment,salesInvestment],["Sales GST",detail.salesGST,gstCollected],["Service investment",detail.serviceInvestment,serviceInvestment],["Expenses",detail.expenses,expenseTotal]].forEach(([label,actual,ledger])=>{if(Math.abs(actual-ledger)>.02)diffs.push({label,actual,ledger,diff:ledger-actual});});
     if(Math.abs(calculatedClosing-closing)>.02)diffs.push({label:"Closing balance",actual:calculatedClosing,ledger:closing,diff:closing-calculatedClosing});
-    return {date,L,sales,paidSales,creditSales,services,serviceJobs,expenses,withdrawals:withdrawalsNoGST,collections,salesGroups,expenseGroups,serviceGroups,salesProfit,serviceProfit,salesInvestment,serviceInvestment,expenseTotal,withdrawalTotal,gstCollected,gstPaid,gstPayable,opening,cashIn,cashOut,calculatedClosing,closing,netFlow:closing-opening,diffs};
+    return {date,L,sales,paidSales,creditSales,salesAccounting,services,serviceJobs,expenses,withdrawals:withdrawalsNoGST,collections,salesGroups,expenseGroups,serviceGroups,salesProfit,serviceProfit,salesInvestment,serviceInvestment,expenseTotal,withdrawalTotal,gstCollected,gstPaid,gstPayable,opening,cashIn,cashOut,calculatedClosing,closing,netFlow:closing-opening,diffs};
   }
   const section=(title,total,body,extra="")=>`<section class="ledger-report-section ${extra}"><div class="ledger-section-title"><h4>${title}</h4><span class="ledger-section-total">${money(total)}</span></div>${body}</section>`;
   const kpi=(label,value)=>`<div class="ledger-kpi"><span>${label}</span><strong>${money(value)}</strong></div>`;
@@ -420,6 +422,7 @@ window.addEventListener("ledger-ready",()=>{
     const collectionGroups=groupBy(m.collections,x=>(x.mode||"Other")+" · "+(x.source||"Collection"));
     const collectionRows=Object.entries(collectionGroups).map(([label,rows])=>`<tr><td>${esc(label)}</td><td class="num">${rows.length}</td><td class="num">${money(rows.reduce((a,x)=>a+n(x.amount),0))}</td></tr>`);
     const saleDetailRows=m.paidSales.map(x=>`<tr><td>${esc(x.time||"-")}</td><td>${esc(x.type||"-")}</td><td>${esc(x.product||x.item||"Item")}</td><td class="num">${n(x.qty||1)}</td><td class="num">${money(x.total)}</td><td class="num">${money(x.cost)}</td><td class="num">${money(x.profit)}</td></tr>`);
+    const creditCollectionRows=m.salesAccounting.creditCollections.map(x=>`<tr><td>${esc(x.time||"-")}</td><td>${esc(x.customer||"-")}</td><td>${esc(x.product)}</td><td class="num">${money(x.amount)}</td><td class="num">${money(x.investment)}</td><td class="num">${money(x.gst)}</td><td class="num">${money(x.profit)}</td></tr>`);
     const pendingSales=m.creditSales.length?`<div class="ledger-note">Credit / unpaid sales: ${m.creditSales.length} · ${money(m.creditSales.reduce((a,x)=>a+n(x.total),0))} (Profit from unpaid sales is excluded from today's cash calculation.)</div>`:"";
     const serviceDetailRows=m.services.map(x=>`<tr><td>${esc(x.date_out||"-")}</td><td>${esc(x.customer||"-")}</td><td>${esc(x.workType||x.item||"Service")}</td><td class="num">${money(x.paid)}</td><td class="num">${money(x.invest)}</td><td class="num">${money(x.profit)}</td></tr>`);
     const collectionNote='<div class="ledger-note">Cash / UPI collections are shown for payment tracking only. Sales and Service amounts are already included above and are not added again.</div>';
@@ -437,7 +440,7 @@ window.addEventListener("ledger-ready",()=>{
         <section class="ledger-report-section"><div class="ledger-section-title"><h4>DAY SUMMARY</h4><span class="ledger-section-total">${money(m.closing)}</span></div><div class="ledger-kpis">
           ${kpi("Sales Profit",m.salesProfit)}${kpi("Service Profit",m.serviceProfit)}${kpi("Total Expenses",m.expenseTotal)}${kpi("Investment Returned",m.salesInvestment+m.serviceInvestment)}${kpi("Withdrawals",m.withdrawalTotal)}${kpi("GST Payable",m.gstPayable)}
         </div></section>
-        ${section("1. SALES DETAILS",m.salesProfit,`<div class="ledger-kpis">${kpi("Paid Sales",m.paidSales.reduce((a,x)=>a+n(x.total),0))}${kpi("Quantity Sold",m.paidSales.reduce((a,x)=>a+n(x.qty||1),0))}${kpi("Cost / Investment",m.salesInvestment)}${kpi("GST Collected",m.paidSales.reduce((a,x)=>a+n(x.gstAmount),0))}${kpi("Profit",m.salesProfit)}${kpi("Credit Sales",m.creditSales.reduce((a,x)=>a+n(x.total),0))}</div>${table(["Category","Qty","Sales Amount","Investment","GST","Profit"],salesRows)}${table(["Time","Category","Product","Qty","Total","Cost","Profit"],saleDetailRows)}${pendingSales}`)}
+        ${section("1. SALES DETAILS",m.salesProfit,`<div class="ledger-kpis">${kpi("Paid Cash Sales",m.paidSales.reduce((a,x)=>a+n(x.total),0))}${kpi("Quantity Sold",m.paidSales.reduce((a,x)=>a+n(x.qty||1),0))}${kpi("Cost / Investment",m.salesInvestment)}${kpi("GST Collected",m.salesAccounting.gst)}${kpi("Credit Collections",m.salesAccounting.creditCollected)}${kpi("Profit",m.salesProfit)}${kpi("Unpaid Credit Sales",m.creditSales.reduce((a,x)=>a+n(x.total)-n(x.creditPaidAmount),0))}</div>${table(["Category","Qty","Sales Amount","Investment","GST","Profit"],salesRows)}${table(["Time","Category","Product","Qty","Total","Cost","Profit"],saleDetailRows)}${m.salesAccounting.creditCollections.length?table(["Collection Time","Customer","Product","Collected","Investment","GST","Profit"],creditCollectionRows):""}${pendingSales}`)}
         ${section("2. SERVICE DETAILS",m.serviceProfit,`<div class="ledger-kpis">${kpi("Completed / Paid Jobs",m.services.length)}${kpi("Amount Paid",m.services.reduce((a,x)=>a+n(x.paid),0))}${kpi("Investment",m.serviceInvestment)}${kpi("Profit",m.serviceProfit)}</div>${table(["Service Type","Jobs","Paid","Investment","Profit"],serviceRows)}${table(["Completed","Customer","Work","Paid","Investment","Profit"],serviceDetailRows)}${m.serviceJobs.filter(x=>String(x.status||"").toLowerCase()!=="paid").length?`<div class="ledger-note">Service jobs recorded today but not yet paid/completed: ${m.serviceJobs.filter(x=>String(x.status||"").toLowerCase()!=="paid").length}. Their profit is excluded from today's calculation.</div>`:""}`)}
         ${section("3. EXPENSE DETAILS",m.expenseTotal,`<div class="ledger-kpis">${kpiCount("Expense Entries",m.expenses.length)}${kpi("Total Expenses",m.expenseTotal)}</div>${table(["Expense Category","Note","Amount"],expenseRows)}`)}
         ${section("4. WITHDRAWALS",m.withdrawalTotal,table(["Withdrawal Type","Note","Amount"],withdrawalRows))}
