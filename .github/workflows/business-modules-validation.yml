@@ -59,6 +59,7 @@ jobs:
           node --check js/stock.js
           node --check js/withdraw-engine.js
           node --check js/ledger-engine.js
+          node --check js/daily-ledger-accounting.js
           node --check js/credit-payment-accounting.js
           node --check js/wanting.js
           node --check js/sales.js

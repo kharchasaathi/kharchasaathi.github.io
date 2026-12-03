@@ -70,7 +70,12 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
   });
   if(!result?.ok)return false;
   const paymentEntry=(window.creditBookEntries||[]).find(x=>x&&(x.paymentId===String(paymentId)||x.id===String(paymentId)));
-  if(paymentEntry){paymentEntry.ledgerPosted=true;paymentEntry.ledgerPostingPending=false;window.cloudSaveDebounced?.("creditBookEntries",window.creditBookEntries);}
+  if(paymentEntry){
+   paymentEntry.ledgerPosted=true;
+   paymentEntry.ledgerPostingPending=false;
+   paymentEntry.ledgerPostedDate=result.postedDate;
+   window.cloudSaveDebounced?.("creditBookEntries",window.creditBookEntries);
+  }
   if(!result.duplicate&&result.postedDate===today)await window.ledgerEngine?.refresh?.();
   window.dispatchEvent(new Event("ledger-updated"));
   return true;
