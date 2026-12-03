@@ -229,7 +229,8 @@ const key = value => {
   return iso?iso[1]:"";
 };
 window.loadedLedgerByDate = L;
-window.sales = (Array.isArray(allSales)?allSales:[]).filter(x=>key(x.date)===date);
+window.allSalesForLedger = Array.isArray(allSales)?allSales:[];
+window.sales = window.allSalesForLedger.filter(x=>key(x.date)===date);
 window.services = (Array.isArray(allServices)?allServices:[]).filter(x=>key(x.date_in)===date||key(x.date_out)===date);
 {
   // The selected ledger document is the authoritative date container for its
@@ -358,7 +359,7 @@ window.addEventListener("ledger-ready",()=>{
     const expenses=(window.expenses||[]).filter(x=>dateKey(x.date)===date);
     const withdrawals=(window.withdraws||[]).filter(x=>dateKey(x.date)===date);
     const collections=(window.collections||[]).filter(x=>dateKey(x.date)===date);
-    const salesAccounting=window.buildDailySalesAccounting?window.buildDailySalesAccounting(date,window.sales||[],window.creditBookEntries||[]):{cashSales:[],creditCollections:[],profit:0,investment:0,gst:0,creditCollected:0};
+    const salesAccounting=window.buildDailySalesAccounting?window.buildDailySalesAccounting(date,window.allSalesForLedger||window.sales||[],window.creditBookEntries||[]):{cashSales:[],creditCollections:[],profit:0,investment:0,gst:0,creditCollected:0};
     const paidSales=salesAccounting.cashSales;
     const creditSales=sales.filter(x=>String(x.status||"").toLowerCase()!=="paid");
     const salesGroups=groupBy(paidSales,x=>x.type||"Other");
