@@ -27,6 +27,70 @@
     if (modal) modal.hidden = true;
   }
 
+  // Copy the complete Daily Ledger to a per-user archive and verify it
+  // before deleting any live ledger documents. Khata entries and posting
+  // receipts remain in their original collections and are never rewritten.
+  async function archiveUserLedger(uid) {
+    const userRef = window.db.collection("users").doc(uid);
+    const ledgerRef = userRef.collection("ledger");
+    const archiveId = "reset-" + new Date().toISOString().replace(/[:.]/g, "-") +
+      "-" + Math.random().toString(36).slice(2, 8);
+    const archiveRef = userRef.collection("resetArchives").doc(archiveId);
+    const archiveLedgerRef = archiveRef.collection("ledger");
+    const createdAt = Date.now();
+
+    await archiveRef.set({
+      archiveId,
+      type: "business-reset-ledger-archive",
+      schemaVersion: 1,
+      status: "copying",
+      createdAt,
+      sourceCollection: "users/" + uid + "/ledger",
+      khataPreserved: true,
+      ledgerPostingReceiptsPreserved: true
+    });
+
+    let cursor = null;
+    let copied = 0;
+    while (true) {
+      let query = ledgerRef.orderBy(window.firebase.firestore.FieldPath.documentId()).limit(350);
+      if (cursor) query = query.startAfter(cursor);
+      const page = await query.get({ source: "server" });
+      if (page.empty) break;
+
+      const batch = window.db.batch();
+      page.docs.forEach((doc) => {
+        batch.set(archiveLedgerRef.doc(doc.id), {
+          sourceDocumentId: doc.id,
+          sourceData: doc.data()
+        });
+      });
+      await batch.commit();
+      copied += page.size;
+      cursor = page.docs[page.docs.length - 1];
+      if (page.size < 350) break;
+    }
+
+    const archived = await archiveLedgerRef.get({ source: "server" });
+    if (archived.size !== copied) {
+      throw new Error("Ledger archive verification failed: expected " + copied +
+        " records but found " + archived.size);
+    }
+
+    await archiveRef.set({
+      status: "verified",
+      ledgerDocumentCount: copied,
+      verifiedAt: Date.now()
+    }, { merge: true });
+
+    const header = await archiveRef.get({ source: "server" });
+    if (!header.exists || header.data()?.status !== "verified" ||
+        Number(header.data()?.ledgerDocumentCount) !== copied) {
+      throw new Error("Ledger archive header verification failed.");
+    }
+    return { archiveId, copied };
+  }
+
   async function clearUserLedger(uid) {
     const ledgerRef = window.db.collection("users").doc(uid).collection("ledger");
     let deleted = 0;
@@ -38,6 +102,10 @@
       await batch.commit();
       deleted += snapshot.size;
       if (snapshot.size < 400) break;
+    }
+    const remaining = await ledgerRef.get({ source: "server" });
+    if (!remaining.empty) {
+      throw new Error("Daily Ledger deletion verification failed: " + remaining.size + " documents remain.");
     }
     return deleted;
   }
@@ -182,7 +250,9 @@
       await window.pauseCloudSavesAndFlush();
       resetPaused = true;
 
-      // Remove daily ledger documents and reset business snapshots; Customer Khata is intentionally excluded.
+      // Preserve a verified copy of the old Daily Ledger before clearing it.
+      // If archive copy or verification fails, stop here and leave live records untouched.
+      const ledgerArchive = await archiveUserLedger(user.uid);
       const deletedLedgerDocs = await clearUserLedger(user.uid);
       const resetValues = await writeResetState(user.uid);
 
@@ -191,8 +261,8 @@
       clearLocalBusinessState();
       await refreshBusinessUI();
       closeDialog();
-      alert("Business data reset completed and verified. Your login, Business Profile and account settings were kept.");
-      console.info("Business data reset completed and verified. Ledger documents deleted:", deletedLedgerDocs);
+      alert("Business data reset completed and verified. Your login, Business Profile, Customer Khata, and payment posting receipts were kept. A verified Daily Ledger archive was saved (" + ledgerArchive.copied + " records).");
+      console.info("Business data reset completed and verified. Ledger archive:", ledgerArchive.archiveId, "records:", ledgerArchive.copied, "deleted:", deletedLedgerDocs);
     } catch (error) {
       console.error("Business data reset failed:", error);
       alert("Reset could not be fully completed or verified. Your data has not been reported as reset. Keep this page open and contact support with the browser console error.");
