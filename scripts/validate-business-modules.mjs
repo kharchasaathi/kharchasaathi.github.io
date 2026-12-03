@@ -706,10 +706,11 @@ const mockDb={collection(name){return makeRef(name);},async runTransaction(work)
 const accountingWindow={auth:{currentUser:{uid:"acct-test"}},db:mockDb,__cloudReady:true,todayDate:()=>"2026-12-01",sales:[
  {id:"sale-A",total:10000,subtotal:9500,cost:8000,gstAmount:500},
  {id:"sale-B",total:5000,subtotal:4750,cost:3000,gstAmount:250}
-],creditBookEntries:[],ledgerEngine:{refresh:async()=>{}},cloudSaveDebounced:()=>{},dispatchEvent:()=>{}};
+],creditBookEntries:[{id:"multi-1",paymentId:"multi-1",kind:"payment",date:"2026-12-01",allocations:[]}],ledgerEngine:{refresh:async()=>{}},cloudSaveDebounced:()=>{},dispatchEvent:()=>{}};
 vm.runInNewContext(creditAccountingSource,{window:accountingWindow,console,Date,Math,Number,String,Array,Map,Set,Event});
 const post=accountingWindow.postCreditPaymentToLedger;
 assert.equal(await post({paymentId:"multi-1",paymentDate:"2026-12-01",allocations:[{saleId:"sale-A",amount:2000,priorPaid:0},{saleId:"sale-B",amount:500,priorPaid:0}]}),true);
+assert.equal(accountingWindow.creditBookEntries[0].ledgerPostedDate,"2026-12-01","Khata payment must retain the actual ledger posting date");
 let day=ledgerDocs.get("2026-12-01");
 assert.equal(day.salesInvestmentReturn,1900,"Multi-sale investment must be allocated proportionally");
 assert.equal(day.salesProfit,475,"Multi-sale profit must be allocated proportionally");
