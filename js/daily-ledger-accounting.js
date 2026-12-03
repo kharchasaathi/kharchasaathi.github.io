@@ -8,9 +8,9 @@
     if(typeof value.toDate==="function")value=value.toDate();
     if(value instanceof Date&&!Number.isNaN(value.getTime()))return value.getFullYear()+"-"+String(value.getMonth()+1).padStart(2,"0")+"-"+String(value.getDate()).padStart(2,"0");
     const text=String(value).trim();
-    if(/^\\d{4}-\\d{2}-\\d{2}$/.test(text))return text;
-    if(/^\\d{2}[-/]\\d{2}[-/]\\d{4}$/.test(text)){const [day,month,year]=text.split(/[-/]/);return year+"-"+month+"-"+day;}
-    const iso=text.match(/^(\\d{4}-\\d{2}-\\d{2})T/);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(text))return text;
+    if(/^\d{2}[-/]\d{2}[-/]\d{4}$/.test(text)){const [day,month,year]=text.split(/[-/]/);return year+"-"+month+"-"+day;}
+    const iso=text.match(/^(\d{4}-\d{2}-\d{2})T/);
     return iso?iso[1]:"";
   }
   window.buildDailySalesAccounting=function(date,sales,creditBookEntries){
