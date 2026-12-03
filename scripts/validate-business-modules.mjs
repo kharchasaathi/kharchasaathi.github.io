@@ -432,7 +432,15 @@ assert.match(resetEngine, /verifyResetState/, "Reset must verify empty cloud sna
 assert.match(resetEngine, /get\(\{ source: "server" \}\)/, "Reset verification must read authoritative server data");
 assert.match(resetEngine, /renderWithdraw/, "Reset must refresh the withdrawal history UI");
 assert.match(firestoreListeners, /if\(window\.__cloudResetInProgress\) return/, "Realtime listeners must not restore stale data during reset");
-console.log("KharchaSaathi reset/cloud-race regression checks passed.");
+assert.match(resetEngine, /async function archiveUserLedger\(uid\)/, "Business reset must archive the Daily Ledger before deletion");
+assert.match(resetEngine, /collection\("resetArchives"\)/, "Ledger archive must be stored in the authenticated user's private namespace");
+assert.match(resetEngine, /status: "verified"/, "Ledger archive must be marked verified before live ledger deletion");
+assert.match(resetEngine, /ledgerDocumentCount: copied/, "Ledger archive must record its verified document count");
+assert.match(resetEngine, /const ledgerArchive = await archiveUserLedger\(user\.uid\);[\s\S]*?const deletedLedgerDocs = await clearUserLedger\(user\.uid\);/, "Live Daily Ledger must only be deleted after its archive is verified");
+assert.match(resetEngine, /ledgerPostingReceiptsPreserved: true/, "Ledger archive must explicitly retain payment posting receipt linkage");
+assert.match(resetEngine, /Daily Ledger archive was saved/, "Reset completion must report the retained ledger archive");
+assert.match(resetEngine, /remaining\.empty/, "Live ledger deletion must be server-verified");
+console.log("KharchaSaathi reset/cloud-race and ledger-archive safety checks passed.");
 
 
 // Sales invoice regression coverage: a bill is generated from an existing sale only.
@@ -489,6 +497,8 @@ assert.match(khataResetSource, /source:"server"/, "Khata reset must verify the s
 assert.match(khataResetSource, /ledgerPostings/, "Khata reset must explicitly preserve payment posting receipts");
 assert.match(storageUsageSource, /collection\("ledger"\)/, "Storage meter must include complete Daily Ledger history");
 assert.match(storageUsageSource, /collection\("ledgerPostings"\)/, "Storage meter must include credit posting receipts");
+assert.match(storageUsageSource, /measureArchives\(root\.collection\("resetArchives"\)\)/, "Storage meter must include retained Reset archives");
+assert.match(storageUsageSource, /archive\.ref\.collection\("ledger"\)/, "Storage meter must count archived Daily Ledger documents");
 assert.match(storageUsageSource, /storageQuotaBytes/, "Storage meter must support administrator-assigned user limits");
 assert.match(storageUsageSource, /source:"server"/, "Storage measurement must read server data, not just loaded browser state");
 assert.match(stock, /creditBookAddSale/, "Stock credit sales must be linked to Khata");

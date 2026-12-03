@@ -45,27 +45,39 @@
     }
     return {bytes,count};
   }
+  async function measureArchives(ref){
+    const headers=await measureCollection(ref);
+    let bytes=headers.bytes,count=headers.count,ledgerDocuments=0;
+    const snapshots=await ref.get({source:"server"});
+    for(const archive of snapshots.docs){
+      const records=await measureCollection(archive.ref.collection("ledger"));
+      bytes+=records.bytes;count+=records.count;ledgerDocuments+=records.count;
+    }
+    return {bytes,count,ledgerDocuments};
+  }
   async function measure(){
     const user=window.auth?.currentUser;
     if(!user||!window.db||!window.__cloudReady){
       throw new Error("Sign in and wait for cloud sync before measuring storage.");
     }
     const root=window.db.collection("users").doc(user.uid);
-    const [data,ledger,postings,userDoc]=await Promise.all([
+    const [data,ledger,postings,archives,userDoc]=await Promise.all([
       measureCollection(root.collection("data")),
       measureCollection(root.collection("ledger")),
       measureCollection(root.collection("ledgerPostings")),
+      measureArchives(root.collection("resetArchives")),
       root.get({source:"server"})
     ]);
-    const total=data.bytes+ledger.bytes+postings.bytes;
+    const total=data.bytes+ledger.bytes+postings.bytes+archives.bytes;
     const quota=Number(userDoc.data()?.storageQuotaBytes)||0;
-    return {data,ledger,postings,total,quota,remaining:quota?Math.max(0,quota-total):null,percent:quota?Math.min(100,total/quota*100):null};
+    return {data,ledger,postings,archives,total,quota,remaining:quota?Math.max(0,quota-total):null,percent:quota?Math.min(100,total/quota*100):null};
   }
   function showResult(result){
     const breakdown=[
       ["Business data documents",result.data],
       ["Daily Ledger history",result.ledger],
-      ["Credit payment posting receipts",result.postings]
+      ["Credit payment posting receipts",result.postings],
+      ["Reset safety archives ("+result.archives.ledgerDocuments+" ledger records)",result.archives]
     ];
     const list=$("ksStorageBreakdown");
     if(list)list.innerHTML=breakdown.map(([name,x])=>'<div class="ks-storage-row"><span>'+name+' ('+x.count+' docs)</span><strong>'+fmt(x.bytes)+'</strong></div>').join("");
@@ -76,7 +88,7 @@
     if(note){
       note.textContent=result.quota
         ?"Your assigned app-level limit is "+fmt(result.quota)+". Remaining app allowance: "+fmt(result.remaining)+". This is a document-size estimate excluding Firestore index storage; Firebase billing remains project-wide."
-        :"This measurement covers all Firestore documents currently stored under your signed-in account (data, complete Daily Ledger history and credit posting receipts). No per-user limit has been assigned yet. Ask the administrator to assign storageQuotaBytes. Index entries and Firestore billing overhead are excluded.";
+        :"This measurement covers all Firestore documents currently stored under your signed-in account (business data, live Daily Ledger, credit posting receipts and retained Reset safety archives). No per-user limit has been assigned yet. Ask the administrator to assign storageQuotaBytes. Index entries and Firestore billing overhead are excluded.";
     }
   }
   async function run(){
@@ -90,7 +102,7 @@
     const button=$("ksStorageRefresh");
     if(button){button.textContent="↻ Measure full cloud usage";button.addEventListener("click",run);}
     const note=$("ksStorageNote");
-    if(note)note.textContent="Press “Measure full cloud usage” to count all Firestore documents for this signed-in account, including historical Daily Ledger records. This performs server reads and is an estimate excluding index entries.";
+    if(note)note.textContent="Press “Measure full cloud usage” to count all Firestore documents for this signed-in account, including historical Daily Ledger records and retained Reset archives. This performs server reads and is an estimate excluding index entries.";
     $("ksStorageUsed")&&($("ksStorageUsed").textContent="Not measured");
     $("ksStorageRemaining")&&($("ksStorageRemaining").textContent="Admin limit not assigned");
   });
