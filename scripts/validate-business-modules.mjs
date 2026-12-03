@@ -725,3 +725,36 @@ assert.equal(day.salesInvestmentReturn,4300,"Second installment must add only it
 assert.equal(day.salesProfit,925,"Second installment must add only its profit share");
 assert.equal(day.gstCollected,275,"Second installment must add only its GST share");
 console.log("Credit payment accounting runtime tests passed: multi-sale allocation, installment proportions and duplicate retry idempotency.");
+
+
+// Daily Ledger must reconcile cash sales on sale date and credit installments
+// on the actual ledger posting date, without counting the credit sale twice.
+const dailyLedgerAccountingSource=fs.readFileSync("js/daily-ledger-accounting.js","utf8");
+const dailyLedgerAccountingWindow={};
+vm.runInNewContext(dailyLedgerAccountingSource,{window:dailyLedgerAccountingWindow,Date,Math,Number,String,Array,Map,Set});
+const dailySales=[
+  {id:"cash-sale",date:"2026-12-03",status:"Paid",total:150,cost:40,profit:110,gstAmount:0,fromCredit:false,product:"Cash item"},
+  {id:"credit-sale",date:"2026-12-03",status:"Credit",total:150,cost:40,profit:110,gstAmount:0,fromCredit:true,creditPaidAmount:50,product:"Credit item"}
+];
+const dailyPayments=[
+  {id:"payment-50",paymentId:"payment-50",kind:"payment",date:"2026-12-03",ledgerPostedDate:"2026-12-03",ledgerPosted:true,allocations:[{saleId:"credit-sale",amount:50,priorPaid:0}]},
+  {id:"payment-50-duplicate",paymentId:"payment-50",kind:"payment",date:"2026-12-03",ledgerPostedDate:"2026-12-03",ledgerPosted:true,allocations:[{saleId:"credit-sale",amount:50,priorPaid:0}]},
+  {id:"pending-payment",paymentId:"pending-payment",kind:"payment",date:"2026-12-03",ledgerPosted:false,ledgerPostingPending:true,allocations:[{saleId:"credit-sale",amount:25,priorPaid:50}]}
+];
+const dailyResult=dailyLedgerAccountingWindow.buildDailySalesAccounting("2026-12-03",dailySales,dailyPayments);
+assert.equal(dailyResult.cashSales.length,1,"Credit sale must not be recognized as a cash sale on its sale date");
+assert.equal(dailyResult.creditCollections.length,1,"Duplicate payment IDs must not double-count a collection");
+assert.equal(dailyResult.creditCollected,50);
+assert.equal(dailyResult.creditInvestment,13.33);
+assert.equal(dailyResult.creditProfit,36.67);
+assert.equal(dailyResult.profit,146.67,"Cash profit and collected credit profit must reconcile with the ledger");
+assert.equal(dailyResult.investment,53.33,"Cash and installment investment must reconcile with the ledger");
+assert.equal(dailyResult.gst,0);
+const fallbackPosting=dailyLedgerAccountingWindow.buildDailySalesAccounting("2026-12-04",dailySales,[
+  {id:"fallback-payment",paymentId:"fallback-payment",kind:"payment",date:"2026-12-03",ledgerPostedDate:"2026-12-04",ledgerPosted:true,allocations:[{saleId:"credit-sale",amount:25,priorPaid:50}]}
+]);
+assert.equal(fallbackPosting.creditCollected,25,"A payment routed to today's open ledger must reconcile on its actual posting date");
+assert.equal(dailyLedgerAccountingWindow.buildDailySalesAccounting("2026-12-03",dailySales,[
+  {id:"fallback-payment",paymentId:"fallback-payment",kind:"payment",date:"2026-12-03",ledgerPostedDate:"2026-12-04",ledgerPosted:true,allocations:[{saleId:"credit-sale",amount:25,priorPaid:50}]}
+]).creditCollected,0,"A payment posted on a later date must not appear in the original payment-date ledger");
+console.log("Daily Ledger reconciliation runtime tests passed: partial credit allocations, duplicate receipts, pending posting exclusion and actual posting-date fallback.");
