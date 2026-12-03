@@ -497,6 +497,8 @@ assert.match(khataResetSource, /source:"server"/, "Khata reset must verify the s
 assert.match(khataResetSource, /ledgerPostings/, "Khata reset must explicitly preserve payment posting receipts");
 assert.match(storageUsageSource, /collection\("ledger"\)/, "Storage meter must include complete Daily Ledger history");
 assert.match(storageUsageSource, /collection\("ledgerPostings"\)/, "Storage meter must include credit posting receipts");
+assert.match(storageUsageSource, /measureArchives\(root\.collection\("resetArchives"\)\)/, "Storage meter must include retained Reset archives");
+assert.match(storageUsageSource, /archive\.ref\.collection\("ledger"\)/, "Storage meter must count archived Daily Ledger documents");
 assert.match(storageUsageSource, /storageQuotaBytes/, "Storage meter must support administrator-assigned user limits");
 assert.match(storageUsageSource, /source:"server"/, "Storage measurement must read server data, not just loaded browser state");
 assert.match(stock, /creditBookAddSale/, "Stock credit sales must be linked to Khata");
