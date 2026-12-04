@@ -1,115 +1,71 @@
-# KHARCHASAATHI — NEW CHAT CONTINUATION PROMPT
+# KHARCHASAATHI — NEW CHAT HANDOVER
 
-Continue the existing KharchaSaathi project. Do not rebuild it from scratch.
+Continue the existing project; never rebuild from scratch.
+
+## Start here
+1. Read `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md` (single master roadmap).
+2. Read `docs/KHARCHASAATHI_MASTER_PHASE_TRACKER.md` (current task status).
+3. Read `docs/RESET_DATA_SAFETY.md` before any reset/backup-related work.
+4. Fetch live GitHub main SHA, branches, PRs, Actions/logs and deployment status. The repository is authoritative; this handover is not proof of current state.
 
 ## Project
 - Repository: https://github.com/kharchasaathi/kharchasaathi.github.io
 - Website: https://kharchasaathi.in
 - Default branch: main
-- Hosting: GitHub Pages
 - Frontend: HTML/CSS/JavaScript
 - Backend: Firebase Authentication + Cloud Firestore
-- Application: Business Management / Mini ERP / planned SaaS
+- Existing app: Business Manager / Mini ERP / planned SaaS
 
-## First action in every new chat
-Fetch the latest repository state before doing work:
-- latest main commit SHA;
-- open/recent PRs and merged PRs;
-- latest GitHub Actions validation and Pages deployment runs;
-- relevant changed files and current production code.
-Do not assume any SHA in this prompt remains current. The last SHA verified when the roadmap was written was e0922b5ba708335c733f316af9c3b64d6717f000.
+## Last recorded baseline (re-verify)
+- PR #88 merge SHA: `1394e1334232917e83198da0036e82abbbfe2ab3`.
+- PR #88: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/88
+- Firebase Hosting run: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47025580858
+- User screenshots showed merge and Firebase deployment success.
+- This is historical baseline only; fetch latest main before work.
 
-## Project continuity
-Preserve existing modules and user data. Do not rebuild or remove:
-Business Dashboard, Business Profile, Categories, Stock/FIFO batches, Sales, Credit Sales/Collections, Customer Credit Khata Book, Services/Mobile Repair, Daily Ledger, Expenses, Withdrawals, GST/Profit calculations, Universal Finance Bar, Accounting Audit, Firebase Sync, Login/Signup/Password Reset and PWA.
+## Existing modules to preserve
+Dashboard, Business Profile, Categories, Stock/FIFO, Sales, Credit Sales/Collections, Customer Credit Khata, Services, Daily Ledger, Expenses, Withdrawals, opening/closing balances, profit and existing GST calculations, Finance Bar, Accounting Audit, Firebase Sync, Login/Signup/Password Reset, PWA, Financial Overview and Reset tools.
+Daily Ledger and Customer Khata are separate.
 
-Daily Ledger and Customer Credit Khata Book are separate modules with separate histories and reset behavior.
+## Completed work to preserve (verify source)
+PR #45, #54, #55, #56, #57, #58, #59, #69–#77, #87 and #88. Do not duplicate. Regression-test relevant behavior.
 
-## Completed work — do not duplicate
-- PR #45: Credit synchronization, legacy reconciliation, idempotency and pending reminders.
-- PR #54: Khata navigation/UI.
-- PR #55: Khata payment history and Print/PDF.
-- PR #56: Khata write/date/allocation safety.
-- PR #57: Credit payment proportional Investment/Profit/GST posting and idempotency.
-- PR #58: Global reset protects Khata and adds storage estimate.
-- PR #59: Dedicated Khata backup/reset and per-user Firestore usage estimate.
-Verify current merged status and source code; these PR numbers are historical references, not proof that every edge case is tested.
+## Current master execution order
+- Phase 00: GitHub/deployment/project baseline.
+- Phase 01: Firebase Security Rules, Auth, UID isolation, Admin authorization (P0).
+- Phase 02: Financial and Customer Khata integrity (P0).
+- Phase 03: Secure Admin, usage reporting and server-enforced quotas.
+- Phase 04: Backup, restore and disaster recovery.
+- Phase 05: Firestore scalability, multi-device and concurrency.
+- Phase 06: English-only UI and mobile UX.
+- Phase 07: Global currency and flexible tax engine.
+- Phase 08: OTP and fake-account abuse protection.
+- Phase 09: 7-day trial, India ₹49/month and global subscription billing.
+- Phase 10: Privacy, legal and production QA.
+- Phase 11: Private beta, Android packaging and Google Play global release.
+Follow the detailed scope and exit criteria in the master roadmap.
 
-## Immediate priority — follow the launch roadmap
-Read and follow:
-docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md
+## Critical security warning
+A prior Firebase Console screenshot showed public Firestore access via `allow read, write: if true;`. Verify the currently deployed Rules directly in Firebase Console. Treat as a critical exposure until proven otherwise. Propose least-privilege UID-scoped rules and test two accounts. Do not change production Rules, credentials, permissions or secrets without explicit user approval.
 
-Order:
-1. Firebase Security Rules, authentication and user-data isolation audit.
-2. Financial and Customer Khata end-to-end validation.
-3. Secure Admin dashboard, per-user storage usage, quota assignment and actual quota enforcement.
-4. Backup restore and recovery.
-5. Firestore document-size/scalability, multi-device sync and reliability.
-6. Mobile/browser regression testing across all modules.
-7. Privacy Policy, Terms, support, account/data deletion.
-8. Private beta with 5–10 invited users, then final production readiness and public launch.
+## Financial safety
+Preserve existing Sales, Khata, Collection and Daily Ledger data. PR #57/#88 accounting behavior must be regression-tested. Never rewrite historical payments/ledger entries or run destructive migrations without explicit approval and verified backups.
 
-## Firebase/security warning
-The last user-provided Firebase Console screenshot showed:
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
-    }
-  }
-}
-This is public access and a critical security issue. Do not assume “nobody will see it.” Verify the current deployed Rules in Firebase Console. Never claim security is fixed without evidence. Propose least-privilege UID-scoped rules and Admin authorization, test with two accounts, and obtain explicit approval before changing production Security Rules, credentials or secrets.
+## Work reporting
+For every meaningful update report:
+- Current Phase and task.
+- Completed / pending / blocked tasks.
+- Phase and overall progress based only on verified tasks.
+- Branch and exact HEAD SHA.
+- PR number/state.
+- Latest CI run/result/link.
+- Deployment status/link.
+- Evidence and next exact action.
+- Any user approval/action required.
 
-## Financial accounting requirements
-- Credit stays as credit until the customer pays.
-- Investment, Profit and GST are posted proportionally on each payment date.
-- One payment can allocate across multiple Sales using existing FIFO allocation.
-- Payment ID is the exactly-once posting key.
-- GST-inclusive Sale snapshot is authoritative; GST OFF sales have zero GST; GST ON uses Sale-time recorded GST. Do not recalculate old sales from current GST settings.
-- Closed/missing historical ledger handling must follow the verified implementation and never rewrite closed ledger documents.
-- Audit failed writes, retries, partial posting recovery and Sales/Khata/Collection reconciliation.
-- Do not alter/delete historical financial data without explicit approval.
+Use statuses: NOT_STARTED, AUDITING, PLANNED, IN_PROGRESS, TESTING, BLOCKED, APPROVAL_REQUIRED, COMPLETED, DEPLOYED.
 
-## Storage requirements
-Current per-account usage feature is an estimate of Firestore document sizes for the signed-in user's data, ledger history and credit posting receipts. It excludes index entries/overhead and is not Firebase billing. No quota is assigned until Admin sets storageQuotaBytes. Build secure Admin-wide reporting and server-enforced quotas; never represent a client-side display as enforcement.
-
-## Development rules
-- Inspect source and data flow before editing.
-- Work on a focused branch.
-- Preserve existing schema/data; no duplicate implementations.
-- Add syntax, runtime, regression and integration tests.
-- Check latest commit SHA, CI logs, PR base/head and mergeability.
-- Merge ordinary non-destructive work only after successful checks.
-- After merge, verify main SHA, Pages deployment and live site.
-- Clearly distinguish code review/CI evidence from real-device/manual testing.
-- Ask first before destructive changes, irreversible migrations, Firebase Security Rules, credentials/secrets or financially risky changes.
-- Do not claim completion without GitHub/Actions/deployment evidence.
+At a major milestone update the tracker. At a chat handover, refresh this file with current verified SHA, PRs, Actions, deployment, blockers and next task. Never invent remaining message/context quota; it is not exposed.
 
 ## First task
-Start by reviewing the current Firebase Console Firestore Rules and repository's authentication/data paths. Confirm the exact security gap and prepare a minimal secure rules proposal. Do not deploy production Rules until the user explicitly approves. Then proceed through the launch roadmap in order, prioritizing financial integrity and Customer Khata safety.
-
-Goal: deliver a secure, reliable, multi-user KharchaSaathi Business Management SaaS that can be used daily in a real business.
-
-
-## Chat continuity and context-limit protocol (mandatory)
-
-### Every assistant work update
-At the end of each meaningful work update, include a compact status footer:
-- Project / task
-- Current branch and exact HEAD commit SHA
-- PR number/state (if any)
-- Latest relevant CI result and run link
-- What is completed and what remains
-- Next exact action
-- Any user action/approval needed
-- Chat/context limit status: state plainly that the exact remaining message/context allowance is not exposed to the assistant. Never invent a percentage, token count, message count or warning threshold.
-
-### Checkpoint cadence
-- Update this repository continuation record (or a focused project checkpoint file) after each major milestone: new branch/PR, CI result, merge, deployment, security decision, or important user-approved change.
-- Before changing to a new chat, create a fresh, copy-ready continuation prompt containing the latest verified repository state, exact SHAs, PRs, Actions runs, completed work, blockers, pending approvals and next action.
-- Do not wait for the user to reconstruct the work from screenshots or memory. Preserve durable project state in GitHub documentation.
-- At the beginning of every new chat, fetch current GitHub state and compare it with the checkpoint. Treat the live repository and Actions evidence as authoritative; the checkpoint is a handover aid, not proof of current state.
-
-### Limit transparency
-The assistant cannot inspect the ChatGPT account's remaining message quota or exact context-window usage. It must not claim to know when the limit will end. Use the status footer on every work-focused response, and prepare a handover checkpoint whenever a natural milestone is reached or the user asks to switch chats. If a visible client-side warning is supplied by the user, use that evidence to prepare the handover promptly.
+Start Phase 00 by verifying live GitHub state. Then begin Phase 01 security audit. Show findings and exact proposed production Rules before requesting approval for any production change.
