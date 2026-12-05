@@ -85,23 +85,39 @@ ENSURE USER DOCUMENT EXISTS
 
 async function ensureUserDoc(user){
 
+  // Admin enrollment uses Google proof before the backend grants the claim.
+  // Avoid creating a customer trial while that controlled flow is in progress.
+  if(window.__ksAdminEnrollmentPending === true) return;
+
   const ref  = db.collection("users").doc(user.uid);
   const snap = await ref.get();
 
   if(!snap.exists){
 
+    const tokenResult = await user.getIdTokenResult(true);
+    const isAdmin = tokenResult?.claims?.admin === true;
+
     console.log("🆕 Creating Firestore user document...");
 
-    await ref.set({
+    const accountData = {
       email: user.email,
-      plan: "free_trial",
-      trialStartedAt: Date.now(),
-      trialEndsAt: Date.now() + (14*24*60*60*1000),
-      subscriptionActive: false,
       businessSetupRequired: true,
       createdAt: Date.now()
-    });
+    };
 
+    // Admin accounts are exempt from customer trial/subscription.
+    // The Admin claim is issued only by the trusted Cloud Function.
+    if(isAdmin){
+      accountData.accountType = "admin";
+      accountData.subscriptionExempt = true;
+    }else{
+      accountData.plan = "free_trial";
+      accountData.trialStartedAt = Date.now();
+      accountData.trialEndsAt = Date.now() + (14*24*60*60*1000);
+      accountData.subscriptionActive = false;
+    }
+
+    await ref.set(accountData);
     console.log("✅ User document created");
   }
 }
