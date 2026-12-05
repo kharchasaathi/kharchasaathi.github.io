@@ -158,7 +158,7 @@ qs("#emailOtp").addEventListener("input",()=>{qs("#emailOtp").value=qs("#emailOt
 function emailMessage(t,color="#475569"){qs("#emailMsg").textContent=t;qs("#emailMsg").style.color=color;}
 qs("#sendEmailOtpBtn").addEventListener("click",async()=>{
  const email=qs("#email").value.trim().toLowerCase();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){emailMessage("Enter a valid email address.","red");return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){emailMessage("Enter a valid email address.","red");return;}
  const b=qs("#sendEmailOtpBtn");b.disabled=true;emailMessage("Sending numeric code…");
  try{await functions.httpsCallable("sendEmailOtp")({email});verifiedEmail=email;emailVerified=false;qs("#emailOtp").disabled=false;qs("#verifyEmailOtpBtn").disabled=false;b.textContent="Code sent";emailMessage("A six-digit code was sent to your email. It expires in 5 minutes.");}
  catch(e){emailMessage(e.message||"Could not send email code.","red");b.disabled=false;}
@@ -166,7 +166,7 @@ qs("#sendEmailOtpBtn").addEventListener("click",async()=>{
 qs("#verifyEmailOtpBtn").addEventListener("click",async()=>{
  const email=qs("#email").value.trim().toLowerCase(),otp=qs("#emailOtp").value.trim();
  if(!verifiedEmail||email!==verifiedEmail){emailMessage("Email changed. Request a new code.","red");return;}
- if(!/^\\d{6}$/.test(otp)){emailMessage("Enter the six-digit code.","red");return;}
+ if(!/^\d{6}$/.test(otp)){emailMessage("Enter the six-digit code.","red");return;}
  const b=qs("#verifyEmailOtpBtn");b.disabled=true;emailMessage("Verifying email…");
  try{await functions.httpsCallable("verifyEmailOtp")({email,otp});emailVerified=true;emailMessage("Email verified. You can now create your account.","#15803d");b.textContent="Email verified";}
  catch(e){emailMessage(e.message||"Email verification failed.","red");b.disabled=false;}
