@@ -66,6 +66,7 @@ Only evidence-backed work counts as completed. NOT_TESTED and BLOCKED are not co
 | 2026-12-05 | 00 | Complete source-based module and backend inventory | AUDITING | `main` / `b601379f8553e4c53878778b24e8795ec395b582` | N/A | Master roadmap + source inspection | Inventory all modules, paths, integrations and test coverage |
 | 2026-12-05 | 00 | Verify live mobile UI issues | NOT_TESTED | N/A | N/A | No current user screenshots/device test in this audit | Request screen-by-screen evidence when ready |
 | 2026-12-05 | 00 | Validate tracker documentation PR | COMPLETED | `docs/phase00-live-baseline-2026-12-05` / `5b2cce259c01fd09237e65b390bcbbfdcec7c80` | #91 open | https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47436126592 SUCCESS | Documentation PR checks passed; merge remains pending |
+| 2026-12-05 | 01 | Inspect Firebase Authentication providers screenshot | COMPLETED (screenshot review) | User-provided screenshot; Authentication > Sign-in method | N/A | Screenshot evidence in conversation | Email/Password and Google Enabled; Phone sign-in not shown / NOT_VERIFIED; SMS MFA requires Identity Platform upgrade |
 | 2026-12-05 | 01 | Inspect Firebase Console Firestore Rules screenshot | COMPLETED (screenshot review) | User-provided screenshot; Console shows KharchaSaathi Firestore Rules | N/A | Screenshot evidence in conversation; deployment run #47290599938 SUCCESS | UID-scoped authenticated access and default-deny catch-all visible; no public allow-true rule; Storage/Auth/Admin remain untested |
 | 2026-12-05 | 01 | Inspect repository Firestore Rules | COMPLETED (repository inspection only) | `main` / `b601379f8553e4c53878778b24e8795ec395b582` | #90 | Rules deployment #47290599938 SUCCESS; test #47290599993 SUCCESS | Direct Console confirmation and expanded tests remain pending |
 | 2026-12-05 | 01 | Review authentication and admin client code | AUDITING | `main` / `b601379f8553e4c53878778b24e8795ec395b582` | N/A | js/firebase.js, js/login-utils.js, js/security.js reviewed | Client-side reauthentication is not server-trusted Admin authorization; investigate and test |
@@ -83,7 +84,9 @@ Only evidence-backed work counts as completed. NOT_TESTED and BLOCKED are not co
 
 ## Pending approvals / external evidence
 - User approval is required before any production Firestore Rules, credentials, secrets, IAM permissions or payment settings are changed.
-- Screenshot-based Firestore Rules review is complete; verify Rules publish/deployed state if the Console indicates unpublished edits. Authentication providers still require a separate Console review.
+- Screenshot-based Firestore Rules review is complete; verify Rules publish/deployed state if the Console indicates unpublished edits.
+- User-provided Firebase Authentication Console screenshot on 2026-12-05 shows Email/Password and Google providers as Enabled. This is provider-configuration evidence only; it does not prove end-to-end sign-in, email delivery, OAuth domain configuration or account recovery.
+- Phone Verification is visible as a separate left-navigation item, but no Phone sign-in provider status is shown in the screenshot; mark Phone Authentication NOT_VERIFIED. SMS Multi-factor Authentication panel says an Identity Platform upgrade is required; MFA is distinct from ordinary phone-number sign-in and remains not enabled in this screenshot.
 - GitHub Pages settings/deployment history are not verified.
 - No production data, security Rules, credentials or secrets were changed in this audit.
 
