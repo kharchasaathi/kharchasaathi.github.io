@@ -69,3 +69,24 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - Keep external dependencies visibly BLOCKED or APPROVAL_REQUIRED.
 - Do not mark a phase COMPLETED until its exit criteria in the master roadmap pass.
 - Screenshot observations are not the same as code-level verification or production tests.
+
+
+## Phase 01 — trusted backend migration plan (2026-12-05)
+
+| Task | Status | Evidence | Next action |
+|---|---|---|---|
+| Trusted backend architecture and ownership model | COMPLETED (design only) | `docs/PHASE01_TRUSTED_BACKEND_MIGRATION_PLAN.md` | Verify available Firebase backend/runtime in owner Console |
+| Existing client-write compatibility map | IN_PROGRESS | Source review confirms browser writes to root user doc, business setup, snapshots, ledger, expenses, credit payment receipts and reset archives | Complete full call-site/query/transaction inventory |
+| Entitlement and Admin trusted write migration | BLOCKED | No trusted Admin SDK implementation found in reviewed repo paths | Confirm existing external backend; otherwise propose Functions/Run implementation |
+| Financial posting migration | BLOCKED | Current ledger/expense/credit flows have coupled client-side writes | Finish event-level audit and failure/idempotency design |
+| Candidate Rules and expanded Emulator suite | NOT_STARTED | Existing Rules are broad owner-UID scoped; current test suite has four tests | Implement after ownership and backend contracts are approved |
+| App Check / Storage / API / IAM / secrets live verification | NOT_TESTED | Historical owner screenshots recorded; no fresh Console verification in this task | Owner verifies active project and settings |
+| Production changes | APPROVAL_REQUIRED | No production config, Rules, credentials, IAM, user data or deployments changed | Present exact diff and rollback plan for explicit approval |
+
+### Current Phase 01 decision
+
+**BLOCKED / NOT COMPLETED.** The trusted-backend migration plan is documented. The next safe engineering step is a complete operation-level inventory and isolated backend prototype. Do not deny existing client writes or deploy candidate Rules until the replacement backend covers all current workflows and the full regression suite passes.
+
+| Date | Phase | Task | Status | Branch / SHA | PR | CI / deployment evidence | Notes / next action |
+|---|---|---|---|---|---|---|---|
+| 2026-12-05 | 01 | Trusted backend and Rules migration plan | COMPLETED (design only) | `docs/phase01-backend-migration-plan-2026-12-05` `8432246a21299e23c435797f0dbe5fbd49bbd5ce` | Pending | Not run | Design only; no production change |
