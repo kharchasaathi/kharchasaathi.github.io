@@ -109,12 +109,20 @@ Do not duplicate these features; perform regression tests and fill verified gaps
 **Exit:** currency precision/rounding, historical safety, configurable tax name/rate, inclusive/exclusive and reports pass.
 
 ### PHASE 08 — OTP, verification and fake-account abuse protection (P1)
+- Follow `docs/OTP_AUTHENTICATION_DESIGN.md` for the approved UX/security architecture and searchable international country-code input.
 - Signup mobile verification; first-time Google Sign-In phone verification; secure password reset.
 - Avoid OTP on every ordinary login unless separately justified.
+- Email/Password and Google are the two entry points; verify email ownership (Firebase action link or verified Google claim) and phone ownership separately.
+- Login with an already verified account does not trigger routine OTP; password reset uses Firebase email action link by default.
+- Country picker searches country/territory name, aliases, ISO alpha-2 and calling code; normalizes numbers to E.164 and validates with maintained phone metadata. Listing a country does not imply provider coverage.
 - Compare India and international SMS/WhatsApp/email providers using current official pricing, coverage, delivery reliability, GST, DLT, sender ID, template and minimum-fee requirements.
 - Compare Fast2SMS, 2Factor, Twilio and suitable providers; choose by evidence, not brand alone.
-- Cloudflare Workers may broker OTP/API/rate limits but is not an SMS gateway.
+- Choose Cloud Functions or Cloudflare Worker only after auditing the deployed Firebase project and trusted backend needs; a Worker is an OTP broker, not an SMS gateway.
+- Automatically select the lowest-cost eligible channel only after checking consent, WhatsApp template eligibility, country coverage, current pricing and delivery health; fallback must be controlled and rate-limited.
+- Preserve existing Firebase UIDs and existing trial/subscription records. Current `ensureUserDoc()` creates a 14-day trial; reconcile the planned 7-day trial separately in Phase 09.
 - Hash OTPs; five-minute expiry; single use; replay protection; resend cooldown; attempt limits; rate limiting; abuse monitoring; secrets server-side.
+- Do not allow client-side writes to assert `phoneVerified`; verification must be server-trusted.
+- Do not mark OTP complete until real provider delivery, fallback, abuse and UID-isolation tests pass.
 - Verify email ownership; detect disposable email and duplicate/signup abuse without blocking legitimate non-Gmail providers.
 - Check Union Bank Visa card international e-commerce/recurring/merchant compatibility, forex charges and Google Payments requirements. Never request card number, CVV, PIN or OTP in chat.
 **Exit:** provider selected, credentials safely configured, real delivery and abuse/security tests pass. Without credentials/delivery evidence mark NOT TESTED.
