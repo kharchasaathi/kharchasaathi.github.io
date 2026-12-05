@@ -224,3 +224,123 @@ exports.claimVerifiedPhone = onCall(
     return { success: true, phoneVerified: true };
   }
 );
+
+
+const emailSmtpHost = defineSecret("EMAIL_SMTP_HOST");
+const emailSmtpPort = defineSecret("EMAIL_SMTP_PORT");
+const emailSmtpUser = defineSecret("EMAIL_SMTP_USER");
+const emailSmtpPass = defineSecret("EMAIL_SMTP_PASS");
+const emailFrom = defineSecret("EMAIL_FROM");
+
+const { normalizeOtpEmail, emailOtpKey, hashEmailOtp, generateEmailOtp, emailOtpExpired } = require("./email-otp");
+function emailOtpConfig() {
+  const config = {
+    host: emailSmtpHost.value(), port: Number(emailSmtpPort.value() || 587),
+    user: emailSmtpUser.value(), pass: emailSmtpPass.value(),
+    from: emailFrom.value(), pepper: otpHashSecret.value()
+  };
+  if (!config.host || !config.user || !config.pass || !config.from || !config.pepper || config.pepper.length < 32) {
+    throw new HttpsError("failed-precondition", "Email OTP service is not configured.");
+  }
+  if (![465, 587].includes(config.port)) throw new HttpsError("failed-precondition", "Email OTP SMTP port must be 465 or 587.");
+  return config;
+}
+async function deliverEmailOtp(email, otp, config) {
+  const nodemailer = require("nodemailer");
+  const transport = nodemailer.createTransport({
+    host: config.host, port: config.port, secure: config.port === 465,
+    auth: { user: config.user, pass: config.pass }, connectionTimeout: 10000,
+    greetingTimeout: 10000, socketTimeout: 15000
+  });
+  await transport.sendMail({
+    from: config.from, to: email, subject: "Your KharchaSaathi verification code",
+    text: `Your KharchaSaathi verification code is ${otp}. It expires in 5 minutes. Do not share this code with anyone.`,
+    html: `<p>Your KharchaSaathi verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${otp}</p><p>This code expires in 5 minutes. Do not share it with anyone.</p>`
+  });
+  transport.close();
+}
+exports.sendEmailOtp = onCall(
+  { region: "asia-south1", secrets: [otpHashSecret, emailSmtpHost, emailSmtpPort, emailSmtpUser, emailSmtpPass, emailFrom], enforceAppCheck: false },
+  async (request) => {
+    try {
+      const email = normalizeOtpEmail(request.data?.email);
+      const config = emailOtpConfig();
+      const key = emailOtpKey(email, config.pepper);
+      const ref = getFirestore().collection("_emailOtpChallenges").doc(key);
+      const now = Date.now(), otp = generateEmailOtp();
+      await getFirestore().runTransaction(async tx => {
+        const snap = await tx.get(ref), previous = snap.exists ? snap.data() : {};
+        const created = previous.createdAt?.toMillis?.() || 0;
+        if (created && now - created < 60_000) throw new HttpsError("resource-exhausted", "Please wait before requesting another code.");
+        const start = Number(previous.windowStart || now);
+        const count = start + 60 * 60 * 1000 < now ? 0 : Number(previous.sendCount || 0);
+        if (count >= 3) throw new HttpsError("resource-exhausted", "Email code request limit reached. Try again later.");
+        tx.set(ref, { otpHash: hashEmailOtp(email, otp, config.pepper), createdAt: FieldValue.serverTimestamp(),
+          expiresAt: new Date(now + 5 * 60 * 1000), attempts: 0, sendCount: count + 1,
+          windowStart: count ? start : now, verifiedAt: null, claimedUid: null, delivery: "pending" });
+      });
+      try {
+        await deliverEmailOtp(email, otp, config);
+        await ref.set({ delivery: "accepted" }, { merge: true });
+        return { success: true };
+      } catch (error) {
+        await ref.set({ delivery: "failed" }, { merge: true });
+        throw new HttpsError("unavailable", "Email delivery failed. Check the address or try again later.");
+      }
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      throw new HttpsError("unavailable", "Email verification is temporarily unavailable.");
+    }
+  }
+);
+exports.verifyEmailOtp = onCall(
+  { region: "asia-south1", secrets: [otpHashSecret], enforceAppCheck: false },
+  async request => {
+    const email = normalizeOtpEmail(request.data?.email);
+    const otp = String(request.data?.otp || "").trim();
+    if (!/^\\d{6}$/.test(otp)) throw new HttpsError("invalid-argument", "Enter the six-digit code.");
+    const ref = getFirestore().collection("_emailOtpChallenges").doc(emailOtpKey(email, otpHashSecret.value()));
+    let verified = false;
+    await getFirestore().runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new HttpsError("not-found", "Request an email code first.");
+      const data = snap.data();
+      if (data.delivery !== "accepted") throw new HttpsError("failed-precondition", "Email code delivery was not confirmed.");
+      if (emailOtpExpired(data.expiresAt)) throw new HttpsError("deadline-exceeded", "Code expired. Request a new one.");
+      if (data.verifiedAt) throw new HttpsError("already-exists", "This code has already been used.");
+      const attempts = Number(data.attempts || 0);
+      if (attempts >= 5) throw new HttpsError("resource-exhausted", "Too many incorrect attempts. Request a new code.");
+      const match = safeEqualHex(data.otpHash, hashEmailOtp(email, otp, otpHashSecret.value()));
+      tx.update(ref, { attempts: attempts + (match ? 0 : 1), verifiedAt: match ? FieldValue.serverTimestamp() : null });
+      verified = match;
+    });
+    if (!verified) throw new HttpsError("permission-denied", "Incorrect verification code.");
+    return { success: true, verified: true };
+  }
+);
+exports.claimVerifiedEmail = onCall(
+  { region: "asia-south1", secrets: [otpHashSecret], enforceAppCheck: false },
+  async request => {
+    if (!request.auth) throw new HttpsError("unauthenticated", "Sign in to finish email verification.");
+    const email = normalizeOtpEmail(request.data?.email);
+    const auth = getAuth(), user = await auth.getUser(request.auth.uid);
+    if (normalizeOtpEmail(user.email) !== email) throw new HttpsError("permission-denied", "The signed-in account email does not match the verified address.");
+    const ref = getFirestore().collection("_emailOtpChallenges").doc(emailOtpKey(email, otpHashSecret.value()));
+    await getFirestore().runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists || !snap.data().verifiedAt || emailOtpExpired(snap.data().expiresAt)) {
+        throw new HttpsError("failed-precondition", "Verify the email code first.");
+      }
+      const data = snap.data();
+      if (data.claimedUid && data.claimedUid !== request.auth.uid) throw new HttpsError("already-exists", "This verification code is already linked to another account.");
+      tx.update(ref, { claimedUid: request.auth.uid, claimedAt: FieldValue.serverTimestamp() });
+    });
+    await auth.updateUser(user.uid, { emailVerified: true });
+    await auth.setCustomUserClaims(user.uid, { ...(user.customClaims || {}), emailOtpVerified: true, emailVerificationChannel: "numeric_email_otp" });
+    await getFirestore().collection("users").doc(user.uid).set({
+      email, emailVerified: true, emailVerificationChannel: "numeric_email_otp",
+      emailVerifiedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+    return { success: true, emailVerified: true, phoneVerified: user.customClaims?.phoneVerified === true };
+  }
+);
