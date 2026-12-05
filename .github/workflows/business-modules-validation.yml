@@ -19,6 +19,7 @@ on:
       - fix/daily-ledger-date-reports
       - feat/23-language-user-preference
       - fix/language-selector-default-english-label
+      - feature/otp-whatsapp-primary-email-alternative
       - fix/expense-sync-source-of-truth
       - fix/ledger-expense-entry-count
       - feat/gst-on-off-toggle
@@ -46,6 +47,10 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check js/firebase.js
+          node --check functions/index.js
+          node --check functions/phone-otp.js
+          node --check functions/email-otp.js
+          node --check functions/admin-policy.js
           node --check js/core.js
           node --check js/login-utils.js
           node --check js/accounting-audit.js
@@ -71,5 +76,13 @@ jobs:
           node --check js/reset-engine.js
           node --check js/storage-usage.js
           node --check js/khata-reset.js
+      - name: Test phone OTP security primitives
+        run: |
+          node --test functions/phone-otp.test.js
+          node --test functions/email-otp.test.js
       - name: Validate onboarding and service integration
         run: node scripts/validate-business-modules.mjs
+      - name: Validate Admin authentication safeguards
+        run: node scripts/validate-admin-auth.mjs
+      - name: Test Admin authorization policy
+        run: node --test functions/test/admin-policy.test.js
