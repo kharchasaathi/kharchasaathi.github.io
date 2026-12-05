@@ -116,7 +116,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
   <input id="email" type="email" autocomplete="email" placeholder="Email">
   <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number (India)">
   <button id="sendOtpBtn" type="button">Send WhatsApp OTP</button>\n  <button id="smsFallbackBtn" type="button" disabled hidden>Didn’t receive it? Send SMS instead</button>
-  <input id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit OTP" disabled>
+  <input id="phoneOtp" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" placeholder="6-digit numeric OTP" aria-label="Six-digit numeric OTP" disabled>
   <button id="verifyOtpBtn" type="button" disabled>Verify mobile number</button>
   <div id="phoneMsg" aria-live="polite"></div>
 
@@ -149,6 +149,7 @@ const functions = firebase.app().functions("asia-south1");
 let phoneVerified = false, otpPhone = "", fallbackTimer = null;
 qs("#pwEye").addEventListener("click", () => { const p=qs("#password"); p.type=p.type==="password"?"text":"password"; });
 function normalizePhone(v){const d=String(v||"").replace(/\D/g,"");const n=d.startsWith("91")&&d.length===12?d.slice(2):d;return "91"+n;}
+qs("#phoneOtp").addEventListener("input",()=>{qs("#phoneOtp").value=qs("#phoneOtp").value.replace(/[^0-9]/g,"").slice(0,6);});
 function phoneMessage(t,color="#475569"){qs("#phoneMsg").textContent=t;qs("#phoneMsg").style.color=color;}
 qs("#sendOtpBtn").addEventListener("click",async()=>{
  const phone=normalizePhone(qs("#phone").value);
