@@ -113,7 +113,12 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
   <div class="language-choice"><label for="ksSignupLanguage">Language</label><select id="ksSignupLanguage" data-ks-language-select aria-label="Choose your language"></select></div>
   <h2>Create Account</h2>
 
-  <input id="email" type="email" placeholder="Email">
+  <input id="email" type="email" autocomplete="email" placeholder="Email">
+  <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number (India)">
+  <button id="sendOtpBtn" type="button">Send WhatsApp OTP</button>\n  <button id="smsFallbackBtn" type="button" disabled hidden>Didn’t receive it? Send SMS instead</button>
+  <input id="phoneOtp" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" placeholder="6-digit numeric OTP" aria-label="Six-digit numeric OTP" disabled>
+  <button id="verifyOtpBtn" type="button" disabled>Verify mobile number</button>
+  <div id="phoneMsg" aria-live="polite"></div>
 
   <div class="pass-wrap">
     <input id="password" type="password" placeholder="Password (min 6 chars)">
@@ -133,67 +138,54 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-functions-compat.js"></script>
 
 <script src="/js/firebase.js"></script>
 <script src="/js/language.js"></script>
 
 <script>
 const qs = s => document.querySelector(s);
-
-// password toggle
-qs("#pwEye").addEventListener("click", () => {
-  const pw = qs("#password");
-  pw.type = pw.type === "password" ? "text" : "password";
+const functions = firebase.app().functions("asia-south1");
+let phoneVerified = false, otpPhone = "", fallbackTimer = null;
+qs("#pwEye").addEventListener("click", () => { const p=qs("#password"); p.type=p.type==="password"?"text":"password"; });
+function normalizePhone(v){const d=String(v||"").replace(/\D/g,"");const n=d.startsWith("91")&&d.length===12?d.slice(2):d;return "91"+n;}
+qs("#phoneOtp").addEventListener("input",()=>{qs("#phoneOtp").value=qs("#phoneOtp").value.replace(/[^0-9]/g,"").slice(0,6);});
+function phoneMessage(t,color="#475569"){qs("#phoneMsg").textContent=t;qs("#phoneMsg").style.color=color;}
+qs("#sendOtpBtn").addEventListener("click",async()=>{
+ const phone=normalizePhone(qs("#phone").value);
+ if(!/^91[6-9]\d{9}$/.test(phone)){phoneMessage("Enter a valid Indian mobile number.","red");return;}
+ const b=qs("#sendOtpBtn");b.disabled=true;phoneMessage("Sending WhatsApp OTP…");
+ try{
+  const r=await functions.httpsCallable("sendPhoneOtp")({phone});otpPhone=phone;phoneVerified=false;
+  qs("#phoneOtp").disabled=false;qs("#verifyOtpBtn").disabled=false;
+  b.textContent=r.data.channel==="sms"?"OTP sent by SMS":"WhatsApp OTP sent";
+  phoneMessage(r.data.channel==="sms"?"WhatsApp could not accept the request. OTP sent by SMS.":"OTP sent on WhatsApp. SMS fallback will be available after 45 seconds.");
+  if(fallbackTimer)clearTimeout(fallbackTimer);\n  const fallback=qs("#smsFallbackBtn");\n  fallback.hidden=r.data.channel!=="whatsapp";fallback.disabled=true;\n  if(r.data.channel==="whatsapp")fallbackTimer=setTimeout(()=>{if(!phoneVerified&&otpPhone===phone)fallback.disabled=false;},45000);
+ }catch(e){phoneMessage(e.message||"Could not send OTP.","red");b.disabled=false;}
 });
-
-// signup
-qs("#signupBtn").addEventListener("click", async () => {
-
-  const email = qs("#email").value.trim();
-  const pass  = qs("#password").value.trim();
-  const msg   = qs("#msg");
-  const btn   = qs("#signupBtn");
-
-  msg.textContent = "";
-
-  if (!email || !pass){
-    msg.style.color = "red";
-    msg.textContent = "Enter email & password.";
-    return;
-  }
-
-  if (pass.length < 6){
-    msg.style.color = "red";
-    msg.textContent = "Password must be at least 6 characters.";
-    return;
-  }
-
-  btn.disabled = true;
-  btn.textContent = "Creating...";
-
-  try {
-
-    // 🔥 Use centralized signup logic from firebase.js
-    await fsSignUp(email, pass);
-    await window.KSLanguage?.save(document.getElementById("ksSignupLanguage")?.value || "en");
-
-    msg.style.color = "green";
-    msg.textContent =
-      "Verification email sent. Please verify before login.";
-
-    btn.textContent = "Account Created";
-
-  } catch (err) {
-
-    msg.style.color = "red";
-    msg.textContent = err.message;
-
-    btn.disabled = false;
-    btn.textContent = "Create Account";
-  }
-
+qs("#smsFallbackBtn").addEventListener("click",async()=>{
+ const b=qs("#smsFallbackBtn");b.disabled=true;phoneMessage("Requesting SMS fallback…");
+ try{const r=await functions.httpsCallable("requestPhoneOtpSmsFallback")({phone:otpPhone});if(r.data.success){phoneMessage("SMS OTP sent. Use the latest code received.","#0f766e");b.hidden=true;}}
+ catch(e){phoneMessage(e.message||"SMS fallback is unavailable. Request a new OTP later.","red");}
 });
-</script>
+qs("#verifyOtpBtn").addEventListener("click",async()=>{
+ const otp=qs("#phoneOtp").value.trim();if(!otpPhone||!/^\d{6}$/.test(otp)){phoneMessage("Enter the six-digit OTP.","red");return;}
+ const b=qs("#verifyOtpBtn");b.disabled=true;phoneMessage("Verifying OTP…");
+ try{await functions.httpsCallable("verifyPhoneOtp")({phone:otpPhone,otp});phoneVerified=true;if(fallbackTimer)clearTimeout(fallbackTimer);qs("#smsFallbackBtn").hidden=true;phoneMessage("Mobile number verified.","#15803d");b.textContent="Mobile verified";qs("#sendOtpBtn").disabled=true;qs("#phone").readOnly=true;}
+ catch(e){phoneMessage(e.message||"OTP verification failed.","red");b.disabled=false;}
+});
+qs("#signupBtn").addEventListener("click",async()=>{
+ const email=qs("#email").value.trim(),pass=qs("#password").value,msg=qs("#msg"),b=qs("#signupBtn");msg.textContent="";
+ if(!email||!pass){msg.style.color="red";msg.textContent="Enter email and password.";return;}
+ if(pass.length<6){msg.style.color="red";msg.textContent="Password must be at least 6 characters.";return;}
+ if(!phoneVerified||!otpPhone){msg.style.color="red";msg.textContent="Verify your mobile number before creating the account.";return;}
+ b.disabled=true;b.textContent="Creating…";
+ try{
+  await fsSignUp(email,pass,otpPhone);
+  await window.KSLanguage?.save(document.getElementById("ksSignupLanguage")?.value||"en");
+  msg.style.color="green";msg.textContent="Account created. Mobile verified. Please verify your email before login.";b.textContent="Account Created";
+ }catch(e){msg.style.color="red";msg.textContent=e.message||"Account creation failed.";b.disabled=false;b.textContent="Create Account";}
+});</script>
 
 </body>
 </html>
