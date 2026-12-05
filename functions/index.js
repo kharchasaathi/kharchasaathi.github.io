@@ -131,10 +131,9 @@ async function sendMsg91Otp(phone, otp, s) {
   const url = new URL("https://control.msg91.com/api/v5/otp");
   url.searchParams.set("template_id", s.msg91Template);
   url.searchParams.set("mobile", phone);
-  url.searchParams.set("authkey", s.msg91Key);
-  url.searchParams.set("otp", otp);
+    url.searchParams.set("otp", otp);
   url.searchParams.set("otp_expiry", "5");
-  const response = await fetch(url, { method: "POST" });
+  const response = await fetch(url, { method: "POST", headers: { authkey: s.msg91Key, "Content-Type": "application/json" } });
   if (!response.ok) throw new Error(`SMS provider rejected the request (${response.status}).`);
   const result = await response.json();
   if (result.type && String(result.type).toLowerCase() === "error") throw new Error("SMS provider rejected the request.");
