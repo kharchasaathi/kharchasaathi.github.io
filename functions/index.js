@@ -91,7 +91,7 @@ const metaGraphVersion = defineSecret("META_GRAPH_API_VERSION");
 const msg91AuthKey = defineSecret("MSG91_AUTH_KEY");
 const msg91TemplateId = defineSecret("MSG91_TEMPLATE_ID");
 
-function otpSecrets() {
+function requirePhone(value) {\n  try { return normalizeIndianMobile(value); }\n  catch (_) { throw new HttpsError("invalid-argument", "Enter a valid 10-digit Indian mobile number."); }\n}\n\nfunction otpSecrets() {
   const values = {
     hash: otpHashSecret.value(),
     metaPhoneId: metaPhoneNumberId.value(),
@@ -144,7 +144,7 @@ exports.sendPhoneOtp = onCall(
   { region: "asia-south1", secrets: [otpHashSecret, metaPhoneNumberId, metaAccessToken, metaTemplateName, metaTemplateLanguage, metaGraphVersion, msg91AuthKey, msg91TemplateId], enforceAppCheck: false },
   async (request) => {
     try {
-      const phone = normalizeIndianMobile(request.data?.phone);
+      const phone = requirePhone(request.data?.phone);
       const s = otpSecrets();
       const key = phoneKey(phone, s.hash);
       const db = getFirestore();
