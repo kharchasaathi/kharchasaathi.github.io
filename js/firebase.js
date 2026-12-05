@@ -359,12 +359,23 @@ AUTH HELPERS
 window.fsLogin = (email,password)=>
   auth.signInWithEmailAndPassword(email,password);
 
-window.fsSignUp = async(email,password)=>{
+window.fsSignUp = async(email,password,verifiedPhone)=>{
 
   const result = await auth.createUserWithEmailAndPassword(email,password);
   const user   = result.user;
 
   await ensureUserDoc(user);
+
+  // Claim the short-lived, server-verified phone challenge before the
+  // auth-state email-verification redirect can navigate away from signup.
+  if(verifiedPhone){
+    const claim = await firebase.app().functions("asia-south1")
+      .httpsCallable("claimVerifiedPhone")({phone:verifiedPhone});
+    if(!claim.data?.phoneVerified){
+      throw new Error("Mobile verification could not be linked to this account.");
+    }
+    await user.getIdToken(true);
+  }
 
   await user.sendEmailVerification();
 
