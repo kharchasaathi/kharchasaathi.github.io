@@ -8,12 +8,12 @@ const dashboard = fs.readFileSync("tools/business-dashboard.html", "utf8");
 const firebaseConfig = JSON.parse(fs.readFileSync("firebase.json", "utf8"));
 
 assert.match(functions, /defineSecret\("ADMIN_EMAIL_ALLOWLIST"\)/, "Admin allowlist must be stored as a private Secret Manager secret");
-assert.match(functions, /firebase\.sign_in_provider !== "google\.com"/, "Admin activation must require a fresh Google sign-in session");
+assert.match(functions, /isGoogleVerified\\(request\\.auth, email\\)/, "Admin activation must require the extracted Google verification policy");
 assert.match(functions, /token\.email_verified !== true/, "Admin activation must require a verified email");
 assert.ok(functions.includes('token.firebase?.identities?.["google.com"]'), "Admin activation must verify a linked Google identity");
 assert.match(functions, /setCustomUserClaims\(uid, \{ \.\.\.existing, admin: true, adminEmail: email \}\)/, "Only trusted backend code may grant the Admin claim");
-assert.match(functions, /provider\.providerId === "google\.com"/, "Admin account must retain the approved Google provider");
-assert.match(functions, /provider\.providerId === "password"/, "Admin account must have its personal password provider");
+assert.match(policy, /providerId === "google\\.com"/, "Admin account must retain the approved Google provider");
+assert.match(policy, /providerId === "password"/, "Admin account must have its personal password provider");
 assert.match(adminPage, /Your email is not registered as an admin\./, "Unapproved email message must remain exact");
 assert.match(adminPage, /signInWithPopup\(provider\)/, "Admin enrollment must use Google Sign-In");
 assert.match(adminPage, /linkWithCredential\(credential\)/, "Admin password must be linked to the verified Google UID");
