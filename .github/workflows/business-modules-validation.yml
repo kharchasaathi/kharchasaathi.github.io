@@ -74,3 +74,5 @@ jobs:
           node --check js/khata-reset.js
       - name: Validate onboarding and service integration
         run: node scripts/validate-business-modules.mjs
+      - name: Validate Admin authentication safeguards
+        run: node scripts/validate-admin-auth.mjs
