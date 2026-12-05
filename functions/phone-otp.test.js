@@ -10,7 +10,7 @@ test("normalizes Indian mobile numbers to country code 91", () => {
 });
 test("OTP is six digits and hash is phone-bound", () => {
   const otp = generateOtp();
-  assert.match(otp, /^\\d{6}$/);
+  assert.match(otp, /^\d{6}$/);
   const digest = hashOtp("919876543210", otp, "test-pepper");
   assert.equal(safeEqualHex(digest, hashOtp("919876543210", otp, "test-pepper")), true);
   assert.equal(safeEqualHex(digest, hashOtp("919876543211", otp, "test-pepper")), false);
