@@ -1,5 +1,5 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 Baseline at creation: main `1394e1334232917e83198da0036e82abbbfe2ab3` (re-verify).
 
 ## Status definitions
@@ -30,6 +30,7 @@ Only evidence-backed work counts as completed. NOT_TESTED and BLOCKED are not co
 | 2026-12-05 | 01 | Audit current Authentication source | AUDITING | `main` baseline `b601379f8553e4c53878778b24e8795ec395b582` | — | `login.html`, `signup.html`, `js/firebase.js`, `reset-password.html`, `verify-email.html` inspected | Email/password exists; Google UI absent; reset page exists but login link absent; current new-user trial initializer is 14 days. End-to-end auth and project-console match remain NOT TESTED |
 | 2026-12-05 | 08 | Define OTP and searchable international phone UX | PLANNED | `feature/secure-auth-otp-design` | Pending PR | `docs/OTP_AUTHENTICATION_DESIGN.md` | Architecture documented: email/Google entry, separate email/phone verification, automatic cheapest eligible channel, WhatsApp/SMS fallback, all-country searchable E.164 phone input. Backend, UI and real delivery not implemented |
 | 2026-12-05 | 08 | Select OTP provider and approve production credentials/budget | APPROVAL_REQUIRED | — | — | Official provider pricing and delivery tests required | Do not configure provider secrets or send production OTP until provider, costs, compliance and credentials are approved |
+| 2026-12-05 | 08 | Define distributed OTP abuse detection and genuine-user safeguards | PLANNED | `feature/secure-auth-otp-design` / `2b1724682f1544dfd442fcbe1d6d8b8c51cf2570` | #92 | Design section 12 added; documentation only | Blocked-request anomaly/baseline is primary alert signal; targeted friction and admin emergency dispatch pause; no fixed ₹500 production cap. Requires traffic baselines, simulations and owner-approved emergency fuse before production |
 
 ## Rules
 - Update task rows when work starts, tests pass/fail, PR opens/merges, deployment succeeds, or a blocker/approval is discovered.
