@@ -16,12 +16,13 @@ Continue the existing project; never rebuild from scratch.
 - Backend: Firebase Authentication + Cloud Firestore
 - Existing app: Business Manager / Mini ERP / planned SaaS
 
-## Last recorded baseline (re-verify)
-- PR #88 merge SHA: `1394e1334232917e83198da0036e82abbbfe2ab3`.
-- PR #88: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/88
-- Firebase Hosting run: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47025580858
-- User screenshots showed merge and Firebase deployment success.
-- This is historical baseline only; fetch latest main before work.
+## Last verified baseline (2026-12-05; re-verify before work)
+- Main SHA: `b601379f8553e4c53878778b24e8795ec395b582`.
+- Firestore Rules Emulator workflow: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47290599993 (success).
+- Firebase Hosting workflow: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47290599981 (success).
+- Main branch protection was reported disabled at audit time.
+- Read `docs/PHASE01_FIREBASE_SECURITY_AUDIT.md`: Phase 01 remains blocked pending live Firebase Console verification, protected-field Rules/backend work, server-trusted Admin authorization, App Check/API/Storage checks and explicit owner approval.
+- These CI results do not prove deployed Firebase Rules or live-site behavior. Fetch latest main before work.
 
 ## Existing modules to preserve
 Dashboard, Business Profile, Categories, Stock/FIFO, Sales, Credit Sales/Collections, Customer Credit Khata, Services, Daily Ledger, Expenses, Withdrawals, opening/closing balances, profit and existing GST calculations, Finance Bar, Accounting Audit, Firebase Sync, Login/Signup/Password Reset, PWA, Financial Overview and Reset tools.
