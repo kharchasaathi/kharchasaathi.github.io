@@ -115,7 +115,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
 
   <input id="email" type="email" autocomplete="email" placeholder="Email">
   <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number (India)">
-  <button id="sendOtpBtn" type="button">Send WhatsApp OTP</button>
+  <button id="sendOtpBtn" type="button">Send WhatsApp OTP</button>\n  <button id="smsFallbackBtn" type="button" disabled hidden>Didn’t receive it? Send SMS instead</button>
   <input id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit OTP" disabled>
   <button id="verifyOtpBtn" type="button" disabled>Verify mobile number</button>
   <div id="phoneMsg" aria-live="polite"></div>
@@ -159,18 +159,18 @@ qs("#sendOtpBtn").addEventListener("click",async()=>{
   qs("#phoneOtp").disabled=false;qs("#verifyOtpBtn").disabled=false;
   b.textContent=r.data.channel==="sms"?"OTP sent by SMS":"WhatsApp OTP sent";
   phoneMessage(r.data.channel==="sms"?"WhatsApp could not accept the request. OTP sent by SMS.":"OTP sent on WhatsApp. SMS fallback will be available after 45 seconds.");
-  if(fallbackTimer)clearTimeout(fallbackTimer);
-  if(r.data.channel==="whatsapp")fallbackTimer=setTimeout(async()=>{
-   if(phoneVerified||otpPhone!==phone)return;
-   try{const x=await functions.httpsCallable("requestPhoneOtpSmsFallback")({phone});if(x.data.success)phoneMessage("SMS fallback sent. Use the latest OTP received.","#0f766e");}
-   catch(_){phoneMessage("If WhatsApp OTP did not arrive, request a new OTP after the cooldown.","#b45309");}
-  },46000);
+  if(fallbackTimer)clearTimeout(fallbackTimer);\n  const fallback=qs("#smsFallbackBtn");\n  fallback.hidden=r.data.channel!=="whatsapp";fallback.disabled=true;\n  if(r.data.channel==="whatsapp")fallbackTimer=setTimeout(()=>{if(!phoneVerified&&otpPhone===phone)fallback.disabled=false;},45000);
  }catch(e){phoneMessage(e.message||"Could not send OTP.","red");b.disabled=false;}
+});
+qs("#smsFallbackBtn").addEventListener("click",async()=>{
+ const b=qs("#smsFallbackBtn");b.disabled=true;phoneMessage("Requesting SMS fallback…");
+ try{const r=await functions.httpsCallable("requestPhoneOtpSmsFallback")({phone:otpPhone});if(r.data.success){phoneMessage("SMS OTP sent. Use the latest code received.","#0f766e");b.hidden=true;}}
+ catch(e){phoneMessage(e.message||"SMS fallback is unavailable. Request a new OTP later.","red");}
 });
 qs("#verifyOtpBtn").addEventListener("click",async()=>{
  const otp=qs("#phoneOtp").value.trim();if(!otpPhone||!/^\d{6}$/.test(otp)){phoneMessage("Enter the six-digit OTP.","red");return;}
  const b=qs("#verifyOtpBtn");b.disabled=true;phoneMessage("Verifying OTP…");
- try{await functions.httpsCallable("verifyPhoneOtp")({phone:otpPhone,otp});phoneVerified=true;if(fallbackTimer)clearTimeout(fallbackTimer);phoneMessage("Mobile number verified.","#15803d");b.textContent="Mobile verified";qs("#sendOtpBtn").disabled=true;qs("#phone").readOnly=true;}
+ try{await functions.httpsCallable("verifyPhoneOtp")({phone:otpPhone,otp});phoneVerified=true;if(fallbackTimer)clearTimeout(fallbackTimer);qs("#smsFallbackBtn").hidden=true;phoneMessage("Mobile number verified.","#15803d");b.textContent="Mobile verified";qs("#sendOtpBtn").disabled=true;qs("#phone").readOnly=true;}
  catch(e){phoneMessage(e.message||"OTP verification failed.","red");b.disabled=false;}
 });
 qs("#signupBtn").addEventListener("click",async()=>{
