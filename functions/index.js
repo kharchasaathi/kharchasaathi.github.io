@@ -208,7 +208,7 @@ exports.verifyPhoneOtp = onCall(
   async (request) => {
     const phone = normalizeIndianMobile(request.data?.phone);
     const otp = String(request.data?.otp || "").trim();
-    if (!/^\\d{6}$/.test(otp)) throw new HttpsError("invalid-argument", "Enter the six-digit OTP.");
+    if (!/^\d{6}$/.test(otp)) throw new HttpsError("invalid-argument", "Enter the six-digit OTP.");
     const secret = otpHashSecret.value();
     const ref = getFirestore().collection("_phoneOtpChallenges").doc(phoneKey(phone, secret));
     let verified = false;
