@@ -90,3 +90,16 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 | Date | Phase | Task | Status | Branch / SHA | PR | CI / deployment evidence | Notes / next action |
 |---|---|---|---|---|---|---|---|
 | 2026-12-05 | 01 | Trusted backend and Rules migration plan | COMPLETED (design only) | `docs/phase01-backend-migration-plan-2026-12-05` `8432246a21299e23c435797f0dbe5fbd49bbd5ce` | Pending | Not run | Design only; no production change |
+
+
+### Admin access requirement added (design only)
+
+| Task | Status | Evidence / decision |
+|---|---|---|
+| Bottom-right floating Admin entry icon | PLANNED | Dedicated accessible icon; separate Admin sign-in; UI visibility is not authorization |
+| Owner-controlled Admin email allowlist | PLANNED | Private backend-only config; initial candidate `abidalimohammad94@gmail.com`; `abidmeerza.6@gmail.com` remains example-only until confirmed |
+| Shared Admin password | APPROVAL_REQUIRED | `admin123` is too weak for production; no plaintext password in repository/client. Use Secret Manager + strong secret/hash; recommend individual credentials + MFA |
+| Admin subscription exemption | PLANNED | No trial/payment gating for allowlisted Admin; preserve ordinary user's existing 14-day trial |
+| Admin data isolation | PLANNED | Each Admin has separate Firebase UID; no cross-Admin data access |
+
+Admin requirements are documented in section 11 of `docs/PHASE01_TRUSTED_BACKEND_MIGRATION_PLAN.md`. No Admin code, account, secret, allowlist, custom claim, Rules or production setting has been changed.
