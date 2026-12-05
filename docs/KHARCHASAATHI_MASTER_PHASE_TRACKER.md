@@ -103,3 +103,19 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 | Admin data isolation | PLANNED | Each Admin has separate Firebase UID; no cross-Admin data access |
 
 Admin requirements are documented in section 11 of `docs/PHASE01_TRUSTED_BACKEND_MIGRATION_PLAN.md`. No Admin code, account, secret, allowlist, custom claim, Rules or production setting has been changed.
+
+
+### Revised Admin onboarding decision (2026-12-05)
+
+| Task | Status | Approved design |
+|---|---|---|
+| Initial Admin allowlist | APPROVED | Exactly `abidalimohammad94@gmail.com`; private backend only |
+| Admin Google email proof | APPROVED FOR DESIGN | Google Sign-In/OAuth; verified Google email must exactly match allowlist; no OTP |
+| Personal Admin password | APPROVED FOR DESIGN | Admin creates and confirms own password after Google proof; no shared `admin123` |
+| Forgot password | APPROVED FOR DESIGN | Firebase email reset action link; no SMS/WhatsApp/email OTP |
+| Biometric sign-in | PLANNED | WebAuthn/passkeys using device authenticator; biometric templates never collected |
+| Admin notifications | PLANNED | Send to verified allowlisted email; no Gmail inbox access or send-as permission |
+| Admin trial/subscription exemption | PLANNED | Admin has no customer trial/paywall; ordinary customer 14-day trial unchanged |
+| Admin-to-Admin isolation | REQUIRED | Separate Firebase UID and strict per-UID data access |
+
+Detailed workflow and acceptance tests: Section 12 of `docs/PHASE01_TRUSTED_BACKEND_MIGRATION_PLAN.md`. Design update only; no production configuration or account created.
