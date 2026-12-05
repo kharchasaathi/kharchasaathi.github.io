@@ -23,9 +23,10 @@ function allowedEmails() {
 function assertGoogleVerified(authContext, email) {
   const token = authContext?.token || {};
   const firebase = token.firebase || {};
-  const providers = Array.isArray(firebase.sign_in_provider) ? firebase.sign_in_provider : [firebase.sign_in_provider];
   const identities = token.firebase?.identities?.["google.com"] || [];
-  if (token.email_verified !== true || !identities.length || !providers.length) {
+  // Require this callable to be invoked from a fresh Google sign-in session,
+  // not merely from an account that has Google linked but used password login.
+  if (token.email_verified !== true || firebase.sign_in_provider !== "google.com" || !identities.length) {
     throw new HttpsError("permission-denied", "Verify the approved Google account to continue.");
   }
   if (normalizeEmail(token.email) !== email) {
