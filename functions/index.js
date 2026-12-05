@@ -91,7 +91,12 @@ const metaGraphVersion = defineSecret("META_GRAPH_API_VERSION");
 const msg91AuthKey = defineSecret("MSG91_AUTH_KEY");
 const msg91TemplateId = defineSecret("MSG91_TEMPLATE_ID");
 
-function requirePhone(value) {\n  try { return normalizeIndianMobile(value); }\n  catch (_) { throw new HttpsError("invalid-argument", "Enter a valid 10-digit Indian mobile number."); }\n}\n\nfunction otpSecrets() {
+function requirePhone(value) {
+  try { return normalizeIndianMobile(value); }
+  catch (_) { throw new HttpsError("invalid-argument", "Enter a valid 10-digit Indian mobile number."); }
+}
+
+function otpSecrets() {
   const values = {
     hash: otpHashSecret.value(),
     metaPhoneId: metaPhoneNumberId.value(),
