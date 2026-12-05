@@ -173,3 +173,40 @@ D. Release gates:
 - Production Firebase settings: unchanged.
 - Credentials/secrets: not configured.
 - End-to-end OTP delivery: NOT TESTED.
+
+
+## 12. Abuse detection: blocked-request anomaly first (no fixed ₹500 default)
+
+Product decision from 2026-12-05: do NOT use a low fixed daily rupee cap (such as ₹500) as the primary abuse trigger. A spend cap that is too low can interrupt legitimate onboarding. The primary early-warning signal should be unusual growth and patterns in denied/blocked OTP requests, combined with delivery and billing telemetry.
+
+### 12.1 Signals and baseline
+- Record privacy-minimized counters for OTP requests: allowed, denied, challenged, provider-dispatched, provider-failed, delivered (when receipts exist), verified and expired.
+- Record a normalized block reason code (e.g. cooldown, per-phone velocity, account velocity, IP/device risk, country/provider eligibility, global anomaly policy); do not log OTP values or unnecessary personal data.
+- Build rolling baselines by hour/day and compare current blocked-request volume/rate with the same time windows and recent normal traffic. Account for legitimate signup campaigns, seasonality and growth.
+- Detect both absolute spikes and abnormal ratios (blocked / total requests), plus concentration and distribution across phone numbers, accounts, IP ranges, devices, countries and provider routes.
+- A distributed attack may spread across many numbers, accounts, IPs and devices. Per-phone limits or a single-IP limit alone are insufficient.
+
+### 12.2 Graduated response
+1. **Observe:** collect counters and establish a baseline; do not block users merely because the overall count is high.
+2. **Alert:** when blocked-request volume/rate deviates materially from the learned baseline or multiple independent risk signals rise, notify Admin with time window, dimensions and reason breakdown.
+3. **Targeted friction:** apply CAPTCHA/attestation or stronger checks only to suspicious request cohorts; use progressive cooldowns for the affected phone/account/device. Do not globally block all genuine users based on one aggregate spike.
+4. **Route protection:** pause retries/fallback for suspicious cohorts; ensure WhatsApp-to-SMS fallback does not multiply sends or bypass the same challenge budget.
+5. **Emergency containment:** if evidence indicates provider spend is actively at risk, Admin may pause new OTP dispatch globally or by provider/country. Existing verified users' ordinary email/password and Google login must continue to work. Provide a safe retry path after the incident.
+6. **Recovery:** require an auditable Admin review to restore paused routes; retain incident metrics and provider billing reconciliation.
+
+### 12.3 Spend protection without a blunt user-facing cap
+- Keep a configurable backend/provider emergency spend ceiling as a last-resort safety fuse, not the normal abuse classifier. Do not hard-code ₹500 or any other production amount without measured traffic, provider billing semantics and explicit owner approval.
+- Use provider account-level spend/volume alerts and caps where available, plus internal rolling cost forecasts and a dispatch kill switch.
+- Count every billable attempt, retry and fallback across all channels/providers against the same incident-level spend accounting. Confirm from provider invoices whether failed, timed-out or undelivered requests are billable.
+- Before any global kill switch activates, alert Admin when possible; if the approved emergency ceiling is reached, stop paid dispatch rather than silently incurring uncontrolled cost. Existing verified users' normal sign-in remains available.
+- Admin dashboard should show blocked-request trend, allowed-to-blocked ratio, top reason codes, affected dimensions, provider dispatches, estimated/actual billable cost, fallback count and kill-switch state.
+
+### 12.4 False-positive safeguards and privacy
+- A shared carrier NAT, office, school or public Wi-Fi IP must not by itself trigger a broad block. Combine signals and scope controls narrowly.
+- Device fingerprints and IP reputation are risk signals, not identity proof; minimize retention and avoid invasive collection.
+- Do not reveal exact thresholds or internal detection rules to unauthenticated users.
+- Keep user-facing messages actionable and generic; do not expose whether another account or phone number exists.
+- Alert thresholds and anomaly multipliers must be calibrated from observed legitimate traffic and abuse simulations before production. They are not fixed until measured.
+- Test distributed-abuse simulations across many numbers/accounts/IPs/devices, false-positive cases (shared IP and signup spikes), provider retries, billing reconciliation, kill-switch behavior and normal login continuity.
+
+**Acceptance principle:** a rise in blocked requests is an investigation/alert signal, not automatic proof of attack. Escalate only when corroborated by pattern, risk and/or provider-cost evidence. No arbitrary rupee threshold may be used to routinely reject genuine users.
