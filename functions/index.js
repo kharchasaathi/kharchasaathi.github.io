@@ -238,6 +238,7 @@ exports.verifyPhoneOtp = onCall(
       const data = snap.data();
       if (isExpired(data.expiresAt)) throw new HttpsError("deadline-exceeded", "OTP expired. Request a new one.");
       if (data.verifiedAt) throw new HttpsError("already-exists", "This OTP has already been used.");
+      if (data.smsFallbackRequested) throw new HttpsError("resource-exhausted", "SMS fallback is being sent. Wait for the new code.");
       const attempts = Number(data.attempts || 0);
       if (attempts >= 5) throw new HttpsError("resource-exhausted", "Too many incorrect OTP attempts. Request a new OTP.");
       const match = safeEqualHex(data.otpHash, hashOtp(phone, otp, secret));
