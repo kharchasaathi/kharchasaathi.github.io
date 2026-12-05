@@ -45,6 +45,15 @@ PR #45, #54, #55, #56, #57, #58, #59, #69–#77, #87 and #88. Do not duplicate. 
 - Phase 11: Private beta, Android packaging and Google Play global release.
 Follow the detailed scope and exit criteria in the master roadmap.
 
+## Authentication / OTP design
+- Read `docs/OTP_AUTHENTICATION_DESIGN.md` before auth changes.
+- Email/Password and Google are entry points; first-time users verify email ownership and phone ownership. Existing verified users do not receive routine OTP on each login.
+- Phone input must search all supported ISO country/territory names, aliases, ISO codes and calling codes; validate with maintained phone metadata and store E.164.
+- OTP channel routing is server-side and selects the lowest-cost eligible route after checking consent, country coverage, approved templates, current cost and delivery health; WhatsApp/SMS fallback is controlled.
+- No OTP backend/provider credentials or country selector UI has been implemented yet. Do not claim live OTP works.
+- Preserve existing Firebase UIDs and user data. Existing `ensureUserDoc()` currently creates a 14-day trial; leave trial policy for Phase 09.
+- Login source currently lacks Google UI and a Forgot Password link; reset-password page exists. Audit before changing.
+
 ## Critical security warning
 A prior Firebase Console screenshot showed public Firestore access via `allow read, write: if true;`. Verify the currently deployed Rules directly in Firebase Console. Treat as a critical exposure until proven otherwise. Propose least-privilege UID-scoped rules and test two accounts. Do not change production Rules, credentials, permissions or secrets without explicit user approval.
 
