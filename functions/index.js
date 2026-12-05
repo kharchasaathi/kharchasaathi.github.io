@@ -252,12 +252,15 @@ async function deliverEmailOtp(email, otp, config) {
     auth: { user: config.user, pass: config.pass }, connectionTimeout: 10000,
     greetingTimeout: 10000, socketTimeout: 15000
   });
-  await transport.sendMail({
-    from: config.from, to: email, subject: "Your KharchaSaathi verification code",
-    text: `Your KharchaSaathi verification code is ${otp}. It expires in 5 minutes. Do not share this code with anyone.`,
-    html: `<p>Your KharchaSaathi verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${otp}</p><p>This code expires in 5 minutes. Do not share it with anyone.</p>`
-  });
-  transport.close();
+  try {
+    await transport.sendMail({
+      from: config.from, to: email, subject: "Your KharchaSaathi verification code",
+      text: `Your KharchaSaathi verification code is ${otp}. It expires in 5 minutes. Do not share this code with anyone.`,
+      html: `<p>Your KharchaSaathi verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${otp}</p><p>This code expires in 5 minutes. Do not share it with anyone.</p>`
+    });
+  } finally {
+    transport.close();
+  }
 }
 exports.sendEmailOtp = onCall(
   { region: "asia-south1", secrets: [otpHashSecret, emailSmtpHost, emailSmtpPort, emailSmtpUser, emailSmtpPass, emailFrom], enforceAppCheck: false },
