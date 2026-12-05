@@ -284,53 +284,69 @@ C. Flexible tax:
 ### PHASE 08 — OTP AUTHENTICATION & FAKE ACCOUNT PROTECTION
 Priority: P1.
 
-A. Desired user flow:
-- Signup phone verification.
-- First-time Google Sign-In phone verification.
-- Do not require OTP on every ordinary login.
-- Password reset should prefer Firebase email reset link unless a separately approved requirement justifies OTP.
-- Preserve existing UID/account data when securely linking providers.
-- Email/Password and Google Sign-In remain supported.
-- First-time phone verification and future passkey/biometric login are distinct capabilities.
+#### A. Approved low-cost initial delivery policy (2026-12-05)
+The current MVP decision is deliberately narrower than the future multi-provider architecture:
 
-B. Delivery options:
-- WhatsApp OTP, SMS OTP, and email verification/reset.
-- Compare India providers (Fast2SMS, 2Factor and suitable alternatives) and international providers (Twilio and reliable alternatives).
-- Compare current official pricing, country coverage, GST, DLT, sender ID, template approval, delivery reliability, minimums and hidden fees. Do not rely on old illustrative prices.
-- Choose delivery server-side based on country, consent, coverage, template/provider readiness, delivery health and current cost.
-- Controlled fallback must respect a combined spend budget; do not send on every channel at once.
-- Cloudflare Workers may broker OTP requests and rate limits; they are not an SMS gateway.
+- **Primary phone verification:** Meta WhatsApp Business Platform / Cloud API Authentication template, after required Meta setup, user opt-in and template approval.
+- **Email ownership and recovery:** Firebase Authentication email verification action link and password-reset email link.
+- **SMS / MSG91:** deferred for now. Do not dispatch SMS, activate SMS fallback, add MSG91 wallet funds, or perform paid SMS testing until the user separately approves the provider, DLT/sender/template readiness and budget.
+- **No multi-channel blast:** never send WhatsApp, SMS and email OTP simultaneously.
+- **Ordinary login:** Email/Password and Google Sign-In continue without a new OTP for an already verified account.
+- **First-time signup / Google account:** verify email ownership as applicable and verify the mobile number before protected business access.
+- **Phone change / sensitive recovery:** require a fresh, purpose-bound phone verification; do not apply OTP to every ordinary login.
 
-C. OTP security:
+Important terminology: Firebase's standard email verification is an **action link**, not a six-digit numeric email OTP. The selected initial design uses that link. If a numeric email OTP is later required, design a separate secure server-side email OTP service and compare its provider cost before implementation; do not describe the Firebase link as an email OTP.
+
+This is an interim MVP channel choice, not a claim that WhatsApp is the cheapest or available in every country. Keep provider adapters extensible. International expansion requires a country-by-country coverage, consent, pricing, reliability and compliance review.
+
+#### B. Delivery provider readiness and safety
+- WhatsApp Cloud API requires the appropriate Meta Business Portfolio / WhatsApp Business Account / phone-number setup, an approved Authentication template, user opt-in and configured secure credentials.
+- India DLT registration is relevant to Indian SMS delivery, not a substitute for WhatsApp onboarding. If SMS is reconsidered, verify Principal Entity, sender/header and content-template requirements with the telecom/provider sources before enabling it.
+- MSG91 e-KYC completion and ₹50 wallet balance are recorded only as **owner-provided screenshot / confirmation evidence** from an earlier session. They do not prove SMS channel activation, DLT registration, sender ID/header approval, OTP template approval, API configuration or successful delivery.
+- Do not add wallet funds, enable auto-recharge, configure paid production dispatch or send a live paid OTP without explicit user approval.
+- Provider secrets must remain in Firebase Secret Manager or another approved server-side secret store; never put API keys in browser code, GitHub source, screenshots or chat.
+- No provider credentials or real end-to-end delivery test are currently evidenced. Delivery status remains **NOT_TESTED** until a controlled, approved test is completed and provider billing is reconciled.
+
+#### C. Existing PR #98 — mandatory review before merge
+- PR: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/98
+- Branch: `feature/phase01-whatsapp-sms-otp`
+- Last verified head: `6ef6055dbd2d7067f1b3d774e5c65a03744ba593`
+- PR was open, non-draft and mergeable at the 2026-12-05 audit.
+- Business Modules Validation run #47519612129: PASS.
+- Firestore Security Rules run #47519612179: PASS.
+- These CI results apply only to the exact head SHA above. They do not prove real WhatsApp/SMS delivery or provider readiness.
+- PR #98 includes Meta WhatsApp primary delivery and MSG91 SMS fallback. That SMS fallback conflicts with the newly selected interim policy. Review and align the implementation so SMS dispatch is disabled/deferred behind a safe, default-off feature flag or removed from the active user path, while preserving reusable code only if it is safe and useful. Do not merge PR #98 as-is until this discrepancy and the complete signup/login regression are resolved.
+- Existing trial behavior must remain unchanged. The current implementation has a 14-day trial; do not change it to the Phase 09 target of 7 days without a separate audit and explicit approval.
+
+#### D. OTP security and abuse controls
 - Server-side cryptographically secure OTP generation.
-- Store keyed hash/HMAC, not plaintext OTP.
-- Five-minute expiry, single use, purpose/session binding and replay prevention.
-- Resend cooldown, attempt limits, rate limiting and server-side secrets.
-- No OTP in logs; validate provider callback signatures.
-- Idempotency and bounded fallback/retry.
+- Store keyed hash/HMAC, never plaintext OTP.
+- Five-minute expiry, single use, atomic consume, replay prevention and purpose/session binding.
+- Resend cooldown, attempt limits, idempotency and server-side rate limiting.
+- No OTP or secrets in logs; validate provider callback signatures.
+- Apply layered velocity/risk controls by phone, account, IP, device/session, country and global traffic.
+- Monitor allowed, blocked, challenged, dispatched, failed, delivered, verified and expired counters; reconcile billable provider attempts.
+- A rise in blocked requests is an investigation signal, not proof of attack. Use observe → alert → targeted friction → scoped rate protection → emergency paid-dispatch pause only for credible spend threats.
+- Protect genuine users behind shared NAT/mobile carrier IPs. Do not apply a blunt global limit or arbitrary daily spend cap without measured traffic and explicit approval.
+- Emergency paid-dispatch pause must not disable ordinary login for already verified users.
 
-D. Fake-account / distributed abuse protection:
-- Monitor signup and OTP allowed, blocked, challenged, dispatched, failed, delivered, verified, expired events.
-- Apply layered velocity limits to phone, account, IP, device and country; a per-phone limit alone is insufficient.
-- An unusual rise in blocked attempts compared with normal traffic is an alert/investigation signal, not proof by itself.
-- Correlate multiple signals and use targeted friction or temporary controls for suspicious cohorts; avoid blanket blocks that affect shared NAT/mobile carrier IPs and genuine users.
-- Global paid-dispatch emergency pause is a last-resort containment tool for credible spend threat; ordinary login for already verified users should continue.
-- Provider spend ceiling must be measured, configurable and explicitly approved; do not impose an arbitrary low fixed cap that blocks genuine users.
-- Reconcile provider billing and distinguish billable failed sends from non-billable failures.
-- CAPTCHA should be risk-based/targeted, not forced on every signup by default; direct block is appropriate only when a request meets a reliable abuse rule, with false-positive safeguards.
-- Disposable email/duplicate/referral abuse detection must not indiscriminately block legitimate non-Gmail providers.
+#### E. Global phone input and future provider expansion
+- Searchable country/territory selector with country name, alias, ISO code and calling code.
+- Validate with maintained phone metadata / libphonenumber; store normalized E.164 plus country metadata.
+- A listed country does not imply provider coverage. Show unsupported-route guidance.
+- Future SMS/international providers may include MSG91, Fast2SMS, 2Factor, Twilio or other suitable services, but select only after current official pricing, country coverage, GST, DLT, templates, minimums, failed-send billing and delivery reliability are verified.
+- Cloudflare Workers may broker secure requests; they are not an SMS gateway.
 
-E. Passkey / biometrics:
-- Add passkey/WebAuthn as the platform-supported passwordless option where technically compatible.
-- Fingerprint/Face Unlock is performed by the device OS/passkey authenticator; the website/app should not collect or store biometric data.
-- Android app biometric unlock may protect a locally stored credential/session, subject to secure implementation. It must not replace server-side authentication or be presented as fingerprint data sent to Firebase.
-- Keep password/email and Google recovery routes available.
-
-F. Union Bank Visa card:
-- Assess international e-commerce, recurring/mandate support, Google Payments, forex markup, merchant restrictions and compatibility using official bank/provider sources.
-- Never ask for card number, CVV, PIN or OTP in chat.
-
-**Exit:** provider pricing and selection evidence; secure delivery, expiry, replay, limits and abuse tests pass; passkey design/test passes where included. Without configured credentials and real delivery evidence, mark delivery NOT_TESTED.
+#### F. Exit criteria
+- Approved channel policy documented.
+- Provider onboarding and credentials securely configured only after approval.
+- Controlled WhatsApp delivery test PASS.
+- Email verification and password-reset regression PASS.
+- OTP expiry, replay, wrong-code, attempt, cooldown and idempotency tests PASS.
+- Phone/account/IP/device/country abuse and distributed-abuse tests PASS.
+- Genuine-user false-positive tests PASS.
+- Provider billing reconciliation PASS.
+- Without approved credentials and a real delivery test, delivery remains NOT_TESTED and Phase 08 cannot be COMPLETED.
 
 ### PHASE 09 — SAAS SUBSCRIPTION & BILLING
 Priority: P1.
