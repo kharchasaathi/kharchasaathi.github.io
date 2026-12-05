@@ -85,6 +85,10 @@ ENSURE USER DOCUMENT EXISTS
 
 async function ensureUserDoc(user){
 
+  // Admin enrollment uses Google proof before the backend grants the claim.
+  // Avoid creating a customer trial while that controlled flow is in progress.
+  if(window.__ksAdminEnrollmentPending === true) return;
+
   const ref  = db.collection("users").doc(user.uid);
   const snap = await ref.get();
 
