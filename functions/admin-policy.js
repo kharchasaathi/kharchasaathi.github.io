@@ -6,7 +6,7 @@ function parseAllowlist(raw) {
   let parsed;
   try { parsed = JSON.parse(raw); } catch { return []; }
   if (!Array.isArray(parsed)) return [];
-  return [...new Set(parsed.map(normalizeEmail).filter(email => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)))];
+  return [...new Set(parsed.map(normalizeEmail).filter(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))];
 }
 
 function isGoogleVerified(authContext, email) {
