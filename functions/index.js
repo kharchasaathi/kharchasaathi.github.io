@@ -9,6 +9,10 @@ initializeApp();
 const adminEmailAllowlist = defineSecret("ADMIN_EMAIL_ALLOWLIST");
 
 const { normalizeEmail, parseAllowlist, isGoogleVerified, hasRequiredProviders, buildAdminClaims } = require("./admin-policy");
+function allowedEmails() {
+  return parseAllowlist(adminEmailAllowlist.value());
+}
+
 function hashKey(value) {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
