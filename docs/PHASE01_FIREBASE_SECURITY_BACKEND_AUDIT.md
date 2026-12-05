@@ -259,3 +259,80 @@ A successful GitHub Actions run or a merge does not alone prove live security. R
 8. Deploy only after approval; then verify live behavior and record evidence.
 
 **Current phase status: AUDITING. No production Firebase settings, Rules, credentials, secrets, IAM, user accounts or user data were changed by this audit.**
+
+
+## 12. Expanded source-level Firestore path and field ownership matrix
+
+The following paths were confirmed by additional repository code search and direct source inspection. This expands (but does not claim to exhaust) the initial inventory.
+
+| Exact path | Source / operation | Client write? | Ownership / required policy |
+|---|---|---:|---|
+| `users/{uid}` | `js/firebase.js` `ensureUserDoc()`: creates `email`, `plan`, `trialStartedAt`, `trialEndsAt`, `subscriptionActive`, `businessSetupRequired`, `createdAt` | YES | Mixed profile and entitlement. Trial/subscription fields must be server-owned; preserve current 14-day trial until approved migration |
+| `users/{uid}` | `js/business-setup.js`: merge writes `businessSetupRequired:false`, `businessSetupCompletedAt` | YES | Onboarding state is client-written today; decide whether to validate server-side or allow only constrained transition |
+| `users/{uid}` | `js/storage-usage.js`: reads `storageQuotaBytes` | NO in inspected caller | Quota is trusted policy data; no trusted Admin assignment path was identified |
+| `users/{uid}/settings/businessProfile` | `js/business-setup.js`, `js/invoice.js`: profile read/create/update | YES | User-owned business profile; validate field types/size and preserve existing profile schema |
+| `users/{uid}/settings/preferences` | Language preference module: read/write language and update timestamp | YES | User-owned preference; constrain allowed language values and payload |
+| `users/{uid}/data/{key}` | `js/firebase.js`, `js/firestore-listeners.js`: module snapshot read/write/listeners | YES | User-owned snapshots; allowlist keys, validate size/shape, avoid one unbounded growing document |
+| `users/{uid}/ledger/{date}` | `js/ledger-engine.js`, `tools/daily-ledger.html`, `js/expense-engine.js`: daily ledger read/create/update; expense transactions also update date document | YES | Financial records; direct client writes currently permitted by broad owner rule. Need field/schema validation and idempotent server design for high-risk postings |
+| `users/{uid}/ledgerPostings/{paymentId}` | `js/credit-payment-accounting.js`: transaction creates idempotency receipt alongside ledger update | YES | Financial idempotency receipt. Client-forgeable today under broad rule; protect/verify before trusted posting is moved server-side |
+| `users/{uid}/resetArchives/{archiveId}` | `js/reset-engine.js`: archive header create/update/verify | YES | User-owned recovery metadata; constrain allowed status transitions and prevent forged verification claims |
+| `users/{uid}/resetArchives/{archiveId}/ledger/{sourceDocumentId}` | `js/reset-engine.js`: copies ledger documents into archive | YES | User-owned financial archive; protect from cross-UID access and validate archive lineage |
+| `users/{uid}/data/creditBookEntries` | `js/khata-reset.js`: customer Khata reset snapshot | YES | Financial/customer data; retain independent separation from Daily Ledger |
+| `users/{uid}/ledger/{date}` + `users/{uid}/data/expenses` | `js/expense-engine.js`: Firestore transaction updates both global expense snapshot and daily ledger document | YES | Atomicity currently relies on client transaction; ensure candidate Rules preserve both writes |
+
+### Field ownership decision table
+
+| Field / group | Current writer evidence | Target ownership |
+|---|---|---|
+| `email` | Auth user data copied by client during first profile creation | Derive from verified Auth token or trusted backend; do not accept arbitrary email claims |
+| `plan`, `trialStartedAt`, `trialEndsAt`, `subscriptionActive`, `subscriptionEndsAt` | Root document / dashboard reads | SERVER_ONLY; client read-only |
+| Payment status, payment references, referral credit, Admin claims/roles | No trusted server implementation established | SERVER_ONLY; deny client writes |
+| `businessSetupRequired`, `businessSetupCompletedAt` | Business setup client writes | Constrained transition; decide whether backend should own completion marker |
+| `storageQuotaBytes` | Client read in storage meter; assignment writer not found | SERVER_ONLY; Admin SDK/backend only |
+| `settings/businessProfile`, `settings/preferences` | Authenticated owner | CLIENT_OWNED with schema, type, size and allowed-value validation |
+| `data/{key}` business snapshots | Authenticated owner | CLIENT_OWNED with key allowlist and document-size/shape limits |
+| `ledger/{date}`, `ledgerPostings/{paymentId}` | Client modules | FINANCIAL_SENSITIVE; current broad-rule model is not sufficient for tamper-resistant accounting; design trusted posting service before enforcement |
+| `resetArchives/**` | Client reset workflow | OWNER_READ; archive creation/verification must be validated, and destructive restore operations require controlled workflow |
+
+This matrix is a design target, not an implemented authorization policy. In particular, simply denying client writes to `ledger` or `ledgerPostings` would break existing Daily Ledger, Expense, Credit Collection, reset and recovery flows. A compatible trusted backend and migration plan are prerequisites.
+
+## 13. Existing Firebase Console observations already recorded in the project tracker
+
+The project tracker contains prior owner-provided Firebase Console screenshot observations:
+
+- Email/Password and Google providers were shown enabled; Phone provider was not shown enabled.
+- App Check was shown in Monitoring with 0% verified and 100% unverified requests at the time of capture.
+- Two Web App registrations were shown as not registered for an App Check provider.
+- Authorized domains recorded: `localhost`, `kharchasaathi-main.firebaseapp.com`, `kharchasaathi-main.web.app`, and `kharchasaathi.in`.
+- “Link accounts that use the same email” was shown selected. This is not a substitute for authenticated provider linking in the app.
+
+These are dated screenshot observations, not a fresh live Console read in this session. Recheck the active project and current settings before any change. Do not turn on App Check enforcement until legitimate app traffic has valid attestations and a rollback plan.
+
+## 14. Phase 01 exit assessment
+
+**Phase 01 is NOT COMPLETED.** Repository audit and documentation are substantially recorded, but the phase exit criteria are not met because:
+
+1. The root user document and sensitive financial collections remain client-writable under the broad UID rule.
+2. No trusted backend/Admin SDK implementation was found in the audited repository paths to own trial, subscription, payment, quota, Admin or ledger-posting writes.
+3. Restrictive Rules cannot safely be deployed until those write paths are migrated and every current business module is tested.
+4. App Check Web App registration/valid-token telemetry and current Firebase Console settings require owner-side live verification.
+5. Storage, API restrictions, IAM, secrets, Functions/Workers and backup configuration require live Console/backend verification.
+6. The existing four Rules tests do not cover protected fields, all real paths, queries, archive operations, Admin claims or module regression.
+
+### What can be completed without production approval
+
+- Repository source inventory and ownership matrix.
+- Candidate Rules design and expanded emulator tests in an isolated branch/project.
+- Backend architecture proposal and migration plan.
+- Firebase Console verification checklist with exact screenshots/settings to inspect.
+- Full test and rollback plan.
+
+### What remains blocked / approval-gated
+
+- Creating/deploying production backend resources or Admin claims.
+- Changing production Firestore Rules, App Check enforcement, API restrictions or IAM.
+- Changing Firebase Auth providers or user verification flow.
+- Migrating existing users' entitlement/financial data.
+- Deleting test accounts or changing production data.
+
+Do not label Phase 01 complete until the blockers above are resolved, the emulator and module regression suites pass, the owner approves the exact production diff, and post-deployment live smoke tests are evidenced.
