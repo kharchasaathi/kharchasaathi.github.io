@@ -360,35 +360,36 @@ AUTH HELPERS
 window.fsLogin = (email,password)=>
   auth.signInWithEmailAndPassword(email,password);
 
-window.fsSignUp = async(email,password,verifiedPhone)=>{
+window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
 
   window.__ksSignupInProgress = true;
   try{
     const result = await auth.createUserWithEmailAndPassword(email,password);
     const user   = result.user;
-
     await ensureUserDoc(user);
 
-    // Claim the short-lived, server-verified phone challenge before the
-    // auth-state email-verification redirect can navigate away from signup.
-    if(verifiedPhone){
-      try{
+    // Bind exactly the channel verified before account creation to this Firebase UID.
+    try{
+      if(verifiedPhone){
         const claim = await firebase.app().functions("asia-south1")
           .httpsCallable("claimVerifiedPhone")({phone:verifiedPhone});
-        if(!claim.data?.phoneVerified){
-          throw new Error("Mobile verification could not be linked to this account.");
-        }
-        await user.getIdToken(true);
-      }catch(error){
-        // This UID was created moments ago and has no business data yet.
-        // Roll back its empty profile so the user can safely retry signup.
-        try{ await db.collection("users").doc(user.uid).delete(); }catch(_){}
-        try{ await user.delete(); }catch(_){}
-        throw error;
+        if(!claim.data?.phoneVerified) throw new Error("Mobile verification could not be linked to this account.");
+      }else if(verifiedEmail){
+        const claim = await firebase.app().functions("asia-south1")
+          .httpsCallable("claimVerifiedEmail")({email:verifiedEmail});
+        if(!claim.data?.emailVerified) throw new Error("Email verification could not be linked to this account.");
+      }else{
+        throw new Error("Complete one verification method before creating the account.");
       }
+      await user.getIdToken(true);
+    }catch(error){
+      // A just-created UID has no business data yet; remove its empty profile and Auth user.
+      try{ await db.collection("users").doc(user.uid).delete(); }catch(_){}
+      try{ await user.delete(); }catch(_){}
+      throw error;
     }
 
-    await user.sendEmailVerification();
+    if(!verifiedEmail) await user.sendEmailVerification();
     return result;
   }finally{
     window.__ksSignupInProgress = false;
