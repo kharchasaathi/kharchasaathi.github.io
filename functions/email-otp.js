@@ -2,7 +2,7 @@
 const crypto = require("node:crypto");
 function normalizeOtpEmail(value) {
   const email = String(value || "").trim().toLowerCase();
-  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
   return email;
 }
 function emailOtpKey(email, pepper) {
