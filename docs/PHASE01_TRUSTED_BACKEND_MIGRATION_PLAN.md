@@ -237,3 +237,69 @@ Target storage:
 ### Approval gates
 
 No Admin login code, production Admin account, password secret, allowlist file, Firebase custom claim, Rules, or production configuration is created/changed by this design update. Before implementation, owner must approve the credential model (shared password risk versus individual credentials), confirm which emails are actually enabled, and approve the private backend runtime/secret storage. Never add `admin123` as a production password.
+
+
+## 12. Revised Admin onboarding — Google email proof, personal password and passkeys
+
+This section supersedes the earlier shared-password login proposal in Section 11. The owner has selected individual Admin passwords created by each approved Admin. Do not implement a shared `admin123` password.
+
+### Owner-controlled invitation allowlist
+
+- The private backend allowlist currently contains exactly one approved address: `abidalimohammad94@gmail.com`.
+- No other address is authorized unless the owner explicitly provides and approves it.
+- Store the allowlist in a private backend-controlled configuration store/file outside this public GitHub Pages repository. Only the trusted backend can read or change it. Record who added an address and when.
+- The allowlist means "eligible to register as Admin"; it does not itself create an account or grant a session.
+
+### Admin sign-up flow
+
+1. User opens the floating bottom-right Admin icon and chooses **Admin Sign Up**.
+2. User enters the email address.
+3. Backend checks the normalized address against the private allowlist. If absent, show the exact user-facing message: **"Your email is not registered as an admin."** Do not disclose which addresses are on the allowlist.
+4. If eligible, use Google Sign-In / OAuth to let the user select and authenticate the Google account on their device. Request only the minimum identity scopes needed (email and basic profile). Verify the Google ID token on the trusted backend: issuer, audience/client ID, signature, expiry, subject, and verified email claim. The authenticated Google email must match the allowlisted email. Do not treat a typed email, browser Gmail account picker, or unverified client response as proof.
+5. If Google identity does not match the approved email, deny registration. Do not create an Admin account.
+6. After successful email proof, show **Create password** and **Re-enter password** fields. Validate equality and a strong password policy; never log or expose the password.
+7. Create/link the Firebase Authentication identity securely. Preserve an existing UID if the approved email already has a legitimate account; do not create duplicate UIDs or link identities based only on matching email text. The trusted backend assigns the Admin custom claim only after allowlist and Google verification succeed.
+8. Show a success confirmation and allow the Admin to sign in. Do not create a customer trial or subscription for this Admin.
+
+Google Sign-In verifies control of the Google account without sending an OTP. It is not a guarantee that the user's device is malware-free. If a Google account has no verified email claim, registration must fail safely.
+
+### Admin login and password recovery
+
+- Admin signs in using the registered email and the personal password they created. The backend/Firebase Auth verifies credentials; authorization still requires the server-assigned Admin claim and current allowlist status.
+- **Forgot password** uses Firebase Authentication's email password-reset action link (or an equivalent signed, expiring email link). No SMS OTP, WhatsApp OTP or email OTP is used for Admin password recovery.
+- Reset links must be single-use/short-lived according to provider behavior, and success/failure responses must not reveal whether an arbitrary email is registered. Rate-limit reset requests.
+- Admin notification emails (security alerts, account changes, service notices) go to the verified Google email. Provide unsubscribe/preferences only for non-essential notices; security-critical notices remain deliverable as legally permitted.
+- Do not use the Admin's Gmail OAuth access token to read inbox contents or send mail as the Admin. The app only needs verified identity and a destination address for notifications.
+
+### Fingerprint / biometric login
+
+- Support passkeys / WebAuthn where browser, Android/iOS device and platform authenticator support it. The device may unlock the passkey using fingerprint, face recognition or device PIN.
+- The website/backend must never collect or store fingerprint/face images or biometric templates. The device's authenticator performs local biometric verification; the server receives a cryptographic passkey assertion.
+- Offer password login as recovery/fallback and provide a way to revoke lost-device passkeys after re-authentication.
+- Passkeys are an optional follow-on after the basic email-proof + personal-password flow is secure and tested.
+
+### Admin privileges and isolation
+
+- Each Admin maps to one Firebase UID and only that UID's `users/{uid}` data. Admin status removes trial/subscription payment gating for that account, but does not grant access to another Admin's data.
+- Admin users receive no 14-day customer trial; ordinary customer trial behavior remains 14 days and unchanged.
+- Every privileged server endpoint verifies the Firebase ID token, Admin custom claim, allowlist status, and UID ownership. Client-side flags/localStorage are never authorization.
+- Firestore Rules prevent clients from modifying Admin claims, allowlist, subscription/trial entitlement, or other trusted fields.
+
+### Security and acceptance tests
+
+- Allowlisted address + matching Google verified identity: proceed to password creation.
+- Non-allowlisted address: show exactly "Your email is not registered as an admin." and create no account.
+- Typed allowlisted email but different Google account: DENY.
+- Google token invalid, expired, wrong audience/issuer, or email not verified: DENY.
+- Password fields mismatch or fail policy: do not create account.
+- Successful registration creates/links exactly one UID and server-issued Admin claim.
+- Forgot-password sends an email action link only; no OTP is sent.
+- Admin login and password reset are rate-limited and do not leak account existence.
+- Passkey works on supported devices; unsupported devices retain password fallback; lost passkey can be revoked securely.
+- Admin A cannot access Admin B's profile, business data, ledger, Khata, sales, stock, expenses, archives or exports.
+- Admin has no trial/subscription paywall; ordinary users retain their existing 14-day trial.
+- Logout/account switching clears cached data and passkey/session state appropriately.
+
+### Implementation boundary and approval
+
+This is an approved product design, not proof of implementation. No live Admin account, allowlist secret store, Auth provider setting, custom claim, password, passkey, Firestore Rule, email provider or production configuration has been changed by this documentation update. Implementation must first verify the existing Firebase Auth provider configuration and current user/UID migration behavior, then be delivered in isolated stages with emulator tests and explicit owner approval before production rollout.
