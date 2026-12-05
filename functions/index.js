@@ -267,7 +267,16 @@ exports.sendEmailOtp = onCall(
       const config = emailOtpConfig();
       const key = emailOtpKey(email, config.pepper);
       const ref = getFirestore().collection("_emailOtpChallenges").doc(key);
+      const ip = String(request.rawRequest?.ip || "unknown");
+      const ipThrottle = getFirestore().collection("_emailOtpIpThrottle").doc(hashKey(ip));
       const now = Date.now(), otp = generateEmailOtp();
+      await getFirestore().runTransaction(async tx => {
+        const snap = await tx.get(ipThrottle), state = snap.exists ? snap.data() : {};
+        const start = Number(state.windowStart || now);
+        const count = start + 60 * 60 * 1000 < now ? 0 : Number(state.count || 0);
+        if (count >= 20) throw new HttpsError("resource-exhausted", "Too many email code requests from this network. Try again later.");
+        tx.set(ipThrottle, { windowStart: count ? start : now, count: count + 1, updatedAt: FieldValue.serverTimestamp() });
+      });
       await getFirestore().runTransaction(async tx => {
         const snap = await tx.get(ref), previous = snap.exists ? snap.data() : {};
         const created = previous.createdAt?.toMillis?.() || 0;
