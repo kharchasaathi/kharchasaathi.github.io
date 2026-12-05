@@ -1,5 +1,5 @@
 # KHARCHASAATHI — MASTER DEVELOPMENT ROADMAP
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 Repository: https://github.com/kharchasaathi/kharchasaathi.github.io
 Website: https://kharchasaathi.in
 Default branch: main
@@ -10,10 +10,11 @@ Default branch: main
 Continue the existing KharchaSaathi Business Manager. Do not rebuild it. Prepare a secure, financially reliable, English-only, global-ready multi-user SaaS for a target distribution of approximately 190 countries, then release the Android app through Google Play.
 
 ## Verified baseline at roadmap preparation
-- Main SHA: `1394e1334232917e83198da0036e82abbbfe2ab3` (PR #88 merge).
-- PR #88: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/88
-- Firebase Hosting run: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47025580858
-- User-provided screenshots showed PR #88 merged and Firebase deployment successful.
+- Live main SHA verified 2026-12-05: `b601379f8553e4c53878778b24e8795ec395b582`.
+- Firestore Rules workflow run: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47290599993 (success; Rules Emulator tests passed).
+- Firebase Hosting workflow run: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47290599981 (success).
+- Main branch protection reported `protected: false` at audit time.
+- These Actions results verify CI/deployment workflow outcomes, not live Firebase Console settings or live-site behavior.
 - Re-fetch main, PRs, Actions and production state before every new work cycle. The SHA above is not assumed to remain current.
 
 ## Existing modules — preserve
