@@ -149,10 +149,13 @@ exports.sendPhoneOtp = onCall(
       const key = phoneKey(phone, s.hash);
       const db = getFirestore();
       const challengeRef = db.collection("_phoneOtpChallenges").doc(key);
+      const registryRef = db.collection("_verifiedPhoneRegistry").doc(key);
       const now = Date.now();
       const otp = generateOtp();
       const digest = hashOtp(phone, otp, s.hash);
       await db.runTransaction(async (tx) => {
+        const registrySnap = await tx.get(registryRef);
+        if (registrySnap.exists) throw new HttpsError("already-exists", "This mobile number is already registered.");
         const snap = await tx.get(challengeRef);
         const previous = snap.exists ? snap.data() : {};
         const created = previous.createdAt?.toMillis?.() || 0;
@@ -247,14 +250,18 @@ exports.claimVerifiedPhone = onCall(
     if (!request.auth) throw new HttpsError("unauthenticated", "Sign in to finish phone verification.");
     const phone = normalizeIndianMobile(request.data?.phone);
     const secret = otpHashSecret.value();
-    const ref = getFirestore().collection("_phoneOtpChallenges").doc(phoneKey(phone, secret));
+    const key = phoneKey(phone, secret);
+    const ref = getFirestore().collection("_phoneOtpChallenges").doc(key);
+    const registryRef = getFirestore().collection("_verifiedPhoneRegistry").doc(key);
     const db = getFirestore();
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
+      const registry = await tx.get(registryRef);
       if (!snap.exists) throw new HttpsError("failed-precondition", "Verify the OTP first.");
       const data = snap.data();
       if (!data.verifiedAt || isExpired(data.expiresAt)) throw new HttpsError("failed-precondition", "Phone verification has expired. Verify again.");
-      if (data.claimedUid && data.claimedUid !== request.auth.uid) throw new HttpsError("already-exists", "This mobile number is already linked to another account.");
+      if (registry.exists && registry.data().uid !== request.auth.uid) throw new HttpsError("already-exists", "This mobile number is already linked to another account.");
+      tx.set(registryRef, { uid: request.auth.uid, verifiedAt: FieldValue.serverTimestamp() }, { merge: true });
       tx.update(ref, { claimedUid: request.auth.uid, claimedAt: FieldValue.serverTimestamp() });
     });
     const auth = getAuth();
