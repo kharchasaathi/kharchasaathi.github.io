@@ -182,3 +182,58 @@ Phase 01 may be marked COMPLETED only when all of the following have evidence:
 9. Approved deployment and post-deployment verification evidence are recorded.
 
 **Current decision: BLOCKED / NOT COMPLETED.** This is a migration design and execution plan, not a production security fix.
+
+## 11. Admin access model — owner-managed email allowlist
+
+### Requested product behavior
+
+- The Admin entry point must be a small floating icon at the bottom-right of the dashboard, not a prominent item in the normal user navigation or a control that overlaps the user-facing content.
+- Selecting it opens a dedicated Admin sign-in screen/modal. The icon's visibility is not an authorization control.
+- Only owner-approved email addresses may obtain Admin access. Initial allowlist candidate supplied by the owner: `abidalimohammad94@gmail.com`. A second address, `abidmeerza.6@gmail.com`, was supplied as an example of a future addition and must not be enabled until the owner explicitly confirms it.
+- Every allowlisted email maps to its own Firebase Authentication UID and its own `users/{uid}` data namespace. Admins must never see, query, export or modify another Admin's business data by virtue of Admin status.
+- Admin access bypasses customer trial/subscription gating and provides the app's paid features without a subscription. This is an entitlement exemption, not cross-user data access.
+- The current 14-day customer trial remains unchanged for ordinary users.
+
+### Credential and storage security
+
+The requested shared password `admin123` is weak and must not be used in production. Do not commit plaintext passwords, password hashes, or the Admin email list into this public GitHub Pages repository, browser JavaScript, HTML, Firebase Remote Config, or any downloadable client file. A file under this public repository is not a private backend file.
+
+Target storage:
+- Keep the Admin email allowlist in a private backend-only configuration file or server-controlled database collection, outside the public static hosting tree. Changes require owner authorization and an audit record.
+- Keep the shared Admin password as a Secret Manager secret (or equivalent backend secret), never in source control. If password verification is implemented locally by the backend, store only a modern salted password hash (Argon2id/scrypt) and compare server-side. Never return the secret/hash to the browser.
+- Prefer individual Admin credentials with MFA/passkeys. If the owner still requires one shared password, explicitly accept the risk that compromise of one Admin credential affects every allowlisted Admin; enforce strict rate limits, lockout/backoff, audit alerts and periodic rotation.
+- The email must be verified and match the allowlist exactly after normalization. Do not trust a client-supplied email, hidden button, localStorage flag, or Firestore field to grant Admin privileges.
+
+### Authentication and authorization flow
+
+1. Admin enters email and password in the dedicated Admin sign-in view.
+2. A trusted backend verifies the password secret, verifies the email is allowlisted and verified, and applies abuse/rate-limit controls.
+3. Backend issues a Firebase custom token for that exact user's existing UID (or securely links an existing Auth identity without replacing its UID). Admin custom claim is assigned only by Admin SDK on the trusted backend.
+4. Client signs in using the custom token and obtains entitlement state from a trusted server-owned record.
+5. Server-side authorization checks the Admin claim on every privileged operation. Firestore Rules deny clients from writing Admin claims, plan, trial, subscription or other trusted fields.
+6. For Admin users, the server creates/maintains an entitlement exemption such as `accountType: "admin"` / `subscriptionExempt: true`; do not create a customer trial or paid subscription record for them. The precise schema must be finalized against current entitlement checks before implementation.
+7. Data reads/writes remain UID-scoped. An Admin dashboard may manage only the signed-in Admin's own business data unless a separately designed, explicitly authorized support workflow is approved. No Admin-to-Admin data access.
+
+### UI placement and accessibility
+
+- Fixed bottom-right floating Admin icon, with safe-area spacing on mobile and enough z-index to remain reachable without covering critical controls.
+- Small neutral icon, accessible label/title "Admin login", keyboard focus, visible focus state and adequate touch target.
+- Keep the normal user Login/Signup flows unchanged. Do not expose an Admin tab inside the ordinary user navigation.
+- The Admin icon may be visible to all visitors; only backend authentication grants access. Do not rely on hiding it.
+
+### Required tests
+
+- Non-allowlisted email + correct shared password: DENY.
+- Allowlisted email + wrong password: DENY.
+- Allowlisted but unverified email: DENY until verified.
+- Allowlisted email + correct credential: Admin claim issued for that UID only.
+- Admin account receives no 14-day trial and no subscription payment prompt.
+- Ordinary user still receives the existing 14-day trial.
+- Admin A cannot read/write Admin B's profile, business snapshots, ledger, Khata, sales, stock, expenses, reset archives or exports.
+- Normal user cannot grant itself Admin, alter allowlist, set subscription exemption or invoke Admin endpoints.
+- Repeated failures, credential stuffing and distributed attempts trigger rate limits and alerts without locking out unrelated ordinary users.
+- Account switching/logout clears prior Admin state and cached data.
+
+### Approval gates
+
+No Admin login code, production Admin account, password secret, allowlist file, Firebase custom claim, Rules, or production configuration is created/changed by this design update. Before implementation, owner must approve the credential model (shared password risk versus individual credentials), confirm which emails are actually enabled, and approve the private backend runtime/secret storage. Never add `admin123` as a production password.
