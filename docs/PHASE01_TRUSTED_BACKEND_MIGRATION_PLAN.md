@@ -189,7 +189,7 @@ Phase 01 may be marked COMPLETED only when all of the following have evidence:
 
 - The Admin entry point must be a small floating icon at the bottom-right of the dashboard, not a prominent item in the normal user navigation or a control that overlaps the user-facing content.
 - Selecting it opens a dedicated Admin sign-in screen/modal. The icon's visibility is not an authorization control.
-- Only owner-approved email addresses may obtain Admin access. Initial allowlist candidate supplied by the owner: `abidalimohammad94@gmail.com`. A second address, `abidmeerza.6@gmail.com`, was supplied as an example of a future addition and must not be enabled until the owner explicitly confirms it.
+- The owner has explicitly approved exactly one initial Admin email: `abidalimohammad94@gmail.com`. No other email is approved or enabled. Add further emails only after the owner explicitly supplies and approves each address.
 - Every allowlisted email maps to its own Firebase Authentication UID and its own `users/{uid}` data namespace. Admins must never see, query, export or modify another Admin's business data by virtue of Admin status.
 - Admin access bypasses customer trial/subscription gating and provides the app's paid features without a subscription. This is an entitlement exemption, not cross-user data access.
 - The current 14-day customer trial remains unchanged for ordinary users.
