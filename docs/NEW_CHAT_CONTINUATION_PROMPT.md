@@ -1,72 +1,73 @@
-# KHARCHASAATHI — NEW CHAT HANDOVER
+# KHARCHASAATHI — NEW CHAT CONTINUATION PROMPT
 
-Continue the existing project; never rebuild from scratch.
+Continue the existing KharchaSaathi repository and product. Never rebuild from scratch.
 
-## Start here
-1. Read `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md` (single master roadmap).
-2. Read `docs/KHARCHASAATHI_MASTER_PHASE_TRACKER.md` (current task status).
-3. Read `docs/RESET_DATA_SAFETY.md` before any reset/backup-related work.
-4. Fetch live GitHub main SHA, branches, PRs, Actions/logs and deployment status. The repository is authoritative; this handover is not proof of current state.
+## Read first
+1. `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md` — single master workflow Phase 00–11.
+2. `docs/KHARCHASAATHI_MASTER_PHASE_TRACKER.md` — current verified status and evidence.
+3. `docs/PHASE01_FIREBASE_SECURITY_AUDIT.md` — detailed Phase 01 repository audit.
+4. `docs/RESET_DATA_SAFETY.md` — before reset/backup/destructive work.
 
 ## Project
 - Repository: https://github.com/kharchasaathi/kharchasaathi.github.io
 - Website: https://kharchasaathi.in
-- Default branch: main
+- Main branch: `main`
 - Frontend: HTML/CSS/JavaScript
 - Backend: Firebase Authentication + Cloud Firestore
-- Existing app: Business Manager / Mini ERP / planned SaaS
+- Product: Business Manager / Mini ERP / SaaS
+- Target: website and Android app share the same Firebase backend and account identity. The Android app does not require a `www` domain.
 
-## Last verified baseline (2026-12-05; re-verify before work)
-- Main SHA: `b601379f8553e4c53878778b24e8795ec395b582`.
-- Firestore Rules Emulator workflow: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47290599993 (success).
-- Firebase Hosting workflow: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47290599981 (success).
-- Main branch protection was reported disabled at audit time.
-- Read `docs/PHASE01_FIREBASE_SECURITY_AUDIT.md`: Phase 01 remains blocked pending live Firebase Console verification, protected-field Rules/backend work, server-trusted Admin authorization, App Check/API/Storage checks and explicit owner approval.
-- These CI results do not prove deployed Firebase Rules or live-site behavior. Fetch latest main before work.
+## Latest verified baseline (2026-12-05; always re-fetch before work)
+- Main SHA: `f8687b091c5612801ea21a0f7234c31fd0a613e9`.
+- PR #93 merged: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/93
+- Business Modules Validation #47490668833 PASS: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490668833
+- Firebase Hosting #47490700367 PASS: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490700367
+- GitHub Pages #47490699621 PASS: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490699621
+- Live website opened successfully on 2026-12-05.
+- Main branch protection was reported disabled at baseline check.
+- PR #92 (OTP design docs) and PR #91 (older baseline/security docs) were open at the baseline check; fetch and reconcile before further work.
+- Historical PR #88 is merged work, not the current main SHA.
 
-## Existing modules to preserve
-Dashboard, Business Profile, Categories, Stock/FIFO, Sales, Credit Sales/Collections, Customer Credit Khata, Services, Daily Ledger, Expenses, Withdrawals, opening/closing balances, profit and existing GST calculations, Finance Bar, Accounting Audit, Firebase Sync, Login/Signup/Password Reset, PWA, Financial Overview and Reset tools.
+## Phase status
+- Phase 00: COMPLETED for the 2026-12-05 baseline cycle. Re-run baseline checks every new work cycle.
+- Phase 01: AUDITING / APPROVAL_REQUIRED for production changes. Repository audit and owner-provided Firebase Console screenshot review are recorded, but security fixes, tests and production verification are not complete.
+- Phases 02–07, 09–11: follow tracker status; do not claim completion without evidence.
+- Phase 08: OTP design work exists; implementation and provider delivery are not complete.
+
+## Phase 01 — latest owner-provided Firebase Console evidence
+- Firestore Rules screenshot: authenticated UID-scoped `/users/{userId}/{document=**}` rule and default-deny catch-all; screenshot does not show public `allow true`. Verify current deployed Rules/version before changes.
+- App Check APIs: Firestore and Authentication both Monitoring, 0% verified / 100% unverified at capture.
+- App Check Apps: two Web Apps (`KharchaSaathi Web`, `kharchasaathi-web`) both show Register and no attestation provider. Match their Firebase App IDs with source config before registering.
+- Authentication providers: Email/Password and Google enabled. Phone provider not shown enabled. SMS MFA panel indicated upgrade required; MFA is distinct from first-time phone verification.
+- Authentication Users: 12 visible accounts are testing-only; owner said they may be removed. Do not delete without explicit cleanup confirmation and project verification.
+- Account linking: “Link accounts that use the same email” selected. Implement secure authenticated provider linking; do not merge solely by matching email text.
+- Authorized domains: `localhost`, `kharchasaathi-main.firebaseapp.com`, `kharchasaathi-main.web.app`, `kharchasaathi.in`. No `www.kharchasaathi.in` requirement currently. Android app OAuth identity/config is separate.
+- Password policy, User actions, Blocking functions, activity logging, signup quota, SMS region policy, Fraud Defense, Storage, API restrictions and backend endpoints still need inspection.
+
+## Critical security findings
+- Repository Rules are UID-scoped, but owner can write own root user document including subscription/trial fields such as `plan`, `trialStartedAt`, `trialEndsAt`, `subscriptionActive`. Protect server-owned entitlements using trusted backend and restrictive Rules after field/write-path inventory.
+- No server-trusted Admin custom-claim/Admin SDK authorization was identified in repository audit. Reauthentication is not Admin authorization.
+- No App Check integration or Storage Rules/trusted backend was evidenced in inspected repository files. Live Firebase Console may contain external configuration; inspect rather than assume.
+- App Check should remain Monitoring until correct app registration and verified legitimate requests; do not enforce prematurely.
+
+## Preserve existing modules and work
+Dashboard, Profile, Categories, Stock/FIFO, Sales, Credit Sales/Collections, Customer Khata, Services, Daily Ledger, Expenses, Withdrawals, opening/closing balances, profit, GST, Finance Bar, Accounting Audit, Firebase Sync, Login/Signup/Password Reset, PWA, Financial Overview and Reset.
 Daily Ledger and Customer Khata are separate.
+Preserve/regression-test PR #45, #54–#59, #69–#77, #87 and #88; do not rebuild them.
 
-## Completed work to preserve (verify source)
-PR #45, #54, #55, #56, #57, #58, #59, #69–#77, #87 and #88. Do not duplicate. Regression-test relevant behavior.
+## Mandatory rules
+- Verify latest GitHub state before each cycle.
+- Inspect exact source before editing.
+- Do not change production Firestore Rules, Firebase settings, secrets, credentials, IAM or provider configuration without showing exact proposed changes and obtaining explicit user approval.
+- No destructive account deletion, reset, migration or restore without explicit approval and backup where relevant.
+- Do not expose secrets or ask for passwords, OTP, card number, CVV or PIN.
+- Tests must run on the exact commit being reported.
+- PR merge and deployment are separate; verify both.
+- Label screenshot observations, code review, CI, manual testing and production verification separately.
+- Do not mark a phase complete before exit criteria pass.
 
-## Current master execution order
-- Phase 00: GitHub/deployment/project baseline.
-- Phase 01: Firebase Security Rules, Auth, UID isolation, Admin authorization (P0).
-- Phase 02: Financial and Customer Khata integrity (P0).
-- Phase 03: Secure Admin, usage reporting and server-enforced quotas.
-- Phase 04: Backup, restore and disaster recovery.
-- Phase 05: Firestore scalability, multi-device and concurrency.
-- Phase 06: English-only UI and mobile UX.
-- Phase 07: Global currency and flexible tax engine.
-- Phase 08: OTP and fake-account abuse protection.
-- Phase 09: 7-day trial, India ₹49/month and global subscription billing.
-- Phase 10: Privacy, legal and production QA.
-- Phase 11: Private beta, Android packaging and Google Play global release.
-Follow the detailed scope and exit criteria in the master roadmap.
+## Reporting
+For every meaningful update include current Phase/task, completed/pending/blocked items, evidence-based progress, branch/SHA, PR, CI run, deployment status, links, next exact action and required owner approval.
 
-## Critical security warning
-A prior Firebase Console screenshot showed public Firestore access via `allow read, write: if true;`. Verify the currently deployed Rules directly in Firebase Console. Treat as a critical exposure until proven otherwise. Propose least-privilege UID-scoped rules and test two accounts. Do not change production Rules, credentials, permissions or secrets without explicit user approval.
-
-## Financial safety
-Preserve existing Sales, Khata, Collection and Daily Ledger data. PR #57/#88 accounting behavior must be regression-tested. Never rewrite historical payments/ledger entries or run destructive migrations without explicit approval and verified backups.
-
-## Work reporting
-For every meaningful update report:
-- Current Phase and task.
-- Completed / pending / blocked tasks.
-- Phase and overall progress based only on verified tasks.
-- Branch and exact HEAD SHA.
-- PR number/state.
-- Latest CI run/result/link.
-- Deployment status/link.
-- Evidence and next exact action.
-- Any user approval/action required.
-
-Use statuses: NOT_STARTED, AUDITING, PLANNED, IN_PROGRESS, TESTING, BLOCKED, APPROVAL_REQUIRED, COMPLETED, DEPLOYED.
-
-At a major milestone update the tracker. At a chat handover, refresh this file with current verified SHA, PRs, Actions, deployment, blockers and next task. Never invent remaining message/context quota; it is not exposed.
-
-## First task
-Start Phase 00 by verifying live GitHub state. Then begin Phase 01 security audit. Show findings and exact proposed production Rules before requesting approval for any production change.
+## Next exact work
+Continue Phase 01: inspect remaining Authentication Settings (Password policy, User actions, Blocking functions, activity logging, sign-up quota, SMS region policy, Fraud Defense), then Storage and API/backend settings. In parallel inventory Firestore fields/client write paths and prepare protected entitlement/Admin Rules design plus emulator tests. Do not publish production changes without explicit approval.

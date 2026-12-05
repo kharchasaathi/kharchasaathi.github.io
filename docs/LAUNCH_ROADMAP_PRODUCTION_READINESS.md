@@ -1,180 +1,449 @@
-# KHARCHASAATHI — MASTER DEVELOPMENT ROADMAP
+# KHARCHASAATHI — MASTER DEVELOPMENT WORKFLOW
 Last updated: 2026-12-05
 Repository: https://github.com/kharchasaathi/kharchasaathi.github.io
 Website: https://kharchasaathi.in
 Default branch: main
 
-> This is the single source of truth for the forward development plan. It is a plan, not evidence that work is complete. Live GitHub, Firebase Console, CI and deployment evidence always override historical notes.
+> Single source of truth for the development plan. This document defines scope and exit criteria; it is not itself proof that implementation is complete. Live GitHub, Firebase Console, CI, deployment and test evidence take precedence over historical notes.
 
-## Mission
-Continue the existing KharchaSaathi Business Manager. Do not rebuild it. Prepare a secure, financially reliable, English-only, global-ready multi-user SaaS for a target distribution of approximately 190 countries, then release the Android app through Google Play.
+## 1. Main Objective
 
-## Verified baseline at roadmap preparation
-- Live main SHA verified 2026-12-05: `b601379f8553e4c53878778b24e8795ec395b582`.
-- Firestore Rules workflow run: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47290599993 (success; Rules Emulator tests passed).
-- Firebase Hosting workflow run: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47290599981 (success).
-- Main branch protection reported `protected: false` at audit time.
-- These Actions results verify CI/deployment workflow outcomes, not live Firebase Console settings or live-site behavior.
-- Re-fetch main, PRs, Actions and production state before every new work cycle. The SHA above is not assumed to remain current.
+Continue the existing KharchaSaathi project. Do not rebuild from scratch. Preserve the existing GitHub repository, website, Firebase backend, Firestore data model, business modules, financial calculations, authentication, UI and prior development.
 
-## Existing modules — preserve
-Business Dashboard, Business Profile, Categories, Stock/FIFO batches, Sales, Credit Sales/Collections, Customer Credit Khata Book, Mobile Repair/Services, Daily Ledger, Income/Expenses, Withdrawals, Opening/Closing Balances, Profit and existing GST calculations, Universal Finance Bar, Accounting Audit, Firebase Auth/Firestore sync, Login/Signup/Password Reset, PWA, Financial Overview and Reset tools.
+Develop through Phase 00–11. Each phase records scope, tasks, dependencies, completion criteria, validation, GitHub evidence, deployment status and remaining work. A phase is COMPLETED only when its defined exit criteria are evidence-backed. Independent tasks may proceed while another task is blocked, but a later phase must not be represented as completed prematurely.
 
-Daily Ledger and Customer Credit Khata Book must remain separate modules with separate histories and reset behavior. Never change or delete real customer, sales, payment, Khata or ledger data as part of ordinary UI work.
+Final goal: a secure, reliable, English-only, global-ready, multi-currency, configurable-tax, multi-user Business Management SaaS, with an Android application and Google Play release.
 
-## Completed work to preserve — verify current source before relying on it
-- PR #45: Credit synchronization, legacy reconciliation, idempotency and pending reminders.
+## 2. Existing Project Details
+
+- Project: KharchaSaathi
+- Repository: `kharchasaathi/kharchasaathi.github.io`
+- GitHub: https://github.com/kharchasaathi/kharchasaathi.github.io
+- Default branch: `main`
+- Website / primary web app: https://kharchasaathi.in
+- Frontend: HTML, CSS, JavaScript
+- Backend: Firebase Authentication + Cloud Firestore
+- Hosting: GitHub Pages and Firebase Hosting workflows are both present; verify their current role and deployment output on each cycle.
+- Product: Business Management / Mini ERP / SaaS
+
+### Current verified GitHub baseline (2026-12-05)
+
+- Main SHA: `f8687b091c5612801ea21a0f7234c31fd0a613e9`
+- PR #93 merged: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/93
+- PR #93 merge SHA: `f8687b091c5612801ea21a0f7234c31fd0a613e9`
+- Business Modules Validation run #47490668833: PASS — https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490668833
+- Firebase Hosting run #47490700367: PASS — https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490700367
+- GitHub Pages run #47490699621: PASS — https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490699621
+- Live website opened successfully on 2026-12-05: https://kharchasaathi.in
+- Main branch protection was reported `protected: false` at audit time.
+- Open PRs observed: #92 (OTP design documentation), #91 (older Phase 00/security baseline documentation). Re-check and reconcile before closing/merging; do not assume their current state.
+- PR #88 remains historical completed work; it is not the current main SHA.
+
+Always fetch the latest main SHA, branches, PRs, Actions, logs and deployment status before each new work cycle. Never treat this baseline as permanently current.
+
+## 3. Existing Modules — Preserve
+
+- Business Dashboard
+- Business Profile
+- Product Categories
+- Stock Management
+- FIFO Purchase Batches
+- Sales Management
+- Credit Sales & Collections
+- Customer Credit Khata Book
+- Mobile Repair / Service Management
+- Daily Ledger
+- Income & Expenses
+- Withdrawals
+- Opening & Closing Balance
+- Profit Calculations
+- Existing GST Calculations
+- Universal Finance Bar
+- Accounting Audit
+- Firebase Cloud Synchronization
+- Login / Signup / Password Reset
+- PWA Support
+- Financial Overview
+- Business Data Reset
+
+Daily Ledger and Customer Credit Khata Book must remain separate modules, with separate navigation, records and safety behavior. Do not remove existing modules or rewrite financial history.
+
+### Existing work to preserve — do not rebuild
+
+- PR #45: Credit synchronization / idempotency work.
 - PR #54: Khata navigation/UI.
-- PR #55: Khata payment history and print/PDF.
-- PR #56: Khata write/date/allocation safety.
-- PR #57: Credit-payment investment/profit/tax posting and idempotency.
+- PR #55: Payment history and Print/PDF improvements.
+- PR #56: Khata data safety and validation.
+- PR #57: Credit payment ledger posting.
 - PR #58: Global reset protection and usage estimate.
-- PR #59: Dedicated Khata backup/reset and per-user usage estimate.
-- PR #69–#77: Financial Overview and compact UI changes.
+- PR #59: Dedicated Khata backup/reset and usage estimate.
+- PR #69–#77: Financial Overview and related UI/financial work.
 - PR #87: Daily Ledger archive safety.
-- PR #88: Daily Ledger partial-credit installment reconciliation by actual posting date.
-Do not duplicate these features; perform regression tests and fill verified gaps only.
+- PR #88: Partial credit installment reconciliation by posting date.
 
-## Master phase order and release gates
+Verify current code and regression behavior; do not assume a prior PR proves current production behavior.
 
-### PHASE 00 — Repository, deployment and project baseline (start here)
-- Fetch latest main SHA, branches, open/recent PRs, changed files and Actions.
-- Inspect latest CI failures/logs, Firebase Hosting and GitHub Pages deployments.
-- Verify live website availability and current production code.
-- Review this roadmap, continuation prompt and `docs/RESET_DATA_SAFETY.md`.
-- Inventory modules, known issues, backend services and existing test coverage.
-**Exit:** dated baseline with exact SHA, PR/CI/deployment evidence and prioritized task list.
+## 4. Master Phase Workflow
 
-### PHASE 01 — Firebase security and backend foundation (P0, public-launch blocker)
-- Verify deployed Firestore Security Rules directly in Firebase Console; repository code alone cannot prove deployed rules.
-- A prior screenshot showed `allow read, write: if true;`. Treat as a critical exposure until current deployed rules are checked.
-- Design least-privilege UID-scoped rules for `users/{uid}`, `data`, `settings`, `ledger`, `ledgerPostings` and all related records.
-- Audit Firebase Authentication, Google Sign-In, password reset, account deletion, sessions, App Check, API restrictions, Cloud Functions/Worker endpoints and secrets.
-- Establish server-trusted Admin authorization; never trust hidden UI or client-side role flags.
-- Test unauthenticated denial and two-user cross-account isolation, including nested paths and query behavior.
-- Audit XSS/dynamic `innerHTML`, old localStorage admin-password patterns, and server-side input validation.
-**Approval gate:** show exact proposed production Rules and test evidence; obtain explicit user approval before changing production Rules, credentials, permissions or secrets.
-**Exit:** no public Firestore access; UID isolation, unauthenticated denial and Admin authorization pass with evidence.
+### PHASE 00 — PROJECT AUDIT & BASELINE
+Priority: P0; start every new work cycle.
 
-### PHASE 02 — Financial accounting and Customer Khata integrity (P0)
-- End-to-end test Customer creation/search, duplicates, opening balance, historical entries, multi-product lines, editing and page balance recalculation.
-- Test cash/UPI, partial/full/multiple payments, FIFO allocation, references, receipts, payment history and duplicate submissions.
-- Verify Sales ↔ Khata ↔ Collections ↔ Daily Ledger consistency.
-- Regression-test PR #45 and PR #57 posting behavior and PR #88 actual posting-date reconciliation.
-- Test proportional investment, profit and tax, GST/tax ON/OFF sale-time snapshots, multiple-sale allocations, retries, failed writes, idempotency and historical ledger fallback.
-- Test pending reminders, cross-customer isolation, Print/PDF and payment correction workflow.
-- Test Stock/FIFO, Sales, Services, Expenses, Withdrawals, Profit, existing tax calculations and Reset regressions.
-**Safety:** use isolated test accounts/data. Never rewrite or delete production financial history without explicit approval.
-**Exit:** financial totals reconcile; partial/full/duplicate/retry/failure cases pass; no silent loss or duplicate posting.
+Tasks:
+1. Verify latest main SHA, active branches, open/merged PRs and changed files.
+2. Inspect latest GitHub Actions, failed jobs and logs.
+3. Verify Firebase Hosting and GitHub Pages deployment jobs independently.
+4. Open the live website and record whether it responds; distinguish page availability from full feature verification.
+5. Inventory existing modules, frontend, Firebase project/configuration, data paths and tests.
+6. Review previous roadmap, continuation notes, reset safety notes and prior development.
+7. Record existing bugs, blockers, deployment differences and outstanding approvals.
+8. Maintain baseline tracker and exact evidence URLs.
 
-### PHASE 03 — Secure Admin, usage reporting and quota enforcement (P0/P1)
-- Admin-only user list, account state, per-user Firestore usage estimate/breakdown and measurement timestamp.
-- Admin-assigned per-user quota, remaining capacity and threshold warnings (e.g. 75/90/100%).
-- Enforce quotas through trusted backend/server-side checks; a UI-only quota is not enforcement.
-- Separate per-user estimates from project-wide Firebase usage/billing.
-- Document estimate limitations (indexes/overhead and billing meter differences).
-**Exit:** Admin authorization, reports, quota assignment and server-side enforcement pass.
+Documents to maintain:
+- `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md` (this master workflow)
+- `docs/NEW_CHAT_CONTINUATION_PROMPT.md`
+- `docs/KHARCHASAATHI_MASTER_PHASE_TRACKER.md`
+- `docs/PHASE01_FIREBASE_SECURITY_AUDIT.md`
+- `docs/RESET_DATA_SAFETY.md` (retain and consult for reset/backup work)
 
-### PHASE 04 — Backup, restore and disaster recovery (P1)
-- Preserve PR #58/#59 reset and Khata backup behavior; preserve PR #87 ledger archive safety.
-- Validate Khata JSON backup schema, preview, explicit confirmation and rollback-safe restore.
-- Define full business export/restore, retention and recovery instructions.
-- Demonstrate restore on an isolated test account/device; never first-test restore on production data.
-**Exit:** backup and restore demonstrated, data compared, rollback and recovery documentation complete.
+**Phase 00 status at 2026-12-05: COMPLETED for the recorded baseline cycle.** Evidence: main SHA `f8687b091c5612801ea21a0f7234c31fd0a613e9`, PR #93 merged, Business Modules Validation PASS, Firebase Hosting PASS, GitHub Pages PASS and live website opened. This is a dated baseline, not a claim that all app features were manually tested. Re-run Phase 00 at the start of every future work cycle.
 
-### PHASE 05 — Firestore scalability and reliability (P1)
-- Audit large arrays/documents against Firestore 1 MiB document limit.
-- Review `users/{uid}/data/{key}` shape, pagination, read/write volume and cost growth.
-- Test multi-device sync, offline/reconnect, concurrent edits, stale writes and account switching.
-- Plan granular documents/migration only if evidence requires it; include backup, test migration, comparison and rollback.
-**Approval gate:** no irreversible schema migration without explicit approval and verified backup.
-**Exit:** document-size risk assessed; sync/concurrency/offline tests pass; safe migration plan exists if needed.
+### PHASE 01 — FIREBASE SECURITY & BACKEND FOUNDATION
+Priority: P0 — public launch blocker. No public global launch until exit criteria pass.
 
-### PHASE 06 — English-only UI and responsive mobile experience (P1)
-- Remove Telugu from user-facing labels, buttons, messages, validation, notifications, reports, setup, print/PDF and navigation.
-- Do not alter user-entered names, notes, addresses or historical data.
-- Fix mobile vertical-scroll visibility and excessive horizontal scrolling, especially Stock and Sales; review Khata, Ledger, Financial Overview and wide tables.
-- Use responsive cards/rows, key information first, expandable details and proper wrapping where suitable; preserve desktop layout.
-- Verify Android small/medium screens, portrait/landscape and desktop using user screenshots and actual tests.
-**Exit:** English-only UI audit and mobile/desktop regression pass. Screenshot-only observations must be labelled as such.
+#### A. Firebase Authentication audit
+- Email / Password.
+- Google Sign-In.
+- Mobile number verification flow.
+- Password reset.
+- Session handling and sign-out.
+- Account linking and duplicate-provider behavior.
+- Account deletion.
+- UID preservation and account/data ownership.
+- Authorized domains and email templates.
+- Password policy, sign-up quota, SMS region policy and fraud prevention settings.
 
-### PHASE 07 — Global country, currency and flexible tax engine (P1)
-- Country, international phone code, address, date/time-zone and number formatting.
-- ISO 4217 currency selection, symbols and decimal precision per business.
-- Preserve transaction currency and historical amounts; never silently convert old records when default currency changes.
-- Design exchange-rate conversion separately if needed.
-- Replace generic user-facing “GST” wording with “Tax” while retaining compatible historical fields/data.
-- Business-configurable tax name, rate, enable/disable, inclusive/exclusive mode, optional multiple components and product-specific rates.
-- Tax reports and tax-registration labels configurable by jurisdiction.
-- Research local tax rules; do not assume one tax rate/rule applies to all countries.
-**Exit:** currency precision/rounding, historical safety, configurable tax name/rate, inclusive/exclusive and reports pass.
+#### B. Current Firebase Console evidence recorded 2026-12-05
+- Firestore → Rules screenshot showed authenticated UID-scoped access under `/users/{userId}/{document=**}`, with a default-deny catch-all. Screenshot did **not** show public `allow read, write: if true`. Repository Rules are also UID-scoped. This is a screenshot observation; verify project identity, deployed version and current Rules again before any production change.
+- App Check → APIs screenshot: Cloud Firestore and Authentication both displayed Monitoring, 0% verified and 100% unverified requests at the time of capture. This is not Enforcement.
+- App Check → Apps screenshot: two Web Apps (`KharchaSaathi Web` and `kharchasaathi-web`) showed Register actions and no attestation provider. Match each app's Firebase App ID against repository config before registering. Do not enforce until the correct app(s) are registered, tested and verified.
+- Authentication → Sign-in method: Email/Password and Google both Enabled. Phone provider was not shown as enabled. SMS MFA panel indicated upgrade required; SMS MFA is separate from the planned first-time phone verification flow.
+- Authentication → Users: 12 test accounts were visible. Owner confirmed these are test-only accounts and may be deleted; no real production user data is tied to them. Do not delete automatically; perform cleanup only after verifying the target Firebase project and obtaining an explicit cleanup action/confirmation.
+- Authentication → Settings → User account linking: “Link accounts that use the same email” was selected. Account linking must still use a secure authenticated provider-linking flow; do not merge accounts solely by matching an untrusted email string.
+- Authorized domains screenshot showed `localhost`, `kharchasaathi-main.firebaseapp.com`, `kharchasaathi-main.web.app`, and `kharchasaathi.in`. These cover the observed development, Firebase and primary web domains. `www.kharchasaathi.in` is not currently required and must not be added without a real need.
+- Product architecture is both a website at `https://kharchasaathi.in` and an Android app. Both should use the same Firebase backend and account identity. The Android app does not require a `www` web domain; configure Android OAuth/app identity separately when building the app.
+- Password policy, User actions, Blocking functions, User activity logging, Sign-up quota, SMS region policy, Fraud Defense details, Storage, API key restrictions and live deployed backend endpoints remain to be inspected.
 
-### PHASE 08 — OTP, verification and fake-account abuse protection (P1)
-- Signup mobile verification; first-time Google Sign-In phone verification; secure password reset.
-- Avoid OTP on every ordinary login unless separately justified.
-- Compare India and international SMS/WhatsApp/email providers using current official pricing, coverage, delivery reliability, GST, DLT, sender ID, template and minimum-fee requirements.
-- Compare Fast2SMS, 2Factor, Twilio and suitable providers; choose by evidence, not brand alone.
-- Cloudflare Workers may broker OTP/API/rate limits but is not an SMS gateway.
-- Hash OTPs; five-minute expiry; single use; replay protection; resend cooldown; attempt limits; rate limiting; abuse monitoring; secrets server-side.
-- Verify email ownership; detect disposable email and duplicate/signup abuse without blocking legitimate non-Gmail providers.
-- Check Union Bank Visa card international e-commerce/recurring/merchant compatibility, forex charges and Google Payments requirements. Never request card number, CVV, PIN or OTP in chat.
-**Exit:** provider selected, credentials safely configured, real delivery and abuse/security tests pass. Without credentials/delivery evidence mark NOT TESTED.
+#### C. Firestore Rules and UID isolation
+- Confirm deployed Rules in Firebase Console and compare with repository `firestore.rules`.
+- Test `users/{uid}`, `users/{uid}/data/{key}`, settings, ledger, ledgerPostings, Customer Khata records, subscription records and any user-specific Storage paths actually used by code.
+- Unauthenticated reads/writes must fail.
+- User A must not read/write User B's data.
+- Test nested paths, queries/list behavior and account switching.
+- The earlier repository audit found that the owner can write the complete own `users/{uid}` tree, including root entitlement fields such as `plan`, `trialStartedAt`, `trialEndsAt`, and `subscriptionActive`. This is a HIGH priority authorization gap. Client writes must not create or modify trusted subscription/trial/payment/admin fields.
+- Inventory all legitimate fields and all client write paths before drafting restrictive Rules. Do not guess a schema or break existing user data.
 
-### PHASE 09 — SaaS subscription and billing (P1)
-- India plan: 7-day free trial and ₹49/month.
-- Trial eligibility/expiry, purchase, renewal, history, next date, cancellation, failed payment and access control.
-- Define international local-currency pricing and applicable taxes separately; do not assume ₹49 is a global price.
-- Compare Razorpay, Cashfree, Stripe and Google Play Billing by country coverage, recurring support, fees and compliance.
-- Verify payment server-side; subscription entitlements server-side; idempotency, duplicate payment, refund/cancel and renewal handling.
-- No client-only “paid” flag. Follow Google Play Billing policies for in-app digital subscriptions.
-**Exit:** trial, payment verification, renewal/failure, expiry and access-control tests pass; pricing approved.
+#### D. Admin and trusted backend
+- Server-trusted Admin authorization, preferably Firebase custom claims assigned only by trusted Admin SDK code.
+- Enforce Admin permissions in backend and Rules; never rely on hidden UI or client-side role flags.
+- Admin-only operations, user management, quota management and audit logs.
+- Server-side validation for trusted operations and subscription entitlements.
+- Identify Cloud Functions, Cloudflare Workers or other API endpoints and verify permissions/secrets. A Worker can broker requests; it is not an SMS gateway.
 
-### PHASE 10 — Legal, privacy and production QA (P0/P1 release gate)
-- Privacy Policy, Terms, support/contact, account deletion and user-data deletion.
-- Data Safety disclosures, subscription terms and refund/cancellation policy.
-- Country-specific privacy/consumer/legal review for launch markets.
-- Security, financial, backup-restore, mobile/desktop, accessibility, performance, browser and multi-user/device tests.
-**Exit:** all P0 security/financial/restore tests pass; legal/support and deletion flows available.
+#### E. App Check, API and application security
+- Register correct Firebase Web App(s) with an appropriate attestation provider.
+- Keep App Check in Monitoring until verified legitimate traffic is attested; then enable Enforcement in a controlled, reversible rollout.
+- Verify Google API key restrictions, authorized origins/domains and OAuth configuration.
+- Audit XSS, unsafe `innerHTML`, injection, old localStorage admin-password patterns and client-trusted fields.
+- Audit Storage Rules if Firebase Storage is used.
+- Keep secrets out of source code and browser bundles; use managed server-side secrets.
+- Verify session handling, token validation, account deletion and error handling.
 
-### PHASE 11 — Private beta, Android packaging and Google Play global release
-- Private beta with 5–10 invited testers using test data first; gather feedback and fix issues.
-- Choose appropriate Android packaging; do not assume a PWA can be uploaded unchanged.
-- Prepare package/application ID, signing, target API, permissions, Play App Bundle, icon, splash and screenshots.
-- Google Play Organization developer account: verify current one-time registration fee, D-U-N-S and organization verification requirements; assess Union Bank Visa compatibility.
-- Store listing, privacy/support URLs, Data Safety, account deletion and subscription disclosures.
-- Internal/closed testing and any currently applicable Google Play testing requirements.
-- Select supported countries for target ~190-country distribution, subject to legal/payment availability and Play review.
-**Exit:** Android build passes, account verification and required testing complete, Google review approved and production release actually confirmed.
+#### F. Security validation
+- Unauthenticated read/write denial.
+- User A/User B isolation.
+- Nested path and query isolation.
+- Protected entitlement/admin field tampering denial.
+- Invalid/expired token handling.
+- Server-verified Admin authorization.
+- App Check valid/invalid token behavior.
+- Storage access isolation if Storage is used.
+- Test only with isolated test accounts/data.
 
-## Global release definition
-Do not announce public launch until:
-1. No public Firestore rules; UID isolation and Admin authorization independently tested.
-2. Sales, Khata, Collections and Daily Ledger reconcile.
-3. Duplicate/retry/partial payment and reset/restore tests pass.
-4. Backup restore demonstrated.
-5. Quota enforcement and multi-user/device reliability work.
-6. English-only and mobile/desktop tests pass.
-7. Currency/tax behavior is tested with historical data protected.
-8. OTP and subscription server-side validation pass.
-9. Privacy, terms, support and account/data deletion are ready.
-10. Android build, Play Console requirements and review are complete.
+**Mandatory approval gate:** before changing production Firestore Rules, Firebase settings, credentials, secrets, IAM permissions, provider configuration or deleting test accounts, show the exact proposed change, risks and test evidence and obtain explicit user approval. Never press Publish/deploy on the owner's behalf without that approval.
 
-## Mandatory workflow
-- Fetch latest main SHA, PRs, branches, Actions, logs and deployment evidence before each task.
-- Inspect exact source and current behavior before editing.
-- Use focused feature/docs branches; add tests; preserve schemas and user data.
-- Check latest commit SHA, CI, PR mergeability and base SHA.
-- Merge ordinary non-destructive changes only after successful checks.
-- Verify main SHA, Pages/Firebase deployment and live behavior after merge.
-- Clearly separate code review, CI, screenshot observation, manual device test and production verification.
-- Obtain explicit approval before production Rules, secrets, payment settings, destructive operations, irreversible migration or financially risky changes.
+**Exit criteria:** deployed Rules verified; no public access; UID isolation and unauthenticated denial pass; server-trusted Admin authorization passes; subscription/trial fields protected; App Check configured and safely enforced; API/Storage/backend security audited; tests and deployment evidence recorded.
 
-## Status vocabulary
-NOT_STARTED, AUDITING, PLANNED, IN_PROGRESS, TESTING, BLOCKED, APPROVAL_REQUIRED, COMPLETED, DEPLOYED.
-Only evidence-backed tasks count as completed. NOT_TESTED and BLOCKED are not completed.
+### PHASE 02 — FINANCIAL & CUSTOMER KHATA INTEGRITY
+Priority: P0 — real business data safety.
 
-## Continuity documents
-- Master roadmap: this file.
-- Live phase/task tracker: `docs/KHARCHASAATHI_MASTER_PHASE_TRACKER.md`.
-- New-chat handover: `docs/NEW_CHAT_CONTINUATION_PROMPT.md`.
-- Reset-specific safety rules: `docs/RESET_DATA_SAFETY.md` (retain; not obsolete).
+Preserve PR #45, #54–#57 and #88; do not rebuild.
+
+A. Customer Khata:
+- Customer creation, duplicate handling, search, opening balance, historical entries, multiple product lines, credit entries, edit/correction workflow.
+- Cash/UPI, partial/full/multiple payments, FIFO allocation, payment history, idempotency and pending reminders.
+- Page-wise statements, opening/closing balances, Print/PDF.
+
+B. Sales integration:
+- Cash/credit sale, Khata synchronization, collection synchronization, duplicate sale prevention, partial/full settlement and historical sale handling.
+
+C. Daily Ledger:
+- Sales profit, investment return, tax collection, partial collection posting, actual posting date, idempotency, failed-write recovery, retries and duplicate prevention.
+
+D. Reconciliation:
+- Reconcile Sales, Khata, Collections and Daily Ledger totals.
+- Preserve sale-time tax snapshots when tax settings later change.
+- Do not recalculate historical transactions using current tax settings.
+- Do not silently modify closed historical ledger records.
+
+E. Regression:
+- Stock/FIFO, Sales, Services, Expenses, Withdrawals, Profit, Tax, Daily Ledger and Reset modules.
+
+**Exit:** all financial totals reconcile; partial/full/duplicate/retry/failure tests pass; no silent loss or duplicate posting; historical data safe.
+
+### PHASE 03 — ADMIN DASHBOARD & STORAGE MANAGEMENT
+Priority: P0/P1.
+
+- Secure Admin login/authorization.
+- User list, account status and user-specific usage report.
+- Last usage measurement, Firestore document-size estimate and storage breakdown.
+- Admin-assigned per-user quota, remaining capacity and warnings.
+- 75%, 90%, 100% thresholds.
+- Safe write blocking or upgrade flow at quota limit.
+- Trusted backend enforcement; UI-only quota is not enforcement.
+- Separate per-user estimates from project-wide Firestore billing/usage. Do not present estimates as actual billing meters.
+
+**Exit:** Admin authorization, reports, quota assignment, server-side enforcement and warnings pass.
+
+### PHASE 04 — BACKUP, RESTORE & DISASTER RECOVERY
+Priority: P1.
+
+Preserve PR #58, #59 and #87.
+- Khata JSON backup, schema validation, restore preview and explicit confirmation.
+- Rollback-safe restore.
+- Full business data export/restore.
+- Retention, recovery documentation and separate test-account restore.
+- Device recovery test.
+- Never first-test restore on production; never overwrite historical data without backup and approval.
+
+**Exit:** Khata backup/restore, business export/restore and rollback demonstrated; recovery documentation complete.
+
+### PHASE 05 — FIRESTORE SCALABILITY & RELIABILITY
+Priority: P1.
+
+- Firestore 1 MiB document limit and large-array audit.
+- Audit `users/{uid}/data/{key}` and real access patterns.
+- Pagination, multi-device sync, offline/reconnect, concurrent edit and stale-write prevention.
+- Account switching, read/write usage, project cost and storage growth monitoring.
+- Migration only when evidence requires it: schema documentation, backup, plan, test migration, data comparison and rollback.
+- No irreversible migration without explicit approval.
+
+**Exit:** document-size risk assessed; multi-device/concurrent/offline tests pass; safe migration plan available if needed.
+
+### PHASE 06 — ENGLISH-ONLY UI & MOBILE UX
+Priority: P1.
+
+A. English-only:
+- All user-facing navigation, buttons, labels, messages, errors, validation, notifications, print/PDF, reports, setup, login/signup and subscription UI.
+- Do not alter user-entered names, notes, business names or historical data.
+
+B. Mobile UI:
+- Review Stock, Sales, Credit Sales, Customer Khata, Daily Ledger, Financial Overview and wide tables.
+- Fix hidden data on vertical scroll and unnecessary horizontal scrolling.
+- Responsive cards/compact rows, key information first, expandable details, text wrapping and touch-friendly controls.
+- Preserve desktop behavior.
+
+C. Screenshot workflow:
+- For every user screenshot: identify screen, visible evidence, issue, PASS/FAIL/NOT TESTED, next action and exact next screenshot/request.
+- Do not claim live behavior from code review or screenshot alone.
+
+**Exit:** English-only audit, Stock/Sales/Khata/Ledger mobile tests, desktop regression and Android browser compatibility pass.
+
+### PHASE 07 — GLOBAL CURRENCY & TAX ENGINE
+Priority: P1.
+
+A. Country setup:
+- Country selection, international phone calling code, date/time zone, number and address format.
+
+B. Currency:
+- ISO 4217 currencies (INR, USD, EUR, GBP, AED, SAR, CAD, AUD, JPY and others).
+- Business default currency, symbol, formatting and decimal precision.
+- Never convert historical transactions automatically when default currency changes.
+- Exchange-rate conversion is a separate feature requiring explicit design and rate source.
+
+C. Flexible tax:
+- User-facing generic term “Tax”; business-defined tax name (GST, VAT, Sales Tax, etc.).
+- Enable/disable, name, percentage, tax type, inclusive/exclusive, multiple components where needed, product-specific rates and registration details.
+- Calculation preview and reports.
+- Example: price 100 + 10% exclusive tax = tax 10, total 110.
+- Preserve old GST records and compatible database fields. Audit before any rename/migration.
+- Preserve sale-time tax snapshots and historical amounts.
+- Research jurisdiction-specific rules; do not assume universal compliance.
+
+**Exit:** currency formatting/precision, historical currency safety, custom tax, inclusive/exclusive, product rates and reports pass.
+
+### PHASE 08 — OTP AUTHENTICATION & FAKE ACCOUNT PROTECTION
+Priority: P1.
+
+A. Desired user flow:
+- Signup phone verification.
+- First-time Google Sign-In phone verification.
+- Do not require OTP on every ordinary login.
+- Password reset should prefer Firebase email reset link unless a separately approved requirement justifies OTP.
+- Preserve existing UID/account data when securely linking providers.
+- Email/Password and Google Sign-In remain supported.
+- First-time phone verification and future passkey/biometric login are distinct capabilities.
+
+B. Delivery options:
+- WhatsApp OTP, SMS OTP, and email verification/reset.
+- Compare India providers (Fast2SMS, 2Factor and suitable alternatives) and international providers (Twilio and reliable alternatives).
+- Compare current official pricing, country coverage, GST, DLT, sender ID, template approval, delivery reliability, minimums and hidden fees. Do not rely on old illustrative prices.
+- Choose delivery server-side based on country, consent, coverage, template/provider readiness, delivery health and current cost.
+- Controlled fallback must respect a combined spend budget; do not send on every channel at once.
+- Cloudflare Workers may broker OTP requests and rate limits; they are not an SMS gateway.
+
+C. OTP security:
+- Server-side cryptographically secure OTP generation.
+- Store keyed hash/HMAC, not plaintext OTP.
+- Five-minute expiry, single use, purpose/session binding and replay prevention.
+- Resend cooldown, attempt limits, rate limiting and server-side secrets.
+- No OTP in logs; validate provider callback signatures.
+- Idempotency and bounded fallback/retry.
+
+D. Fake-account / distributed abuse protection:
+- Monitor signup and OTP allowed, blocked, challenged, dispatched, failed, delivered, verified, expired events.
+- Apply layered velocity limits to phone, account, IP, device and country; a per-phone limit alone is insufficient.
+- An unusual rise in blocked attempts compared with normal traffic is an alert/investigation signal, not proof by itself.
+- Correlate multiple signals and use targeted friction or temporary controls for suspicious cohorts; avoid blanket blocks that affect shared NAT/mobile carrier IPs and genuine users.
+- Global paid-dispatch emergency pause is a last-resort containment tool for credible spend threat; ordinary login for already verified users should continue.
+- Provider spend ceiling must be measured, configurable and explicitly approved; do not impose an arbitrary low fixed cap that blocks genuine users.
+- Reconcile provider billing and distinguish billable failed sends from non-billable failures.
+- CAPTCHA should be risk-based/targeted, not forced on every signup by default; direct block is appropriate only when a request meets a reliable abuse rule, with false-positive safeguards.
+- Disposable email/duplicate/referral abuse detection must not indiscriminately block legitimate non-Gmail providers.
+
+E. Passkey / biometrics:
+- Add passkey/WebAuthn as the platform-supported passwordless option where technically compatible.
+- Fingerprint/Face Unlock is performed by the device OS/passkey authenticator; the website/app should not collect or store biometric data.
+- Android app biometric unlock may protect a locally stored credential/session, subject to secure implementation. It must not replace server-side authentication or be presented as fingerprint data sent to Firebase.
+- Keep password/email and Google recovery routes available.
+
+F. Union Bank Visa card:
+- Assess international e-commerce, recurring/mandate support, Google Payments, forex markup, merchant restrictions and compatibility using official bank/provider sources.
+- Never ask for card number, CVV, PIN or OTP in chat.
+
+**Exit:** provider pricing and selection evidence; secure delivery, expiry, replay, limits and abuse tests pass; passkey design/test passes where included. Without configured credentials and real delivery evidence, mark delivery NOT_TESTED.
+
+### PHASE 09 — SAAS SUBSCRIPTION & BILLING
+Priority: P1.
+
+- India plan: 7-day free trial and ₹49/month (unless owner changes this).
+- Trial eligibility/start/expiry, purchase, renewal, payment history, next renewal, cancellation, failed payment, grace period and access control.
+- International local-currency pricing and tax policy; ₹49 is not a global price.
+- Compare Razorpay, Cashfree, Stripe, Google Play Billing and other suitable providers by coverage, recurring support, fees and compliance.
+- Server-side payment verification and entitlement state, idempotency, duplicate prevention, trial abuse prevention, refund/cancellation handling.
+- No client-side paid flag.
+- Follow Google Play Billing policy for digital subscriptions in Play-distributed apps.
+
+**Exit:** trial, payment verification, renewal/failure, expiry and access control pass; India plan and international pricing plan approved.
+
+### PHASE 10 — LEGAL, PRIVACY & PRODUCTION QA
+Priority: P0/P1 release gate.
+
+- Privacy Policy, Terms, support/contact, account deletion and user data deletion.
+- Data Safety disclosure, subscription terms, refund/cancellation policy.
+- Applicable country-specific privacy, consumer and legal requirements.
+- Security, financial reconciliation, backup restore, mobile/desktop, accessibility, loading/empty/error states, performance, browser compatibility, multi-user and multi-device QA.
+
+**Exit:** privacy/terms/support/deletion available; P0 security, financial and restore tests pass; production QA evidence complete.
+
+### PHASE 11 — PRIVATE BETA, ANDROID APP & GOOGLE PLAY GLOBAL RELEASE
+Priority: Final.
+
+A. Private beta:
+- 5–10 invited testers, isolated/test data first.
+- Gather feedback, fix bugs and repeat security/financial tests.
+
+B. Android:
+- Choose suitable Android packaging; do not assume PWA can be uploaded unchanged.
+- Package/application ID, app name/icon, splash, signing, target API, permissions and Play App Bundle.
+- Website and Android app use the same Firebase backend and account identity. The Android app does not require a `www` domain.
+- Verify OAuth Android package/SHA fingerprints and authorized app configuration.
+
+C. Organization Play Console:
+- Organization developer account.
+- Verify current official registration fee, D-U-N-S and organization verification.
+- Verify website, contact and payment method requirements.
+- Assess Union Bank Visa compatibility with official sources.
+
+D. Store listing and release:
+- App name, short/full description, icon, screenshots, feature graphic, privacy/support URLs, Data Safety and subscription details.
+- Internal/closed testing and currently applicable Google Play testing requirements.
+- Select supported countries for the target of approximately 190, subject to payment/legal availability.
+- Production review and release.
+
+**Exit:** Android build passes, organization verification and required testing complete, listing ready, Google review approved and production release confirmed. Never claim Play Store release before actual approval/release evidence.
+
+## 5. Master Progress Tracker and Status Rules
+
+Allowed statuses:
+- NOT_STARTED
+- AUDITING
+- PLANNED
+- IN_PROGRESS
+- TESTING
+- BLOCKED
+- APPROVAL_REQUIRED
+- COMPLETED
+- DEPLOYED
+
+Task and phase percentages:
+- Phase progress = evidence-backed completed tasks / defined tasks × 100.
+- Overall progress = evidence-backed completed tasks / all defined tasks × 100.
+- Define task denominator before calculating.
+- NOT_TESTED, BLOCKED and APPROVAL_REQUIRED do not count as completed.
+- CI PASS is not automatically a live production test.
+- Merge and deployment are separate states.
+
+Every significant report includes:
+Current Phase; current task; completed/pending/failed/blocked tasks; phase and overall progress; branch and exact SHA; PR number/state; latest CI run; deployment status; evidence links; next exact action; user approval required.
+
+Tracker columns:
+Phase ID, Phase Name, Task, Priority, Status, Evidence, PR, Commit SHA, CI Run, Deployment, Remaining Work.
+
+## 6. Mandatory Development and Safety Rules
+
+1. Continue the existing repository; never rebuild from scratch.
+2. Preserve existing modules, schemas, financial history and user data unless the owner explicitly authorizes a change.
+3. Daily Ledger and Customer Khata remain separate.
+4. No production Firestore Rules, Firebase settings, credentials, secrets, IAM or provider configuration changes without showing the exact change and receiving explicit approval.
+5. No destructive account cleanup, reset, migration or restore without target-project verification, backup where relevant and explicit approval.
+6. No secrets in source code or browser bundles.
+7. No payment gateway/provider switch without approval.
+8. Every feature requires appropriate tests and validation.
+9. Verify current CI on the exact commit; old PASS does not validate a new SHA.
+10. Verify PR merge and production deployment separately.
+11. Do not claim live UI behavior without testing it.
+12. For screenshots, record PASS / FAIL / NOT TESTED and request only the next useful screenshot.
+13. External approval/provider setup must be shown as BLOCKED or APPROVAL_REQUIRED.
+14. Never invent SHAs, PRs, test outcomes, billing figures or deployment success.
+15. Do not expose user secrets or ask for card numbers, CVV, PIN, passwords or OTP.
+
+## 7. First Execution Order
+
+1. At every new cycle, re-fetch latest GitHub main SHA, branches, PRs, Actions/logs and deployments.
+2. Review this roadmap, tracker, continuation prompt and reset safety notes.
+3. Phase 00 baseline is completed for 2026-12-05; repeat the baseline check for each future cycle.
+4. Continue Phase 01 from the repository audit and Firebase Console evidence recorded above. Finish remaining settings inspection, data-path/field inventory, protected entitlement/Admin design, emulator tests and exact proposed Rules. Do not publish/deploy production changes without approval.
+5. Phase 02 financial and Khata regression.
+6. Phase 03 Admin and storage controls.
+7. Phase 04 backup and restore.
+8. Phase 05 scalability and reliability.
+9. Phase 06 English-only UI and mobile UX.
+10. Phase 07 global currency and tax.
+11. Phase 08 OTP and fake-account protection.
+12. Phase 09 subscription.
+13. Phase 10 legal and production QA.
+14. Phase 11 private beta, Android app and Google Play release.
+
+## Final Goal
+
+Deliver KharchaSaathi as a secure, reliable, English-only, global-ready Business Management SaaS with a 7-day trial, India ₹49/month plan, secure OTP onboarding, optional passkey/biometric unlock, Admin controls, backup/recovery, financial accuracy, mobile-friendly website and Android app, and a verified Google Play global release. Every milestone must have traceable GitHub, CI, test and deployment evidence.

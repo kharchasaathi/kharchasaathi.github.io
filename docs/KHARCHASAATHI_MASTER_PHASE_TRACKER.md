@@ -1,40 +1,71 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 Last updated: 2026-12-05
-Baseline at creation: main `1394e1334232917e83198da0036e82abbbfe2ab3` (re-verify).
+Current verified main baseline: `f8687b091c5612801ea21a0f7234c31fd0a613e9`
+Roadmap: `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md`
 
 ## Status definitions
 NOT_STARTED | AUDITING | PLANNED | IN_PROGRESS | TESTING | BLOCKED | APPROVAL_REQUIRED | COMPLETED | DEPLOYED
 
-Only evidence-backed work counts as completed. NOT_TESTED and BLOCKED are not completed.
+Only evidence-backed work counts as completed. NOT_TESTED, BLOCKED and APPROVAL_REQUIRED do not count as completed. Merge and deployment are separate.
 
 ## Phase summary
 | Phase | Priority | Status | Verified progress | Next action |
 |---|---|---|---:|---|
-| 00 Repository & deployment baseline | P0 | NOT_STARTED | 0% | Fetch current main, PRs, Actions, deployments |
-| 01 Firebase security & backend | P0 | APPROVAL_REQUIRED | 0% | Owner must verify live Firebase settings and approve exact Rules/backend changes; see `docs/PHASE01_FIREBASE_SECURITY_AUDIT.md` |
-| 02 Financial & Customer Khata integrity | P0 | NOT_STARTED | 0% | Plan isolated end-to-end regression tests |
-| 03 Admin & storage quotas | P0/P1 | NOT_STARTED | 0% | Audit existing usage estimate and Admin authorization |
-| 04 Backup & recovery | P1 | NOT_STARTED | 0% | Review PR #58/#59/#87 and test restore plan |
-| 05 Scalability & reliability | P1 | NOT_STARTED | 0% | Audit Firestore document sizes and sync |
-| 06 English UI & mobile UX | P1 | NOT_STARTED | 0% | Reproduce Stock/Sales horizontal-scroll issue |
-| 07 Global currency & tax | P1 | NOT_STARTED | 0% | Audit amount model and historical tax fields |
-| 08 OTP & fake-account protection | P1 | NOT_STARTED | 0% | Compare provider costs and architecture |
-| 09 Subscription & billing | P1 | NOT_STARTED | 0% | Audit current billing code and trial model |
-| 10 Legal & production QA | P0/P1 | NOT_STARTED | 0% | Inventory privacy, terms, deletion and QA gaps |
-| 11 Beta, Android & Play Store | Final | NOT_STARTED | 0% | Verify Play Console and Android packaging requirements |
+| 00 Project audit & baseline | P0 | COMPLETED | 100% of baseline checklist | Repeat live baseline at the start of the next work cycle; this completion is dated 2026-12-05 |
+| 01 Firebase security & backend | P0 | AUDITING | Audit evidence recorded; implementation/exit tests pending | Inspect remaining Auth settings, Storage/API/backend; inventory data fields; design protected Rules and tests; request approval before production changes |
+| 02 Financial & Customer Khata integrity | P0 | NOT_STARTED | 0% | Define isolated end-to-end reconciliation tests |
+| 03 Admin & storage management | P0/P1 | NOT_STARTED | 0% | Audit existing usage estimate and server-trusted Admin |
+| 04 Backup & disaster recovery | P1 | NOT_STARTED | 0% | Review PR #58/#59/#87 and test restore plan |
+| 05 Firestore scalability & reliability | P1 | NOT_STARTED | 0% | Audit document sizes, sync and concurrency |
+| 06 English-only UI & mobile UX | P1 | NOT_STARTED | 0% | Reproduce mobile Stock/Sales/Khata/Ledger issues |
+| 07 Global currency & tax | P1 | NOT_STARTED | 0% | Audit amount model and historical tax snapshots |
+| 08 OTP & fake-account protection | P1 | PLANNED | Design notes exist; implementation not started | Finalize lean threat controls and verify official provider prices |
+| 09 SaaS subscription & billing | P1 | NOT_STARTED | 0% | Audit existing trial and entitlement model |
+| 10 Legal, privacy & production QA | P0/P1 | NOT_STARTED | 0% | Inventory policy, deletion and QA gaps |
+| 11 Private beta, Android & Play Store | Final | NOT_STARTED | 0% | Audit Android packaging and current Play Console requirements |
+
+## Phase 00 — dated completion evidence (2026-12-05)
+| Task | Status | Evidence |
+|---|---|---|
+| Latest main SHA and PR state fetched | COMPLETED | Main `f8687b091c5612801ea21a0f7234c31fd0a613e9`; PR #93 merged; PR #92 and #91 open at baseline check |
+| Existing module inventory and roadmap reviewed | COMPLETED | Master roadmap and prior module inventory |
+| Business Modules Validation | COMPLETED | Run #47490668833 PASS |
+| Firebase Hosting deployment | DEPLOYED | Run #47490700367 PASS |
+| GitHub Pages deployment | DEPLOYED | Run #47490699621 PASS |
+| Live website availability | COMPLETED | https://kharchasaathi.in opened on 2026-12-05 |
+| Phase 00 baseline notes refreshed | IN_PROGRESS | This tracker and continuation update are being committed in this docs PR |
+
+Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise that every module has undergone full manual functional QA. Repeat Phase 00 baseline verification at the start of every new work cycle.
+
+## Phase 01 — Firebase Security & Backend audit evidence
+| Task | Status | Evidence / observation | Remaining work |
+|---|---|---|---|
+| Repository UID-scoped Firestore Rules | COMPLETED (source audit) | `firestore.rules` at baseline; emulator run #47290599993 PASS | Re-test protected fields and all real nested paths |
+| Live Firestore Rules screenshot | COMPLETED (screenshot observation) | User screenshot shows authenticated UID path and default-deny catch-all; no public `allow true` shown | Confirm project/version and re-check before production change |
+| Subscription/trial field protection | BLOCKED | Client can write own root user document fields including plan/trial/subscription | Inventory legitimate fields; move entitlements to trusted backend; test Rules |
+| Admin authorization | BLOCKED | No server-trusted custom claims/Admin SDK authorization found in repository audit | Design trusted Admin identity, claims and server enforcement |
+| App Check API status | COMPLETED (screenshot observation) | Firestore and Authentication Monitoring; 0% verified / 100% unverified at capture | Register correct Web App(s), test valid/invalid requests, staged enforcement |
+| App Check Web Apps | BLOCKED | Two Web Apps listed, both show Register and no provider | Match Firebase App IDs with repository config; register correct app(s) |
+| Authentication providers | COMPLETED (screenshot observation) | Email/Password and Google enabled; Phone provider not shown enabled | Verify app code and provider configuration for planned phone verification |
+| Test account inventory | COMPLETED (owner clarification) | 12 visible accounts are testing-only; owner says they may be removed | Do not delete automatically; verify project and get explicit cleanup confirmation |
+| Account linking | COMPLETED (screenshot observation) | “Link accounts that use the same email” selected | Implement secure authenticated provider-linking; never trust email-string matching alone |
+| Authorized domains | COMPLETED (screenshot observation) | localhost, kharchasaathi-main.firebaseapp.com, kharchasaathi-main.web.app, kharchasaathi.in | No www domain needed now; Android OAuth config is separate |
+| Remaining Auth settings | NOT_STARTED | Password policy, User actions, Blocking functions, activity logging, signup quota, SMS region, Fraud Defense not yet inspected | Inspect screenshots and record current values |
+| Storage/API restrictions/backend | NOT_STARTED | Repository audit did not evidence Storage Rules/App Check integration/trusted backend; live config not yet fully checked | Inspect Storage, API key restrictions, Functions/Workers and secrets |
+| Production Rules/settings change | APPROVAL_REQUIRED | No production configuration changed | Present exact diff and test evidence; obtain explicit approval |
 
 ## Task evidence log
 | Date | Phase | Task | Status | Branch / SHA | PR | CI / deployment evidence | Notes / next action |
 |---|---|---|---|---|---|---|---|
-| 2026-12-04 | Baseline | Historical baseline recorded | PLANNED | `1394e1334232917e83198da0036e82abbbfe2ab3` | #88 merged | Historical Firebase run #47025580858 | Superseded by live baseline below |
-| 2026-12-05 | 00 | Live repository baseline verified | COMPLETED | `b601379f8553e4c53878778b24e8795ec395b582` | — | Firestore Rules run #47290599993 PASS; Firebase Hosting run #47290599981 PASS | Main branch unprotected; live Firebase Console still not verified |
-| 2026-12-05 | 01 | Repository-side Firebase/Auth security audit | AUDITING | `b601379f8553e4c53878778b24e8795ec395b582` | Pending | Rules emulator run #47290599993 PASS | Findings: owner can write own root subscription/trial fields; no server-trusted Admin claims found; Google UI absent; App Check/Storage/backend not evidenced. See `docs/PHASE01_FIREBASE_SECURITY_AUDIT.md` |
-| 2026-12-05 | 01 | Live Firebase Rules/provider/App Check/API settings verification and production Rules approval | APPROVAL_REQUIRED | — | Pending | Not available from repository/CI evidence | Do not change/deploy production Rules or credentials until owner verifies Firebase Console and approves exact diff |
+| 2026-12-05 | 00 | Live baseline, PRs and deployments | COMPLETED | main `f8687b091c5612801ea21a0f7234c31fd0a613e9` | #93 merged | Business validation #47490668833 PASS; Firebase Hosting #47490700367 PASS; Pages #47490699621 PASS | Live website opened; repeat baseline next cycle |
+| 2026-12-05 | 01 | Repository Firebase/Auth security audit | AUDITING | baseline `b601379f8553e4c53878778b24e8795ec395b582` | #93 merged audit docs | Rules Emulator #47290599993 PASS | High risk: own-root entitlement fields client-writable; Admin backend missing |
+| 2026-12-05 | 01 | Firebase Console screenshot review | AUDITING | User-provided screenshots | — | Screenshot evidence only | Rules UID-scoped; App Check Monitoring 0/100; both Web Apps unregistered; Email/Password and Google enabled; domains recorded |
+| 2026-12-05 | 01 | Phase 01 production security changes | APPROVAL_REQUIRED | — | — | Not run | Do not publish/deploy until exact proposal and explicit approval |
 
 ## Rules
-- Update task rows when work starts, tests pass/fail, PR opens/merges, deployment succeeds, or a blocker/approval is discovered.
-- Record exact commit SHAs and run URLs; do not reuse stale evidence.
-- Phase percentage = verified completed tasks / defined phase tasks. Define the task denominator before calculating.
-- Overall percentage = verified completed tasks / all defined tasks. Do not estimate from broad phase counts.
-- Keep external dependencies (provider approval, D-U-N-S, Play review) visibly BLOCKED or awaiting external action.
-- Do not mark a phase COMPLETED until its exit criteria in `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md` pass.
+- Update task rows when work starts, tests pass/fail, PR opens/merges, deployment succeeds or a blocker/approval is discovered.
+- Record exact SHA, PR and run URLs; do not reuse stale evidence.
+- Define the task denominator before calculating progress.
+- Keep external dependencies visibly BLOCKED or APPROVAL_REQUIRED.
+- Do not mark a phase COMPLETED until its exit criteria in the master roadmap pass.
+- Screenshot observations are not the same as code-level verification or production tests.
