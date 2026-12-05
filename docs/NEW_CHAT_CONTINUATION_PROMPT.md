@@ -18,21 +18,21 @@ Continue the existing KharchaSaathi repository and product. Never rebuild from s
 - Target: website and Android app share the same Firebase backend and account identity. The Android app does not require a `www` domain.
 
 ## Latest verified baseline (2026-12-05; always re-fetch before work)
-- Main SHA: `f8687b091c5612801ea21a0f7234c31fd0a613e9`.
+- Main SHA at the latest documentation audit: `587c50097832a40289a5ba8a51256c9a7adb0a21` (PR #94 merge SHA). Re-fetch before every cycle.
 - PR #93 merged: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/93
 - Business Modules Validation #47490668833 PASS: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490668833
 - Firebase Hosting #47490700367 PASS: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490700367
 - GitHub Pages #47490699621 PASS: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490699621
 - Live website opened successfully on 2026-12-05.
 - Main branch protection was reported disabled at baseline check.
-- PR #92 (OTP design docs) and PR #91 (older baseline/security docs) were open at the baseline check; fetch and reconcile before further work.
+- Current open PRs at this audit: #98 OTP implementation, #97 Admin enrollment, #96 trusted-backend migration plan, #95 Firebase security audit, #92 older OTP design, #91 older Phase 00 baseline, and #65 legacy Phase 0 audit. Reconcile overlapping documentation; do not assume any PR is current or merge-ready.
 - Historical PR #88 is merged work, not the current main SHA.
 
 ## Phase status
 - Phase 00: COMPLETED for the 2026-12-05 baseline cycle. Re-run baseline checks every new work cycle.
 - Phase 01: AUDITING / APPROVAL_REQUIRED for production changes. Repository audit and owner-provided Firebase Console screenshot review are recorded, but security fixes, tests and production verification are not complete.
 - Phases 02–07, 09–11: follow tracker status; do not claim completion without evidence.
-- Phase 08: OTP design work exists; implementation and provider delivery are not complete.
+- Phase 08: IN_PROGRESS / provider delivery NOT_TESTED. Approved interim MVP: Meta WhatsApp OTP primary; Firebase email verification/password-reset action links; MSG91/SMS fallback deferred and must remain disabled until separate approval. Firebase email verification is a link, not a numeric email OTP. PR #98 is open and contains MSG91 SMS fallback, so it must be reviewed/aligned before merge.
 
 ## Phase 01 — latest owner-provided Firebase Console evidence
 - Firestore Rules screenshot: authenticated UID-scoped `/users/{userId}/{document=**}` rule and default-deny catch-all; screenshot does not show public `allow true`. Verify current deployed Rules/version before changes.
@@ -71,3 +71,19 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 
 ## Next exact work
 Continue Phase 01: inspect remaining Authentication Settings (Password policy, User actions, Blocking functions, activity logging, sign-up quota, SMS region policy, Fraud Defense), then Storage and API/backend settings. In parallel inventory Firestore fields/client write paths and prepare protected entitlement/Admin Rules design plus emulator tests. Do not publish production changes without explicit approval.
+
+
+## Phase 08 — approved interim OTP channel decision (2026-12-05)
+- Phone verification: Meta WhatsApp Business Platform / Cloud API Authentication template as primary, subject to Meta setup, opt-in and template approval.
+- Email: Firebase Auth verification action link and password-reset link. This is not a six-digit email OTP.
+- MSG91/SMS: deferred; no SMS dispatch, wallet top-up, auto-recharge or paid test without separate explicit approval.
+- PR #98 head `6ef6055dbd2d7067f1b3d774e5c65a03744ba593`; exact-head CI: Business Modules Validation #47519612129 PASS; Firestore Security Rules #47519612179 PASS. These do not prove provider delivery.
+- PR #98 includes SMS fallback; do not merge as-is until its active path is aligned with the approved SMS-deferred policy and signup/login regression is checked.
+- Owner-reported MSG91 e-KYC completion and ₹50 wallet screenshot are historical evidence only; SMS/DLT/header/template/API/delivery readiness remain unverified.
+- Keep current 14-day trial unchanged. Phase 09's 7-day target requires separate audit and approval.
+
+## Next exact work
+1. Continue Phase 01 security audit and trusted-backend/entitlement field protection design; no production Rules or Firebase settings changes without explicit approval.
+2. In parallel review PR #98 against the approved WhatsApp + Firebase email-link MVP; disable/defer SMS fallback safely and test signup/login/password-reset/Google/trial regressions.
+3. Inspect Meta WhatsApp setup using user screenshots; do not request or expose secrets and do not trigger paid delivery without approval.
+4. Repeat current main/PR/CI/deployment audit before claiming a new baseline.
