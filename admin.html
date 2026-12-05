@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Access — KharchaSaathi</title>
+<link rel="stylesheet" href="/css/compact-app-ui.css"><link rel="stylesheet" href="/css/saas-ui-refresh.css">
+<style>
+:root{color-scheme:light;--a:#2563eb;--ink:#0f172a;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(145deg,#eff6ff,#f8fafc 55%,#e0e7ff);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+.card{width:min(100%,440px);padding:28px;background:#fff;border:1px solid #dbe4f0;border-radius:22px;box-shadow:0 22px 65px #1e3a8a18}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}.brand-icon{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:#eff6ff;color:#1d4ed8}.brand h1{font-size:19px;margin:0}.brand p{margin:3px 0 0;color:var(--muted);font-size:12px}
+h2{font-size:24px;margin:0 0 7px} .intro{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 20px}
+label{display:block;font-size:12px;font-weight:700;margin:14px 0 6px}input{width:100%;padding:13px 14px;border:1px solid #cbd5e1;border-radius:12px;font:inherit;font-size:14px}input:focus{outline:3px solid #bfdbfe;border-color:#3b82f6}
+button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(--a);color:#fff;font-weight:750;font-size:14px;margin-top:13px;cursor:pointer}button.secondary{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}button:disabled{opacity:.55;cursor:not-allowed}
+.actions{display:flex;gap:10px}.actions button{flex:1}.link{display:block;text-align:center;color:#2563eb;font-weight:650;text-decoration:none;font-size:13px;margin-top:16px}
+#msg{min-height:38px;margin-top:14px;padding:9px 11px;border-radius:10px;background:#f8fafc;color:#475569;font-size:12px;line-height:1.45}#msg.error{background:#fef2f2;color:#b91c1c}#msg.success{background:#f0fdf4;color:#166534}
+.panel[hidden]{display:none}.note{margin-top:18px;padding:12px;border-radius:12px;background:#f8fafc;color:#64748b;font-size:11px;line-height:1.5}
+</style></head>
+<body><main class="card">
+<div class="brand"><div class="brand-icon" aria-hidden="true">🛡</div><div><h1>KharchaSaathi</h1><p>Secure Admin Access</p></div></div>
+<section id="checkPanel" class="panel">
+<h2>Admin registration</h2><p class="intro">Enter the email address approved by the owner. Only invited email addresses can continue.</p>
+<label for="inviteEmail">Admin email</label><input id="inviteEmail" type="email" autocomplete="email" placeholder="name@gmail.com">
+<button id="checkBtn" type="button">Check invitation</button>
+</section>
+<section id="googlePanel" class="panel" hidden>
+<h2>Verify Google account</h2><p class="intro">Continue with the Google account that exactly matches your approved Admin email.</p>
+<button id="googleBtn" type="button">Continue with Google</button>
+</section>
+<section id="passwordPanel" class="panel" hidden>
+<h2>Create your password</h2><p class="intro">Your password is personal. It is never shared with other Admins.</p>
+<label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters">
+<label for="confirmPassword">Re-enter password</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" placeholder="Enter the same password again">
+<button id="createBtn" type="button">Create Admin account</button>
+</section>
+<section id="loginPanel" class="panel" hidden>
+<h2>Admin login</h2><p class="intro">Sign in using your registered Admin email and personal password.</p>
+<label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username">
+<label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password">
+<button id="loginBtn" type="button">Login securely</button>
+<a href="#" id="forgotLink" class="link">Forgot password?</a>
+</section>
+<div id="msg" role="status" aria-live="polite">Admin registration is invitation-only.</div>
+<div class="note">Admin access is separate from customer subscriptions. Google verification uses sign-in only; KharchaSaathi does not read your Gmail inbox. Fingerprint/passkey sign-in will be added in a later security-tested release.</div>
+<a class="link" href="/login.html">Back to user login</a>
+</main>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-functions-compat.js"></script>
+<script src="/js/firebase.js"></script>
+<script>
+(function(){
+ const $=id=>document.getElementById(id), panels=["checkPanel","googlePanel","passwordPanel","loginPanel"];
+ const show=id=>panels.forEach(p=>$(p).hidden=p!==id);
+ const message=(text,type="")=>{$("msg").textContent=text;$("msg").className=type};
+ const normalize=s=>String(s||"").trim().toLowerCase();
+ const functions=()=>firebase.app().functions("asia-south1");
+ let approvedEmail="",googleUser=null;
+ $("checkBtn").onclick=async()=>{
+  approvedEmail=normalize($("inviteEmail").value);
+  if(!approvedEmail){message("Enter your Admin email.","error");return}
+  $("checkBtn").disabled=true;message("Checking invitation…");
+  try{
+   const result=await functions().httpsCallable("checkAdminInvitation")({email:approvedEmail});
+   if(!result.data?.eligible){message("Your email is not registered as an admin.","error");return}
+   $("loginEmail").value=approvedEmail;show("googlePanel");message("Invitation confirmed. Verify the matching Google account.","success");
+  }catch(e){message(e.message||"Could not check invitation. Please try later.","error")}
+  finally{$("checkBtn").disabled=false}
+ };
+ $("googleBtn").onclick=async()=>{
+  $("googleBtn").disabled=true;message("Opening Google verification…");
+  try{
+   const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({login_hint:approvedEmail,prompt:"select_account"});
+   const result=await auth.signInWithPopup(provider);googleUser=result.user;
+   await googleUser.reload();
+   if(normalize(googleUser.email)!==approvedEmail||!googleUser.emailVerified)throw new Error("The verified Google account must exactly match the approved Admin email.");
+   $("loginEmail").value=approvedEmail;show("passwordPanel");message("Google email verified. Create your personal password.","success");
+  }catch(e){try{await auth.signOut()}catch(_){}googleUser=null;message(e.message||"Google verification failed.","error")}
+  finally{$("googleBtn").disabled=false}
+ };
+ $("createBtn").onclick=async()=>{
+  const p=$("newPassword").value,q=$("confirmPassword").value;
+  if(!googleUser||normalize(googleUser.email)!==approvedEmail){message("Verify the approved Google account first.","error");return}
+  if(p.length<12){message("Use at least 12 characters for your password.","error");return}
+  if(p!==q){message("The passwords do not match.","error");return}
+  $("createBtn").disabled=true;message("Creating your secure Admin account…");
+  try{
+   const credential=firebase.auth.EmailAuthProvider.credential(approvedEmail,p);
+   await googleUser.linkWithCredential(credential);
+   const activation=await functions().httpsCallable("activateAdminAccount")({});
+   if(!activation.data?.success)throw new Error("Admin activation could not be confirmed.");
+   await googleUser.getIdToken(true);
+   message("Admin account created successfully. Redirecting…","success");
+   setTimeout(()=>location.href="/tools/business-dashboard.html",700);
+  }catch(e){message(e.code==="auth/provider-already-linked"?"A password is already linked. Use Admin login or Forgot password.":(e.message||"Could not create Admin account."),"error")}
+  finally{$("createBtn").disabled=false}
+ };
+ $("loginBtn").onclick=async()=>{
+  const email=normalize($("loginEmail").value),password=$("loginPassword").value;
+  if(!email||!password){message("Enter your email and password.","error");return}
+  $("loginBtn").disabled=true;message("Signing in…");
+  try{
+   const result=await auth.signInWithEmailAndPassword(email,password);
+   const token=await result.user.getIdTokenResult(true);
+   if(token.claims.admin!==true||normalize(token.claims.adminEmail)!==email){await auth.signOut();throw new Error("This account is not authorized for Admin access.")}
+   location.href="/tools/business-dashboard.html";
+  }catch(e){message(e.message||"Admin login failed.","error")}
+  finally{$("loginBtn").disabled=false}
+ };
+ $("forgotLink").onclick=async e=>{
+  e.preventDefault();const email=normalize($("loginEmail").value);
+  if(!email){message("Enter your Admin email first.","error");return}
+  try{await auth.sendPasswordResetEmail(email,{url:location.origin+"/admin.html",handleCodeInApp:false});message("If this address has an account, a password reset link has been sent.","success")}
+  catch(e){message("If this address has an account, a password reset link will be sent. Please check your inbox and spam folder.","success")}
+ };
+ $("inviteEmail").addEventListener("keydown",e=>{if(e.key==="Enter")$("checkBtn").click()});
+ show("checkPanel");
+})();
+</script></body></html>
