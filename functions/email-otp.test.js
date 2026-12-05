@@ -8,7 +8,7 @@ test("normalizes and validates email addresses", () => {
 });
 test("email OTP is numeric, six digits, and email-bound", () => {
   const code = generateEmailOtp();
-  assert.match(code, /^\\d{6}$/);
+  assert.match(code, /^\d{6}$/);
   const digest = hashEmailOtp("user@example.com", code, "test-secret");
   assert.equal(digest, hashEmailOtp("USER@example.com", code, "test-secret"));
   assert.notEqual(digest, hashEmailOtp("other@example.com", code, "test-secret"));
