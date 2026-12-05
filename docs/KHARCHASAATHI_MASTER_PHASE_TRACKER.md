@@ -97,7 +97,7 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 | Task | Status | Evidence / decision |
 |---|---|---|
 | Bottom-right floating Admin entry icon | PLANNED | Dedicated accessible icon; separate Admin sign-in; UI visibility is not authorization |
-| Owner-controlled Admin email allowlist | PLANNED | Private backend-only config; initial candidate `abidalimohammad94@gmail.com`; `abidmeerza.6@gmail.com` remains example-only until confirmed |
+| Owner-controlled Admin email allowlist | APPROVED FOR IMPLEMENTATION | Exactly one approved initial email: `abidalimohammad94@gmail.com`; no other email is authorized. Backend implementation is still pending |
 | Shared Admin password | APPROVAL_REQUIRED | `admin123` is too weak for production; no plaintext password in repository/client. Use Secret Manager + strong secret/hash; recommend individual credentials + MFA |
 | Admin subscription exemption | PLANNED | No trial/payment gating for allowlisted Admin; preserve ordinary user's existing 14-day trial |
 | Admin data isolation | PLANNED | Each Admin has separate Firebase UID; no cross-Admin data access |
