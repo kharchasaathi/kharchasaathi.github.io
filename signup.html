@@ -146,8 +146,32 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
 <script>
 const qs = s => document.querySelector(s);
 const functions = firebase.app().functions("asia-south1");
-let phoneVerified = false, otpPhone = "", fallbackTimer = null;
-qs("#pwEye").addEventListener("click", () => { const p=qs("#password"); p.type=p.type==="password"?"text":"password"; });
+let phoneVerified = false, otpPhone = "", emailVerified = false, verifiedEmail = "", fallbackTimer = null;
+const channelInputs=[...document.querySelectorAll('input[name="verificationChannel"]')];
+function selectedChannel(){return channelInputs.find(x=>x.checked)?.value||"whatsapp";}
+channelInputs.forEach(x=>x.addEventListener("change",()=>{
+ const emailMode=selectedChannel()==="email";
+ qs("#emailOtpPanel").hidden=!emailMode;qs("#phonePanel").hidden=emailMode;
+ phoneVerified=false;emailVerified=false;verifiedEmail="";
+}));
+qs("#emailOtp").addEventListener("input",()=>{qs("#emailOtp").value=qs("#emailOtp").value.replace(/[^0-9]/g,"").slice(0,6);});
+function emailMessage(t,color="#475569"){qs("#emailMsg").textContent=t;qs("#emailMsg").style.color=color;}
+qs("#sendEmailOtpBtn").addEventListener("click",async()=>{
+ const email=qs("#email").value.trim().toLowerCase();
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){emailMessage("Enter a valid email address.","red");return;}
+ const b=qs("#sendEmailOtpBtn");b.disabled=true;emailMessage("Sending numeric code…");
+ try{await functions.httpsCallable("sendEmailOtp")({email});verifiedEmail=email;emailVerified=false;qs("#emailOtp").disabled=false;qs("#verifyEmailOtpBtn").disabled=false;b.textContent="Code sent";emailMessage("A six-digit code was sent to your email. It expires in 5 minutes.");}
+ catch(e){emailMessage(e.message||"Could not send email code.","red");b.disabled=false;}
+});
+qs("#verifyEmailOtpBtn").addEventListener("click",async()=>{
+ const email=qs("#email").value.trim().toLowerCase(),otp=qs("#emailOtp").value.trim();
+ if(!verifiedEmail||email!==verifiedEmail){emailMessage("Email changed. Request a new code.","red");return;}
+ if(!/^\\d{6}$/.test(otp)){emailMessage("Enter the six-digit code.","red");return;}
+ const b=qs("#verifyEmailOtpBtn");b.disabled=true;emailMessage("Verifying email…");
+ try{await functions.httpsCallable("verifyEmailOtp")({email,otp});emailVerified=true;emailMessage("Email verified. You can now create your account.","#15803d");b.textContent="Email verified";}
+ catch(e){emailMessage(e.message||"Email verification failed.","red");b.disabled=false;}
+});
+\nqs("#pwEye").addEventListener("click", () => { const p=qs("#password"); p.type=p.type==="password"?"text":"password"; });
 function normalizePhone(v){const d=String(v||"").replace(/\D/g,"");const n=d.startsWith("91")&&d.length===12?d.slice(2):d;return "91"+n;}
 qs("#phoneOtp").addEventListener("input",()=>{qs("#phoneOtp").value=qs("#phoneOtp").value.replace(/[^0-9]/g,"").slice(0,6);});
 function phoneMessage(t,color="#475569"){qs("#phoneMsg").textContent=t;qs("#phoneMsg").style.color=color;}
@@ -173,12 +197,12 @@ qs("#signupBtn").addEventListener("click",async()=>{
  const email=qs("#email").value.trim(),pass=qs("#password").value,msg=qs("#msg"),b=qs("#signupBtn");msg.textContent="";
  if(!email||!pass){msg.style.color="red";msg.textContent="Enter email and password.";return;}
  if(pass.length<6){msg.style.color="red";msg.textContent="Password must be at least 6 characters.";return;}
- if(!phoneVerified||!otpPhone){msg.style.color="red";msg.textContent="Verify your mobile number before creating the account.";return;}
+ if(selectedChannel()==="whatsapp"&&(!phoneVerified||!otpPhone)){msg.style.color="red";msg.textContent="Verify your mobile number before creating the account.";return;}\n if(selectedChannel()==="email"&&(!emailVerified||!verifiedEmail||verifiedEmail!==email.toLowerCase())){msg.style.color="red";msg.textContent="Verify your email using the numeric code before creating the account.";return;}
  b.disabled=true;b.textContent="Creating…";
  try{
-  await fsSignUp(email,pass,otpPhone);
+  await fsSignUp(email,pass,selectedChannel()==="whatsapp"?otpPhone:null,selectedChannel()==="email"?verifiedEmail:null);
   await window.KSLanguage?.save(document.getElementById("ksSignupLanguage")?.value||"en");
-  msg.style.color="green";msg.textContent="Account created. Mobile verified. Please verify your email before login.";b.textContent="Account Created";
+  msg.style.color="green";msg.textContent=selectedChannel()==="email"?"Account created. Email verified with numeric OTP.":"Account created. Mobile verified. Please verify your email before login.";b.textContent="Account Created";
  }catch(e){msg.style.color="red";msg.textContent=e.message||"Account creation failed.";b.disabled=false;b.textContent="Create Account";}
 });</script>
 
