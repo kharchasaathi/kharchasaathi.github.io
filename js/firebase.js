@@ -306,6 +306,7 @@ auth.onAuthStateChanged(async user=>{
     console.log("%c🔐 Logged in:","color:#03a9f4;font-weight:bold;",user.email);
 
     if(!user.emailVerified){
+      if(window.__ksSignupInProgress === true) return;
       if(!p.includes("/verify-email.html")){
         location.replace("/verify-email.html");
       }
@@ -361,25 +362,29 @@ window.fsLogin = (email,password)=>
 
 window.fsSignUp = async(email,password,verifiedPhone)=>{
 
-  const result = await auth.createUserWithEmailAndPassword(email,password);
-  const user   = result.user;
+  window.__ksSignupInProgress = true;
+  try{
+    const result = await auth.createUserWithEmailAndPassword(email,password);
+    const user   = result.user;
 
-  await ensureUserDoc(user);
+    await ensureUserDoc(user);
 
-  // Claim the short-lived, server-verified phone challenge before the
-  // auth-state email-verification redirect can navigate away from signup.
-  if(verifiedPhone){
-    const claim = await firebase.app().functions("asia-south1")
-      .httpsCallable("claimVerifiedPhone")({phone:verifiedPhone});
-    if(!claim.data?.phoneVerified){
-      throw new Error("Mobile verification could not be linked to this account.");
+    // Claim the short-lived, server-verified phone challenge before the
+    // auth-state email-verification redirect can navigate away from signup.
+    if(verifiedPhone){
+      const claim = await firebase.app().functions("asia-south1")
+        .httpsCallable("claimVerifiedPhone")({phone:verifiedPhone});
+      if(!claim.data?.phoneVerified){
+        throw new Error("Mobile verification could not be linked to this account.");
+      }
+      await user.getIdToken(true);
     }
-    await user.getIdToken(true);
+
+    await user.sendEmailVerification();
+    return result;
+  }finally{
+    window.__ksSignupInProgress = false;
   }
-
-  await user.sendEmailVerification();
-
-  return result;
 };
 
 window.fsSendPasswordReset =
