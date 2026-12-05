@@ -38,3 +38,10 @@ Only evidence-backed work counts as completed. NOT_TESTED and BLOCKED are not co
 - Overall percentage = verified completed tasks / all defined tasks. Do not estimate from broad phase counts.
 - Keep external dependencies (provider approval, D-U-N-S, Play review) visibly BLOCKED or awaiting external action.
 - Do not mark a phase COMPLETED until its exit criteria in `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md` pass.
+
+
+## Authentication design PR evidence
+- PR #92: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/92 (open, draft; documentation-only).
+- Head commit at PR creation: `5c74b6fa3241f5d81ceebf0cc7acdbe7de35b7e7`; base main: `b601379f8553e4c53878778b24e8795ec395b582`.
+- No PR workflow runs were returned for the docs-only head commit; no application test or deployment is claimed.
+- The PR does not implement OTP, country selector UI, Google UI/linking, provider integrations or live delivery. Keep those NOT_STARTED / NOT_TESTED until implemented and validated.
