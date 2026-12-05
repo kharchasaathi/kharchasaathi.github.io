@@ -307,7 +307,7 @@ exports.verifyEmailOtp = onCall(
   async request => {
     const email = normalizeOtpEmail(request.data?.email);
     const otp = String(request.data?.otp || "").trim();
-    if (!/^\\d{6}$/.test(otp)) throw new HttpsError("invalid-argument", "Enter the six-digit code.");
+    if (!/^\d{6}$/.test(otp)) throw new HttpsError("invalid-argument", "Enter the six-digit code.");
     const ref = getFirestore().collection("_emailOtpChallenges").doc(emailOtpKey(email, otpHashSecret.value()));
     let verified = false;
     await getFirestore().runTransaction(async tx => {
