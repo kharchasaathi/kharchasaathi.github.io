@@ -19,6 +19,7 @@ on:
       - fix/daily-ledger-date-reports
       - feat/23-language-user-preference
       - fix/language-selector-default-english-label
+      - feature/otp-whatsapp-primary-email-alternative
       - fix/expense-sync-source-of-truth
       - fix/ledger-expense-entry-count
       - feat/gst-on-off-toggle
