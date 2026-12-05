@@ -8,31 +8,7 @@ const crypto = require("node:crypto");
 initializeApp();
 const adminEmailAllowlist = defineSecret("ADMIN_EMAIL_ALLOWLIST");
 
-function normalizeEmail(value) {
-  return String(value || "").trim().toLowerCase();
-}
-function allowedEmails() {
-  try {
-    const parsed = JSON.parse(adminEmailAllowlist.value());
-    if (!Array.isArray(parsed)) return [];
-    return [...new Set(parsed.map(normalizeEmail).filter(Boolean))];
-  } catch {
-    throw new HttpsError("internal", "Admin enrollment is temporarily unavailable.");
-  }
-}
-function assertGoogleVerified(authContext, email) {
-  const token = authContext?.token || {};
-  const firebase = token.firebase || {};
-  const identities = token.firebase?.identities?.["google.com"] || [];
-  // Require this callable to be invoked from a fresh Google sign-in session,
-  // not merely from an account that has Google linked but used password login.
-  if (token.email_verified !== true || firebase.sign_in_provider !== "google.com" || !identities.length) {
-    throw new HttpsError("permission-denied", "Verify the approved Google account to continue.");
-  }
-  if (normalizeEmail(token.email) !== email) {
-    throw new HttpsError("permission-denied", "The signed-in Google account does not match the approved Admin email.");
-  }
-}
+const { normalizeEmail, parseAllowlist, isGoogleVerified, hasRequiredProviders, buildAdminClaims } = require("./admin-policy");
 function hashKey(value) {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
@@ -73,7 +49,9 @@ exports.activateAdminAccount = onCall(
     if (!request.auth) throw new HttpsError("unauthenticated", "Sign in with the approved Google account first.");
     const email = normalizeEmail(request.auth.token.email);
     if (!allowedEmails().includes(email)) throw new HttpsError("permission-denied", "Your email is not registered as an admin.");
-    assertGoogleVerified(request.auth, email);
+    if (!isGoogleVerified(request.auth, email)) {
+      throw new HttpsError("permission-denied", "Verify the approved Google account to continue.");
+    }
 
     const uid = request.auth.uid;
     const auth = getAuth();
@@ -81,14 +59,11 @@ exports.activateAdminAccount = onCall(
     if (!user.emailVerified || normalizeEmail(user.email) !== email) {
       throw new HttpsError("permission-denied", "The verified account email does not match the Admin invitation.");
     }
-    const googleProvider = (user.providerData || []).some((provider) => provider.providerId === "google.com" && normalizeEmail(provider.email) === email);
-    const passwordProvider = (user.providerData || []).some((provider) => provider.providerId === "password");
-    if (!googleProvider || !passwordProvider) {
+    if (!hasRequiredProviders(user.providerData, email)) {
       throw new HttpsError("failed-precondition", "Complete Google verification and create your password before activating Admin access.");
     }
 
-    const existing = user.customClaims || {};
-    await auth.setCustomUserClaims(uid, { ...existing, admin: true, adminEmail: email });
+    await auth.setCustomUserClaims(uid, buildAdminClaims(user.customClaims, email));
     await getFirestore().collection("users").doc(uid).set({
       email,
       accountType: "admin",
