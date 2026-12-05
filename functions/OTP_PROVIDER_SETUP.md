@@ -22,7 +22,7 @@ Set these only after confirming the active Firebase project:
 2. Add and verify a business phone number; configure billing/payment method if Meta requires it.
 3. Create and get approval for an Authentication template with a single OTP variable and required copy-code/security wording.
 4. Generate a production system-user token with only required WhatsApp permissions and store it in Secret Manager.
-5. Complete MSG91 account KYC, DLT Entity ID, Header and OTP Content Template registration; store API key and template ID in Secret Manager.
+5. Complete MSG91 account KYC and Indian DLT requirements. Register the business entity, add MSG91 as telemarketer if required by the selected operator, register/map the sender header and get the OTP content template approved. MSG91's published DLT FAQ currently states an entity-registration fee of ₹5,000 + GST; confirm the exact operator fee and applicability in the chosen DLT portal before paying. Store API key and OTP template ID in Secret Manager.
 6. Confirm Firebase project ID, Blaze billing, Functions v2 deployment permissions and Secret Manager IAM before setting secrets.
 7. Deploy Functions to a staging Firebase project first. Do not paste secrets into chat or screenshots.
 8. Verify successful delivery, provider rejection fallback, invalid/expired/replayed OTP, cooldown, attempt limit, phone uniqueness and UID binding.
@@ -30,3 +30,10 @@ Set these only after confirming the active Firebase project:
 
 ## Current implementation boundary
 The code intentionally does not send any message until all required secrets and approved provider templates are configured. No production provider account, secret, billing, Auth provider, Firestore Rules or deployment is changed by this PR.
+
+
+## Official provider references
+- Meta WhatsApp Cloud API setup: https://developers.facebook.com/docs/whatsapp/cloud-api/overview
+- MSG91 SendOTP API (V5): https://docs.msg91.com/en/otp/sendotp
+- MSG91 DLT registration: https://msg91.com/en/help/dlt-registration-in-india/dlt-process
+- MSG91 DLT content-template approval: https://msg91.com/en/help/dlt-registration-in-india/get-approval-for-your-sms-content-on-dlt-platform
