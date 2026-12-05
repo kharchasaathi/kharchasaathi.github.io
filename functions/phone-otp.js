@@ -2,9 +2,9 @@
 const crypto = require("node:crypto");
 
 function normalizeIndianMobile(value) {
-  const digits = String(value || "").replace(/\\D/g, "");
+  const digits = String(value || "").replace(/\D/g, "");
   const national = digits.startsWith("91") && digits.length === 12 ? digits.slice(2) : digits;
-  if (!/^[6-9]\\d{9}$/.test(national)) throw new Error("Enter a valid 10-digit Indian mobile number.");
+  if (!/^[6-9]\d{9}$/.test(national)) throw new Error("Enter a valid 10-digit Indian mobile number.");
   return "91" + national;
 }
 function phoneKey(phone, pepper) {
