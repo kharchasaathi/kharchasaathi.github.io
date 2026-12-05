@@ -11,7 +11,7 @@ Only evidence-backed work counts as completed. NOT_TESTED and BLOCKED are not co
 | Phase | Priority | Status | Verified progress | Next action |
 |---|---|---|---:|---|
 | 00 Repository & deployment baseline | P0 | NOT_STARTED | 0% | Fetch current main, PRs, Actions, deployments |
-| 01 Firebase security & backend | P0 | APPROVAL_REQUIRED | 0% | Owner must verify live Firebase settings and approve exact Rules/backend changes; see `docs/PHASE01_FIREBASE_SECURITY_AUDIT.md` |
+| 01 Firebase security & backend | P0 | BLOCKED | Repository path/field inventory and ownership matrix documented; exit criteria not met because trusted backend migration, expanded tests and live Console verification remain | Build trusted backend design + candidate Rules/tests in isolated environment; owner verifies Console settings; request approval for exact production diff |
 | 02 Financial & Customer Khata integrity | P0 | NOT_STARTED | 0% | Plan isolated end-to-end regression tests |
 | 03 Admin & storage quotas | P0/P1 | NOT_STARTED | 0% | Audit existing usage estimate and Admin authorization |
 | 04 Backup & recovery | P1 | NOT_STARTED | 0% | Review PR #58/#59/#87 and test restore plan |
@@ -38,3 +38,20 @@ Only evidence-backed work counts as completed. NOT_TESTED and BLOCKED are not co
 - Overall percentage = verified completed tasks / all defined tasks. Do not estimate from broad phase counts.
 - Keep external dependencies (provider approval, D-U-N-S, Play review) visibly BLOCKED or awaiting external action.
 - Do not mark a phase COMPLETED until its exit criteria in `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md` pass.
+
+
+## Phase 01 — expanded field ownership and exit-gate update (2026-12-05)
+
+| Task | Status | Evidence | Next action |
+|---|---|---|---|
+| Expanded Firestore reference/path inventory | COMPLETED (repository source review) | `docs/PHASE01_FIREBASE_SECURITY_BACKEND_AUDIT.md` sections 12–14; inspected Firebase, setup, preferences, snapshot, ledger, expense, credit posting, reset/archive and storage meter callers | Re-run inventory after backend implementation |
+| Field ownership matrix | COMPLETED (design only) | Matrix records client-owned profile/preferences/snapshots, constrained onboarding state, and server-only entitlement/payment/Admin/quota fields | Implement trusted write service and compatibility migration |
+| Financial write path protection | BLOCKED | `ledger`, `ledgerPostings`, and expense transaction writes are client-side today; simply denying writes would break current modules | Design trusted posting endpoints and idempotent migration with rollback |
+| Firebase Console / App Check | APPROVAL_REQUIRED / NOT_TESTED (fresh) | Prior screenshot observations are recorded in the audit; no fresh live Console read in this session | Owner verifies active project, App Check app registrations, valid-token telemetry and current settings |
+| Storage / API restrictions / IAM / secrets / backend | NOT_TESTED | Repository paths reviewed; absence in repo does not prove absence in Firebase Console or external services | Inspect live Console and connected services |
+| Expanded Rules Emulator tests | PENDING | Existing test file contains four tests; protected-field, real nested-path, archive, query, Admin and module regression coverage missing | Add tests after the final field inventory and backend design |
+| Production Rules/backend changes | APPROVAL_REQUIRED | No production Rules, Auth providers, IAM, App Check enforcement, secrets, accounts or data changed | Present exact diff, test evidence and rollback plan for explicit approval |
+
+### Phase 01 completion decision
+
+Phase 01 remains **BLOCKED / NOT COMPLETED**. The audit and field-ownership design are documented, but current client-side financial and entitlement writes have not been migrated to a trusted backend; expanded emulator/module regression tests and fresh live Firebase Console verification are outstanding. Do not mark the phase complete or deploy restrictive Rules until the audit document's exit gates pass.
