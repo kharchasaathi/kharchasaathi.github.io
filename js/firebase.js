@@ -372,12 +372,20 @@ window.fsSignUp = async(email,password,verifiedPhone)=>{
     // Claim the short-lived, server-verified phone challenge before the
     // auth-state email-verification redirect can navigate away from signup.
     if(verifiedPhone){
-      const claim = await firebase.app().functions("asia-south1")
-        .httpsCallable("claimVerifiedPhone")({phone:verifiedPhone});
-      if(!claim.data?.phoneVerified){
-        throw new Error("Mobile verification could not be linked to this account.");
+      try{
+        const claim = await firebase.app().functions("asia-south1")
+          .httpsCallable("claimVerifiedPhone")({phone:verifiedPhone});
+        if(!claim.data?.phoneVerified){
+          throw new Error("Mobile verification could not be linked to this account.");
+        }
+        await user.getIdToken(true);
+      }catch(error){
+        // This UID was created moments ago and has no business data yet.
+        // Roll back its empty profile so the user can safely retry signup.
+        try{ await db.collection("users").doc(user.uid).delete(); }catch(_){}
+        try{ await user.delete(); }catch(_){}
+        throw error;
       }
-      await user.getIdToken(true);
     }
 
     await user.sendEmailVerification();
