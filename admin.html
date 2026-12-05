@@ -69,14 +69,14 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   finally{$("checkBtn").disabled=false}
  };
  $("googleBtn").onclick=async()=>{
-  $("googleBtn").disabled=true;message("Opening Google verification…");
+  $("googleBtn").disabled=true;window.__ksAdminEnrollmentPending=true;message("Opening Google verification…");
   try{
    const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({login_hint:approvedEmail,prompt:"select_account"});
    const result=await auth.signInWithPopup(provider);googleUser=result.user;
    await googleUser.reload();
    if(normalize(googleUser.email)!==approvedEmail||!googleUser.emailVerified)throw new Error("The verified Google account must exactly match the approved Admin email.");
    $("loginEmail").value=approvedEmail;show("passwordPanel");message("Google email verified. Create your personal password.","success");
-  }catch(e){try{await auth.signOut()}catch(_){}googleUser=null;message(e.message||"Google verification failed.","error")}
+  }catch(e){try{await auth.signOut()}catch(_){}window.__ksAdminEnrollmentPending=false;googleUser=null;message(e.message||"Google verification failed.","error")}
   finally{$("googleBtn").disabled=false}
  };
  $("createBtn").onclick=async()=>{
@@ -91,6 +91,7 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
    const activation=await functions().httpsCallable("activateAdminAccount")({});
    if(!activation.data?.success)throw new Error("Admin activation could not be confirmed.");
    await googleUser.getIdToken(true);
+   window.__ksAdminEnrollmentPending=false;
    message("Admin account created successfully. Redirecting…","success");
    setTimeout(()=>location.href="/tools/business-dashboard.html",700);
   }catch(e){message(e.code==="auth/provider-already-linked"?"A password is already linked. Use Admin login or Forgot password.":(e.message||"Could not create Admin account."),"error")}
