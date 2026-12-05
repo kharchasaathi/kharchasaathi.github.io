@@ -88,8 +88,6 @@ const metaAccessToken = defineSecret("META_WA_ACCESS_TOKEN");
 const metaTemplateName = defineSecret("META_WA_TEMPLATE_NAME");
 const metaTemplateLanguage = defineSecret("META_WA_LANGUAGE");
 const metaGraphVersion = defineSecret("META_GRAPH_API_VERSION");
-const msg91AuthKey = defineSecret("MSG91_AUTH_KEY");
-const msg91TemplateId = defineSecret("MSG91_TEMPLATE_ID");
 
 function requirePhone(value) {
   try { return normalizeIndianMobile(value); }
@@ -103,9 +101,7 @@ function otpSecrets() {
     metaToken: metaAccessToken.value(),
     metaTemplate: metaTemplateName.value(),
     metaLanguage: metaTemplateLanguage.value() || "en",
-    graphVersion: metaGraphVersion.value(),
-    msg91Key: msg91AuthKey.value(),
-    msg91Template: msg91TemplateId.value()
+    graphVersion: metaGraphVersion.value()
   };
   if (!values.hash || values.hash.length < 32) throw new HttpsError("failed-precondition", "OTP service is not configured.");
   return values;
@@ -127,25 +123,13 @@ async function sendWhatsAppOtp(phone, otp, s) {
   if (!response.ok) throw new Error(`WhatsApp provider rejected the request (${response.status}).`);
   return response.json();
 }
-async function sendMsg91Otp(phone, otp, s) {
-  const url = new URL("https://control.msg91.com/api/v5/otp");
-  url.searchParams.set("template_id", s.msg91Template);
-  url.searchParams.set("mobile", phone);
-    url.searchParams.set("otp", otp);
-  url.searchParams.set("otp_expiry", "5");
-  const response = await fetch(url, { method: "POST", headers: { authkey: s.msg91Key, "Content-Type": "application/json" } });
-  if (!response.ok) throw new Error(`SMS provider rejected the request (${response.status}).`);
-  const result = await response.json();
-  if (result.type && String(result.type).toLowerCase() === "error") throw new Error("SMS provider rejected the request.");
-  return result;
-}
 function publicOtpError(error) {
   if (error instanceof HttpsError) throw error;
   throw new HttpsError("unavailable", "OTP delivery is temporarily unavailable. Please try again later.");
 }
 
 exports.sendPhoneOtp = onCall(
-  { region: "asia-south1", secrets: [otpHashSecret, metaPhoneNumberId, metaAccessToken, metaTemplateName, metaTemplateLanguage, metaGraphVersion, msg91AuthKey, msg91TemplateId], enforceAppCheck: false },
+  { region: "asia-south1", secrets: [otpHashSecret, metaPhoneNumberId, metaAccessToken, metaTemplateName, metaTemplateLanguage, metaGraphVersion], enforceAppCheck: false },
   async (request) => {
     try {
       const phone = requirePhone(request.data?.phone);
@@ -179,49 +163,13 @@ exports.sendPhoneOtp = onCall(
         await challengeRef.set({ delivery: "whatsapp_accepted" }, { merge: true });
         return { success: true, channel: "whatsapp", fallbackAvailableAfterSeconds: 45 };
       } catch (waError) {
-        await sendMsg91Otp(phone, otp, s);
-        await challengeRef.set({ delivery: "sms_fallback", smsSent: true }, { merge: true });
-        return { success: true, channel: "sms" };
+        await challengeRef.set({ delivery: "whatsapp_failed" }, { merge: true });
+        throw new HttpsError("unavailable", "WhatsApp delivery failed. No SMS was sent. Please try again later.");
       }
     } catch (error) { return publicOtpError(error); }
   }
 );
 
-exports.requestPhoneOtpSmsFallback = onCall(
-  { region: "asia-south1", secrets: [otpHashSecret, metaPhoneNumberId, metaAccessToken, metaTemplateName, metaTemplateLanguage, metaGraphVersion, msg91AuthKey, msg91TemplateId], enforceAppCheck: false },
-  async (request) => {
-    try {
-      const phone = normalizeIndianMobile(request.data?.phone);
-      const s = otpSecrets();
-      const ref = getFirestore().collection("_phoneOtpChallenges").doc(phoneKey(phone, s.hash));
-      let freshOtp = "";
-      await getFirestore().runTransaction(async (tx) => {
-        const snap = await tx.get(ref);
-        if (!snap.exists || isExpired(snap.data().expiresAt)) throw new HttpsError("failed-precondition", "Request a new OTP first.");
-        const data = snap.data();
-        if (data.smsSent || data.smsFallbackRequested) throw new HttpsError("already-exists", "SMS fallback has already been requested.");
-        if (Date.now() - (data.createdAt?.toMillis?.() || 0) < 45_000) throw new HttpsError("failed-precondition", "SMS fallback will be available after 45 seconds.");
-        if (Number(data.smsFallbackCount || 0) >= 1) throw new HttpsError("resource-exhausted", "SMS fallback limit reached for this OTP.");
-        freshOtp = generateOtp();
-        tx.update(ref, { smsFallbackRequested: true });
-      });
-      try {
-        await sendMsg91Otp(phone, freshOtp, s);
-      } catch (sendError) {
-        await ref.set({ smsFallbackRequested: false }, { merge: true });
-        throw sendError;
-      }
-      await ref.set({
-        otpHash: hashOtp(phone, freshOtp, s.hash),
-        createdAt: FieldValue.serverTimestamp(),
-        expiresAt: new Date(Date.now() + 5 * 60 * 1000),
-        attempts: 0, smsSent: true, smsFallbackCount: 1,
-        delivery: "sms_fallback", verifiedAt: null, smsFallbackRequested: false
-      }, { merge: true });
-      return { success: true, channel: "sms" };
-    } catch (error) { return publicOtpError(error); }
-  }
-);
 exports.verifyPhoneOtp = onCall(
   { region: "asia-south1", secrets: [otpHashSecret], enforceAppCheck: false },
   async (request) => {
