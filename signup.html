@@ -113,7 +113,12 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
   <div class="language-choice"><label for="ksSignupLanguage">Language</label><select id="ksSignupLanguage" data-ks-language-select aria-label="Choose your language"></select></div>
   <h2>Create Account</h2>
 
-  <input id="email" type="email" autocomplete="email" placeholder="Email">\n  <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number (India)">\n  <button id="sendOtpBtn" type="button">Send WhatsApp OTP</button>\n  <input id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit OTP" disabled>\n  <button id="verifyOtpBtn" type="button" disabled>Verify mobile number</button>\n  <div id="phoneMsg" aria-live="polite"></div>
+  <input id="email" type="email" autocomplete="email" placeholder="Email">
+  <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number (India)">
+  <button id="sendOtpBtn" type="button">Send WhatsApp OTP</button>
+  <input id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit OTP" disabled>
+  <button id="verifyOtpBtn" type="button" disabled>Verify mobile number</button>
+  <div id="phoneMsg" aria-live="polite"></div>
 
   <div class="pass-wrap">
     <input id="password" type="password" placeholder="Password (min 6 chars)">
@@ -132,7 +137,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
 <!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>\n<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-functions-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-functions-compat.js"></script>
 
 <script src="/js/firebase.js"></script>
 <script src="/js/language.js"></script>
@@ -142,11 +148,11 @@ const qs = s => document.querySelector(s);
 const functions = firebase.app().functions("asia-south1");
 let phoneVerified = false, otpPhone = "", fallbackTimer = null;
 qs("#pwEye").addEventListener("click", () => { const p=qs("#password"); p.type=p.type==="password"?"text":"password"; });
-function normalizePhone(v){const d=String(v||"").replace(/\\D/g,"");const n=d.startsWith("91")&&d.length===12?d.slice(2):d;return "91"+n;}
+function normalizePhone(v){const d=String(v||"").replace(/\D/g,"");const n=d.startsWith("91")&&d.length===12?d.slice(2):d;return "91"+n;}
 function phoneMessage(t,color="#475569"){qs("#phoneMsg").textContent=t;qs("#phoneMsg").style.color=color;}
 qs("#sendOtpBtn").addEventListener("click",async()=>{
  const phone=normalizePhone(qs("#phone").value);
- if(!/^91[6-9]\\d{9}$/.test(phone)){phoneMessage("Enter a valid Indian mobile number.","red");return;}
+ if(!/^91[6-9]\d{9}$/.test(phone)){phoneMessage("Enter a valid Indian mobile number.","red");return;}
  const b=qs("#sendOtpBtn");b.disabled=true;phoneMessage("Sending WhatsApp OTP…");
  try{
   const r=await functions.httpsCallable("sendPhoneOtp")({phone});otpPhone=phone;phoneVerified=false;
@@ -162,7 +168,7 @@ qs("#sendOtpBtn").addEventListener("click",async()=>{
  }catch(e){phoneMessage(e.message||"Could not send OTP.","red");b.disabled=false;}
 });
 qs("#verifyOtpBtn").addEventListener("click",async()=>{
- const otp=qs("#phoneOtp").value.trim();if(!otpPhone||!/^\\d{6}$/.test(otp)){phoneMessage("Enter the six-digit OTP.","red");return;}
+ const otp=qs("#phoneOtp").value.trim();if(!otpPhone||!/^\d{6}$/.test(otp)){phoneMessage("Enter the six-digit OTP.","red");return;}
  const b=qs("#verifyOtpBtn");b.disabled=true;phoneMessage("Verifying OTP…");
  try{await functions.httpsCallable("verifyPhoneOtp")({phone:otpPhone,otp});phoneVerified=true;if(fallbackTimer)clearTimeout(fallbackTimer);phoneMessage("Mobile number verified.","#15803d");b.textContent="Mobile verified";qs("#sendOtpBtn").disabled=true;qs("#phone").readOnly=true;}
  catch(e){phoneMessage(e.message||"OTP verification failed.","red");b.disabled=false;}
