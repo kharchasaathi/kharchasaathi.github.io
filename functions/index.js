@@ -78,7 +78,6 @@ exports.activateAdminAccount = onCall(
   }
 );
 
-const { onRequest } = require("firebase-functions/v2/https");
 const {
   normalizeIndianMobile, phoneKey, generateOtp, hashOtp, safeEqualHex, isExpired
 } = require("./phone-otp");
@@ -188,21 +187,34 @@ exports.requestPhoneOtpSmsFallback = onCall(
       const phone = normalizeIndianMobile(request.data?.phone);
       const s = otpSecrets();
       const ref = getFirestore().collection("_phoneOtpChallenges").doc(phoneKey(phone, s.hash));
-      const snap = await ref.get();
-      if (!snap.exists || isExpired(snap.data().expiresAt)) throw new HttpsError("failed-precondition", "Request a new OTP first.");
-      const data = snap.data();
-      if (data.smsSent) throw new HttpsError("already-exists", "SMS fallback has already been sent.");
-      if (Date.now() - (data.createdAt?.toMillis?.() || 0) < 45_000) throw new HttpsError("failed-precondition", "SMS fallback will be available after 45 seconds.");
-      if (Number(data.smsFallbackCount || 0) >= 1) throw new HttpsError("resource-exhausted", "SMS fallback limit reached for this OTP.");
-      const otp = null; // OTP is never recoverable from its stored hash; issue a fresh code for fallback.
-      const freshOtp = generateOtp();
-      await ref.set({ otpHash: hashOtp(phone, freshOtp, s.hash), createdAt: FieldValue.serverTimestamp(), expiresAt: new Date(Date.now() + 5 * 60 * 1000), attempts: 0, smsSent: true, smsFallbackCount: 1, delivery: "sms_fallback", verifiedAt: null }, { merge: true });
-      await sendMsg91Otp(phone, freshOtp, s);
+      let freshOtp = "";
+      await getFirestore().runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists || isExpired(snap.data().expiresAt)) throw new HttpsError("failed-precondition", "Request a new OTP first.");
+        const data = snap.data();
+        if (data.smsSent || data.smsFallbackRequested) throw new HttpsError("already-exists", "SMS fallback has already been requested.");
+        if (Date.now() - (data.createdAt?.toMillis?.() || 0) < 45_000) throw new HttpsError("failed-precondition", "SMS fallback will be available after 45 seconds.");
+        if (Number(data.smsFallbackCount || 0) >= 1) throw new HttpsError("resource-exhausted", "SMS fallback limit reached for this OTP.");
+        freshOtp = generateOtp();
+        tx.update(ref, { smsFallbackRequested: true });
+      });
+      try {
+        await sendMsg91Otp(phone, freshOtp, s);
+      } catch (sendError) {
+        await ref.set({ smsFallbackRequested: false }, { merge: true });
+        throw sendError;
+      }
+      await ref.set({
+        otpHash: hashOtp(phone, freshOtp, s.hash),
+        createdAt: FieldValue.serverTimestamp(),
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+        attempts: 0, smsSent: true, smsFallbackCount: 1,
+        delivery: "sms_fallback", verifiedAt: null, smsFallbackRequested: false
+      }, { merge: true });
       return { success: true, channel: "sms" };
     } catch (error) { return publicOtpError(error); }
   }
 );
-
 exports.verifyPhoneOtp = onCall(
   { region: "asia-south1", secrets: [otpHashSecret], enforceAppCheck: false },
   async (request) => {
