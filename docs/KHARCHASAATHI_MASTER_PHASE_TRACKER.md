@@ -27,8 +27,9 @@ Only evidence-backed work counts as completed. NOT_TESTED and BLOCKED are not co
 - GitHub Pages status is NOT_VERIFIED. Opening https://kharchasaathi.github.io/ did not return a usable page through the available check.
 - Hosting workflow deploys Firebase Hosting only (`firebase deploy --only hosting --project kharchasaathi-main`). The separate Pages publishing state still needs authoritative verification.
 - Firebase project in `.firebaserc`: `kharchasaathi-main`.
-- Current repository `firestore.rules` is UID-scoped under `users/{userId}` and has a default-deny catch-all. This is repository/deployment evidence, not a direct Firebase Console inspection after deployment.
-- Latest rules deployment run was triggered by the workflow file change in PR #90; because its push path filter includes the workflow file, it re-deployed the repository's current `firestore.rules`. Direct live Console confirmation remains outstanding.
+- Current repository `firestore.rules` is UID-scoped under `users/{userId}` and has a default-deny catch-all.
+- User-provided Firebase Console screenshot on 2026-12-05 shows the same UID-scoped rule and default-deny catch-all in the KharchaSaathi Firestore Rules editor. No public `allow read, write: if true` rule is visible. Screenshot-based Console review: PASS for visible Firestore Rules configuration; screenshot does not prove Storage, Auth, Admin or App Check configuration.
+- Latest rules deployment run was triggered by the workflow file change in PR #90; because its push path filter includes the workflow file, it re-deployed the repository's current `firestore.rules`. Console screenshot now corroborates the visible rule text.
 - Current rules unit tests cover unauthenticated denial, own profile/module snapshot access, cross-user read/write denial, and denial of unapproved top-level collections. They do not yet exercise every nested collection, queries, Storage, Admin authorization or all app workflows.
 - Existing reset safety document retained: `docs/RESET_DATA_SAFETY.md`. It states Daily Ledger archives are same-project user-scoped safety copies, not off-site backups or a tested restore feature.
 
@@ -65,6 +66,7 @@ Only evidence-backed work counts as completed. NOT_TESTED and BLOCKED are not co
 | 2026-12-05 | 00 | Complete source-based module and backend inventory | AUDITING | `main` / `b601379f8553e4c53878778b24e8795ec395b582` | N/A | Master roadmap + source inspection | Inventory all modules, paths, integrations and test coverage |
 | 2026-12-05 | 00 | Verify live mobile UI issues | NOT_TESTED | N/A | N/A | No current user screenshots/device test in this audit | Request screen-by-screen evidence when ready |
 | 2026-12-05 | 00 | Validate tracker documentation PR | COMPLETED | `docs/phase00-live-baseline-2026-12-05` / `5b2cce259c01fd09237e65b390bcbbfdcec7c80` | #91 open | https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47436126592 SUCCESS | Documentation PR checks passed; merge remains pending |
+| 2026-12-05 | 01 | Inspect Firebase Console Firestore Rules screenshot | COMPLETED (screenshot review) | User-provided screenshot; Console shows KharchaSaathi Firestore Rules | N/A | Screenshot evidence in conversation; deployment run #47290599938 SUCCESS | UID-scoped authenticated access and default-deny catch-all visible; no public allow-true rule; Storage/Auth/Admin remain untested |
 | 2026-12-05 | 01 | Inspect repository Firestore Rules | COMPLETED (repository inspection only) | `main` / `b601379f8553e4c53878778b24e8795ec395b582` | #90 | Rules deployment #47290599938 SUCCESS; test #47290599993 SUCCESS | Direct Console confirmation and expanded tests remain pending |
 | 2026-12-05 | 01 | Review authentication and admin client code | AUDITING | `main` / `b601379f8553e4c53878778b24e8795ec395b582` | N/A | js/firebase.js, js/login-utils.js, js/security.js reviewed | Client-side reauthentication is not server-trusted Admin authorization; investigate and test |
 
@@ -81,7 +83,7 @@ Only evidence-backed work counts as completed. NOT_TESTED and BLOCKED are not co
 
 ## Pending approvals / external evidence
 - User approval is required before any production Firestore Rules, credentials, secrets, IAM permissions or payment settings are changed.
-- Direct Firebase Console verification of deployed Rules and Authentication providers is still required.
+- Screenshot-based Firestore Rules review is complete; verify Rules publish/deployed state if the Console indicates unpublished edits. Authentication providers still require a separate Console review.
 - GitHub Pages settings/deployment history are not verified.
 - No production data, security Rules, credentials or secrets were changed in this audit.
 
