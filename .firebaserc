@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "kharchasaathi-main"
+    "default": "kharchasaathi-main",
+    "staging": "kharchasaathi-staging-2026"
   }
 }
