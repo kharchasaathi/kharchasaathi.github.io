@@ -21,7 +21,8 @@ Last updated: 2026-12-07
 - `createStorageDownloadUrl`: returns a 5-minute presigned GET URL for the signed-in owner's ready object.
 - `deleteStoredObject`: deletes only an object whose metadata belongs to the signed-in UID.
 - `getStorageProviderStatus`: Admin-claim-only readiness summary; never returns credentials.
-- `backupStorageObject`: Admin-claim-only selective copy to B2 or S3; source object remains unchanged.
+- `backupStorageObject`: Admin-claim-only selective copy to B2 or S3; source object remains unchanged; copy size and SHA-256 metadata are verified.
+- `restoreStorageObjectFromBackup`: Admin-claim-only restore from a recorded B2/S3 replica; refuses to overwrite an existing primary object.
 - Allowed upload MIME types: JPEG, PNG, WebP, PDF, JSON, plain text and CSV.
 - Current managed-object limit: 25 MB. Large media/chunked multipart support is a separate follow-up.
 - Firestore Rules reserve `storageObjects` for trusted server writes; owners may read only their own metadata.
@@ -80,7 +81,7 @@ Sources:
 2. Create least-privilege credentials restricted to the intended bucket and required operations.
 3. Configure secrets only in staging Secret Manager; do not expose secret values to the frontend.
 4. Test R2 upload → finalize → download → delete with two separate Firebase UIDs; confirm cross-UID access fails.
-5. Test selective R2 → B2 backup, verify byte count/checksum, and test restore/download from B2.
+5. Test selective R2 → B2 backup, verify byte count and SHA-256 checksum, then remove the test primary object and test restore/download from B2.
 6. Test AWS S3 upload/download/delete and cross-account isolation only if an AWS account/bucket is actually provisioned.
 7. Test provider outage, expired presigned URL, oversize file, unsupported MIME type, interrupted upload, missing object and metadata mismatch.
 8. Add lifecycle/retention only after backup restore tests and an approved retention policy.
