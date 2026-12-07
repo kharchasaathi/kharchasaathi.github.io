@@ -536,6 +536,7 @@ exports.backupStorageObject = onCall(
     const snap = await ref.get();
     if (!snap.exists || snap.data().status !== "ready") throw new HttpsError("not-found", "Ready source file not found.");
     const data = snap.data();
+    if (data.provider === targetProvider) throw new HttpsError("invalid-argument", "Choose a different provider for the backup copy.");
     const sourceConfig = getStorageProvider(data.provider);
     const targetConfig = getStorageProvider(targetProvider);
     const sourceKey = storageAdapters.assertOwnedObjectKey(uid, data.objectKey);
