@@ -205,7 +205,8 @@ qs("#verifyEmailOtpBtn").addEventListener("click",async()=>{
  try{await functions.httpsCallable("verifyEmailOtp")({email,otp});emailVerified=true;emailMessage("Email verified. You can now create your account.","#15803d");b.textContent="Email verified";}
  catch(e){emailMessage(e.message||"Email verification failed.","red");b.disabled=false;}
 });
-\nqs("#pwEye").addEventListener("click", () => { const p=qs("#password"); p.type=p.type==="password"?"text":"password"; });
+
+qs("#pwEye").addEventListener("click", () => { const p=qs("#password"); p.type=p.type==="password"?"text":"password"; });
 function normalizePhone(v){const d=String(v||"").replace(/\D/g,"");const n=d.startsWith("91")&&d.length===12?d.slice(2):d;return "91"+n;}
 qs("#phoneOtp").addEventListener("input",()=>{qs("#phoneOtp").value=qs("#phoneOtp").value.replace(/[^0-9]/g,"").slice(0,6);});
 function phoneMessage(t,color="#475569"){qs("#phoneMsg").textContent=t;qs("#phoneMsg").style.color=color;}
@@ -232,7 +233,8 @@ qs("#signupBtn").addEventListener("click",async()=>{
  const email=qs("#email").value.trim(),pass=qs("#password").value,msg=qs("#msg"),b=qs("#signupBtn");msg.textContent="";
  if(!email||!pass){msg.style.color="red";msg.textContent="Enter email and password.";return;}
  if(pass.length<6){msg.style.color="red";msg.textContent="Password must be at least 6 characters.";return;}
- if(selectedChannel()==="whatsapp"&&(!phoneVerified||!otpPhone)){msg.style.color="red";msg.textContent="Verify your mobile number before creating the account.";return;}\n if(selectedChannel()==="email"&&(!emailVerified||!verifiedEmail||verifiedEmail!==email.toLowerCase())){msg.style.color="red";msg.textContent="Verify your email using the numeric code before creating the account.";return;}
+ if(selectedChannel()==="whatsapp"&&(!phoneVerified||!otpPhone)){msg.style.color="red";msg.textContent="Verify your mobile number before creating the account.";return;}
+ if(selectedChannel()==="email"&&(!emailVerified||!verifiedEmail||verifiedEmail!==email.toLowerCase())){msg.style.color="red";msg.textContent="Verify your email using the numeric code before creating the account.";return;}
  b.disabled=true;b.textContent="Creating…";
  try{
   await fsSignUp(email,pass,selectedChannel()==="whatsapp"?otpPhone:null,selectedChannel()==="email"?verifiedEmail:null);
