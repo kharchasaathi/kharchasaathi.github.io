@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const html = readFileSync(new URL("../signup.html", import.meta.url), "utf8");
+const firebaseAuth = readFileSync(new URL("../js/firebase.js", import.meta.url), "utf8");
 const requiredIds = [
   "email", "phone", "phonePanel", "sendOtpBtn", "phoneOtp", "verifyOtpBtn", "phoneMsg",
   "emailOtpPanel", "sendEmailOtpBtn", "emailOtp", "verifyEmailOtpBtn", "emailMsg",
@@ -28,4 +29,6 @@ assert.match(controller, /httpsCallable\(["']sendEmailOtp["']\)/);
 assert.match(controller, /httpsCallable\(["']sendPhoneOtp["']\)/);
 assert.match(controller, /httpsCallable\(["']verifyEmailOtp["']\)/);
 assert.match(controller, /httpsCallable\(["']verifyPhoneOtp["']\)/);
+assert.match(firebaseAuth, /claims\?\.phoneVerified === true/);
+assert.match(firebaseAuth, /if\(!verifiedEmail && !verifiedPhone\) await user\.sendEmailVerification\(\)/);
 console.log("Signup Email/WhatsApp OTP UI validation passed.");
