@@ -116,7 +116,7 @@ async function sendWhatsAppOtp(phone, otp, s) {
       type: "template",
       template: {
         name: s.metaTemplate, language: { code: s.metaLanguage },
-        components: [{ type: "body", parameters: [{ type: "text", text: otp }] }]
+        components: buildWhatsAppTemplateComponents(otp)
       }
     })
   });
