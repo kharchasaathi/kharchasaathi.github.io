@@ -239,7 +239,7 @@ qs("#signupBtn").addEventListener("click",async()=>{
  try{
   await fsSignUp(email,pass,selectedChannel()==="whatsapp"?otpPhone:null,selectedChannel()==="email"?verifiedEmail:null);
   await window.KSLanguage?.save(document.getElementById("ksSignupLanguage")?.value||"en");
-  msg.style.color="green";msg.textContent=selectedChannel()==="email"?"Account created. Email verified with numeric OTP.":"Account created. Mobile number verified with WhatsApp OTP.";b.textContent="Account Created";
+  msg.style.color="green";msg.textContent=selectedChannel()==="email"?"Account created. Email verified with numeric OTP.":"Account created. Mobile number verified with WhatsApp OTP.";b.textContent="Account Created";setTimeout(()=>location.replace("/tools/business-dashboard.html"),1200);
  }catch(e){msg.style.color="red";msg.textContent=e.message||"Account creation failed.";b.disabled=false;b.textContent="Create Account";}
 });</script>
 
