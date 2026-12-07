@@ -20,8 +20,16 @@ function safeEqualHex(left, right) {
   if (typeof left !== "string" || typeof right !== "string" || !/^[a-f0-9]{64}$/.test(left) || !/^[a-f0-9]{64}$/.test(right)) return false;
   return crypto.timingSafeEqual(Buffer.from(left, "hex"), Buffer.from(right, "hex"));
 }
+function buildWhatsAppTemplateComponents(otp) {
+  const code = String(otp || "");
+  if (!/^\\d{6}$/.test(code)) throw new Error("WhatsApp OTP must be six digits.");
+  return [
+    { type: "body", parameters: [{ type: "text", text: code }] },
+    { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] }
+  ];
+}
 function isExpired(expiresAt, now = Date.now()) {
   const millis = expiresAt && typeof expiresAt.toMillis === "function" ? expiresAt.toMillis() : Number(expiresAt || 0);
   return !millis || millis <= now;
 }
-module.exports = { normalizeIndianMobile, phoneKey, generateOtp, hashOtp, safeEqualHex, isExpired };
+module.exports = { normalizeIndianMobile, phoneKey, generateOtp, hashOtp, safeEqualHex, isExpired, buildWhatsAppTemplateComponents };
