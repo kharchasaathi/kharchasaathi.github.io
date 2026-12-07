@@ -125,3 +125,20 @@ Assessment:
 - Continue evaluating Cloudflare R2 for object storage as the preferred candidate, with Firebase Auth/Firestore retained. R2 account/bucket/credentials and pricing remain unverified; do not claim it is configured.
 
 | 2026-12-07 | Owner screenshot: `jiomart-digital` Storage landing page; Spark plan; Blaze billing required; no bucket/object view | OBSERVED — Storage not initialized in Firebase Console; no existing files evidenced |
+
+## Additional Firebase Authentication evidence — Users page (2026-12-07)
+
+Owner supplied a Firebase Console screenshot with project selector `jiomart-digital`, Authentication > Users selected. Screenshot shows:
+- Users table count: `1–1 of 1` (one account).
+- Provider icon shown: Email.
+- Identifier and UID are partially masked in the screenshot; do not reproduce them in documentation.
+- Owner explicitly confirmed this sole account belongs to them and authorized its deletion as part of repurposing the unused JioMart project for KharchaSaathi Staging.
+
+Assessment and handling:
+- One existing Firebase Authentication account is evidenced in this screenshot.
+- Owner-approved cleanup scope includes deleting this one old account.
+- No Authentication user has been deleted in this session; Firebase/GCP admin access is unavailable.
+- Before deletion by an authorized operator, verify the Console project selector and CLI target both show exactly `jiomart-digital`. Do not delete any account in `kharchasaathi-main`.
+- The screenshot also shows a Dynamic Links deprecation notice. Record this as a separate compatibility warning: review whether the legacy app depends on Firebase Dynamic Links before configuring new Auth flows. Do not treat this notice as evidence that sign-in is already broken.
+
+| 2026-12-07 | Owner screenshot: `jiomart-digital` Authentication Users page shows 1 Email-provider user; owner confirms it is their old JioMart account and approves deletion | OBSERVED / DELETION APPROVED — NOT EXECUTED |
