@@ -79,7 +79,7 @@ exports.activateAdminAccount = onCall(
 );
 
 const {
-  normalizeIndianMobile, phoneKey, generateOtp, hashOtp, safeEqualHex, isExpired
+  normalizeIndianMobile, phoneKey, generateOtp, hashOtp, safeEqualHex, isExpired, buildWhatsAppTemplateComponents
 } = require("./phone-otp");
 
 const otpHashSecret = defineSecret("OTP_HASH_SECRET");
