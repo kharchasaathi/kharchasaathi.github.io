@@ -49,7 +49,7 @@ The Firebase Web App config is public client configuration, not a service-accoun
 - The existing JioMart Firebase Web App registration is reused for the staging frontend config; a second Firebase project is not required.
 - Auth and Firestore are the intended initial staging services.
 - Firebase Storage is not enabled in the observed project state and must not be assumed available. Current KharchaSaathi source search found no direct Firebase Storage upload API usage.
-- Firebase Hosting has not been initialized in the observed project state. A staging hosting site/channel and its exact deployment workflow must be set up and reviewed before deployment.
+- Firebase Hosting was not initialized in the observed project state. The staging branch now declares a dedicated Hosting site target \`kharchasaathi-staging\`; the site itself must first be created in Firebase, and the target mapping applied with the CLI before any deployment.
 - The existing JioMart data and Auth user remain in place. The proposed KharchaSaathi Firestore Rules default-deny non-user collections; deploying them would make old JioMart `pages` data inaccessible to clients even though it is not deleted. Do not deploy these rules until this compatibility consequence is accepted and a staging-only plan is confirmed.
 - The Firebase Console screenshot shows public Firestore reads. This is a security concern. Do not use that rule set for KharchaSaathi tests; first run Emulator Rules tests, then plan a staging-only Rules deployment.
 
@@ -62,8 +62,8 @@ The Firebase Web App config is public client configuration, not a service-accoun
 - [ ] Execute `npm run test:staging` on the exact branch commit and record output.
 - [ ] Inspect current Firebase Auth providers, Firestore Rules, authorized domains and usage through Firebase Console/API.
 - [ ] Confirm JioMart data remains untouched and test KharchaSaathi UID-scoped reads/writes.
-- [ ] Set up and validate a staging-only Hosting target without changing Production workflows.
-- [ ] Deploy only after Emulator tests pass and the staging rules/hosting target are reviewed.
+- [ ] In Firebase CLI, create site: \`firebase hosting:sites:create kharchasaathi-staging --project jiomart-digital\`.\n- [ ] Apply target mapping: \`firebase target:apply hosting staging kharchasaathi-staging --project jiomart-digital\`.\n- [ ] Run \`npm run deploy:staging:hosting\` only after the site and build contents are reviewed.
+- [ ] Deploy the combined Firestore Rules only after reviewing the current Console rules and confirming JioMart CMS compatibility.\n- [ ] Deploy Hosting only after the dedicated site exists and the staged application is reviewed.
 - [ ] Verify the live staging app connects only to `jiomart-digital`.
 
 ## Current blocker
