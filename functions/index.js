@@ -139,6 +139,20 @@ exports.sendPhoneOtp = onCall(
       const challengeRef = db.collection("_phoneOtpChallenges").doc(key);
       const registryRef = db.collection("_verifiedPhoneRegistry").doc(key);
       const now = Date.now();
+      const ip = String(request.rawRequest?.ip || "unknown");
+      const ipThrottleRef = db.collection("_phoneOtpIpThrottle").doc(hashKey(ip));
+      await db.runTransaction(async tx => {
+        const snap = await tx.get(ipThrottleRef);
+        const state = snap.exists ? snap.data() : {};
+        const start = Number(state.windowStart || now);
+        const count = start + 60 * 60 * 1000 < now ? 0 : Number(state.count || 0);
+        if (count >= 20) throw new HttpsError("resource-exhausted", "Too many mobile verification requests from this network. Try again later.");
+        tx.set(ipThrottleRef, {
+          windowStart: count ? start : now, count: count + 1,
+          expireAt: new Date(now + 48 * 60 * 60 * 1000),
+          updatedAt: FieldValue.serverTimestamp()
+        });
+      });
       const otp = generateOtp();
       const digest = hashOtp(phone, otp, s.hash);
       await db.runTransaction(async (tx) => {
