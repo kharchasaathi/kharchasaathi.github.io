@@ -307,10 +307,17 @@ auth.onAuthStateChanged(async user=>{
 
     if(!user.emailVerified){
       if(window.__ksSignupInProgress === true) return;
-      if(!p.includes("/verify-email.html")){
-        location.replace("/verify-email.html");
+      let phoneVerified = false;
+      try {
+        const tokenResult = await user.getIdTokenResult();
+        phoneVerified = tokenResult?.claims?.phoneVerified === true;
+      } catch (_) {}
+      if(!phoneVerified){
+        if(!p.includes("/verify-email.html")){
+          location.replace("/verify-email.html");
+        }
+        return;
       }
-      return;
     }
 
     await ensureUserDoc(user);
@@ -389,7 +396,7 @@ window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
       throw error;
     }
 
-    if(!verifiedEmail) await user.sendEmailVerification();
+    if(!verifiedEmail && !verifiedPhone) await user.sendEmailVerification();
     return result;
   }finally{
     window.__ksSignupInProgress = false;
