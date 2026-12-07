@@ -44,9 +44,10 @@ function buildProviderConfig(provider, values) {
   return {
     provider, bucket: required(values.s3Bucket, "AWS_S3_BUCKET"),
     region: required(values.s3Region, "AWS_REGION"),
-    credentials: values.s3AccessKeyId && values.s3SecretAccessKey
-      ? { accessKeyId: values.s3AccessKeyId, secretAccessKey: values.s3SecretAccessKey }
-      : undefined
+    credentials: {
+      accessKeyId: required(values.s3AccessKeyId, "AWS_ACCESS_KEY_ID"),
+      secretAccessKey: required(values.s3SecretAccessKey, "AWS_SECRET_ACCESS_KEY")
+    }
   };
 }
 
