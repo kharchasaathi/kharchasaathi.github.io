@@ -1,6 +1,6 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
-Last updated: 2026-12-05
-Current verified main baseline: `f8687b091c5612801ea21a0f7234c31fd0a613e9`
+Last updated: 2026-12-07
+Current verified main baseline: `587c50097832a40289a5ba8a51256c9a7adb0a21`
 Roadmap: `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md`
 
 ## Status definitions
@@ -11,7 +11,7 @@ Only evidence-backed work counts as completed. NOT_TESTED, BLOCKED and APPROVAL_
 ## Phase summary
 | Phase | Priority | Status | Verified progress | Next action |
 |---|---|---|---:|---|
-| 00 Project audit & baseline | P0 | COMPLETED | 100% of baseline checklist | Repeat live baseline at the start of the next work cycle; this completion is dated 2026-12-05 |
+| 00 Project audit & baseline | P0 | AUDITING | 2026-12-07 re-baseline partially verified; cloud-side checks pending | Complete live Firebase/JioMart compatibility, deployment and storage-provider verification; do not reuse 2026-12-05 completion as current |
 | 01 Firebase security & backend | P0 | AUDITING | Audit evidence recorded; implementation/exit tests pending | Inspect remaining Auth settings, Storage/API/backend; inventory data fields; design protected Rules and tests; request approval before production changes |
 | 02 Financial & Customer Khata integrity | P0 | NOT_STARTED | 0% | Define isolated end-to-end reconciliation tests |
 | 03 Admin & storage management | P0/P1 | NOT_STARTED | 0% | Audit existing usage estimate and server-trusted Admin |
@@ -36,6 +36,44 @@ Only evidence-backed work counts as completed. NOT_TESTED, BLOCKED and APPROVAL_
 | Phase 00 baseline notes refreshed | IN_PROGRESS | This tracker and continuation update are being committed in this docs PR |
 
 Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise that every module has undergone full manual functional QA. Repeat Phase 00 baseline verification at the start of every new work cycle.
+
+## Phase 00 — new live baseline cycle (2026-12-07)
+
+| Task | Status | Evidence / remaining work |
+|---|---|---|
+| Main branch SHA | COMPLETED | `587c50097832a40289a5ba8a51256c9a7adb0a21` — [commit](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/587c50097832a40289a5ba8a51256c9a7adb0a21) |
+| Repository / permissions | COMPLETED | Repository exists, default branch `main`, connected account has Admin / Push permissions |
+| Branch inventory | AUDITING | First 100 branch names returned with a continuation cursor; staging and OTP/security branches confirmed; finish pagination if full inventory is needed |
+| Open PR inventory | COMPLETED | #100, #99, #98, #97, #96, #95, #92, #91 and #65 open at audit time; #95 non-mergeable; review overlap before merge |
+| Main Firebase Hosting workflow | DEPLOYED | Run [#47494987601](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47494987601) succeeded for the current main SHA |
+| Live homepage availability | COMPLETED (limited check) | [https://kharchasaathi.in](https://kharchasaathi.in) opened; crawler returned homepage shell. Full interactive/browser QA NOT TESTED |
+| Staging repository config | COMPLETED (source audit) | Branch `chore/staging-environment-bootstrap`; latest tested SHA `39bce27c676fd4651ca50ad0026ec772b55f5bc9`; [run #47756271933 PASS](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47756271933) |
+| Staging live Hosting | BLOCKED | Dedicated Hosting site/target creation and live deployment not verified; Firebase Console screenshot record says Hosting not initialized |
+| JioMart Firebase compatibility | BLOCKED | Existing `pages` / `products` and user data must be preserved; combined Rules deployment may deny other JioMart paths. Do not deploy until full path/behavior compatibility is verified |
+| R2 / B2 / S3 | NOT_STARTED | No provider adapters/configuration found in main source search; accounts, buckets, credentials and billing NOT_VERIFIED |
+| Firebase Storage | NOT_VERIFIED | No Storage Rules/config in main tree; JioMart screenshot record says Storage setup requires billing and was not configured |
+| Main Rules source | COMPLETED (source audit) | UID-scoped `users/{uid}` wildcard plus default deny; no public allow-all rule in current main source |
+| Main Rules live deployment | NOT_VERIFIED | Source and emulator tests do not attest currently deployed Console Rules/version |
+
+### CI detail
+- Main Firebase Hosting: #47494987601 PASS.
+- Staging Validation: #47756271933 PASS; target-isolation validator and Firestore Emulator Rules job succeeded.
+- Earlier staging run #47755226310 failed at `actions/setup-node@v4` because npm cache was enabled but no lockfile existed. Dependency install and tests were skipped. Later staging run #47756271933 passed after workflow update; no remaining failure inferred from the old run.
+- PR #98 exact head `6ef6055dbd2d7067f1b3d774e5c65a03744ba593`: Business Modules Validation #47519612129 PASS; Firestore Rules #47519612179 PASS. These do not prove real OTP delivery.
+- PR #100 exact head `a923d8f03ce127cdc5b1dc8aadadc324cfc9318f`: Business Modules Validation #47560077796 PASS; Firestore Rules #47560077717 PASS. Draft remains unmerged.
+
+## Phase 01 — additional source audit findings (2026-12-07)
+- Current main `firestore.rules` is UID-scoped and default-deny; the historical `allow read, write: if true;` string is not present in current main source. Live Production Rules/version still NOT_VERIFIED.
+- High risk: broad owner write under `users/{uid}/{document=**}` permits the client to write server-owned root entitlement fields (including trial/plan/subscription fields identified in prior audit). Add protected-field tests and trusted-backend ownership before production Rules changes.
+- Main `.github/workflows/firebase-firestore-rules.yml` automatically deploys Firestore Rules to `kharchasaathi-main` on qualifying pushes to `main`. Any Rules change merged to main can therefore deploy to Production; require explicit approval before merge/deployment.
+- Admin custom-claim/trusted backend implementation is not present on current main; PR #97 is open and requires review/tests.
+- App Check Console screenshot evidence remains Monitoring with 0% verified / 100% unverified at capture; do not enforce until app registration and legitimate attestation are validated.
+- Existing Rules emulator suite has four tests; it does not yet cover protected entitlement-field tampering, all real paths, or server-verified Admin authorization.
+
+## Phase 08 — OTP branch reconciliation (2026-12-07)
+- PR #98 remains open/non-draft/mergeable at head `6ef6055dbd2d7067f1b3d774e5c65a03744ba593`; CI PASS is historical for that exact head only. SMS fallback conflicts with the interim deferred-SMS policy documented in PR #99.
+- PR #99 remains open and contains `docs/OTP_AUTHENTICATION_DESIGN.md`; that document is not yet present on main.
+- PR #100 remains Draft/open at head `a923d8f03ce127cdc5b1dc8aadadc324cfc9318f`; it adds numeric Email OTP, which is outside the PR #99 interim MVP decision (Firebase email action link, not numeric email OTP). Keep draft until scope is explicitly reconciled.
 
 ## Phase 01 — Firebase Security & Backend audit evidence
 | Task | Status | Evidence / observation | Remaining work |
@@ -69,3 +107,6 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - Keep external dependencies visibly BLOCKED or APPROVAL_REQUIRED.
 - Do not mark a phase COMPLETED until its exit criteria in the master roadmap pass.
 - Screenshot observations are not the same as code-level verification or production tests.
+
+| 2026-12-07 | 00 | New live baseline and staging/storage audit | AUDITING | main `587c50097832a40289a5ba8a51256c9a7adb0a21`; staging `39bce27c676fd4651ca50ad0026ec772b55f5bc9` | Open PRs #100/#99/#98/#97/#96/#95/#92/#91/#65 | Hosting #47494987601 PASS; Staging #47756271933 PASS | Live JioMart compatibility, Firebase Console state, R2/B2 accounts and live staging deployment remain unverified |
+| 2026-12-07 | 01 | Source Rules and deployment workflow audit | AUDITING | main `587c50097832a40289a5ba8a51256c9a7adb0a21` | — | Existing Rules emulator evidence only | Protect entitlement fields, audit Admin backend, verify deployed Rules; production Rules merge can auto-deploy and requires approval |
