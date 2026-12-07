@@ -92,3 +92,9 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 - Only project `jiomart-digital` is in scope. Do not delete the Google Cloud project container. Never target `kharchasaathi-main` or other projects. No billing upgrade or paid resource creation is authorized.
 - Next exact step: execute the runbook through an authorized Firebase/GCP admin session after recording a full resource inventory and verifying every target resource belongs solely to `jiomart-digital`. Then verify cleanup and configure Staging with isolated project aliases, Hosting, Auth, Firestore Rules/indexes and optional Storage.
 - Existing Staging workflow PASS is GitHub/config/emulator validation only; it is not evidence of live Firebase cleanup or deployment.
+
+
+### JioMart Storage screenshot (2026-12-07)
+- Owner screenshot: project `jiomart-digital`, Firebase Storage landing page, Spark plan; Console says Storage requires Blaze billing. No bucket/object listing shown.
+- Treat Firebase Storage as not initialized / no files evidenced by screenshot; do not claim complete Google Cloud Storage inventory.
+- Do not upgrade billing or create paid resources without separate explicit approval. Continue R2 evaluation; no R2 account/bucket/configuration is verified.
