@@ -98,3 +98,9 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 - Owner screenshot: project `jiomart-digital`, Firebase Storage landing page, Spark plan; Console says Storage requires Blaze billing. No bucket/object listing shown.
 - Treat Firebase Storage as not initialized / no files evidenced by screenshot; do not claim complete Google Cloud Storage inventory.
 - Do not upgrade billing or create paid resources without separate explicit approval. Continue R2 evaluation; no R2 account/bucket/configuration is verified.
+
+
+### JioMart Authentication screenshot (2026-12-07)
+- `jiomart-digital` Authentication Users screenshot shows one Email-provider account. Owner confirms it is their old account and authorizes deletion for Staging reuse.
+- No user deleted; Firebase/GCP admin access unavailable in this session. Only delete after verifying project ID exactly `jiomart-digital`; never target Production.
+- Dynamic Links deprecation notice is visible; assess legacy dependency before new Auth flows.
