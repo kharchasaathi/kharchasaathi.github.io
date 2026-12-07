@@ -17,19 +17,18 @@ Continue the existing KharchaSaathi repository and product. Never rebuild from s
 - Product: Business Manager / Mini ERP / SaaS
 - Target: website and Android app share the same Firebase backend and account identity. The Android app does not require a `www` domain.
 
-## Latest verified baseline (2026-12-05; always re-fetch before work)
-- Main SHA: `f8687b091c5612801ea21a0f7234c31fd0a613e9`.
-- PR #93 merged: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/93
-- Business Modules Validation #47490668833 PASS: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490668833
-- Firebase Hosting #47490700367 PASS: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490700367
-- GitHub Pages #47490699621 PASS: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490699621
-- Live website opened successfully on 2026-12-05.
-- Main branch protection was reported disabled at baseline check.
-- PR #92 (OTP design docs) and PR #91 (older baseline/security docs) were open at the baseline check; fetch and reconcile before further work.
-- Historical PR #88 is merged work, not the current main SHA.
+## Latest verified baseline (2026-12-07; always re-fetch before work)
+- Main SHA: `587c50097832a40289a5ba8a51256c9a7adb0a21`.
+- Main Firebase Hosting run #47494987601 PASS: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47494987601.
+- Live homepage URL opened; full interactive/browser QA NOT TESTED.
+- First 100 active branch names returned with a continuation cursor; staging branch exists.
+- Open PRs at audit time: #100, #99, #98, #97, #96, #95, #92, #91, #65. Reconcile overlapping docs/security/OTP work before merging.
+- Staging branch `chore/staging-environment-bootstrap`; tested head `39bce27c676fd4651ca50ad0026ec772b55f5bc9`; Staging Validation #47756271933 PASS. This is repository/emulator validation, not live Firebase Hosting deployment.
+- Earlier staging run #47755226310 failed because setup-node npm cache expected a lockfile that was absent; the later workflow run passed.
+- Current main is later than the 2026-12-05 baseline. Historical PR #88 remains merged work, not current main SHA.
 
 ## Phase status
-- Phase 00: COMPLETED for the 2026-12-05 baseline cycle. Re-run baseline checks every new work cycle.
+- Phase 00: AUDITING for the 2026-12-07 cycle. Main SHA, PR inventory, Hosting run, staging source and initial storage search are recorded; live JioMart compatibility, live staging deployment and provider account/bucket checks remain pending. The 2026-12-05 baseline completion is historical only.
 - Phase 01: AUDITING / APPROVAL_REQUIRED for production changes. Repository audit and owner-provided Firebase Console screenshot review are recorded, but security fixes, tests and production verification are not complete.
 - Phases 02–07, 09–11: follow tracker status; do not claim completion without evidence.
 - Phase 08: OTP design work exists; implementation and provider delivery are not complete.
@@ -69,5 +68,18 @@ Preserve/regression-test PR #45, #54–#59, #69–#77, #87 and #88; do not rebui
 ## Reporting
 For every meaningful update include current Phase/task, completed/pending/blocked items, evidence-based progress, branch/SHA, PR, CI run, deployment status, links, next exact action and required owner approval.
 
+## New findings and safety gates (2026-12-07)
+- Main `firestore.rules` is UID-scoped with default deny; no public allow-all rule appears in main source. Live deployed Rules/version remains NOT_VERIFIED.
+- Main Rules still allow broad client writes under each user's own UID tree, including server-owned entitlement/trial fields. Protect these fields with trusted backend ownership and emulator tests.
+- Main `.github/workflows/firebase-firestore-rules.yml` automatically deploys Rules to Production on qualifying pushes to main. Do not merge a Rules change until the exact change is reviewed and the owner explicitly approves the production deployment.
+- Current main has no R2/B2/S3 adapter/configuration found. Firebase Storage configuration was not found in main. Do not claim any object-storage provider is configured.
+- Staging reuses `jiomart-digital`. Its branch Rules include JioMart public `pages` / `products` reads and KharchaSaathi UID paths, but deploying them may deny other JioMart paths. Do not deploy Firestore Rules until JioMart compatibility is proven.
+- Staging Hosting site/target creation and live deployment remain pending; latest CI only validates config isolation and emulator Rules.
+- PR #98 is open with WhatsApp + SMS fallback, conflicting with deferred SMS policy. PR #99 documents WhatsApp primary + Firebase email action links and SMS deferred. PR #100 is Draft and adds numeric Email OTP, which is outside PR #99's interim MVP design. Reconcile before merge.
+
 ## Next exact work
-Continue Phase 01: inspect remaining Authentication Settings (Password policy, User actions, Blocking functions, activity logging, sign-up quota, SMS region policy, Fraud Defense), then Storage and API/backend settings. In parallel inventory Firestore fields/client write paths and prepare protected entitlement/Admin Rules design plus emulator tests. Do not publish production changes without explicit approval.
+1. Finish Phase 00 by verifying live Firebase Console project/rules/hosting/auth/storage status and JioMart path compatibility; verify R2/B2 account/bucket status without creating paid resources.
+2. Continue Phase 01: inspect remaining Authentication settings (Password policy, User actions, Blocking functions, activity logging, sign-up quota, SMS region policy, Fraud Defense), then Storage and API/backend settings.
+3. Inventory Firestore fields/client write paths; design protected entitlement/Admin Rules and expanded Emulator tests.
+4. Review PR #97 Admin backend, PR #98 OTP, PR #99 OTP decision and PR #100 numeric Email OTP scope before any merge.
+5. Do not publish Production Rules, change Firebase settings, configure provider secrets, enable paid OTP/storage or deploy production changes without the required explicit owner approval.
