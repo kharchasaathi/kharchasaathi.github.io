@@ -541,7 +541,7 @@ exports.backupStorageObject = onCall(
       const result = await storageAdapters.replicateObject(sourceConfig, targetConfig, sourceKey, targetKey);
       await ref.update({
         ["backupReplicas." + targetProvider]: {
-          bucket: targetConfig.bucket, objectKey: targetKey, sizeBytes: result.sizeBytes,
+          provider: targetProvider, bucket: targetConfig.bucket, objectKey: targetKey, sizeBytes: result.sizeBytes,
           contentType: result.contentType, verifiedAt: FieldValue.serverTimestamp()
         },
         updatedAt: FieldValue.serverTimestamp()
