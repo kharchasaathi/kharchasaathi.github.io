@@ -112,7 +112,7 @@ async function createDownloadUrl(config, key, fileName) {
 async function inspectObject(config, key) {
   const client = createStorageClient(config);
   const result = await client.send(new HeadObjectCommand({ Bucket: config.bucket, Key: key }));
-  return { sizeBytes: Number(result.ContentLength || 0), contentType: result.ContentType || "" };
+  return { sizeBytes: Number(result.ContentLength || 0), contentType: result.ContentType || "", sha256: result.Metadata?.sha256 || null };
 }
 
 async function deleteObject(config, key) {
@@ -126,12 +126,15 @@ async function replicateObject(sourceConfig, targetConfig, sourceKey, targetKey)
   const response = await source.send(new GetObjectCommand({ Bucket: sourceConfig.bucket, Key: sourceKey }));
   const bytes = Buffer.from(await response.Body.transformToByteArray());
   if (bytes.length > MAX_OBJECT_BYTES) throw new Error("Backup copy exceeds the current 25 MB managed-object limit.");
+  const sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
   await target.send(new PutObjectCommand({
     Bucket: targetConfig.bucket, Key: targetKey, Body: bytes,
     ContentLength: bytes.length, ContentType: response.ContentType || "application/octet-stream",
-    Metadata: { "ks-managed": "backup-copy", "source-provider": sourceConfig.provider }
+    Metadata: { "ks-managed": "backup-copy", "source-provider": sourceConfig.provider, sha256 }
   }));
-  return { sizeBytes: bytes.length, contentType: response.ContentType || "application/octet-stream" };
+  const verified = await inspectObject(targetConfig, targetKey);
+  if (verified.sizeBytes !== bytes.length || verified.sha256 !== sha256) throw new Error("Backup copy verification failed.");
+  return { sizeBytes: bytes.length, contentType: response.ContentType || "application/octet-stream", sha256 };
 }
 
 module.exports = {
