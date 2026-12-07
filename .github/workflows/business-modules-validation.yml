@@ -77,6 +77,8 @@ jobs:
           node --check js/reset-engine.js
           node --check js/storage-usage.js
           node --check js/khata-reset.js
+      - name: Install Cloud Functions dependencies
+        run: npm install --prefix functions --no-audit --no-fund
       - name: Test phone OTP security primitives
         run: |
           node --test functions/phone-otp.test.js
