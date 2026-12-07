@@ -596,7 +596,8 @@ exports.restoreStorageObjectFromBackup = onCall(
         restoredFrom: sourceProvider, updatedAt: FieldValue.serverTimestamp()
       });
       return { success: true, restoredFrom: sourceProvider, sizeBytes: result.sizeBytes, sha256: result.sha256 };
-    } catch (_) {
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
       throw new HttpsError("unavailable", "Backup restore failed verification. The backup copy was not changed.");
     }
   }
