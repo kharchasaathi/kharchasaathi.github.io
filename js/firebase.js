@@ -388,6 +388,7 @@ window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
       }else{
         throw new Error("Complete one verification method before creating the account.");
       }
+      await user.reload();
       await user.getIdToken(true);
     }catch(error){
       // A just-created UID has no business data yet; remove its empty profile and Auth user.
