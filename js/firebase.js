@@ -26,13 +26,22 @@ CONFIG
 =========================================================== */
 
 const firebaseConfig = {
-  apiKey:"AIzaSyC1TSwODhcD88-IizbteOGF-bbebAP6Poc",
-  authDomain:"kharchasaathi-main.firebaseapp.com",
-  projectId:"kharchasaathi-main",
-  storageBucket:"kharchasaathi-main.firebasestorage.app",
-  messagingSenderId:"116390837159",
-  appId:"1:116390837159:web:a9c45a99d933849f4c9482"
+  // STAGING ONLY — never copy this configuration to the production main branch.
+  apiKey:"AIzaSyByQBpGmHivJhXDqgB-JLpIHUYRr1ZGM7Q",
+  authDomain:"jiomart-digital.firebaseapp.com",
+  projectId:"jiomart-digital",
+  storageBucket:"jiomart-digital.appspot.com",
+  messagingSenderId:"703694544124",
+  appId:"1:703694544124:web:3d51ddb7fe3182c51e4b79"
 };
+
+// Hard stop if this staging branch is ever configured against Production.
+if (firebaseConfig.projectId !== "jiomart-digital") {
+  throw new Error("KharchaSaathi STAGING safety check failed: unexpected Firebase project.");
+}
+window.__KHARCHASAATHI_ENV__ = "STAGING";
+window.__KHARCHASAATHI_FIREBASE_PROJECT__ = firebaseConfig.projectId;
+console.warn("[KharchaSaathi STAGING] Connected project:", firebaseConfig.projectId);
 
 if (!firebase.apps.length){
   firebase.initializeApp(firebaseConfig);
