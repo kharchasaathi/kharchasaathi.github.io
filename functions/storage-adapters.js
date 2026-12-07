@@ -69,7 +69,7 @@ function createObjectKey(uid, objectId, fileName) {
   const safeId = String(objectId || "");
   if (!/^[a-f0-9-]{36}$/i.test(safeId)) throw new Error("Invalid object identifier.");
   const safeName = String(fileName || "file").normalize("NFKC")
-    .replace(/[^A-Za-z0-9._-]/g, "_").replace(/^\.+/, "").slice(0, 120) || "file";
+    .replace(/[^A-Za-z0-9._-]/g, "_").replace(/\.{2,}/g, "_").replace(/^\.+/, "").slice(0, 120) || "file";
   return "users/" + safeUid + "/" + safeId + "/" + safeName;
 }
 
