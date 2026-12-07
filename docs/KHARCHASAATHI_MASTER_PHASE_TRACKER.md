@@ -134,3 +134,9 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - Owner confirmed this single account is theirs and explicitly approved deletion as part of Staging reuse.
 - Deletion remains NOT EXECUTED; no Firebase/GCP admin access in this session. Verify exact project ID `jiomart-digital` before any deletion; never touch `kharchasaathi-main`.
 - Screenshot also displays a Firebase Dynamic Links deprecation notice; audit legacy dependency separately before new Auth implementation.
+
+
+### JioMart Hosting screenshot review (2026-12-07)
+- Owner screenshot shows `jiomart-digital` Hosting landing page with `Get started`, Spark plan, and no site/release/domain listing. Record as Hosting not initialized / no Firebase Hosting site evidenced; not API-verified.
+- Do not initialize or deploy until Staging target/site ID and deployment isolation are reviewed. No billing upgrade or paid resource creation authorized.
+- Runbook updated; no Firebase resource changes made.
