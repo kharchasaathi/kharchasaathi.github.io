@@ -1,0 +1,111 @@
+# JioMart Firebase Project Reuse — Staging Reset & Safety Runbook
+
+Last updated: 2026-12-07
+
+## Purpose and authorization
+
+The owner explicitly authorized repurposing the currently unused Firebase project `jiomart-digital` for KharchaSaathi Staging, including deletion of its old Firestore data, Firebase Storage files, old Hosting content/sites where appropriate, and old Authentication test users.
+
+This authorization applies only to Firebase project ID `jiomart-digital`. It does not authorize any action on `kharchasaathi-main`, any other Firebase project, GitHub production deployment, paid billing upgrade, or creation of paid third-party resources.
+
+**Execution status: NOT EXECUTED.** The available connected tools in this work session provide GitHub access but no Firebase/GCP administrative API or authenticated Firebase CLI session. This document records the approved scope and safe execution sequence; it is not evidence that cloud resources were deleted.
+
+## Screenshot evidence (owner supplied)
+
+The 2026-12-07 Firebase Console screenshot visibly shows:
+- Project selector: `jiomart-digital`.
+- Cloud Firestore database: `(default)`.
+- Data view currently navigated to collection `pages`, document `home`.
+- The displayed document contains page-builder-like fields including `blocks`, `data`, `html`, `styleMap`, `color`, and `type`.
+- The screenshot does **not** show the complete top-level collection inventory, document count, Storage bucket contents, Hosting sites/content, or Authentication user list.
+- The console footer shows database location `asia-south1`.
+
+The owner clarified that this is a dead/unused project and explicitly approved deletion of all old project data/resources in the categories listed above. Do not infer that the screenshot's `pages` collection is the only Firestore collection.
+
+## Target isolation rules
+
+1. Before every destructive operation, verify the selected project ID is exactly `jiomart-digital`.
+2. Never use a bare `firebase deploy`, `firebase firestore:delete`, `gcloud`, or `gsutil` command without an explicit target project/bucket.
+3. Never use `kharchasaathi-main` as a target in this runbook.
+4. Do not change billing plan or enable paid services. If a required service prompts for billing, stop and request separate approval.
+5. Keep the current KharchaSaathi production app, users, Firestore, Auth, Rules and Hosting untouched.
+6. Do not commit service-account keys, access tokens, private keys or provider secrets to GitHub.
+
+## Preflight inventory — record before deletion
+
+Using Firebase Console with project `jiomart-digital` selected, record only resource names/metadata (do not copy secrets or personal data):
+- Project ID and project number.
+- Firestore database IDs, location, collection names, and any other databases.
+- Firestore Rules currently deployed and index inventory.
+- Storage bucket names, locations, object count/size if Storage exists.
+- Hosting site IDs, domains, channels/releases, and whether Hosting is initialized.
+- Authentication provider settings and user count; confirm accounts are test-only before deleting.
+- Any Functions, Extensions, App Check registrations, scheduled jobs, OAuth clients, API restrictions, or linked services.
+- Billing account/plan status; do not upgrade or add a payment method.
+
+The supplied screenshot is insufficient to complete this inventory. In particular, the visible `pages/home` record is not a complete Firestore inventory.
+
+## Approved cleanup scope
+
+After preflight confirms the exact resource IDs belong to `jiomart-digital`, cleanup may cover:
+- All Firestore documents and collections in the approved project/database(s), including nested subcollections. Deleting a parent document alone is not sufficient to remove descendants.
+- All objects in Storage buckets belonging to this project.
+- Old Hosting releases/channels/sites and hosted content belonging to this project, where the Firebase/GCP console or CLI supports removal. Keep a note of the site IDs before removal.
+- Existing Authentication users in this project, after confirming the list is only the old test/dead-project accounts.
+- Old project-specific rules/indexes/configuration only where necessary for the new Staging setup.
+
+Do not delete the Google Cloud project itself unless the owner separately asks for project deletion. The approved goal is reuse of the project, not deletion of the project container.
+
+## Cleanup sequence
+
+1. Confirm project ID in Console and CLI context.
+2. Capture the preflight inventory and a minimal configuration record (resource IDs, not secrets).
+3. Confirm there are no live JioMart users, production domains, active apps, or external integrations still depending on this project. The owner says it is unused; verify resource bindings before removal.
+4. Remove Firestore data recursively, database by database. Verify the database is empty and account for nested subcollections.
+5. Empty each identified Storage bucket; verify object count is zero.
+6. Remove old Hosting releases/channels/sites only after recording site IDs and verifying no active domain is needed.
+7. Delete old Authentication test users in controlled batches; verify user count is zero.
+8. Review Functions, Extensions, App Check, API keys, OAuth clients, IAM and scheduled jobs. Remove only obsolete project-specific items; do not remove shared Google Cloud identities or organization-wide resources.
+9. Re-open each console section and verify the intended empty/clean state.
+10. Configure Staging resources and deploy only after project-ID isolation checks and compatibility tests pass.
+
+## Staging setup design after cleanup
+
+- Firebase project alias `staging` must resolve to `jiomart-digital`; production alias must remain `kharchasaathi-main`.
+- Create/verify a dedicated Hosting site/target for Staging. Do not overwrite or repurpose an unverified site/domain.
+- Create/verify Firestore database, Rules and indexes. Start with restrictive default-deny rules and test UID isolation using dedicated test accounts.
+- Configure Authentication providers and authorized domains deliberately; do not copy Production secrets.
+- Configure Storage only if the product needs Firebase Storage. Current architecture direction is Firebase Auth/Firestore for identity/data and Cloudflare R2 for object storage, with Backblaze B2 selective backup later. No R2/B2 account, bucket, credentials or billing state is verified by this document.
+- Keep secrets in GitHub Environments/managed secret storage, never source files.
+- Use Staging-specific GitHub Environment approvals and deployment workflow. A Staging CI PASS does not prove live Firebase readiness.
+
+## Required verification tests
+
+- CLI project target prints `jiomart-digital` before any destructive or deployment command.
+- Production project alias still resolves to `kharchasaathi-main`.
+- Firestore Staging rules: unauthenticated requests denied; User A cannot read/write User B; own UID data allowed only as intended; protected plan/trial/admin fields cannot be client-tampered.
+- Authentication signup/login/logout/password reset tested with disposable Staging accounts.
+- Hosting Staging domain serves the intended KharchaSaathi Staging build, not the production build.
+- Storage access is private and UID-scoped or brokered by signed URLs as designed.
+- No Production endpoints, keys, OAuth clients or billing resources are accidentally referenced by Staging.
+- CI and live smoke tests run against the exact Staging commit; capture run IDs and screenshots.
+
+## Stop conditions
+
+Stop without proceeding if:
+- Project ID is not exactly `jiomart-digital`.
+- A resource is shared with Production or another active application.
+- Console asks to upgrade billing or create a paid resource.
+- A domain, OAuth client, API key, IAM principal or bucket appears shared.
+- Any Production project ID, secret, endpoint or user data appears in the target configuration.
+- The Firebase CLI/Admin access is unavailable or ambiguous.
+
+## Evidence log
+
+| Date | Evidence | Status |
+|---|---|---|
+| 2026-12-07 | Owner screenshot: project `jiomart-digital`, Firestore `(default)`, visible `pages/home`, location `asia-south1` | OBSERVED; partial inventory only |
+| 2026-12-07 | Owner explicitly authorized deleting old Firestore data, Storage files, Hosting content and old Auth test users in this project for Staging reuse | APPROVED |
+| 2026-12-07 | Firebase/GCP administrative access through this assistant session | NOT AVAILABLE |
+| 2026-12-07 | Any cloud resource deletion, new resource creation, Rules change or deployment | NOT EXECUTED |
+
