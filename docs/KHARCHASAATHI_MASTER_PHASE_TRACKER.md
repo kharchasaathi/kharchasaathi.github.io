@@ -1,6 +1,6 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
-Last updated: 2026-12-05
-Current verified main baseline: `f8687b091c5612801ea21a0f7234c31fd0a613e9`
+Last updated: 2026-12-07
+Current verified main baseline: `587c50097832a40289a5ba8a51256c9a7adb0a21`
 Roadmap: `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md`
 
 ## Status definitions
@@ -11,15 +11,15 @@ Only evidence-backed work counts as completed. NOT_TESTED, BLOCKED and APPROVAL_
 ## Phase summary
 | Phase | Priority | Status | Verified progress | Next action |
 |---|---|---|---:|---|
-| 00 Project audit & baseline | P0 | COMPLETED | 100% of baseline checklist | Repeat live baseline at the start of the next work cycle; this completion is dated 2026-12-05 |
-| 01 Firebase security & backend | P0 | AUDITING | Audit evidence recorded; implementation/exit tests pending | Inspect remaining Auth settings, Storage/API/backend; inventory data fields; design protected Rules and tests; request approval before production changes |
+| 00 Project audit & baseline | P0 | AUDITING | Current main SHA and active work PRs rechecked on 2026-12-07; full cycle checklist still open | Refresh the current cycle's repo/PR/CI/deployment and staging evidence before Phase 00 exit |
+| 01 Firebase security & backend | P0 | AUDITING | Storage metadata server-write-only Rules added in feature branch; emulator tests PASS; no production deploy | Complete entitlement/App Check review and obtain approval before any production Rules or Functions deployment |
 | 02 Financial & Customer Khata integrity | P0 | NOT_STARTED | 0% | Define isolated end-to-end reconciliation tests |
-| 03 Admin & storage management | P0/P1 | NOT_STARTED | 0% | Audit existing usage estimate and server-trusted Admin |
+| 03 Admin & storage management | P0/P1 | IN_PROGRESS | R2/B2/AWS S3 adapters, signed URLs, UID isolation, selective backup/restore and browser client added in PR #102; real provider tests NOT_TESTED | Configure owner-controlled staging buckets/secrets, run upload/restore tests and add usage/cost monitoring |
 | 04 Backup & disaster recovery | P1 | NOT_STARTED | 0% | Review PR #58/#59/#87 and test restore plan |
 | 05 Firestore scalability & reliability | P1 | NOT_STARTED | 0% | Audit document sizes, sync and concurrency |
 | 06 English-only UI & mobile UX | P1 | NOT_STARTED | 0% | Reproduce mobile Stock/Sales/Khata/Ledger issues |
 | 07 Global currency & tax | P1 | NOT_STARTED | 0% | Audit amount model and historical tax snapshots |
-| 08 OTP & fake-account protection | P1 | PLANNED | Design notes exist; implementation not started | Finalize lean threat controls and verify official provider prices |
+| 08 OTP & fake-account protection | P1 | IN_PROGRESS | Brevo numeric Email OTP + Meta WhatsApp OTP signup routes and UI wired in PR #102 stacked on draft PR #100; CI code tests PASS; provider delivery NOT_TESTED | Configure staging SMTP/Meta secrets, verify sender/template, run real delivery and abuse tests; no SMS fallback |
 | 09 SaaS subscription & billing | P1 | NOT_STARTED | 0% | Audit existing trial and entitlement model |
 | 10 Legal, privacy & production QA | P0/P1 | NOT_STARTED | 0% | Inventory policy, deletion and QA gaps |
 | 11 Private beta, Android & Play Store | Final | NOT_STARTED | 0% | Audit Android packaging and current Play Console requirements |
@@ -61,6 +61,12 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 | 2026-12-05 | 01 | Repository Firebase/Auth security audit | AUDITING | baseline `b601379f8553e4c53878778b24e8795ec395b582` | #93 merged audit docs | Rules Emulator #47290599993 PASS | High risk: own-root entitlement fields client-writable; Admin backend missing |
 | 2026-12-05 | 01 | Firebase Console screenshot review | AUDITING | User-provided screenshots | — | Screenshot evidence only | Rules UID-scoped; App Check Monitoring 0/100; both Web Apps unregistered; Email/Password and Google enabled; domains recorded |
 | 2026-12-05 | 01 | Phase 01 production security changes | APPROVAL_REQUIRED | — | — | Not run | Do not publish/deploy until exact proposal and explicit approval |
+
+## Current work cycle — 2026-12-07
+| 2026-12-07 | 00 | New-cycle main baseline and PR state | AUDITING | main `587c50097832a40289a5ba8a51256c9a7adb0a21` | #100 draft; #102 open | GitHub branch and PR state fetched | Re-check remaining baseline docs, deploy and staging state before marking Phase 00 complete |
+| 2026-12-07 | 01 | Server-managed storage metadata Rules | TESTING | `feature/otp-email-whatsapp-storage-r2-b2-s3` | #102 | Firestore Rules Emulator 6/6 PASS in run #47863278806 | No production Rules deployment; review App Check and entitlement protections separately |
+| 2026-12-07 | 03 | R2/B2/AWS S3 adapter and client implementation | IN_PROGRESS | `feature/otp-email-whatsapp-storage-r2-b2-s3` head `f60db17cd9f3771e5f2c7a3646bcf5c8358cf05d` | #102 open, stacked on OTP branch | Provider configuration, UID keys, signed URLs, finalize, delete, selective backup and verified restore implemented; latest CI #47863394740 in progress | External accounts/buckets/secrets not provisioned; no live provider upload/restore |
+| 2026-12-07 | 08 | Numeric Email OTP + WhatsApp OTP alternative signup | IN_PROGRESS | `feature/otp-email-whatsapp-storage-r2-b2-s3` | #100 draft; #102 open | OTP primitives, signup UI validator, business module validation passed in #47863278806; latest CI #47863394740 in progress | Meta OTP body+copy-code button payload fixed; real Brevo/Meta delivery and App Check remain untested |
 
 ## Rules
 - Update task rows when work starts, tests pass/fail, PR opens/merges, deployment succeeds or a blocker/approval is discovered.
