@@ -507,8 +507,16 @@ exports.deleteStoredObject = onCall(
     const data = snap.data();
     const key = storageAdapters.assertOwnedObjectKey(uid, data.objectKey);
     const config = getStorageProvider(data.provider);
-    try { await storageAdapters.deleteObject(config, key); }
-    catch (_) { throw new HttpsError("unavailable", "File could not be deleted from object storage. Try again."); }
+    try {
+      await storageAdapters.deleteObject(config, key);
+      for (const replica of Object.values(data.backupReplicas || {})) {
+        if (!replica?.provider || !replica?.objectKey) continue;
+        const replicaConfig = getStorageProvider(replica.provider);
+        await storageAdapters.deleteObject(replicaConfig, storageAdapters.assertOwnedObjectKey(uid, replica.objectKey));
+      }
+    } catch (_) {
+      throw new HttpsError("unavailable", "The file or one of its backup copies could not be deleted. Its metadata was retained so cleanup can be retried.");
+    }
     await ref.delete();
     return { success: true };
   }
