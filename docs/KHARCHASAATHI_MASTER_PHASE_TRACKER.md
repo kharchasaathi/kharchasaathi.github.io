@@ -110,3 +110,13 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 
 | 2026-12-07 | 00 | New live baseline and staging/storage audit | AUDITING | main `587c50097832a40289a5ba8a51256c9a7adb0a21`; staging `39bce27c676fd4651ca50ad0026ec772b55f5bc9` | Open PRs #100/#99/#98/#97/#96/#95/#92/#91/#65 | Hosting #47494987601 PASS; Staging #47756271933 PASS | Live JioMart compatibility, Firebase Console state, R2/B2 accounts and live staging deployment remain unverified |
 | 2026-12-07 | 01 | Source Rules and deployment workflow audit | AUDITING | main `587c50097832a40289a5ba8a51256c9a7adb0a21` | — | Existing Rules emulator evidence only | Protect entitlement fields, audit Admin backend, verify deployed Rules; production Rules merge can auto-deploy and requires approval |
+
+
+## JioMart Staging reuse — owner authorization and reset runbook (2026-12-07)
+- Owner explicitly authorized repurposing `jiomart-digital` for KharchaSaathi Staging, including deletion of old Firestore data, Storage objects, Hosting content/sites where appropriate, and old Authentication test users.
+- Owner screenshot shows project `jiomart-digital`, Firestore `(default)`, currently selected `pages/home`, page-builder fields (`blocks`, `data`, `html`, `styleMap`), and location `asia-south1`. This is a partial screenshot, not a complete collection/resource inventory.
+- Added `docs/JIOMART_STAGING_RESET_RUNBOOK.md` with approved scope, preflight inventory, project isolation, cleanup sequence, Staging design and verification tests.
+- **Cloud execution: NOT EXECUTED.** This session has GitHub repository access but no Firebase/GCP administrative API or authenticated CLI access. No Firestore, Storage, Hosting, Auth, Rules, billing, IAM or other cloud resources were changed.
+- Next: owner/authorized operator runs the runbook against explicitly verified project ID `jiomart-digital`; capture resource inventory and completion evidence. Do not delete the Google Cloud project container or touch `kharchasaathi-main`.
+
+| 2026-12-07 | 00 | JioMart Staging reuse scope and reset runbook | APPROVED / NOT EXECUTED | docs branch; runbook commit `b587b832f09cebd1e0a786b554c99048ea137a61` | PR #101 (open) | Documentation only; no cloud execution | Owner authorized old project data cleanup; Firebase/GCP admin access unavailable in this session; live inventory and cleanup remain pending |
