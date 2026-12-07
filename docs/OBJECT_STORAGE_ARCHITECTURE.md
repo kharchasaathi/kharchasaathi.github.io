@@ -28,15 +28,33 @@ Last updated: 2026-12-07
 
 ## Provider configuration
 
-Set only in the intended KharchaSaathi staging project first, using Firebase Secret Manager. Never place credentials in Git, browser JavaScript, screenshots, issues or chat.
+Set only in the intended KharchaSaathi staging project first, using Firebase Secret Manager. The Functions use one JSON secret named `OBJECT_STORAGE_CONFIG`, so an R2-only staging setup does not require B2 or AWS accounts to exist.
 
-| Secret | Provider |
-|---|---|
-| `STORAGE_DEFAULT_PROVIDER` | `r2` (intended primary) |
-| `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Cloudflare R2 |
-| `B2_REGION`, `B2_BUCKET`, `B2_ACCESS_KEY_ID`, `B2_SECRET_ACCESS_KEY` | Backblaze B2 S3-compatible API |
-| `AWS_REGION`, `AWS_S3_BUCKET` | AWS S3; prefer attached IAM role credentials |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Optional AWS credentials only if IAM role is unavailable |
+Example shape (replace every placeholder in the Secret Manager editor; never paste actual values into Git, browser JavaScript, screenshots, issues or chat):
+
+```json
+{
+  "defaultProvider": "r2",
+  "r2": {
+    "accountId": "<CLOUDFLARE_ACCOUNT_ID>",
+    "bucket": "<R2_BUCKET_NAME>",
+    "accessKeyId": "<R2_ACCESS_KEY_ID>",
+    "secretAccessKey": "<R2_SECRET_ACCESS_KEY>"
+  },
+  "b2": {
+    "region": "<B2_S3_REGION>",
+    "bucket": "<B2_BUCKET_NAME>",
+    "accessKeyId": "<B2_KEY_ID>",
+    "secretAccessKey": "<B2_APPLICATION_KEY>"
+  },
+  "s3": {
+    "region": "<AWS_REGION>",
+    "bucket": "<AWS_S3_BUCKET>"
+  }
+}
+```
+
+The `b2` and `s3` objects are optional until those providers are actually provisioned. For AWS, prefer an attached least-privilege service-account/role identity; static access keys are optional. Configure only the R2 object first, then add B2/S3 fields after the respective account and bucket are ready.
 
 R2 endpoint is generated as `https://{accountId}.r2.cloudflarestorage.com` with S3 region `auto`.
 B2 endpoint is generated as `https://s3.{region}.backblazeb2.com`.
