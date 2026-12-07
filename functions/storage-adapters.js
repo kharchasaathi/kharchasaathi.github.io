@@ -93,8 +93,7 @@ async function createUploadUrl(config, key, contentType, sizeBytes) {
   }
   const client = createStorageClient(config);
   const command = new PutObjectCommand({
-    Bucket: config.bucket, Key: key, ContentType: contentType, ContentLength: sizeBytes,
-    Metadata: { "ks-managed": "true" }
+    Bucket: config.bucket, Key: key, ContentType: contentType, ContentLength: sizeBytes
   });
   const url = await getSignedUrl(client, command, { expiresIn: URL_TTL_SECONDS });
   return { url, expiresIn: URL_TTL_SECONDS };
