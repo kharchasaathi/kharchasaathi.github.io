@@ -104,3 +104,8 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 - `jiomart-digital` Authentication Users screenshot shows one Email-provider account. Owner confirms it is their old account and authorizes deletion for Staging reuse.
 - No user deleted; Firebase/GCP admin access unavailable in this session. Only delete after verifying project ID exactly `jiomart-digital`; never target Production.
 - Dynamic Links deprecation notice is visible; assess legacy dependency before new Auth flows.
+
+
+### JioMart Hosting screenshot (2026-12-07)
+- `jiomart-digital` Hosting landing page shows `Get started`, Spark plan, and no visible sites/releases/domains. Treat as not initialized / no site evidenced, not complete API inventory.
+- Do not click Get started or deploy until Staging site target and project isolation are reviewed. No billing upgrade authorized.
