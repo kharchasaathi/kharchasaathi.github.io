@@ -127,3 +127,10 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - Storage landing page is shown; no bucket name or object listing is present. Record as **Storage not initialized / no existing Firebase Storage files evidenced by screenshot**, not as a complete GCS bucket inventory.
 - No billing upgrade or Storage bucket creation performed. Firebase Storage is not a requirement for the selected architecture at this stage; continue evaluating Cloudflare R2 for objects while retaining Firebase Auth/Firestore. R2 setup/pricing remains unverified.
 - Runbook updated at `docs/JIOMART_STAGING_RESET_RUNBOOK.md`; cloud cleanup and Staging setup remain NOT EXECUTED.
+
+
+### JioMart Authentication Users screenshot (2026-12-07)
+- Screenshot shows Authentication > Users in `jiomart-digital`, count 1–1 of 1, Email provider. Identifier/UID masked; not copied.
+- Owner confirmed this single account is theirs and explicitly approved deletion as part of Staging reuse.
+- Deletion remains NOT EXECUTED; no Firebase/GCP admin access in this session. Verify exact project ID `jiomart-digital` before any deletion; never touch `kharchasaathi-main`.
+- Screenshot also displays a Firebase Dynamic Links deprecation notice; audit legacy dependency separately before new Auth implementation.
