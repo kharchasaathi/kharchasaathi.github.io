@@ -20,6 +20,7 @@ on:
       - feat/23-language-user-preference
       - fix/language-selector-default-english-label
       - feature/otp-whatsapp-primary-email-alternative
+      - feature/otp-email-whatsapp-storage-r2-b2-s3
       - fix/expense-sync-source-of-truth
       - fix/ledger-expense-entry-count
       - feat/gst-on-off-toggle
@@ -77,6 +78,10 @@ jobs:
           node --check js/reset-engine.js
           node --check js/storage-usage.js
           node --check js/khata-reset.js
+      - name: Install root test dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run Firestore Rules Emulator tests
+        run: npm run test:rules
       - name: Install Cloud Functions dependencies
         run: npm install --prefix functions --no-audit --no-fund
       - name: Test phone OTP security primitives
