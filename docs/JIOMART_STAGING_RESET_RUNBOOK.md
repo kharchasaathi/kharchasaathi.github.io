@@ -142,3 +142,19 @@ Assessment and handling:
 - The screenshot also shows a Dynamic Links deprecation notice. Record this as a separate compatibility warning: review whether the legacy app depends on Firebase Dynamic Links before configuring new Auth flows. Do not treat this notice as evidence that sign-in is already broken.
 
 | 2026-12-07 | Owner screenshot: `jiomart-digital` Authentication Users page shows 1 Email-provider user; owner confirms it is their old JioMart account and approves deletion | OBSERVED / DELETION APPROVED — NOT EXECUTED |
+
+## Additional Firebase Hosting evidence — Hosting landing page (2026-12-07)
+
+Owner supplied a Firebase Console screenshot with project selector `jiomart-digital`, Hosting selected. Screenshot shows:
+- Hosting landing page with a `Get started` action; it is not showing a Hosting sites list, deployed releases, channels or domain.
+- Project plan indicator is Spark (No-cost / $0/month).
+- No existing Hosting site ID, deployed content, custom domain or Hosting release is evidenced.
+
+Assessment:
+- Firebase Hosting appears not initialized in this project as of this screenshot; no existing Firebase Hosting site/content is evidenced.
+- This is screenshot evidence only, not a complete Google Cloud inventory or proof that no manually created Hosting resources exist elsewhere.
+- Do not click `Get started` or create a site until the Staging site ID, authorized domains, project target and deployment workflow are reviewed.
+- Creating a Hosting site may be possible without upgrading, but verify current Console requirements before proceeding; no billing upgrade or paid resource creation is authorized.
+- The Hosting site required by Staging still needs to be created/verified. Do not deploy Production content to this project or vice versa.
+
+| 2026-12-07 | Owner screenshot: `jiomart-digital` Hosting landing page shows `Get started`, Spark plan, no sites/releases/domains visible | OBSERVED — Hosting not initialized / no existing Firebase Hosting site evidenced; NOT API-verified |
