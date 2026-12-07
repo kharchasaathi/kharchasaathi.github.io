@@ -92,7 +92,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
   text-align:center;
   font-size:13px;
 }
-.language-choice{margin:0 0 18px}.language-choice label{display:block;font-size:13px;font-weight:650;margin-bottom:7px;color:#475569}.language-choice select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font:inherit;font-size:14px}.login-link{
+.verification-choice{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 12px}.verification-option{display:flex;align-items:center;gap:8px;padding:11px;border:1px solid #cbd5e1;border-radius:12px;cursor:pointer;background:#f8fafc}.verification-option:has(input:checked){border-color:#2563eb;background:#eff6ff}.verification-option input{width:auto;margin:0;accent-color:#2563eb}.verification-option span{display:flex;flex-direction:column;gap:2px}.verification-option strong{font-size:12px;color:#1e293b}.verification-option small{font-size:10px;color:#64748b}#emailOtpPanel[hidden],#phonePanel[hidden]{display:none}.language-choice{margin:0 0 18px}.language-choice label{display:block;font-size:13px;font-weight:650;margin-bottom:7px;color:#475569}.language-choice select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font:inherit;font-size:14px}.login-link{
   margin-top:14px;
   font-size:14px;
   text-align:center;
@@ -113,12 +113,33 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
   <div class="language-choice"><label for="ksSignupLanguage">Language</label><select id="ksSignupLanguage" data-ks-language-select aria-label="Choose your language"></select></div>
   <h2>Create Account</h2>
 
-  <input id="email" type="email" autocomplete="email" placeholder="Email">
-  <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number (India)">
-  <button id="sendOtpBtn" type="button">Send WhatsApp OTP</button>
-  <input id="phoneOtp" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" placeholder="6-digit numeric OTP" aria-label="Six-digit numeric OTP" disabled>
-  <button id="verifyOtpBtn" type="button" disabled>Verify mobile number</button>
-  <div id="phoneMsg" aria-live="polite"></div>
+  <input id="email" type="email" autocomplete="email" placeholder="Email" required>
+
+  <div class="verification-choice" role="group" aria-label="Choose signup verification method">
+    <label class="verification-option">
+      <input type="radio" name="verificationChannel" value="whatsapp" checked>
+      <span><strong>WhatsApp OTP</strong><small>Verify your mobile number</small></span>
+    </label>
+    <label class="verification-option">
+      <input type="radio" name="verificationChannel" value="email">
+      <span><strong>Email OTP</strong><small>Verify your email address</small></span>
+    </label>
+  </div>
+
+  <section id="phonePanel">
+    <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number (India)">
+    <button id="sendOtpBtn" type="button">Send WhatsApp OTP</button>
+    <input id="phoneOtp" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" placeholder="6-digit WhatsApp code" aria-label="Six-digit WhatsApp OTP" disabled>
+    <button id="verifyOtpBtn" type="button" disabled>Verify mobile number</button>
+    <div id="phoneMsg" aria-live="polite"></div>
+  </section>
+
+  <section id="emailOtpPanel" hidden>
+    <button id="sendEmailOtpBtn" type="button">Send Email OTP</button>
+    <input id="emailOtp" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" placeholder="6-digit email code" aria-label="Six-digit Email OTP" disabled>
+    <button id="verifyEmailOtpBtn" type="button" disabled>Verify email address</button>
+    <div id="emailMsg" aria-live="polite"></div>
+  </section>
 
   <div class="pass-wrap">
     <input id="password" type="password" placeholder="Password (min 6 chars)">
@@ -152,7 +173,12 @@ function selectedChannel(){return channelInputs.find(x=>x.checked)?.value||"what
 channelInputs.forEach(x=>x.addEventListener("change",()=>{
  const emailMode=selectedChannel()==="email";
  qs("#emailOtpPanel").hidden=!emailMode;qs("#phonePanel").hidden=emailMode;
- phoneVerified=false;emailVerified=false;verifiedEmail="";
+ phoneVerified=false;otpPhone="";emailVerified=false;verifiedEmail="";
+ qs("#phoneOtp").value="";qs("#phoneOtp").disabled=true;qs("#verifyOtpBtn").disabled=true;
+ qs("#emailOtp").value="";qs("#emailOtp").disabled=true;qs("#verifyEmailOtpBtn").disabled=true;
+ qs("#phoneMsg").textContent="";qs("#emailMsg").textContent="";
+ qs("#sendOtpBtn").disabled=false;qs("#sendOtpBtn").textContent="Send WhatsApp OTP";
+ qs("#sendEmailOtpBtn").disabled=false;qs("#sendEmailOtpBtn").textContent="Send Email OTP";
 }));
 qs("#emailOtp").addEventListener("input",()=>{qs("#emailOtp").value=qs("#emailOtp").value.replace(/[^0-9]/g,"").slice(0,6);});
 function emailMessage(t,color="#475569"){qs("#emailMsg").textContent=t;qs("#emailMsg").style.color=color;}
@@ -160,7 +186,13 @@ qs("#sendEmailOtpBtn").addEventListener("click",async()=>{
  const email=qs("#email").value.trim().toLowerCase();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){emailMessage("Enter a valid email address.","red");return;}
  const b=qs("#sendEmailOtpBtn");b.disabled=true;emailMessage("Sending numeric code…");
- try{await functions.httpsCallable("sendEmailOtp")({email});verifiedEmail=email;emailVerified=false;qs("#emailOtp").disabled=false;qs("#verifyEmailOtpBtn").disabled=false;b.textContent="Code sent";emailMessage("A six-digit code was sent to your email. It expires in 5 minutes.");}
+ try{
+  await functions.httpsCallable("sendEmailOtp")({email});
+  verifiedEmail=email;emailVerified=false;qs("#emailOtp").value="";qs("#emailOtp").disabled=false;
+  qs("#verifyEmailOtpBtn").disabled=false;b.textContent="Code sent";
+  emailMessage("A six-digit code was sent to your email. It expires in 5 minutes. You can request another after 60 seconds.");
+  setTimeout(()=>{b.disabled=false;b.textContent="Resend Email OTP";},60000);
+ }
  catch(e){emailMessage(e.message||"Could not send email code.","red");b.disabled=false;}
 });
 qs("#verifyEmailOtpBtn").addEventListener("click",async()=>{
@@ -182,9 +214,10 @@ qs("#sendOtpBtn").addEventListener("click",async()=>{
  try{
   const r=await functions.httpsCallable("sendPhoneOtp")({phone});otpPhone=phone;phoneVerified=false;
   qs("#phoneOtp").disabled=false;qs("#verifyOtpBtn").disabled=false;
-  b.textContent="WhatsApp OTP sent";
-  phoneMessage("OTP sent on WhatsApp. If delivery fails, please try again later.");
+  b.textContent="WhatsApp OTP sent";qs("#phoneOtp").value="";
+  phoneMessage("OTP sent on WhatsApp. You can request another after 45 seconds. SMS fallback is disabled.");
   if(fallbackTimer)clearTimeout(fallbackTimer);
+  fallbackTimer=setTimeout(()=>{b.disabled=false;b.textContent="Resend WhatsApp OTP";},45000);
  }catch(e){phoneMessage(e.message||"Could not send OTP.","red");b.disabled=false;}
 });
 qs("#verifyOtpBtn").addEventListener("click",async()=>{
