@@ -83,3 +83,12 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 3. Inventory Firestore fields/client write paths; design protected entitlement/Admin Rules and expanded Emulator tests.
 4. Review PR #97 Admin backend, PR #98 OTP, PR #99 OTP decision and PR #100 numeric Email OTP scope before any merge.
 5. Do not publish Production Rules, change Firebase settings, configure provider secrets, enable paid OTP/storage or deploy production changes without the required explicit owner approval.
+
+## JioMart Staging reset — owner authorization (2026-12-07)
+- Owner explicitly authorized repurposing Firebase project `jiomart-digital` for KharchaSaathi Staging, including old Firestore data, Storage objects, Hosting content/sites where appropriate, and old Authentication test users.
+- Owner screenshot shows Firestore `(default)`, selected `pages/home`, page-builder-like fields and location `asia-south1`. This is partial evidence only; do not assume it is the full resource inventory.
+- Detailed runbook: `docs/JIOMART_STAGING_RESET_RUNBOOK.md`.
+- Cloud cleanup has NOT been executed. The current assistant session has GitHub access but no Firebase/GCP admin API or authenticated Firebase CLI access. Do not claim any resource is deleted or Staging is live.
+- Only project `jiomart-digital` is in scope. Do not delete the Google Cloud project container. Never target `kharchasaathi-main` or other projects. No billing upgrade or paid resource creation is authorized.
+- Next exact step: execute the runbook through an authorized Firebase/GCP admin session after recording a full resource inventory and verifying every target resource belongs solely to `jiomart-digital`. Then verify cleanup and configure Staging with isolated project aliases, Hosting, Auth, Firestore Rules/indexes and optional Storage.
+- Existing Staging workflow PASS is GitHub/config/emulator validation only; it is not evidence of live Firebase cleanup or deployment.
