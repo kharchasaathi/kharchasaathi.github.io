@@ -361,45 +361,34 @@ exports.claimVerifiedEmail = onCall(
 // -----------------------------------------------------------------------------
 // Object storage: Cloudflare R2 (primary), Backblaze B2 (selective backup),
 // and AWS S3 (optional archive/alternate provider). No provider is provisioned
-// or selected until its server-side secrets are configured.
+// or selected until its server-side configuration is supplied.
 // -----------------------------------------------------------------------------
-const storageDefaultProvider = defineSecret("STORAGE_DEFAULT_PROVIDER");
-const r2AccountId = defineSecret("R2_ACCOUNT_ID");
-const r2Bucket = defineSecret("R2_BUCKET");
-const r2AccessKeyId = defineSecret("R2_ACCESS_KEY_ID");
-const r2SecretAccessKey = defineSecret("R2_SECRET_ACCESS_KEY");
-const b2Region = defineSecret("B2_REGION");
-const b2Bucket = defineSecret("B2_BUCKET");
-const b2AccessKeyId = defineSecret("B2_ACCESS_KEY_ID");
-const b2SecretAccessKey = defineSecret("B2_SECRET_ACCESS_KEY");
-const awsRegion = defineSecret("AWS_REGION");
-const awsS3Bucket = defineSecret("AWS_S3_BUCKET");
-const awsAccessKeyId = defineSecret("AWS_ACCESS_KEY_ID");
-const awsSecretAccessKey = defineSecret("AWS_SECRET_ACCESS_KEY");
-
-const storageSecretBindings = [
-  storageDefaultProvider, r2AccountId, r2Bucket, r2AccessKeyId, r2SecretAccessKey,
-  b2Region, b2Bucket, b2AccessKeyId, b2SecretAccessKey,
-  awsRegion, awsS3Bucket, awsAccessKeyId, awsSecretAccessKey
-];
+const objectStorageConfigSecret = defineSecret("OBJECT_STORAGE_CONFIG");
+const storageSecretBindings = [objectStorageConfigSecret];
 const storageAdapters = require("./storage-adapters");
 
 function storageValues() {
-  return {
-    r2AccountId: r2AccountId.value(), r2Bucket: r2Bucket.value(),
-    r2AccessKeyId: r2AccessKeyId.value(), r2SecretAccessKey: r2SecretAccessKey.value(),
-    b2Region: b2Region.value(), b2Bucket: b2Bucket.value(),
-    b2AccessKeyId: b2AccessKeyId.value(), b2SecretAccessKey: b2SecretAccessKey.value(),
-    s3Region: awsRegion.value(), s3Bucket: awsS3Bucket.value(),
-    s3AccessKeyId: awsAccessKeyId.value(), s3SecretAccessKey: awsSecretAccessKey.value()
-  };
+  try {
+    const value = JSON.parse(objectStorageConfigSecret.value() || "{}");
+    return {
+      defaultProvider: String(value.defaultProvider || "").toLowerCase(),
+      r2AccountId: value.r2?.accountId, r2Bucket: value.r2?.bucket,
+      r2AccessKeyId: value.r2?.accessKeyId, r2SecretAccessKey: value.r2?.secretAccessKey,
+      b2Region: value.b2?.region, b2Bucket: value.b2?.bucket,
+      b2AccessKeyId: value.b2?.accessKeyId, b2SecretAccessKey: value.b2?.secretAccessKey,
+      s3Region: value.s3?.region, s3Bucket: value.s3?.bucket,
+      s3AccessKeyId: value.s3?.accessKeyId, s3SecretAccessKey: value.s3?.secretAccessKey
+    };
+  } catch (_) {
+    throw new HttpsError("failed-precondition", "Object storage configuration is invalid.");
+  }
 }
 function getStorageProvider(provider) {
   try { return storageAdapters.buildProviderConfig(provider, storageValues()); }
   catch (_) { throw new HttpsError("failed-precondition", "The requested object storage provider is not configured."); }
 }
 function defaultStorageProvider() {
-  const provider = String(storageDefaultProvider.value() || "").trim().toLowerCase();
+  const provider = storageValues().defaultProvider;
   if (!storageAdapters.PROVIDERS.includes(provider)) {
     throw new HttpsError("failed-precondition", "The primary object storage provider is not configured.");
   }
@@ -424,7 +413,7 @@ exports.getStorageProviderStatus = onCall(
       try { storageAdapters.buildProviderConfig(provider, values); configured[provider] = true; }
       catch (_) { configured[provider] = false; }
     }
-    return { defaultProvider: storageDefaultProvider.value() || null, configured };
+    return { defaultProvider: values.defaultProvider || null, configured };
   }
 );
 
