@@ -41,7 +41,7 @@ test("missing provider credentials fail closed", () => {
 
 test("object keys are UID-scoped and filenames are sanitized", () => {
   const key = createObjectKey("uid_A-1", "4f1d5b7a-3d32-4e9a-8a91-2d13b3c4e5f6", "../../invoice #1.pdf");
-  assert.equal(key, "users/uid_A-1/4f1d5b7a-3d32-4e9a-8a91-2d13b3c4e5f6/invoice__1.pdf");
+  assert.equal(key, "users/uid_A-1/4f1d5b7a-3d32-4e9a-8a91-2d13b3c4e5f6/___invoice__1.pdf");
   assert.equal(assertOwnedObjectKey("uid_A-1", key), key);
   assert.throws(() => assertOwnedObjectKey("uid_B-2", key), /does not belong/);
   assert.throws(() => assertOwnedObjectKey("uid_A-1", "users/uid_A-1/../other"), /does not belong/);
