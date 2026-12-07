@@ -1,0 +1,42 @@
+name: KharchaSaathi Staging Validation
+
+on:
+  push:
+    branches:
+      - chore/staging-environment-bootstrap
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "js/firebase.js"
+      - ".firebaserc"
+      - "firestore.rules"
+      - "tests/**"
+      - "scripts/validate-staging-config.mjs"
+      - "package.json"
+      - ".github/workflows/staging-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  staging-safety-and-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out staging branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Validate staging target isolation
+        run: npm run test:staging-config
+
+      - name: Test Firestore Security Rules in Emulator
+        run: npm run test:rules
