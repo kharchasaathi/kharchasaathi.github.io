@@ -109,3 +109,19 @@ Stop without proceeding if:
 | 2026-12-07 | Firebase/GCP administrative access through this assistant session | NOT AVAILABLE |
 | 2026-12-07 | Any cloud resource deletion, new resource creation, Rules change or deployment | NOT EXECUTED |
 
+
+## Additional Firebase Console evidence — Storage (2026-12-07)
+
+Owner supplied a Firebase Console screenshot with project selector `jiomart-digital` and Storage page selected. The screenshot shows:
+- Storage landing page rather than an object browser/bucket view.
+- Prompt: Storage requires a billing account (Blaze) and offers an Upgrade project action.
+- Project plan indicator remains Spark (No-cost / $0/month).
+- No bucket name, object listing, or existing Storage files are shown.
+
+Assessment:
+- Firebase Storage has not been initialized for this project as of this screenshot; no existing Storage bucket/files are evidenced.
+- This is screenshot evidence, not an API-level inventory of all Google Cloud Storage buckets in the project.
+- Do not upgrade to Blaze solely to enable Firebase Storage. Stop if a setup path requires billing or paid resources; obtain separate approval before any upgrade.
+- Continue evaluating Cloudflare R2 for object storage as the preferred candidate, with Firebase Auth/Firestore retained. R2 account/bucket/credentials and pricing remain unverified; do not claim it is configured.
+
+| 2026-12-07 | Owner screenshot: `jiomart-digital` Storage landing page; Spark plan; Blaze billing required; no bucket/object view | OBSERVED — Storage not initialized in Firebase Console; no existing files evidenced |
