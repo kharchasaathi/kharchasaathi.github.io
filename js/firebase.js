@@ -307,10 +307,17 @@ auth.onAuthStateChanged(async user=>{
 
     if(!user.emailVerified){
       if(window.__ksSignupInProgress === true) return;
-      if(!p.includes("/verify-email.html")){
-        location.replace("/verify-email.html");
+      let phoneVerified = false;
+      try {
+        const tokenResult = await user.getIdTokenResult();
+        phoneVerified = tokenResult?.claims?.phoneVerified === true;
+      } catch (_) {}
+      if(!phoneVerified){
+        if(!p.includes("/verify-email.html")){
+          location.replace("/verify-email.html");
+        }
+        return;
       }
-      return;
     }
 
     await ensureUserDoc(user);
@@ -381,6 +388,7 @@ window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
       }else{
         throw new Error("Complete one verification method before creating the account.");
       }
+      await user.reload();
       await user.getIdToken(true);
     }catch(error){
       // A just-created UID has no business data yet; remove its empty profile and Auth user.
@@ -389,7 +397,7 @@ window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
       throw error;
     }
 
-    if(!verifiedEmail) await user.sendEmailVerification();
+    if(!verifiedEmail && !verifiedPhone) await user.sendEmailVerification();
     return result;
   }finally{
     window.__ksSignupInProgress = false;

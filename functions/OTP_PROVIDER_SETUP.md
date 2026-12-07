@@ -73,11 +73,35 @@ Required Firebase Functions secrets:
 - `OTP_HASH_SECRET`: random high-entropy secret (32+ bytes).
 - `META_WA_PHONE_NUMBER_ID`
 - `META_WA_ACCESS_TOKEN`
-- `META_WA_TEMPLATE_NAME`: approved authentication template with one body variable for the code.
-- `META_WA_LANGUAGE`: approved template language code, e.g. `en`.
-- `META_GRAPH_API_VERSION`: supported Graph API version enabled for the Meta app.
+- `META_WA_TEMPLATE_NAME`: approved AUTHENTICATION template name using an OTP COPY_CODE button.
+- `META_WA_LANGUAGE`: exact approved template language code, e.g. `en_US`.
+- `META_GRAPH_API_VERSION`: currently supported Graph API version enabled for the Meta app (Meta documentation currently exposes Graph API v27.0; re-check the version supported by the app when configuring).
 
-WhatsApp activation also requires a verified WhatsApp Business Account/phone number, approved authentication template, appropriate token permissions, staging verification and owner approval. No automatic SMS fallback is permitted.
+### Authentication template requirement
+
+Create an Authentication template with a copy-code OTP button. Example template definition (submit through the WABA `message_templates` endpoint; the template must be approved before sending):
+
+```json
+{
+  "name": "kharchasaathi_login_code",
+  "language": "en_US",
+  "category": "AUTHENTICATION",
+  "components": [
+    { "type": "BODY", "add_security_recommendation": true },
+    { "type": "FOOTER", "code_expiration_minutes": 5 },
+    {
+      "type": "BUTTONS",
+      "buttons": [
+        { "type": "OTP", "otp_type": "COPY_CODE", "text": "Copy code" }
+      ]
+    }
+  ]
+}
+```
+
+The send request must pass the same OTP in **both** the body parameter and the button parameter. For a COPY_CODE authentication button, Meta represents the button as a URL button at send time (`sub_type: "url"`, `index: "0"`). The backend now sends both components and has a unit test for this exact payload shape.
+
+WhatsApp activation also requires a WhatsApp Business Account/phone number, approved Authentication template, appropriate token permissions, user opt-in, staging delivery verification and owner approval. No automatic SMS fallback is permitted.
 
 ## Safety boundary
 

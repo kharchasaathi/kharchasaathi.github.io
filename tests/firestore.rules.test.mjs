@@ -57,3 +57,26 @@ test("unapproved top-level collections are denied", async () => {
   await assertFails(getDoc(doc(db, "admin/config")));
   await assertFails(setDoc(doc(db, "referrals/reward-1"), { amount: 100 }));
 });
+
+test("storage object metadata is readable by its owner but server-write-only", async () => {
+  const db = env.authenticatedContext("accountA").firestore();
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "users/accountA/storageObjects/object-1"), {
+      ownerUid: "accountA", provider: "r2", objectKey: "users/accountA/object-1/file.pdf"
+    });
+  });
+  await assertSucceeds(getDoc(doc(db, "users/accountA/storageObjects/object-1")));
+  await assertFails(setDoc(doc(db, "users/accountA/storageObjects/fake"), {
+    ownerUid: "accountA", provider: "s3", objectKey: "users/accountB/private.pdf"
+  }));
+});
+
+test("a user cannot read another account's storage metadata", async () => {
+  const dbA = env.authenticatedContext("accountA").firestore();
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "users/accountB/storageObjects/object-2"), {
+      ownerUid: "accountB", provider: "r2", objectKey: "users/accountB/private.pdf"
+    });
+  });
+  await assertFails(getDoc(doc(dbA, "users/accountB/storageObjects/object-2")));
+});

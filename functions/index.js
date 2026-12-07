@@ -79,7 +79,7 @@ exports.activateAdminAccount = onCall(
 );
 
 const {
-  normalizeIndianMobile, phoneKey, generateOtp, hashOtp, safeEqualHex, isExpired
+  normalizeIndianMobile, phoneKey, generateOtp, hashOtp, safeEqualHex, isExpired, buildWhatsAppTemplateComponents
 } = require("./phone-otp");
 
 const otpHashSecret = defineSecret("OTP_HASH_SECRET");
@@ -116,7 +116,7 @@ async function sendWhatsAppOtp(phone, otp, s) {
       type: "template",
       template: {
         name: s.metaTemplate, language: { code: s.metaLanguage },
-        components: [{ type: "body", parameters: [{ type: "text", text: otp }] }]
+        components: buildWhatsAppTemplateComponents(otp)
       }
     })
   });
@@ -139,6 +139,20 @@ exports.sendPhoneOtp = onCall(
       const challengeRef = db.collection("_phoneOtpChallenges").doc(key);
       const registryRef = db.collection("_verifiedPhoneRegistry").doc(key);
       const now = Date.now();
+      const ip = String(request.rawRequest?.ip || "unknown");
+      const ipThrottleRef = db.collection("_phoneOtpIpThrottle").doc(hashKey(ip));
+      await db.runTransaction(async tx => {
+        const snap = await tx.get(ipThrottleRef);
+        const state = snap.exists ? snap.data() : {};
+        const start = Number(state.windowStart || now);
+        const count = start + 60 * 60 * 1000 < now ? 0 : Number(state.count || 0);
+        if (count >= 20) throw new HttpsError("resource-exhausted", "Too many mobile verification requests from this network. Try again later.");
+        tx.set(ipThrottleRef, {
+          windowStart: count ? start : now, count: count + 1,
+          expireAt: new Date(now + 48 * 60 * 60 * 1000),
+          updatedAt: FieldValue.serverTimestamp()
+        });
+      });
       const otp = generateOtp();
       const digest = hashOtp(phone, otp, s.hash);
       await db.runTransaction(async (tx) => {
@@ -354,5 +368,237 @@ exports.claimVerifiedEmail = onCall(
       emailVerifiedAt: FieldValue.serverTimestamp()
     }, { merge: true });
     return { success: true, emailVerified: true, phoneVerified: user.customClaims?.phoneVerified === true };
+  }
+);
+
+
+// -----------------------------------------------------------------------------
+// Object storage: Cloudflare R2 (primary), Backblaze B2 (selective backup),
+// and AWS S3 (optional archive/alternate provider). No provider is provisioned
+// or selected until its server-side configuration is supplied.
+// -----------------------------------------------------------------------------
+const objectStorageConfigSecret = defineSecret("OBJECT_STORAGE_CONFIG");
+const storageSecretBindings = [objectStorageConfigSecret];
+const storageAdapters = require("./storage-adapters");
+
+function storageValues() {
+  try {
+    const value = JSON.parse(objectStorageConfigSecret.value() || "{}");
+    return {
+      defaultProvider: String(value.defaultProvider || "").toLowerCase(),
+      r2AccountId: value.r2?.accountId, r2Bucket: value.r2?.bucket,
+      r2AccessKeyId: value.r2?.accessKeyId, r2SecretAccessKey: value.r2?.secretAccessKey,
+      b2Region: value.b2?.region, b2Bucket: value.b2?.bucket,
+      b2AccessKeyId: value.b2?.accessKeyId, b2SecretAccessKey: value.b2?.secretAccessKey,
+      s3Region: value.s3?.region, s3Bucket: value.s3?.bucket,
+      s3AccessKeyId: value.s3?.accessKeyId, s3SecretAccessKey: value.s3?.secretAccessKey
+    };
+  } catch (_) {
+    throw new HttpsError("failed-precondition", "Object storage configuration is invalid.");
+  }
+}
+function getStorageProvider(provider) {
+  try { return storageAdapters.buildProviderConfig(provider, storageValues()); }
+  catch (_) { throw new HttpsError("failed-precondition", "The requested object storage provider is not configured."); }
+}
+function defaultStorageProvider() {
+  const provider = storageValues().defaultProvider;
+  if (!storageAdapters.PROVIDERS.includes(provider)) {
+    throw new HttpsError("failed-precondition", "The primary object storage provider is not configured.");
+  }
+  return provider;
+}
+function requireStorageUser(request) {
+  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to access your files.");
+  return request.auth.uid;
+}
+function storageObjectRef(uid, objectId) {
+  if (!/^[a-f0-9-]{36}$/i.test(String(objectId || ""))) throw new HttpsError("invalid-argument", "Invalid file reference.");
+  return getFirestore().collection("users").doc(uid).collection("storageObjects").doc(objectId);
+}
+
+exports.getStorageProviderStatus = onCall(
+  { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
+  async request => {
+    if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
+    const values = storageValues();
+    const configured = {};
+    for (const provider of storageAdapters.PROVIDERS) {
+      try { storageAdapters.buildProviderConfig(provider, values); configured[provider] = true; }
+      catch (_) { configured[provider] = false; }
+    }
+    return { defaultProvider: values.defaultProvider || null, configured };
+  }
+);
+
+exports.createStorageUploadUrl = onCall(
+  { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
+  async request => {
+    const uid = requireStorageUser(request);
+    const provider = defaultStorageProvider();
+    const config = getStorageProvider(provider);
+    const fileName = String(request.data?.fileName || "file");
+    const contentType = String(request.data?.contentType || "").toLowerCase();
+    const sizeBytes = Number(request.data?.sizeBytes);
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > storageAdapters.MAX_OBJECT_BYTES) {
+      throw new HttpsError("invalid-argument", "File size must be between 1 byte and 25 MB.");
+    }
+    const objectId = storageAdapters.newObjectId();
+    const key = storageAdapters.createObjectKey(uid, objectId, fileName);
+    const ref = storageObjectRef(uid, objectId);
+    try {
+      const signed = await storageAdapters.createUploadUrl(config, key, contentType, sizeBytes);
+      await ref.create({
+        ownerUid: uid, provider, bucket: config.bucket, objectKey: key,
+        fileName: fileName.slice(0, 160), contentType, sizeBytes,
+        status: "pending_upload", createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(), backupReplicas: {}
+      });
+      return { success: true, objectId, uploadUrl: signed.url, expiresIn: signed.expiresIn, method: "PUT",
+        requiredHeaders: { "Content-Type": contentType } };
+    } catch (_) {
+      throw new HttpsError("unavailable", "Could not prepare a secure upload. Please try again.");
+    }
+  }
+);
+
+exports.finalizeStorageUpload = onCall(
+  { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
+  async request => {
+    const uid = requireStorageUser(request);
+    const ref = storageObjectRef(uid, request.data?.objectId);
+    const snap = await ref.get();
+    if (!snap.exists) throw new HttpsError("not-found", "File record not found.");
+    const data = snap.data();
+    if (data.ownerUid !== uid || data.status !== "pending_upload") throw new HttpsError("failed-precondition", "This upload cannot be finalized.");
+    const config = getStorageProvider(data.provider);
+    let head;
+    try { head = await storageAdapters.inspectObject(config, storageAdapters.assertOwnedObjectKey(uid, data.objectKey)); }
+    catch (_) { throw new HttpsError("failed-precondition", "Uploaded file could not be verified. Retry the upload."); }
+    if (head.sizeBytes !== Number(data.sizeBytes) || head.contentType !== data.contentType) {
+      throw new HttpsError("data-loss", "Uploaded file metadata does not match the requested upload.");
+    }
+    await ref.update({ status: "ready", verifiedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    return { success: true, objectId: ref.id, sizeBytes: head.sizeBytes };
+  }
+);
+
+exports.createStorageDownloadUrl = onCall(
+  { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
+  async request => {
+    const uid = requireStorageUser(request);
+    const ref = storageObjectRef(uid, request.data?.objectId);
+    const snap = await ref.get();
+    if (!snap.exists || snap.data().ownerUid !== uid || snap.data().status !== "ready") {
+      throw new HttpsError("not-found", "File is not available.");
+    }
+    const data = snap.data();
+    const config = getStorageProvider(data.provider);
+    const key = storageAdapters.assertOwnedObjectKey(uid, data.objectKey);
+    const url = await storageAdapters.createDownloadUrl(config, key, data.fileName);
+    return { success: true, downloadUrl: url, expiresIn: storageAdapters.URL_TTL_SECONDS };
+  }
+);
+
+exports.deleteStoredObject = onCall(
+  { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
+  async request => {
+    const uid = requireStorageUser(request);
+    const ref = storageObjectRef(uid, request.data?.objectId);
+    const snap = await ref.get();
+    if (!snap.exists || snap.data().ownerUid !== uid) throw new HttpsError("not-found", "File not found.");
+    const data = snap.data();
+    const key = storageAdapters.assertOwnedObjectKey(uid, data.objectKey);
+    const config = getStorageProvider(data.provider);
+    try {
+      await storageAdapters.deleteObject(config, key);
+      for (const replica of Object.values(data.backupReplicas || {})) {
+        if (!replica?.provider || !replica?.objectKey) continue;
+        const replicaConfig = getStorageProvider(replica.provider);
+        await storageAdapters.deleteObject(replicaConfig, storageAdapters.assertOwnedObjectKey(uid, replica.objectKey));
+      }
+    } catch (_) {
+      throw new HttpsError("unavailable", "The file or one of its backup copies could not be deleted. Its metadata was retained so cleanup can be retried.");
+    }
+    await ref.delete();
+    return { success: true };
+  }
+);
+
+exports.backupStorageObject = onCall(
+  { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
+  async request => {
+    if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
+    const uid = String(request.data?.uid || "");
+    const targetProvider = String(request.data?.targetProvider || "").toLowerCase();
+    if (!["b2", "s3"].includes(targetProvider)) throw new HttpsError("invalid-argument", "Backup target must be B2 or S3.");
+    const ref = storageObjectRef(uid, request.data?.objectId);
+    const snap = await ref.get();
+    if (!snap.exists || snap.data().status !== "ready") throw new HttpsError("not-found", "Ready source file not found.");
+    const data = snap.data();
+    if (data.provider === targetProvider) throw new HttpsError("invalid-argument", "Choose a different provider for the backup copy.");
+    const sourceConfig = getStorageProvider(data.provider);
+    const targetConfig = getStorageProvider(targetProvider);
+    const sourceKey = storageAdapters.assertOwnedObjectKey(uid, data.objectKey);
+    const targetKey = storageAdapters.createObjectKey(uid, ref.id, data.fileName);
+    try {
+      const result = await storageAdapters.replicateObject(sourceConfig, targetConfig, sourceKey, targetKey);
+      await ref.update({
+        ["backupReplicas." + targetProvider]: {
+          provider: targetProvider, bucket: targetConfig.bucket, objectKey: targetKey, sizeBytes: result.sizeBytes,
+          contentType: result.contentType, sha256: result.sha256, verifiedAt: FieldValue.serverTimestamp()
+        },
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      return { success: true, provider: targetProvider, sizeBytes: result.sizeBytes };
+    } catch (_) {
+      throw new HttpsError("unavailable", "Backup copy failed. The original file was not changed.");
+    }
+  }
+);
+
+
+exports.restoreStorageObjectFromBackup = onCall(
+  { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
+  async request => {
+    if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
+    const uid = String(request.data?.uid || "");
+    const objectId = request.data?.objectId;
+    const sourceProvider = String(request.data?.sourceProvider || "").toLowerCase();
+    if (!["b2", "s3"].includes(sourceProvider)) throw new HttpsError("invalid-argument", "Restore source must be B2 or S3.");
+    const ref = storageObjectRef(uid, objectId);
+    const snap = await ref.get();
+    if (!snap.exists) throw new HttpsError("not-found", "File metadata not found.");
+    const data = snap.data();
+    const replica = data.backupReplicas?.[sourceProvider];
+    if (!replica?.objectKey || replica.provider !== sourceProvider) throw new HttpsError("not-found", "The selected backup copy is not recorded.");
+    const targetConfig = getStorageProvider(data.provider);
+    const sourceConfig = getStorageProvider(sourceProvider);
+    const targetKey = storageAdapters.assertOwnedObjectKey(uid, data.objectKey);
+    const sourceKey = storageAdapters.assertOwnedObjectKey(uid, replica.objectKey);
+    try {
+      await storageAdapters.inspectObject(targetConfig, targetKey);
+      throw new HttpsError("already-exists", "The primary object already exists. It was not overwritten.");
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      if (error?.name !== "NotFound" && error?.$metadata?.httpStatusCode !== 404) {
+        throw new HttpsError("unavailable", "Could not confirm primary object state. Restore stopped safely.");
+      }
+    }
+    try {
+      const result = await storageAdapters.replicateObject(sourceConfig, targetConfig, sourceKey, targetKey);
+      if (!replica.sha256 || result.sha256 !== replica.sha256 || result.sizeBytes !== Number(replica.sizeBytes)) {
+        await storageAdapters.deleteObject(targetConfig, targetKey);
+        throw new HttpsError("data-loss", "Backup checksum does not match its verified metadata.");
+      }
+      await ref.update({
+        status: "ready", restoredAt: FieldValue.serverTimestamp(),
+        restoredFrom: sourceProvider, updatedAt: FieldValue.serverTimestamp()
+      });
+      return { success: true, restoredFrom: sourceProvider, sizeBytes: result.sizeBytes, sha256: result.sha256 };
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      throw new HttpsError("unavailable", "Backup restore failed verification. The backup copy was not changed.");
+    }
   }
 );
