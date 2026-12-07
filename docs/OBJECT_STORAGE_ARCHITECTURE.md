@@ -27,6 +27,18 @@ Last updated: 2026-12-07
 - Current managed-object limit: 25 MB. Large media/chunked multipart support is a separate follow-up.
 - Firestore Rules reserve `storageObjects` for trusted server writes; owners may read only their own metadata.
 
+## Browser integration
+
+`js/object-storage.js` is loaded by the Business Dashboard after Firebase Auth/Firestore/Functions compat SDKs. It exposes `window.KSObjectStorage`:
+
+- `list()` — list up to 100 metadata records for the signed-in UID.
+- `upload(file)` — request a short-lived URL, PUT the file, then finalize server-side verification.
+- `download(objectId)` — request a short-lived private download URL.
+- `remove(objectId)` — remove the owner's object and recorded backup replicas.
+- `providerStatus()`, `backup(objectId, "b2"|"s3")`, `restore(objectId, "b2"|"s3")` — Admin-claim-only management operations.
+
+No current business module has an existing Firebase Storage upload integration. This client API is the integration surface for future invoice/attachment/document modules; do not replace or migrate existing business data with it automatically.
+
 ## Provider configuration
 
 Set only in the intended KharchaSaathi staging project first, using Firebase Secret Manager. The Functions use one JSON secret named `OBJECT_STORAGE_CONFIG`, so an R2-only staging setup does not require B2 or AWS accounts to exist.
