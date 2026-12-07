@@ -546,7 +546,7 @@ exports.backupStorageObject = onCall(
       await ref.update({
         ["backupReplicas." + targetProvider]: {
           provider: targetProvider, bucket: targetConfig.bucket, objectKey: targetKey, sizeBytes: result.sizeBytes,
-          contentType: result.contentType, verifiedAt: FieldValue.serverTimestamp()
+          contentType: result.contentType, sha256: result.sha256, verifiedAt: FieldValue.serverTimestamp()
         },
         updatedAt: FieldValue.serverTimestamp()
       });
@@ -587,6 +587,10 @@ exports.restoreStorageObjectFromBackup = onCall(
     }
     try {
       const result = await storageAdapters.replicateObject(sourceConfig, targetConfig, sourceKey, targetKey);
+      if (!replica.sha256 || result.sha256 !== replica.sha256 || result.sizeBytes !== Number(replica.sizeBytes)) {
+        await storageAdapters.deleteObject(targetConfig, targetKey);
+        throw new HttpsError("data-loss", "Backup checksum does not match its verified metadata.");
+      }
       await ref.update({
         status: "ready", restoredAt: FieldValue.serverTimestamp(),
         restoredFrom: sourceProvider, updatedAt: FieldValue.serverTimestamp()
