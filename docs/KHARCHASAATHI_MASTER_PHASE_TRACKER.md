@@ -120,3 +120,10 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - Next: owner/authorized operator runs the runbook against explicitly verified project ID `jiomart-digital`; capture resource inventory and completion evidence. Do not delete the Google Cloud project container or touch `kharchasaathi-main`.
 
 | 2026-12-07 | 00 | JioMart Staging reuse scope and reset runbook | APPROVED / NOT EXECUTED | docs branch; runbook commit `b587b832f09cebd1e0a786b554c99048ea137a61` | PR #101 (open) | Documentation only; no cloud execution | Owner authorized old project data cleanup; Firebase/GCP admin access unavailable in this session; live inventory and cleanup remain pending |
+
+
+### JioMart Firebase Storage screenshot review (2026-12-07)
+- Owner screenshot confirms the project selector is `jiomart-digital`; Storage page displays a Blaze billing requirement and project plan Spark (No-cost / $0/month).
+- Storage landing page is shown; no bucket name or object listing is present. Record as **Storage not initialized / no existing Firebase Storage files evidenced by screenshot**, not as a complete GCS bucket inventory.
+- No billing upgrade or Storage bucket creation performed. Firebase Storage is not a requirement for the selected architecture at this stage; continue evaluating Cloudflare R2 for objects while retaining Firebase Auth/Firestore. R2 setup/pricing remains unverified.
+- Runbook updated at `docs/JIOMART_STAGING_RESET_RUNBOOK.md`; cloud cleanup and Staging setup remain NOT EXECUTED.
