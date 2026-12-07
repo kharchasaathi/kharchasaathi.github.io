@@ -75,6 +75,18 @@ Sources:
 - Backblaze S3-compatible integration guide: https://www.backblaze.com/docs/en/cloud-storage-get-started-with-a-backblaze-integration
 - AWS S3 pricing: https://aws.amazon.com/s3/pricing/
 
+## Bucket CORS and privacy requirements
+
+All buckets must remain private; do not enable public bucket access or public object URLs. Configure bucket CORS before browser upload tests:
+
+- Allowed origin: the exact KharchaSaathi staging origin during staging, then `https://kharchasaathi.in` for production. Add `https://www.kharchasaathi.in` only if the app actually uses it.
+- Allowed methods: `PUT`, `GET`, `HEAD`.
+- Allowed request headers: `Content-Type`.
+- Expose response headers: `ETag`, `Content-Length`, `Content-Type`.
+- Keep presigned URL expiry at five minutes; do not use wildcard origins for production.
+
+Do not allow public list, public read, or anonymous write at the bucket level. The app uses private buckets and UID-scoped presigned requests.
+
 ## Required staging verification before any production use
 
 1. Provision separate KharchaSaathi-owned buckets/accounts; do not use the retired JioMart project as a live storage target.
