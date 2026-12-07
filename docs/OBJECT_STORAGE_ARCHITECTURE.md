@@ -50,12 +50,14 @@ Example shape (replace every placeholder in the Secret Manager editor; never pas
   },
   "s3": {
     "region": "<AWS_REGION>",
-    "bucket": "<AWS_S3_BUCKET>"
+    "bucket": "<AWS_S3_BUCKET>",
+    "accessKeyId": "<AWS_ACCESS_KEY_ID>",
+    "secretAccessKey": "<AWS_SECRET_ACCESS_KEY>"
   }
 }
 ```
 
-The `b2` and `s3` objects are optional until those providers are actually provisioned. For AWS, prefer an attached least-privilege service-account/role identity; static access keys are optional. Configure only the R2 object first, then add B2/S3 fields after the respective account and bucket are ready.
+The `b2` and `s3` objects are optional until those providers are actually provisioned. Create bucket-scoped, least-privilege credentials for each provider and store them only in this Secret Manager value. AWS S3 currently requires an explicit access-key pair in this adapter; rotate it periodically. Configure only the R2 object first, then add B2/S3 fields after the respective account and bucket are ready.
 
 R2 endpoint is generated as `https://{accountId}.r2.cloudflarestorage.com` with S3 region `auto`.
 B2 endpoint is generated as `https://s3.{region}.backblazeb2.com`.
