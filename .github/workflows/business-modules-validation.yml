@@ -89,6 +89,8 @@ jobs:
           node --test functions/phone-otp.test.js
           node --test functions/email-otp.test.js
           node --test functions/storage-adapters.test.js
+      - name: Validate OTP signup UI wiring
+        run: node scripts/validate-otp-signup.mjs
       - name: Validate onboarding and service integration
         run: node scripts/validate-business-modules.mjs
       - name: Validate Admin authentication safeguards
