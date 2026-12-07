@@ -9,7 +9,7 @@ Signup presents two mutually exclusive verification routes:
 1. **WhatsApp OTP (mobile verification):** direct Meta WhatsApp Business Platform Cloud API using an approved Authentication template. No Firebase Phone Authentication is used. WhatsApp delivery failure does not trigger SMS.
 2. **Numeric Email OTP (email verification alternative):** six-digit code delivered through Brevo SMTP. Firebase's standard email action link is not represented as an OTP.
 
-The user chooses one route during signup. Ordinary sign-in for an already verified account does not require another OTP.
+The user chooses one route during signup; the two routes are alternatives, not a two-step requirement. WhatsApp verification sets the trusted `phoneVerified` claim and allows the account to proceed without a second Firebase email action link. Numeric Email OTP marks Firebase `emailVerified=true`. Ordinary sign-in for an already verified account does not require another OTP.
 
 ## Email OTP
 
@@ -21,6 +21,7 @@ The user chooses one route during signup. Ordinary sign-in for an already verifi
 - Maximum twenty sends per network IP per hour.
 - Successful claim is bound to the newly created Firebase UID and marks Firebase Auth `emailVerified=true`.
 - It does not set `phoneVerified`.
+- The WhatsApp route does not mark the email address as verified; the auth guard accepts the trusted `phoneVerified` claim as the alternative signup proof.
 - SMTP credentials and HMAC secret are stored in Firebase Secret Manager only.
 
 Brevo's published Free plan currently includes 300 email sends per day, including transactional emails; daily quota is not a guaranteed delivery SLA. Review the live plan before public rollout:
