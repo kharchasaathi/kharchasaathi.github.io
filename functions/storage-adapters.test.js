@@ -10,7 +10,7 @@ const base = {
   r2AccessKeyId: "r2-key", r2SecretAccessKey: "r2-secret",
   b2Region: "us-west-004", b2Bucket: "ks-backup",
   b2AccessKeyId: "b2-key", b2SecretAccessKey: "b2-secret",
-  s3Region: "ap-south-1", s3Bucket: "ks-archive"
+  s3Region: "ap-south-1", s3Bucket: "ks-archive", s3AccessKeyId: "aws-key", s3SecretAccessKey: "aws-secret"
 };
 
 test("R2 config uses Cloudflare S3 endpoint and auto region", () => {
@@ -30,13 +30,13 @@ test("AWS S3 config uses the selected AWS region", () => {
   const c = buildProviderConfig("s3", base);
   assert.equal(c.region, "ap-south-1");
   assert.equal(c.endpoint, undefined);
-  assert.equal(c.credentials, undefined);
+  assert.deepEqual(c.credentials, { accessKeyId: "aws-key", secretAccessKey: "aws-secret" });
 });
 
 test("missing provider credentials fail closed", () => {
   assert.throws(() => buildProviderConfig("r2", { ...base, r2SecretAccessKey: "" }), /R2_SECRET_ACCESS_KEY/);
   assert.throws(() => buildProviderConfig("b2", { ...base, b2Bucket: "" }), /B2_BUCKET/);
-  assert.throws(() => buildProviderConfig("s3", { ...base, s3Region: "" }), /AWS_REGION/);
+  assert.throws(() => buildProviderConfig("s3", { ...base, s3Region: "" }), /AWS_REGION/);\n  assert.throws(() => buildProviderConfig("s3", { ...base, s3SecretAccessKey: "" }), /AWS_SECRET_ACCESS_KEY/);
 });
 
 test("object keys are UID-scoped and filenames are sanitized", () => {
