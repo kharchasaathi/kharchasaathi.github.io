@@ -48,6 +48,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check js/firebase.js
+          node --check js/object-storage.js
           node --check functions/index.js
           node --check functions/phone-otp.js
           node --check functions/email-otp.js
