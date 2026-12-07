@@ -541,3 +541,44 @@ exports.backupStorageObject = onCall(
     }
   }
 );
+
+
+exports.restoreStorageObjectFromBackup = onCall(
+  { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
+  async request => {
+    if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
+    const uid = String(request.data?.uid || "");
+    const objectId = request.data?.objectId;
+    const sourceProvider = String(request.data?.sourceProvider || "").toLowerCase();
+    if (!["b2", "s3"].includes(sourceProvider)) throw new HttpsError("invalid-argument", "Restore source must be B2 or S3.");
+    const ref = storageObjectRef(uid, objectId);
+    const snap = await ref.get();
+    if (!snap.exists) throw new HttpsError("not-found", "File metadata not found.");
+    const data = snap.data();
+    const replica = data.backupReplicas?.[sourceProvider];
+    if (!replica?.objectKey || replica.provider !== sourceProvider) throw new HttpsError("not-found", "The selected backup copy is not recorded.");
+    const targetConfig = getStorageProvider(data.provider);
+    const sourceConfig = getStorageProvider(sourceProvider);
+    const targetKey = storageAdapters.assertOwnedObjectKey(uid, data.objectKey);
+    const sourceKey = storageAdapters.assertOwnedObjectKey(uid, replica.objectKey);
+    try {
+      await storageAdapters.inspectObject(targetConfig, targetKey);
+      throw new HttpsError("already-exists", "The primary object already exists. It was not overwritten.");
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      if (error?.name !== "NotFound" && error?.$metadata?.httpStatusCode !== 404) {
+        throw new HttpsError("unavailable", "Could not confirm primary object state. Restore stopped safely.");
+      }
+    }
+    try {
+      const result = await storageAdapters.replicateObject(sourceConfig, targetConfig, sourceKey, targetKey);
+      await ref.update({
+        status: "ready", restoredAt: FieldValue.serverTimestamp(),
+        restoredFrom: sourceProvider, updatedAt: FieldValue.serverTimestamp()
+      });
+      return { success: true, restoredFrom: sourceProvider, sizeBytes: result.sizeBytes, sha256: result.sha256 };
+    } catch (_) {
+      throw new HttpsError("unavailable", "Backup restore failed verification. The backup copy was not changed.");
+    }
+  }
+);
