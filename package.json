@@ -5,7 +5,8 @@
   "scripts": {
     "test:rules": "firebase emulators:exec --only firestore \"node --test tests/firestore.rules.test.mjs\"",
     "test:staging-config": "node scripts/validate-staging-config.mjs",
-    "test:staging": "npm run test:staging-config && npm run test:rules"
+    "test:staging": "npm run test:staging-config && npm run test:rules",
+    "deploy:staging:hosting": "firebase deploy --only hosting:staging --project jiomart-digital"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
