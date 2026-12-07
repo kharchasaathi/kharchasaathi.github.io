@@ -167,11 +167,12 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
 <script>
 const qs = s => document.querySelector(s);
 const functions = firebase.app().functions("asia-south1");
-let phoneVerified = false, otpPhone = "", emailVerified = false, verifiedEmail = "", fallbackTimer = null;
+let phoneVerified = false, otpPhone = "", emailVerified = false, verifiedEmail = "", fallbackTimer = null, emailResendTimer = null;
 const channelInputs=[...document.querySelectorAll('input[name="verificationChannel"]')];
 function selectedChannel(){return channelInputs.find(x=>x.checked)?.value||"whatsapp";}
 channelInputs.forEach(x=>x.addEventListener("change",()=>{
  const emailMode=selectedChannel()==="email";
+ if(fallbackTimer)clearTimeout(fallbackTimer);if(emailResendTimer)clearTimeout(emailResendTimer);
  qs("#emailOtpPanel").hidden=!emailMode;qs("#phonePanel").hidden=emailMode;
  phoneVerified=false;otpPhone="";emailVerified=false;verifiedEmail="";
  qs("#phoneOtp").value="";qs("#phoneOtp").disabled=true;qs("#verifyOtpBtn").disabled=true;
@@ -191,7 +192,8 @@ qs("#sendEmailOtpBtn").addEventListener("click",async()=>{
   verifiedEmail=email;emailVerified=false;qs("#emailOtp").value="";qs("#emailOtp").disabled=false;
   qs("#verifyEmailOtpBtn").disabled=false;b.textContent="Code sent";
   emailMessage("A six-digit code was sent to your email. It expires in 5 minutes. You can request another after 60 seconds.");
-  setTimeout(()=>{b.disabled=false;b.textContent="Resend Email OTP";},60000);
+  if(emailResendTimer)clearTimeout(emailResendTimer);
+  emailResendTimer=setTimeout(()=>{b.disabled=false;b.textContent="Resend Email OTP";},60000);
  }
  catch(e){emailMessage(e.message||"Could not send email code.","red");b.disabled=false;}
 });
