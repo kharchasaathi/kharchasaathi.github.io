@@ -51,3 +51,13 @@ test("object keys are UID-scoped and filenames are sanitized", () => {
 test("managed file limit remains bounded", () => {
   assert.equal(MAX_OBJECT_BYTES, 25 * 1024 * 1024);
 });
+
+test("upload validation rejects unsupported MIME types before provider access", async () => {
+  const { createUploadUrl } = require("./storage-adapters");
+  await assert.rejects(() => createUploadUrl({}, "users/u/id/file.exe", "application/x-msdownload", 100), /file type is not allowed/);
+});
+
+test("upload validation rejects oversize files before provider access", async () => {
+  const { createUploadUrl } = require("./storage-adapters");
+  await assert.rejects(() => createUploadUrl({}, "users/u/id/file.pdf", "application/pdf", MAX_OBJECT_BYTES + 1), /25 MB/);
+});
