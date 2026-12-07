@@ -36,7 +36,8 @@ test("AWS S3 config uses the selected AWS region", () => {
 test("missing provider credentials fail closed", () => {
   assert.throws(() => buildProviderConfig("r2", { ...base, r2SecretAccessKey: "" }), /R2_SECRET_ACCESS_KEY/);
   assert.throws(() => buildProviderConfig("b2", { ...base, b2Bucket: "" }), /B2_BUCKET/);
-  assert.throws(() => buildProviderConfig("s3", { ...base, s3Region: "" }), /AWS_REGION/);\n  assert.throws(() => buildProviderConfig("s3", { ...base, s3SecretAccessKey: "" }), /AWS_SECRET_ACCESS_KEY/);
+  assert.throws(() => buildProviderConfig("s3", { ...base, s3Region: "" }), /AWS_REGION/);
+  assert.throws(() => buildProviderConfig("s3", { ...base, s3SecretAccessKey: "" }), /AWS_SECRET_ACCESS_KEY/);
 });
 
 test("object keys are UID-scoped and filenames are sanitized", () => {
