@@ -29,10 +29,11 @@ Continue the existing KharchaSaathi repository and product. Never rebuild from s
 - Historical PR #88 is merged work, not the current main SHA.
 
 ## Phase status
-- Phase 00: COMPLETED for the 2026-12-05 baseline cycle. Re-run baseline checks every new work cycle.
+- Phase 00: AUDITING for the 2026-12-07 cycle; the prior 2026-12-05 cycle baseline was completed. Do not mark this cycle complete until its checklist is revalidated.
 - Phase 01: AUDITING / APPROVAL_REQUIRED for production changes. Repository audit and owner-provided Firebase Console screenshot review are recorded, but security fixes, tests and production verification are not complete.
 - Phases 02–07, 09–11: follow tracker status; do not claim completion without evidence.
-- Phase 08: OTP design work exists; implementation and provider delivery are not complete.
+- Phase 03: IN_PROGRESS — R2/B2/AWS S3 adapter code, UID-scoped signed URLs, backup/restore callables, metadata Rules and browser client are in PR #102. Real provider accounts/buckets/secrets and live uploads/restores are NOT_TESTED.
+- Phase 08: IN_PROGRESS — Brevo numeric Email OTP and Meta WhatsApp Cloud API OTP are implemented as alternative signup methods. Firebase Phone Auth and automatic SMS/MSG91 fallback are deliberately excluded. Real provider delivery is NOT_TESTED.
 
 ## Phase 01 — latest owner-provided Firebase Console evidence
 - Firestore Rules screenshot: authenticated UID-scoped `/users/{userId}/{document=**}` rule and default-deny catch-all; screenshot does not show public `allow true`. Verify current deployed Rules/version before changes.
@@ -70,4 +71,10 @@ Preserve/regression-test PR #45, #54–#59, #69–#77, #87 and #88; do not rebui
 For every meaningful update include current Phase/task, completed/pending/blocked items, evidence-based progress, branch/SHA, PR, CI run, deployment status, links, next exact action and required owner approval.
 
 ## Next exact work
-Continue Phase 01: inspect remaining Authentication Settings (Password policy, User actions, Blocking functions, activity logging, sign-up quota, SMS region policy, Fraud Defense), then Storage and API/backend settings. In parallel inventory Firestore fields/client write paths and prepare protected entitlement/Admin Rules design plus emulator tests. Do not publish production changes without explicit approval.
+1. Finish CI on the latest PR #102 head and fix any failures before merge.
+2. Merge PR #102 into its OTP base branch `feature/otp-whatsapp-primary-email-alternative`, then re-review PR #100 as a combined Email OTP + WhatsApp OTP implementation.
+3. Keep PR #100 and #102 off `main` until the owner approves the production deployment boundary.
+4. Configure Brevo SMTP and Meta WhatsApp Cloud API secrets in the intended isolated KharchaSaathi staging project; test controlled email inboxes and a verified WhatsApp test recipient. Never send secrets in chat.
+5. Create separate KharchaSaathi-owned R2, B2 and AWS S3 buckets only after owner account setup; configure `OBJECT_STORAGE_CONFIG` in staging Secret Manager; test upload/finalize/download/delete, UID isolation, selective backup and restore.
+6. Keep JioMart console inventory closed; do not spend time on more retired-project screenshots. Do not delete JioMart data or deploy to that project unless the owner explicitly asks.
+7. Production deployment, paid resources, secret configuration and any production Rules change remain separate approval gates.
