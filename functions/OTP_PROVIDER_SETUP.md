@@ -75,7 +75,7 @@ Required Firebase Functions secrets:
 - `META_WA_ACCESS_TOKEN`
 - `META_WA_TEMPLATE_NAME`: approved AUTHENTICATION template name using an OTP COPY_CODE button.
 - `META_WA_LANGUAGE`: exact approved template language code, e.g. `en_US`.
-- `META_GRAPH_API_VERSION`: currently supported Graph API version enabled for the Meta app.
+- `META_GRAPH_API_VERSION`: currently supported Graph API version enabled for the Meta app (Meta documentation currently exposes Graph API v27.0; re-check the version supported by the app when configuring).
 
 ### Authentication template requirement
 
