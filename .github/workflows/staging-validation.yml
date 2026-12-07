@@ -19,6 +19,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: kharchasaathi-staging-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   staging-safety-and-rules:
     runs-on: ubuntu-latest
