@@ -76,12 +76,23 @@ async function googleAccessToken(env) {
   if (!tokenResponse.ok) throw new Error("GOOGLE_TOKEN_FAILED");
   return (await tokenResponse.json()).access_token;
 }
-async function markFirebaseEmailVerified(uid, env) {
+async function markFirebaseEmailVerified(uid, claims, env) {
   const accessToken = await googleAccessToken(env);
   const result = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:update", {
     method: "POST",
     headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
-    body: JSON.stringify({ localId: uid, emailVerified: true })
+    body: JSON.stringify({
+      localId: uid,
+      emailVerified: true,
+      customAttributes: JSON.stringify({
+        ...Object.fromEntries(Object.entries(claims).filter(([key]) => ![
+          "iss", "aud", "auth_time", "user_id", "sub", "iat", "exp", "email", "email_verified",
+          "firebase", "phone_number", "name", "picture", "tenant"
+        ].includes(key))),
+        emailOtpVerified: true,
+        emailVerificationChannel: "numeric_email_otp"
+      })
+    })
   });
   if (!result.ok) throw new Error("FIREBASE_UPDATE_FAILED");
 }
@@ -151,9 +162,10 @@ async function claimOtp(request, env) {
   const row = await env.DB.prepare("SELECT * FROM email_otp_challenges WHERE email=?").bind(email).first();
   if (!row || !row.verified_at || Number(row.expires_at) <= Date.now()) return [400, { error: "VERIFY_CODE_FIRST" }];
   if (row.claimed_uid && row.claimed_uid !== claims.sub) return [409, { error: "CODE_CLAIMED" }];
-  await markFirebaseEmailVerified(claims.sub, env);
-  await env.DB.prepare("UPDATE email_otp_challenges SET claimed_uid=? WHERE email=? AND verified_at IS NOT NULL AND (claimed_uid IS NULL OR claimed_uid=?)")
-    .bind(claims.sub, email, claims.sub).run();
+  await markFirebaseEmailVerified(claims.sub, claims, env);
+  const claimed = await env.DB.prepare("UPDATE email_otp_challenges SET claimed_uid=? WHERE email=? AND verified_at IS NOT NULL AND expires_at>? AND (claimed_uid IS NULL OR claimed_uid=?) RETURNING email")
+    .bind(claims.sub, email, Date.now(), claims.sub).first();
+  if (!claimed) return [409, { error: "CODE_CLAIMED" }];
   return [200, { success: true, emailVerified: true }];
 }
 export default {
