@@ -447,3 +447,41 @@ Phase ID, Phase Name, Task, Priority, Status, Evidence, PR, Commit SHA, CI Run, 
 ## Final Goal
 
 Deliver KharchaSaathi as a secure, reliable, English-only, global-ready Business Management SaaS with a 7-day trial, India ₹49/month plan, secure OTP onboarding, optional passkey/biometric unlock, Admin controls, backup/recovery, financial accuracy, mobile-friendly website and Android app, and a verified Google Play global release. Every milestone must have traceable GitHub, CI, test and deployment evidence.
+
+
+## Current execution addendum — 2026-12-08 (live GitHub evidence)
+
+This addendum records a dated branch/PR snapshot. Re-fetch live GitHub state before every later action; do not treat these SHAs or PR states as permanent.
+
+### Verified repository and PR state
+- Current `main` SHA: `587c50097832a40289a5ba8a51256c9a7adb0a21`.
+- PR #100 is OPEN and DRAFT, head `d5f182c8a30e35bcae66eceaadaf102aa591d72c`, 68 commits, 27 files, +1,912/-83, mergeable/no conflicts at audit time, not deployed. Three check runs showed success; workflow runs #47864129972 and #47864129982 passed.
+- PR #101 is OPEN (not merged), head `d96c65f3fde0bb949e3946b3456e249ed2f7ff48`; Business Modules Validation #47821902778 passed. It contains the 2026-12-07 baseline refresh and `docs/JIOMART_STAGING_RESET_RUNBOOK.md`. No cloud cleanup or staging deployment was performed.
+- PR #99 and #98 remain open at this audit; #97, #95 and #96 also require separate review. Re-fetch before any merge.
+
+### Current OTP channel decision and implementation gap
+- Owner's latest decision: Numeric Email OTP is first priority; WhatsApp OTP is second; SMS/MSG91 remains deferred/disabled.
+- PR #100 currently documents WhatsApp as primary and its Signup UI defaults to WhatsApp. This conflicts with the latest owner decision. Reconcile code, UI default, tests and PR description before marking ready.
+- PR #100 includes numeric Email OTP security primitives and SMTP transport documentation. Six-digit numeric code, 5-minute expiry, single use, 60-second resend cooldown, 3 sends/hour/email, 20 requests/hour/network and 5 verification attempts are documented in the PR body.
+- Real Email OTP delivery remains NOT_TESTED pending provider domain/sender verification, owner-configured SMTP secrets and staging delivery tests. CI success does not prove delivery.
+- PR #98's SMS fallback is not approved under the current policy; keep SMS disabled and do not trigger paid SMS.
+
+### Object storage implementation status
+- PR #100 adds an object-storage design and code adapters for Cloudflare R2, Backblaze B2 and AWS S3-compatible storage. R2 is intended primary, B2 selective backup, S3 optional future/archive provider.
+- Branch code uses private presigned URLs (5-minute expiry), UID-derived object paths, owner-scoped metadata, a 25 MB managed-file limit, MIME allowlist, server-side upload finalization/HEAD checks and Admin-only selective backup/restore with SHA-256 verification.
+- These files are on the unmerged PR branch, not current main. No provider account/bucket/credentials, live upload/download/delete, cross-UID test, backup/restore, billing configuration or production storage integration is verified. Mark provider execution NOT_TESTED until isolated staging evidence exists.
+- No paid resource creation, automatic R2+B2+S3 replication, or production storage migration is authorized.
+
+### Staging reuse update
+- PR #101 records explicit owner authorization to repurpose `jiomart-digital` as KharchaSaathi Staging, including cleanup of old project resources within the runbook scope. This supersedes the earlier assumption that JioMart reuse was not preferred.
+- Cleanup remains NOT EXECUTED because Firebase/GCP admin access was unavailable in the previous session. The owner-provided screenshots are partial resource evidence, not a complete inventory.
+- Runbook: `docs/JIOMART_STAGING_RESET_RUNBOOK.md`. Before execution, inventory all resources and verify project ID exactly. Never delete the Google Cloud project container or touch Production project `kharchasaathi-main`. No billing upgrade or paid resource creation is authorized.
+
+### Next actions (ordered)
+1. Re-fetch live repository state and review PR #100 diff; resolve the Email-first/WhatsApp-second mismatch.
+2. Review Admin custom-claim/backend changes and protected Firestore fields against Phase 01 security findings; add/execute required emulator and regression tests.
+3. Verify Brevo domain authentication and compare Zoho/Brevo current free SMTP/API restrictions. Configure provider secrets only in the approved staging project.
+4. Run controlled real Email OTP delivery and signup/login/password-reset/trial regression. Without real delivery evidence, retain NOT_TESTED.
+5. Review R2/B2/S3 code/tests; after owner-side bucket/secret setup, run isolated upload/download/delete/cross-UID/backup/restore/checksum tests.
+6. Execute the JioMart staging reset runbook only through authorized Firebase/GCP access after complete inventory and target verification.
+7. Update the tracker with exact commit, CI, deployment and screenshot evidence. Keep PRs unmerged and Production unchanged until required approval is obtained.
