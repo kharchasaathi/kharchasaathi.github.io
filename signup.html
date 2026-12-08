@@ -117,11 +117,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
 
   <div class="verification-choice" role="group" aria-label="Choose signup verification method">
     <label class="verification-option">
-      <input type="radio" name="verificationChannel" value="whatsapp" checked>
+      <input type="radio" name="verificationChannel" value="whatsapp">
       <span><strong>WhatsApp OTP</strong><small>Verify your mobile number</small></span>
     </label>
     <label class="verification-option">
-      <input type="radio" name="verificationChannel" value="email">
+      <input type="radio" name="verificationChannel" value="email" checked
       <span><strong>Email OTP</strong><small>Verify your email address</small></span>
     </label>
   </div>
@@ -169,7 +169,7 @@ const qs = s => document.querySelector(s);
 const functions = firebase.app().functions("asia-south1");
 let phoneVerified = false, otpPhone = "", emailVerified = false, verifiedEmail = "", fallbackTimer = null, emailResendTimer = null;
 const channelInputs=[...document.querySelectorAll('input[name="verificationChannel"]')];
-function selectedChannel(){return channelInputs.find(x=>x.checked)?.value||"whatsapp";}
+function selectedChannel(){return channelInputs.find(x=>x.checked)?.value||"email";}
 channelInputs.forEach(x=>x.addEventListener("change",()=>{
  const emailMode=selectedChannel()==="email";
  if(fallbackTimer)clearTimeout(fallbackTimer);if(emailResendTimer)clearTimeout(emailResendTimer);
