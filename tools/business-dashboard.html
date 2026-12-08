@@ -437,6 +437,15 @@ body{
 
         const data = snap.data() || {};
         const now  = Date.now();
+        const tokenResult = await user.getIdTokenResult(true);
+
+        // Admin authorization is based only on a server-issued custom claim.
+        // Admin accounts remain UID-scoped and receive no customer paywall.
+        if(tokenResult?.claims?.admin === true &&
+           String(tokenResult?.claims?.adminEmail || "").toLowerCase() === String(user.email || "").toLowerCase()){
+          allowAccess(user);
+          return;
+        }
 
         /* ======================
    FREE TRIAL (DEV MODE SAFE)
@@ -1695,11 +1704,13 @@ if(data.plan === "free_trial"){
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-functions-compat.js"></script>
 
 
 <!-- ================= FIREBASE INIT ================= -->
 
 <script defer src="/js/firebase.js"></script>
+<script defer src="/js/object-storage.js"></script>
 <script defer src="/js/language.js"></script>
 
 
@@ -2046,6 +2057,13 @@ document
     <div class="invoice-modal-actions"><button type="button" class="invoice-btn invoice-btn-light" onclick="closeInvoiceForm()">Cancel</button><button type="button" class="invoice-btn invoice-btn-primary" onclick="printSaleInvoiceNow()">🖨️ Preview &amp; Print Bill</button></div>
   </section>
 </div>
+
+<style>
+#ksAdminEntry{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(82px + env(safe-area-inset-bottom));z-index:1200;width:46px;height:46px;border:1px solid #cbd5e1;border-radius:50%;background:#fff;color:#1e40af;box-shadow:0 8px 24px rgba(15,23,42,.20);display:grid;place-items:center;text-decoration:none;font-size:20px}
+#ksAdminEntry:focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
+@media(min-width:721px){#ksAdminEntry{bottom:22px}}
+</style>
+<a id="ksAdminEntry" href="/admin.html" aria-label="Admin login" title="Admin login">♙</a>
 
 <!-- Compact primary navigation: frequent actions stay within thumb reach. -->
 <nav class="ks-bottom-nav" aria-label="Primary navigation">
