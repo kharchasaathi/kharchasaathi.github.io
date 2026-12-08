@@ -1,0 +1,30 @@
+name: Cloudflare Email OTP Worker Validation
+
+on:
+  pull_request:
+    paths:
+      - "workers/email-otp/**"
+      - ".github/workflows/cloudflare-email-otp-validation.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "workers/email-otp/**"
+      - ".github/workflows/cloudflare-email-otp-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Check Worker JavaScript syntax
+        run: node --check workers/email-otp/src/index.js
+      - name: Validate D1 schema file exists and is non-empty
+        run: test -s workers/email-otp/schema.sql
