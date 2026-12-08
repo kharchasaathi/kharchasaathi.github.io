@@ -140,3 +140,55 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - Owner screenshot shows `jiomart-digital` Hosting landing page with `Get started`, Spark plan, and no site/release/domain listing. Record as Hosting not initialized / no Firebase Hosting site evidenced; not API-verified.
 - Do not initialize or deploy until Staging target/site ID and deployment isolation are reviewed. No billing upgrade or paid resource creation authorized.
 - Runbook updated; no Firebase resource changes made.
+
+
+## Live GitHub refresh — 2026-12-08 (PR #100 / #101 audit)
+
+### Current repository baseline
+- Default branch: `main`.
+- Current main SHA verified from GitHub: `587c50097832a40289a5ba8a51256c9a7adb0a21`.
+- This is the current main baseline at this audit, not the head of any open PR.
+- PR #101 is the documentation/staging runbook PR; it remains OPEN, not merged, head `d96c65f3fde0bb949e3946b3456e249ed2f7ff48`. Exact-head Business Modules Validation run #47821902778 PASS. No cloud cleanup or deployment was performed.
+- PR #100 is the OTP + object-storage implementation PR; it remains OPEN and DRAFT, base `main`, head branch `feature/otp-whatsapp-primary-email-alternative`, head SHA `d5f182c8a30e35bcae66eceaadaf102aa591d72c`, 68 commits, 27 changed files (+1,912 / -83), mergeable with no conflicts at audit time. It is NOT deployed.
+- PR #100 exact-head checks: 3 check runs reported successful (Business Modules Validation and Firestore Security Rules workflows; the checks page also showed all 3 checks passed). Workflow runs: [#47864129972](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47864129972) and [#47864129982](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47864129982). CI PASS is source/automation evidence, not live provider delivery or deployment.
+- PR #99 remains OPEN; it records an earlier interim OTP policy. PR #98 remains OPEN and contains an SMS fallback design that conflicts with the later no-automatic-SMS policy. PR #97 Admin implementation and PR #95/#96 security documentation also remain separate review items. Re-fetch all open PRs before merge.
+
+### PR #100 — work completed in the branch (not merged/deployed)
+- Signup UI supports choosing WhatsApp OTP or numeric Email OTP.
+- Numeric Email OTP primitives and backend callable integration added: six digits (including leading zero), five-minute expiry, single-use challenge, 60-second resend cooldown, 3 sends/hour per email, 20 requests/hour per network, 5 verification attempts, HMAC protection and UID binding.
+- Backend sets only `emailVerified` for the Email OTP route; it does not claim that the phone was verified.
+- WhatsApp OTP remains implemented as a separate route; the PR description states WhatsApp is primary and does not automatically fall back to paid SMS.
+- Functions SMTP transport, provider setup documentation, OTP tests, Admin backend work, and storage adapters are included in the same large PR. Review these scopes independently before merge.
+- Existing 14-day trial and sign-in path are stated as preserved in the PR description; regression tests and live user-flow validation remain required.
+
+### PR #100 — object storage code evidence (branch only)
+- Added `docs/OBJECT_STORAGE_ARCHITECTURE.md`, `functions/storage-adapters.js`, `functions/storage-adapters.test.js`, and `js/object-storage.js`.
+- Implemented adapter code for R2, B2 and S3-compatible AWS; R2 is the intended primary object store, B2 selective backup, S3 optional future/archive provider.
+- Backend design includes UID-derived object namespace, private presigned upload/download URLs (5-minute TTL), 25 MB managed-object limit, MIME allowlist, owner-scoped metadata, upload finalization/HEAD verification, delete, Admin-only selective backup/restore, and SHA-256 verification of replicas.
+- These are code/documentation artifacts on PR #100 only. They are NOT present on current main until merged.
+- No R2/B2/AWS account, bucket, credentials, billing configuration, live upload, cross-UID provider test, backup or restore is verified. Provider activation remains NOT_TESTED / BLOCKED on owner-side account, bucket and secret setup.
+- Do not create paid resources or configure production credentials. Verify current official pricing before provisioning.
+
+### OTP decision conflict — owner’s latest workflow must win
+- The latest owner-provided Master Workflow in chat sets **Numeric Email OTP first, WhatsApp OTP second, SMS/MSG91 deferred/disabled**.
+- PR #100 currently describes WhatsApp as primary and the Signup UI defaults the WhatsApp option. This is a scope mismatch that must be corrected/reconciled on the PR branch before it can be considered ready.
+- PR #98's automatic/explicit SMS fallback must remain disabled/deferred; do not merge the conflicting SMS behavior.
+- PR #100's code includes Numeric Email OTP, but real delivery is NOT_TESTED until the selected provider's domain, sender, credentials and staging delivery are verified.
+- `functions/OTP_PROVIDER_SETUP.md` in PR #100 selects Brevo SMTP and documents the required server-side secrets. No secret values should be requested in chat or committed.
+- Zoho mailbox access and Brevo DNS record entry are owner-reported setup progress only. SMTP authentication, domain authentication status, real send/receive and OTP delivery are not verified by GitHub CI.
+
+### Staging authorization update
+- PR #101 records the owner's explicit authorization to repurpose Firebase project `jiomart-digital` for KharchaSaathi Staging, including cleanup of old project data/resources within the stated scope.
+- This supersedes the earlier assumption that JioMart reuse was not preferred, but does NOT authorize deleting the Google Cloud project container or touching `kharchasaathi-main`.
+- Cleanup has NOT EXECUTED. This session has GitHub access only; Firebase/GCP admin access was unavailable. The screenshot inventory is partial. Follow `docs/JIOMART_STAGING_RESET_RUNBOOK.md` only after full inventory and exact project-ID verification.
+- JioMart Storage screenshot showed Spark and a Blaze requirement with no bucket/object listing; Hosting screenshot showed Get started and no site listing; Auth screenshot showed one owner-confirmed test account. These are screenshot observations, not a complete API inventory. No billing upgrade, bucket, Hosting site, deletion or deployment was performed.
+
+### Next exact actions
+1. Re-fetch main SHA, all open PRs and exact-head CI before changes.
+2. Review PR #100 full diff; reconcile signup default and channel priority to Email OTP first, WhatsApp second, no SMS fallback.
+3. Review Admin backend/security changes in PR #100 against PR #97 and Phase 01 audit; expand protected-field and authorization tests before merge.
+4. Verify Brevo DNS authentication in its dashboard and compare Zoho/Brevo current free-plan SMTP/API eligibility; do not infer from mailbox access or DNS entry alone.
+5. Configure SMTP only in an isolated staging environment after provider credentials and project/billing prerequisites are owner-approved; then run real delivery tests.
+6. Review R2/B2/S3 adapter tests; obtain owner-side account/bucket status and run isolated upload/download/delete/cross-UID/backup/restore tests only after secure staging setup.
+7. Execute JioMart staging reset runbook through an authorized Firebase/GCP session; record a full resource inventory and preserve `kharchasaathi-main`.
+8. Do not merge PR #100/#101 or deploy production until scope, review, CI, approval and deployment effects are explicitly checked.
