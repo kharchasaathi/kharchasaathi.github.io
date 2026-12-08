@@ -12,7 +12,7 @@ for (const id of requiredIds) {
   assert.ok(html.includes('id="' + id + '"'), "Missing signup control: " + id);
 }
 assert.match(html, /name=["']verificationChannel["'][^>]*value=["']whatsapp["']/);
-assert.match(html, /name=["']verificationChannel["'][^>]*value=["']email["']/);
+assert.match(html, /name=["']verificationChannel["'][^>]*value=["']email["'][^>]*checked/);
 assert.match(html, /id=["']emailOtpPanel["'][^>]*hidden/);
 
 const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
