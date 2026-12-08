@@ -2,9 +2,9 @@
 
 ## Selected delivery policy
 
-- Primary mobile verification: Meta WhatsApp Cloud API.
-- WhatsApp failure never triggers automatic SMS.
-- Alternative signup verification: six-digit Numeric Email OTP.
+- Primary signup verification: six-digit Numeric Email OTP delivered through Brevo SMTP.
+- Secondary/optional mobile verification: Meta WhatsApp Cloud API, only when the user explicitly selects it and provider setup is complete.
+- SMS OTP is disabled; WhatsApp failure never triggers automatic SMS.
 - Selected Email OTP delivery provider: **Brevo SMTP**.
 - The application generates, hashes, expires, rate-limits and verifies OTPs. Brevo is used only as the transactional email delivery relay.
 - Never commit provider credentials, OTP values, customer email addresses or phone numbers to Git.
@@ -67,7 +67,7 @@ Official plan limits: https://help.brevo.com/hc/en-us/articles/208580669-FAQs-Wh
 7. Test invalid, expired, replayed codes; cooldown; per-email/IP limits; and Firebase UID binding.
 8. Review delivery cost and alerting before considering production activation.
 
-## WhatsApp provider setup
+## Optional WhatsApp provider setup
 
 Required Firebase Functions secrets:
 - `OTP_HASH_SECRET`: random high-entropy secret (32+ bytes).
