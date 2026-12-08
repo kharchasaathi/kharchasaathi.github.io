@@ -109,3 +109,37 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 ### JioMart Hosting screenshot (2026-12-07)
 - `jiomart-digital` Hosting landing page shows `Get started`, Spark plan, and no visible sites/releases/domains. Treat as not initialized / no site evidenced, not complete API inventory.
 - Do not click Get started or deploy until Staging site target and project isolation are reviewed. No billing upgrade authorized.
+
+
+## Latest GitHub state — refreshed 2026-12-08 (always re-fetch before acting)
+- Current `main`: `587c50097832a40289a5ba8a51256c9a7adb0a21`.
+- PR #100: OPEN + DRAFT, head `d5f182c8a30e35bcae66eceaadaf102aa591d72c`, 68 commits / 27 files, mergeable/no conflicts at audit time, exact-head checks successful (3 checks shown). Runs: #47864129972 and #47864129982. No deployment.
+- PR #101: OPEN, documentation/staging runbook, head `d96c65f3fde0bb949e3946b3456e249ed2f7ff48`; exact-head Business Modules Validation #47821902778 PASS. No cloud cleanup or staging deployment.
+- PR #99 and #98 remain open; #98's SMS fallback conflicts with the current deferred-SMS rule. PR #97 Admin work and PR #95/#96 security work need independent review.
+- Links: [PR #100](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/100), [PR #101](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/101), [PR #99](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/99), [PR #98](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/98).
+
+## Latest owner decision and important mismatch
+- Owner's latest Master Workflow: **Numeric Email OTP first; WhatsApp OTP second; SMS/MSG91 deferred/disabled.**
+- PR #100 currently says WhatsApp primary and its signup UI defaults to WhatsApp. Correct/reconcile this mismatch before declaring PR #100 ready. Do not merge solely because CI passes.
+- Email OTP security primitives are implemented in PR #100, but actual email delivery is NOT_TESTED. Brevo SMTP is selected in the branch setup document, pending verified domain/sender, owner-configured secrets and isolated staging delivery. Zoho mailbox access does not prove SMTP sending permission.
+- PR #98's SMS fallback remains out of scope. Do not trigger paid SMS automatically or manually.
+
+## PR #100 object-storage implementation (branch-only; no provider is live-verified)
+- Branch includes R2/B2/AWS S3 adapters, private presigned upload/download, UID-derived object keys, owner-scoped Firestore metadata, 25 MB file limit, MIME allowlist, 5-minute URL TTL, finalization checks and Admin-only selective backup/restore with SHA-256 verification.
+- R2 intended primary; B2 selective backup; S3 optional future adapter. No automatic triple replication.
+- No cloud account/bucket/credentials/live upload/restore are verified. Do not claim R2 or B2 is configured. No paid resources without approval.
+- Review `docs/OBJECT_STORAGE_ARCHITECTURE.md`, `functions/storage-adapters.js`, `functions/storage-adapters.test.js`, and `js/object-storage.js` on PR #100.
+
+## Staging reuse authorization — update
+- PR #101 records explicit owner authorization to reuse Firebase project `jiomart-digital` for KharchaSaathi Staging and clean up old resources within the runbook scope. This replaces the earlier "not preferred" assumption.
+- Cleanup is NOT EXECUTED; Firebase/GCP admin access unavailable in the prior session. Inventory is partial. Do not delete the project container and never target `kharchasaathi-main`. Follow `docs/JIOMART_STAGING_RESET_RUNBOOK.md` after full inventory/project-ID verification.
+- No Firebase billing upgrade, Storage bucket creation, Hosting site creation, data deletion or deployment has been performed.
+
+## Immediate next sequence
+1. Re-fetch live main/branches/PRs/Actions and review PR #100 exact diff.
+2. Correct OTP priority/default to Email first, WhatsApp second, SMS disabled; review Admin/security changes and tests.
+3. Verify Brevo DNS authentication and Zoho/Brevo free SMTP/API restrictions; configure secrets only in staging, never in chat.
+4. Test real Email OTP delivery, expiry, replay, resend, rate limits and signup/login/password-reset/trial regression.
+5. Audit R2/B2/S3 adapters and test private upload/download/delete/cross-UID/backup/restore with isolated staging accounts after buckets and credentials are owner-configured.
+6. Execute the authorized JioMart staging runbook through an authenticated Firebase/GCP admin session; record evidence. Preserve `kharchasaathi-main`.
+7. Update tracker with exact SHA/CI/deployment evidence. No merge or production deployment without explicit approval where required.
