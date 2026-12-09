@@ -1,6 +1,6 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
-Last updated: 2026-12-07
-Current verified main baseline: `587c50097832a40289a5ba8a51256c9a7adb0a21`
+Last updated: 2026-12-10
+Current verified main baseline: `7c6eeee18013feb3c539e8630c9c2eb228c3dcf5` (rechecked 2026-12-10)
 Roadmap: `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md`
 
 ## Status definitions
@@ -11,7 +11,7 @@ Only evidence-backed work counts as completed. NOT_TESTED, BLOCKED and APPROVAL_
 ## Phase summary
 | Phase | Priority | Status | Verified progress | Next action |
 |---|---|---|---:|---|
-| 00 Project audit & baseline | P0 | AUDITING | Current main SHA and active work PRs rechecked on 2026-12-07; full cycle checklist still open | Refresh the current cycle's repo/PR/CI/deployment and staging evidence before Phase 00 exit |
+| 00 Project audit & baseline | P0 | AUDITING / BLOCKED | Main SHA and three main workflows verified 2026-12-10; PR #105 audit evidence updated; D1 schema screenshots inspected | Remaining: live Firebase Console, Worker/R2 account inventory, JioMart staging inventory, PR disposition and final exit review |
 | 01 Firebase security & backend | P0 | AUDITING | Storage metadata server-write-only Rules added in feature branch; emulator tests PASS; no production deploy | Complete entitlement/App Check review and obtain approval before any production Rules or Functions deployment |
 | 02 Financial & Customer Khata integrity | P0 | NOT_STARTED | 0% | Define isolated end-to-end reconciliation tests |
 | 03 Admin & storage management | P0/P1 | IN_PROGRESS | R2/B2/AWS S3 adapters, signed URLs, UID isolation, selective backup/restore and browser client added in PR #102; real provider tests NOT_TESTED | Configure owner-controlled staging buckets/secrets, run upload/restore tests and add usage/cost monitoring |
@@ -75,3 +75,44 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - Keep external dependencies visibly BLOCKED or APPROVAL_REQUIRED.
 - Do not mark a phase COMPLETED until its exit criteria in the master roadmap pass.
 - Screenshot observations are not the same as code-level verification or production tests.
+
+## Current work cycle — 2026-12-09 (Phase 00 refresh)
+
+| Date | Phase | Task | Status | Branch / SHA | PR | CI / deployment evidence | Notes / next action |
+|---|---|---|---|---|---|---|---|
+| 2026-12-09 | 00 | Current main ref, repository config and open PR inventory | AUDITING | main 7c6eeee18013feb3c539e8630c9c2eb228c3dcf5 | #105 audit log | Main Rules/Hosting workflows PASS; PR #105 validation run #48365841984 PASS | 10 open PRs found; #101 stale/dirty; #104 clean but docs overlap review required |
+| 2026-12-09 | 00 | Cloudflare D1 screenshot evidence | COMPLETED (screenshot observation) | — | — | Owner screenshots | Database kharchasaathi-email-otp-prod, ID 95bb478f-458a-42d8-b7b5-4cd7405fa444, tables email_otp_challenges and otp_rate_limits; 7 queries, 36 rows read, 7 written, 32.77 KB, $0.00 in selected 24-hour view |
+| 2026-12-09 | 00 | Firebase project/deployment target source audit | COMPLETED (repository source) | main 7c6eeee18013feb3c539e8630c9c2eb228c3dcf5 | — | .firebaserc, firebase.json, deployment workflows | Default project kharchasaathi-main; main pushes can automatically deploy Hosting and Firestore Rules to production |
+| 2026-12-09 | 00 | Firestore Rules source risk review | BLOCKED / HIGH RISK | main 7c6eeee18013feb3c539e8630c9c2eb228c3dcf5 | — | firestore.rules source review | Owner can write entire own root user document; trusted entitlement fields need Phase 01 schema inventory/backend protection |
+| 2026-12-09 | 00 | PR #103 Worker/schema audit | BLOCKED | PR #103 head 1afa8c7dcfd15758632babe97cfd2fe21fa0a0db | #103 | CI syntax/schema checks pass; local SQLite schema syntax check passes | Live D1 schema parity, Worker deployment/secrets, JWT revocation/auth_time, claim race, frontend signup integration and E2E tests unresolved |
+| 2026-12-09 | 00 | Firebase/Cloudflare Console and staging inventory | PENDING | — | — | Not yet verified | Live Firebase Rules/Auth/App Check; Cloudflare Worker/R2; JioMart staging inventory and isolation still require console evidence |
+
+**Phase 00 current status: BLOCKED / AUDITING — NOT COMPLETED.** See docs/PHASE_00_LIVE_AUDIT_LOG.md for the detailed evidence log. Do not begin Phase 01 implementation until the Phase 00 exit review is complete; Phase 01 risk findings are recorded for handoff only.
+
+| 2026-12-09 | 00 | Branch protection and staging validation audit | PARTIAL | main unprotected; staging branch chore/staging-environment-bootstrap | #101 runbook | Staging validation #47756271933 PASS (target isolation + Rules Emulator only) | 108 branches inventoried; all returned protected=false; live JioMart resource inventory and staging deployment not verified |
+
+| 2026-12-10 | 00 | Cloudflare Workers & Pages Console check | PASS (screenshot observation) | Account context shown in owner screenshots | — | Workers & Pages says "No projects found"; requests 0/100,000; observability 0/200,000 | No Worker deployment evidenced in this account; verify account selector; R2 and D1 schema checks remain |
+
+| 2026-12-10 | 00 | Cloudflare R2 bucket and usage audit | PASS (screenshot observation) | R2 Overview in displayed account | — | No bucket; 9 Class A, 0 Class B, 0 B storage, $0.00 billable usage (Dec 9–Jan 9) | Bucket creation, API tokens, access policy and lifecycle remain pending design; no changes made |
+
+
+## Current work cycle — 2026-12-10 (GitHub + Cloudflare evidence refresh)
+
+| Date | Phase | Task | Status | Branch / SHA | PR | CI / deployment evidence | Notes / next action |
+|---|---|---|---|---|---|---|---|
+| 2026-12-10 | 00 | Live main baseline | PASS | main `7c6eeee18013feb3c539e8630c9c2eb228c3dcf5` | — | Main Firestore Rules Deployment #48106666111 PASS; Firebase Hosting #48106666158 PASS; Firestore Security Rules #48106666124 PASS | These workflows ran on main; not a manual live-module QA result |
+| 2026-12-10 | 00 | Current open PR inventory | PARTIAL | main baseline above | #105, #103, #104, #101, #99, #96, #95, #92, #91, #65 | PR metadata fetched live | #105 is Phase 00 evidence docs; #103 is OTP implementation and blocked; #104 is service architecture docs; #101 is stale/dirty; remaining docs PRs need duplicate/overlap disposition |
+| 2026-12-10 | 00 | PR #105 Phase 00 evidence log | TESTING | `docs/phase-00-live-audit-log-2026-12-09` | #105 | Business Modules Validation run #48381525676 PASS; all 12 listed job steps completed | Updated with D1 schema, row-count and SQLITE_AUTH observations; PR remains open; do not merge without explicit production-boundary approval because main pushes trigger deployment workflows |
+| 2026-12-10 | 00 | D1 schema inspection from owner screenshots | PARTIAL | Cloudflare D1 owner console screenshots | — | Two tables, columns and expiry index observed; both tables currently 0 rows | Integrity check blocked by SQLITE_AUTH; empty-table SUM result is NULL, so null-key count is inconclusive |
+| 2026-12-10 | 00 | PR #103 Worker implementation | BLOCKED | `feat/cloudflare-worker-email-otp` head `1afa8c7dcfd15758632babe97cfd2fe21fa0a0db` | #103 | Worker validation #48110713231 PASS; Business Modules Validation #48110713136 PASS | CI only checks JS syntax/schema file existence plus repository validation; claim race, revocation/freshness, missing frontend integration, D1 config mismatch and no deployed secrets/provider E2E remain |
+| 2026-12-10 | 00 | D1 integrity and production connection | NOT VERIFIED / NOT APPROVED | — | — | Console PRAGMA integrity_check returned SQLITE_AUTH | No D1 changes; do not connect the database named with prod to live signup until purpose, environment and security are approved |
+
+**Phase 00 remains AUDITING / BLOCKED — NOT COMPLETED.** GitHub-side baseline and documentation evidence have been refreshed. Remaining exit blockers are external Console verification (Firebase Auth/Rules/App Check, Cloudflare account/Worker/R2, JioMart staging inventory/isolation), plus final PR overlap/disposition review. No production code, Firebase configuration, Cloudflare resource, secret, database row or deployment was changed by this documentation update.
+
+
+## 2026-12-10 — GitHub PR triage update
+- PR #105 exact head `b30d1232a5fe91fd14089a02496831a8edb65d00`: Business Modules Validation run [#48385260021](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48385260021) PASS; all listed steps completed, including Rules Emulator, OTP primitives/signup wiring and Admin authorization tests. This is CI only, not live provider delivery or production deployment.
+- Documentation PR content review completed for #104, #101, #99, #96, #95, #92, #91 and #65. Detailed disposition is recorded in `docs/PHASE_00_LIVE_AUDIT_LOG.md` section 12.
+- #104 is useful but its tracker/continuation edits are stale; #101/#99/#95/#92/#91/#65 are stale, conflicting or superseded; #96 is useful Phase 01 design reference but not Phase 00 exit work. No PR was merged or closed.
+- PR #105 remains open/mergeable. Merge is APPROVAL_REQUIRED because `.github/workflows/firebase-hosting.yml` deploys to production `kharchasaathi-main` on every push to `main`, including docs-only changes.
+- Phase 00 remains AUDITING / BLOCKED: live Firebase Console, complete Cloudflare inventory, JioMart staging resource inventory and final exit review remain open.

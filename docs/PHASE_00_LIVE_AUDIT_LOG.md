@@ -1,0 +1,355 @@
+# KharchaSaathi — Phase 00 Live Audit Log
+
+**Audit date:** 2026-12-09 (IST)  
+**Repository:** `kharchasaathi/kharchasaathi.github.io`  
+**Baseline main SHA at audit start:** `7c6eeee18013feb3c539e8630c9c2eb228c3dcf5`  
+**Status:** IN PROGRESS — do not mark Phase 00 complete until every required item has evidence.
+
+This file is the running evidence log for Phase 00. Record each newly verified screenshot, repository state, console observation, test, and outstanding item here so the owner is not repeatedly asked to provide the same evidence. Distinguish owner-provided screenshot evidence from independently verified live configuration.
+
+## 1. GitHub baseline
+
+- Default branch: `main`.
+- Main SHA verified during this audit: `7c6eeee18013feb3c539e8630c9c2eb228c3dcf5`.
+- Main Actions observed successful:
+  - Firebase Firestore Rules Deployment — run [48106666111](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48106666111).
+  - Firebase Hosting — run [48106666158](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48106666158).
+  - Firestore Security Rules — run [48106666124](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48106666124).
+- Hosting workflow deploys to Firebase project `kharchasaathi-main` on pushes to `main`.
+- Successful workflow runs prove those jobs completed; they do not prove all live application modules or Firebase Console settings are correct.
+
+## 2. Open PR inventory — 2026-12-09
+
+- PR #103 — Cloudflare Worker backend for numeric email OTP — OPEN, not deployed. Head observed: `1afa8c7dcfd15758632babe97cfd2fe21fa0a0db`.
+- PR #104 — Firebase, R2 and B2 service responsibility documentation — OPEN.
+- PR #101 — Phase 00 / staging baseline documentation — OPEN.
+- PR #99 — OTP design documentation — OPEN.
+- PR #96 and #95 — Phase 01 security design/audit documentation — DRAFT.
+- Other historical open documentation PRs require review before any merge. Do not bulk-merge.
+
+## 3. PR #103 audit notes
+
+- CI run [48110713231](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48110713231) passed syntax validation and D1 schema-file existence checks only.
+- `workers/email-otp/wrangler.toml` still contains a placeholder D1 database ID and a database name that differs from the Cloudflare database shown by the owner.
+- Signup frontend integration to `/send`, `/verify`, and `/claim` is not included in this PR.
+- Worker secrets and real provider delivery have not been verified.
+- Security review and automated tests for replay, concurrency, claim races, token freshness/revocation, and signup integration are still required.
+- Therefore PR #103 is NOT READY TO MERGE/DEPLOY based only on the current evidence. Preserve it and resolve blockers before production use.
+
+## 4. Cloudflare D1 — owner-provided dashboard evidence
+
+The following facts were confirmed from screenshots shared by the owner on 2026-12-09:
+
+- Database name: `kharchasaathi-email-otp-prod`.
+- Database ID: `95bb478f-458a-42d8-b7b5-4cd7405fa444`.
+- D1 overview showed 2 tables.
+- Explore Data table list showed:
+  - `email_otp_challenges`
+  - `otp_rate_limits`
+- Overview for the selected last-24-hours period showed:
+  - Total queries: 7
+  - Rows read: 36
+  - Rows written: 7
+  - Current storage used: 32.77 KB
+  - Billable usage: $0.00
+  - Region shown: Asia Pacific (APAC)
+
+**Evidence classification:** owner-provided Cloudflare dashboard screenshots; recorded as observed UI values, not independently queried account telemetry.
+
+**Safety note:** The database name includes `prod`, but this does NOT authorize connecting it to production. Existing rows/queries indicate the database is not empty. Do not clear, alter, rename, or repurpose it during this audit. First identify the origin and purpose of existing activity and confirm schema compatibility.
+
+## 5. D1 configuration mismatch
+
+- Cloudflare dashboard database: `kharchasaathi-email-otp-prod`.
+- PR #103 Wrangler config database name: `kharchasaathi-email-otp`.
+- PR #103 Wrangler config database ID: placeholder `REPLACE_WITH_D1_DATABASE_ID`.
+- Do not update config or deploy until the target environment (isolated staging vs production) is explicitly decided, existing database contents are understood, and the Worker security review passes.
+
+## 6. Cloudflare R2 / Worker status
+
+- Prior owner-provided dashboard evidence indicated R2 subscription active, no bucket created, and no object-storage usage. Reconfirm before relying on this as current.
+- PR #103 README states the Worker is not deployed and requires account-owner setup.
+- No live deployed Worker has been verified in this audit yet.
+- R2 is for private object/file storage; D1 is for OTP challenge and rate-limit metadata. R2 is not the OTP database or email delivery service.
+
+## 7. Phase 00 checklist
+
+| Audit item | Status | Evidence / next action |
+|---|---|---|
+| GitHub repository and main SHA | PASS | Live repository audit; SHA recorded above |
+| Main Actions baseline | PASS | Three successful run links above |
+| Open PR inventory | PARTIAL | Key PRs recorded; review all remaining PRs before merge |
+| PR #103 code and CI review | PARTIAL | CI scope and blockers recorded; deeper security/test review pending |
+| Cloudflare D1 identity and tables | PASS (screenshot evidence) | Name, ID, table names recorded above |
+| Cloudflare D1 existing activity | PARTIAL | Usage metrics recorded; source/purpose of existing rows/queries unknown |
+| Cloudflare Worker deployment | PENDING | Verify Workers & Pages deployment list |
+| Worker secrets/configuration | PENDING | Never request or store secret values in GitHub notes |
+| Cloudflare R2 bucket and settings | PENDING | Reconfirm bucket, region/location, access, usage and billing |
+| Firebase deployed Rules/Auth/App Check | PENDING | Verify live Firebase Console, not repository source alone |
+| JioMart staging resource inventory | PENDING | Inventory only; do not reset/delete or change JioMart resources |
+| Production/staging separation | PENDING | Confirm project IDs, origins, credentials and data boundaries |
+| Final Phase 00 evidence review | PENDING | Complete only when all required checks have PASS evidence |
+
+## 8. Non-negotiable safety rules
+
+1. Do not rebuild KharchaSaathi. Preserve existing code, modules, financial logic, user identities, business data and history.
+2. Do not change production Firebase data, Rules, Auth, billing, hosting, or secrets during Phase 00.
+3. Do not delete/reset JioMart resources. Existing JioMart users, data, hosting, rules, billing and files must remain untouched.
+4. Do not deploy a Worker or connect D1 to production until security, environment isolation, provider credentials, and tests pass.
+5. No paid-plan upgrade, paid resource, or spending commitment without explicit owner approval.
+6. Never put API keys, SMTP keys, service-account JSON, private keys, OTPs, passwords, or tokens in GitHub notes.
+7. Keep evidence statuses precise: PASS, PARTIAL, PENDING, BLOCKED. Do not mark a phase complete based on screenshots or CI checks that do not prove the full criterion.
+8. Append future Phase 00 findings to this file rather than asking the owner to repeat already recorded evidence.
+
+## 9. Next Phase 00 actions
+
+1. Inspect the two D1 table schemas without exposing or copying personal row data.
+2. Verify the Worker list/deployment status in Cloudflare.
+3. Verify R2 bucket inventory and settings.
+4. Verify live Firebase project identity, deployed Rules, Auth settings and App Check.
+5. Inventory the proposed JioMart staging resources without modifying them.
+6. Reconcile findings, update the master phase tracker, and only then decide whether Phase 00 completion criteria are met.
+
+## 10. Additional Phase 00 verification — 2026-12-09
+
+### Current repository / PR state refresh
+- Repository remains public; default branch is main; current main ref rechecked at 7c6eeee18013feb3c539e8630c9c2eb228c3dcf5.
+- Current open PR search returned 10 PRs: #105, #103, #104, #101, #99, #96 (draft), #95 (draft), #92 (draft), #91, and #65. Review and reconcile duplicates/stale docs before merging; no bulk merge.
+- PR #105 audit-log PR: one documentation file, head cf948d50b6757e9149a8f67a03aa9dc180ca341c; PR check "KharchaSaathi Business Modules Validation" run #48365841984 completed successfully. REST PR metadata reports mergeable/clean. It remains OPEN and unmerged.
+- PR #101 is OPEN but its base SHA is stale (587c50097832a40289a5ba8a51256c9a7adb0a21) and GitHub reports mergeable_state=dirty; do not merge without refresh/rebase and duplicate-doc review.
+- PR #104 is OPEN and GitHub currently reports mergeable_state=clean; it is documentation only, but do not merge automatically before checking overlap with the current architecture decision and other docs PRs.
+
+### Canonical project configuration and deployment boundary
+- .firebaserc sets default Firebase project to kharchasaathi-main.
+- firebase.json configures Firebase Hosting and Firestore Rules; Functions runtime is Node.js 22.
+- .github/workflows/firebase-hosting.yml deploys Hosting to kharchasaathi-main on every push to main.
+- .github/workflows/firebase-firestore-rules.yml runs Rules Emulator tests and then deploys Firestore Rules to kharchasaathi-main on relevant pushes to main.
+- This confirms merges affecting hosting or Rules can trigger production deployment automatically. Treat PR merge as a production-change boundary; inspect exact diff and obtain explicit approval before merging such changes.
+- .github/workflows/firestore-rules.yml is the PR/push validation workflow and runs npm run test:rules.
+
+### Firebase source findings — Phase 00 handoff to Phase 01
+- Current repository firestore.rules allows a signed-in user to read/write their entire own root /users/{userId} document. Nested user-owned collections are UID-scoped, and storage metadata is server-write-only.
+- Root-document broad write means trusted fields (subscription/trial/payment/admin entitlements, if stored there) are not protected at Rules level. This is a HIGH security finding to carry into Phase 01; no production change made.
+- Existing repository Phase 01 audit document already records historic console observations: App Check was Monitoring with 0% verified / 100% unverified at capture, both listed Web Apps were unregistered, Email/Password and Google providers were enabled, and additional Auth settings remained uninspected. These are historical screenshot observations, not current live Console verification.
+- Live deployed Firestore Rules version, current Auth settings, App Check state, Storage Rules, API key restrictions and deployed Functions still cannot be proven from GitHub source/CI alone.
+
+### PR #103 deeper source review
+- D1 schema source defines email_otp_challenges with email primary key and otp_hash, timestamps, attempts, delivery, verified timestamp and claimed UID; otp_rate_limits stores rate key, window start and hits; one expiry index is defined.
+- The schema executed successfully in a local in-memory SQLite compatibility check, creating both tables and the expiry index. This proves SQL syntax under SQLite only; it does NOT prove the Cloudflare D1 database's live columns/indexes match.
+- Worker source verifies Firebase JWT signature, issuer, audience and expiry, but a Firebase revocation check and robust auth_time freshness policy are not implemented in the inspected code.
+- In claimOtp, Firebase emailVerified is updated before the D1 atomic claim update. Concurrent requests could race; claim reservation/idempotency must be redesigned so only the winning verified challenge can update Firebase.
+- No Worker deployment, provider delivery, secrets, frontend integration or end-to-end signup verification is proven.
+- These are Phase 08 implementation blockers discovered during Phase 00 inventory; record now, implement/fix in the correct phase or an explicitly approved urgent security fix. Do not deploy.
+
+### D1 evidence limitations
+- Owner screenshots prove the D1 dashboard lists the two expected table names and shows 7 queries, 36 rows read, 7 rows written, 32.77 KB storage and $0.00 billable usage for the selected last-24-hour view.
+- Screenshots do not expose column definitions or indexes. Do not ask the owner to reopen the same overview/table list. If schema confirmation is still required, ask only for the specific table's Structure/schema view (not row data) after the current audit items are exhausted.
+- D1 database ID and name are recorded in section 4. Never place secret values in this log.
+
+## 11. Updated exit checklist — 2026-12-09
+
+| Audit item | Updated status | Evidence / next action |
+|---|---|---|
+| GitHub repo/default branch/current main SHA | PASS | Rechecked main ref |
+| Current open PR inventory | PARTIAL | 10 open PRs recorded; review duplicate/stale docs and all changed files before disposition |
+| Main CI / Hosting / Rules workflows | PASS (workflow runs) | Three successful run IDs recorded in section 1 |
+| PR #105 audit-log validation | PASS | Run #48365841984 success; PR remains unmerged |
+| PR #101 stale base/conflict state | BLOCKED | GitHub reports dirty; reconcile against current main |
+| PR #104 doc overlap review | PENDING | Mergeable clean but requires content/architecture review |
+| Firebase project target in repo | PASS (source config) | .firebaserc = kharchasaathi-main |
+| Production deployment automation identified | PASS (source config) | Hosting and Rules workflows deploy to kharchasaathi-main on main push |
+| Firestore Rules source review | PARTIAL / HIGH RISK | Root user document broad write; carry to Phase 01 |
+| Live deployed Firebase Rules/Auth/App Check | PENDING | Must inspect current Firebase Console; repo source is insufficient |
+| D1 table names / usage screenshot | PASS (owner screenshot) | Section 4 |
+| D1 actual column/index schema | PENDING | Dashboard schema/Structure view or verified D1 query required |
+| PR #103 schema source syntax | PASS (local SQLite syntax check only) | Not live D1 schema parity |
+| PR #103 Worker security / signup integration | BLOCKED | JWT revocation/auth_time and claim race; no frontend integration / E2E evidence |
+| Cloudflare Worker live deployment/secrets | PENDING | Cloudflare account view needed; do not disclose secret values |
+| Cloudflare R2 bucket/settings | PENDING | Current inventory/bucket settings not independently verified |
+| JioMart staging resource inventory | PENDING | Cloud account/project inventory required; do not alter JioMart |
+| Production/staging isolation | PENDING | Verify actual resource IDs, domains, credentials and data boundaries |
+| Final Phase 00 exit review | BLOCKED | Console-side items and PR disposition still open |
+
+## 12. Safe next actions
+1. Review PR #105 and merge only after owner approval; it is documentation-only but remains unmerged.
+2. Reconcile PR #101 stale/conflicting documentation and inspect #104/#99/#91/#65 for duplicates before deciding which to close or merge.
+3. Continue Console verification only for genuinely missing evidence: Firebase live Rules/Auth/App Check; Cloudflare Worker deployments and R2 bucket inventory; D1 table Structure; staging project resource inventory.
+4. Do not ask for screenshots already represented in sections 4 and 10.
+5. Do not modify production Rules, user data, Cloudflare databases/buckets, JioMart resources, billing or secrets during Phase 00.
+
+## 13. Branch protection and staging branch evidence — 2026-12-09
+
+- GitHub branch inventory was paginated: 100 branches on page 1 and 8 on page 2 (108 total observed).
+- Every returned branch, including main, reports protected=false. Main branch protection is therefore NOT enabled in the current GitHub API response. This is a repository governance risk; do not change protection settings during Phase 00 without owner review. Recommend requiring PR review and required CI checks before production merges in a later controlled governance task.
+- Staging branch exists: chore/staging-environment-bootstrap at 39bce27c676fd4651ca50ad0026ec772b55f5bc9.
+- Historical Staging Validation run #47756271933 completed successfully. Its jobs show:
+  - Validate staging target isolation — success.
+  - Firestore Security Rules Emulator — success.
+- The staging workflow source uses npm run test:staging-config and npm run test:rules. It is triggered on the staging branch and selected pull-request paths.
+- This is repository/emulator validation only. It does NOT prove a live Firebase staging project has been provisioned, Hosting deployed, real Authentication configured, or that JioMart project resources were reset.
+- PR #101 contains docs/JIOMART_STAGING_RESET_RUNBOOK.md. It records owner authorization for project ID jiomart-digital and says execution was NOT EXECUTED. Its screenshot evidence showed project selector jiomart-digital, Firestore (default), collection pages/document home, location asia-south1; screenshot did not enumerate all collections, Storage, Hosting sites or Auth users. The runbook explicitly prohibits touching kharchasaathi-main and paid upgrades. Treat this as a scope record, not proof of resource cleanup or a complete inventory.
+- The staging branch and runbook must be reconciled with current main and the owner-approved environment architecture before any real staging reset/deployment. Do not execute cleanup during Phase 00.
+
+## 14. Additional exit checklist
+
+| Audit item | Updated status | Evidence / next action |
+|---|---|---|
+| Full branch inventory | PASS (108 names returned) | API pages 1 and 2 |
+| Main branch protection | BLOCKED / HIGH RISK | API reports protected=false; no protection settings changed |
+| Staging branch existence | PASS (source branch) | chore/staging-environment-bootstrap |
+| Staging isolation / Rules emulator CI | PASS (historical workflow evidence) | Run #47756271933; not live staging deployment |
+| JioMart project scope / prior authorization record | PARTIAL | PR #101 runbook; execution NOT EXECUTED; screenshot inventory incomplete |
+| Live JioMart Firebase resources | PENDING | Need current console inventory before any destructive work |
+| Live staging Firebase Hosting/Auth/Rules | PENDING | Emulator success is not live environment provisioning |
+
+## 15. Cloudflare Workers & Pages Console verification — 2026-12-10
+
+Owner-provided Cloudflare dashboard screenshots inspected:
+- Workers & Pages account overview explicitly displays "No projects found" / "You have not created any projects yet."
+- Usage panel for the displayed "Today" period shows Requests today 0 / 100,000 and Observability events today 0 / 200,000.
+- Therefore, at screenshot capture time, this Cloudflare account has no listed Workers & Pages projects and no Worker deployment is evidenced. Do not claim the email OTP Worker is deployed.
+- The screenshots show account details but the account ID is truncated; do not transcribe or store an incomplete ID as a verified identifier.
+- This screenshot does not prove absence of Workers in another Cloudflare account, another account context, or another environment. Verify the account selector before any deployment.
+- No project was created and no deployment/settings/billing changes were made during this audit.
+
+### Phase 00 checklist update
+| Audit item | Status | Evidence / next action |
+|---|---|---|
+| Cloudflare Workers & Pages listed projects | PASS (screenshot observation) | No projects found in the displayed account |
+| Worker deployment in displayed account | NOT DEPLOYED / NOT EVIDENCED | No projects listed; verify correct account context before any creation |
+| Workers request usage | PASS (screenshot observation) | 0 / 100,000 for displayed Today period |
+| Observability events | PASS (screenshot observation) | 0 / 200,000 for displayed Today period |
+| R2 bucket inventory | PENDING | Separate R2 dashboard/bucket view still required |
+| D1 database schema parity | PENDING | Table Structure/schema evidence still required |
+
+## 16. Cloudflare R2 Object Storage Console verification — 2026-12-10
+
+Owner-provided R2 dashboard screenshots inspected:
+- R2 Object Storage Overview is accessible in the displayed Cloudflare account.
+- Bucket list explicitly says "You haven't created a bucket yet." Therefore no R2 bucket is currently evidenced in this account.
+- Usage period displayed: December 9 – January 9.
+- Class A Operations: 9.
+- Class B Operations: 0.
+- Total storage: 0 B.
+- Billing Dashboard shows $0.00 billable usage / no billable usage incurred yet.
+- Account Details displays an Account ID and S3 API endpoint, both partially truncated in the screenshots. Do not record incomplete values as full identifiers.
+- "Manage API Tokens" is visible, but no token was created, viewed, copied, or changed. Never put R2 credentials in GitHub notes.
+- R2 pricing notice displayed: new pay-as-you-go subscriptions starting Jan 1, 2027 are shown at $0.0185/GB-month; existing pay-as-you-go subscriptions retain $0.015 until Mar 15, 2027; contract rates unchanged until renewal. This is a dashboard notice and should be rechecked against official pricing before financial forecasting.
+- No bucket was created and no billing, token, or account setting was changed during this audit.
+
+### Phase 00 checklist update
+| Audit item | Status | Evidence / next action |
+|---|---|---|
+| R2 account overview accessible | PASS (screenshot observation) | R2 Overview visible |
+| R2 bucket inventory | PASS (screenshot observation) | Empty bucket list; no bucket created |
+| R2 storage usage | PASS (screenshot observation) | 0 B for displayed period |
+| R2 Class A / Class B operations | PASS (screenshot observation) | 9 / 0 |
+| R2 billable usage | PASS (screenshot observation) | $0.00 |
+| R2 S3 endpoint / Account ID | PARTIAL | Visible but truncated; obtain full values only if needed through safe console copy; never expose credentials |
+| R2 API credentials | NOT CREATED / NOT VERIFIED | No token created or exposed |
+| R2 bucket policy, lifecycle, CORS, public access | PENDING | No bucket exists; design before creation |
+
+## 17. Cloudflare D1 overview and console screenshots — 2026-12-10
+
+Additional owner-provided screenshots for database `kharchasaathi-email-otp-prod`:
+- Billing dashboard shows $0.00 billable usage / no billable usage incurred yet.
+- Database overview shows 2 tables and current storage used 32.77 kB.
+- The captured overview metrics show Total queries 0, Rows read 0, Rows written 0 for the displayed dashboard view/period.
+- D1 Console tab is open and shows the SQL query entry area and Execute button. No SQL statement or query result is visible in the screenshots.
+- These screenshots do not reveal table columns, constraints, indexes, triggers, or actual row contents. Schema audit remains pending.
+- No SQL was executed and no database data or schema was changed during this screenshot review.
+
+### Phase 00 checklist update
+| Audit item | Status | Evidence / next action |
+|---|---|---|
+| D1 database visible in dashboard | PASS (screenshot observation) | kharchasaathi-email-otp-prod |
+| D1 table count | PASS (screenshot observation) | 2 tables |
+| D1 current storage | PASS (screenshot observation) | 32.77 kB |
+| D1 displayed query/read/write metrics | PASS (screenshot observation) | 0 / 0 / 0 for displayed view |
+| D1 billable usage | PASS (screenshot observation) | $0.00 |
+| D1 table columns and types | PENDING | Run read-only PRAGMA table_info for each table |
+| D1 indexes and constraints | PENDING | Inspect sqlite_master and index_list after column audit |
+| D1 row contents / OTP retention | PENDING | Avoid exposing OTP values; inspect only metadata/counts if needed |
+
+
+## 16. Additional D1 schema inspection — 2026-12-10
+
+Owner-provided Cloudflare D1 Explore Data screenshots were inspected. These are dashboard/query-console observations, not an independent API-level integrity audit.
+
+### Observed schema
+
+- `email_otp_challenges` columns:
+  - `email TEXT PRIMARY KEY` (PRAGMA table_info reports notnull=0)
+  - `otp_hash TEXT NOT NULL`
+  - `created_at INTEGER NOT NULL`
+  - `expires_at INTEGER NOT NULL`
+  - `attempts INTEGER NOT NULL DEFAULT 0`
+  - `delivery TEXT NOT NULL`
+  - `verified_at INTEGER`
+  - `claimed_uid TEXT`
+- `otp_rate_limits` columns:
+  - `rate_key TEXT PRIMARY KEY` (PRAGMA table_info reports notnull=0)
+  - `window_start INTEGER NOT NULL`
+  - `hits INTEGER NOT NULL`
+- Index inventory shows the expected automatic primary-key indexes and `idx_email_otp_expiry` on `email_otp_challenges(expires_at)`.
+- `PRAGMA table_list` displayed both application tables plus Cloudflare/internal SQLite metadata tables.
+
+### Current row-count observation
+
+A read-only count query displayed 0 rows in both `email_otp_challenges` and `otp_rate_limits` at screenshot capture. The accompanying `SUM(CASE...)` expression returned NULL for empty tables; therefore the screenshot does not establish a numeric null-key count. No row data was exposed or changed.
+
+An earlier owner screenshot recorded non-zero usage counters for a selected 24-hour dashboard period. These observations may represent different time windows or database states; do not infer that rows were deleted or that the counters contradict the current empty-table result without a timestamped audit trail.
+
+### Integrity-check limitation
+
+- `PRAGMA integrity_check;` returned `not authorized: SQLITE_AUTH` in the Cloudflare Console.
+- This is an authorization restriction on that console command, not evidence that the database is corrupt.
+- Database integrity remains NOT VERIFIED. Do not claim PASS.
+- The schema's TEXT primary-key columns report `notnull=0`; review whether application-side validation and explicit NOT NULL constraints are adequate before any schema migration. Do not change the existing database during Phase 00.
+
+### Updated D1 status
+
+| Item | Status | Evidence |
+|---|---|---|
+| Both application tables exist | PASS (screenshot) | Explore Data / PRAGMA table_list |
+| Column inventory | PASS (screenshot) | PRAGMA table_info |
+| Expiry index exists | PASS (screenshot) | sqlite_master index query |
+| Current row counts | PASS (screenshot observation) | Both tables show 0 rows at capture |
+| Null-key aggregate | INCONCLUSIVE | SUM returned NULL because tables were empty |
+| SQLite integrity check | NOT VERIFIED | Console returned SQLITE_AUTH |
+| Schema safety / constraints review | PENDING | Review code and test constraints; no live migration |
+| D1-to-Worker binding / production connection | NOT APPROVED | Keep D1 disconnected from production until environment decision and security gates pass |
+
+
+
+## 12. GitHub documentation PR triage — 2026-12-10
+
+### PR #105 latest-head validation
+- PR #105 head: `b30d1232a5fe91fd14089a02496831a8edb65d00`.
+- Exact-head workflow run [#48385260021](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48385260021) completed SUCCESS.
+- Job `validate-business-modules` completed all listed steps, including JavaScript syntax, Firestore Rules Emulator tests, Cloud Functions dependency install, phone OTP security primitives, OTP signup UI wiring, onboarding/service integration, Admin authentication safeguards and Admin authorization policy.
+- This is CI validation of the branch; it is not production deployment, live Firebase verification, or proof of external email/WhatsApp delivery.
+- PR #105 remains OPEN and mergeable. Do not merge automatically: the repository's Firebase Hosting workflow runs on every push to `main` and deploys to `kharchasaathi-main`, including a docs-only merge. Production deployment boundary remains approval-gated.
+
+### Open documentation PR disposition review
+- **#104 — service responsibility/data-flow roadmap:** useful architecture content (Firebase remains identity/business-data system of record; R2 private object bytes; B2 selective backup; OTP excluded from R2/B2). However, the PR also changes the master tracker, launch roadmap and continuation prompt using a stale 2026-12-09 baseline and older phase/OTP status text. Do not merge the whole PR as-is. Reconcile the authoritative service-responsibility document and cherry-pick/rebase only the non-conflicting content in a later docs-only PR.
+- **#101 — 2026-12-07 baseline/staging docs:** GitHub reports dirty/non-mergeable; contains stale main SHA and historical PR #100/WhatsApp-primary assumptions. Do not merge. Retain as historical evidence; supersede its current-status claims with this live audit.
+- **#99 — 2026-12-05 OTP channel decision:** documents WhatsApp-primary + Firebase email action-link MVP and SMS/MSG91 deferred. This conflicts with the later owner decision and PR #103 work for numeric Email OTP first, WhatsApp second. Do not merge as current product policy. Retain as dated historical decision only; Phase 08 must use the latest owner-approved direction.
+- **#96 — Phase 01 trusted-backend migration plan:** substantive design-only material and explicit warning not to replace current Rules before operation-level compatibility inventory. It is useful Phase 01 source material, but its tracker edits are stale and must not be merged wholesale. Carry forward the plan as a reference during Phase 01.
+- **#95 — Phase 01 Firebase security/backend audit:** useful detailed field/path ownership inventory, but old baseline SHA and duplicate tracker changes. Do not merge wholesale; reconcile with the newest Phase 01 audit document when Phase 01 begins.
+- **#92 — older OTP design:** useful requirements (preserve UIDs, searchable international phone input, server-side OTP broker), but older channel assumptions and stale tracker/continuation notes. Retain as historical design input; do not merge wholesale.
+- **#91 — 2026-12-05 baseline:** superseded by later Phase 00 audit evidence and stale baseline SHA. Retain as historical record; do not merge.
+- **#65 — 2026-12-02 legacy Phase 0 Firebase audit:** dated legacy audit; retain for historical findings only. Do not merge as the current baseline.
+- No PRs were closed, force-pushed, rebased, or merged during this triage. No production resources or settings were changed.
+
+### Current GitHub action boundary
+- #105 is the only currently mergeable PR directly containing the new Phase 00 audit update, but merge triggers the production Hosting workflow on `main`.
+- #104 is mergeable but has stale/overlapping documentation changes.
+- #101, #99, #95, #92, #91 and #65 report non-mergeable/dirty states; #96 is mergeable but contains Phase 01 docs that are not Phase 00 exit work.
+- Keep all PRs open pending a deliberate consolidation/approval decision. Do not bulk-merge documentation PRs.
+
+### Phase 00 GitHub exit status
+- Latest-head PR #105 validation: PASS.
+- Documentation PR inventory and content triage: COMPLETED for the 10 open PRs returned on 2026-12-10.
+- PR merge/deployment: APPROVAL_REQUIRED because main push triggers production Hosting deployment.
+- Phase 00 remains BLOCKED / AUDITING until live Firebase Console verification, complete Cloudflare account inventory, JioMart staging resource inventory, and the final exit review are complete.
