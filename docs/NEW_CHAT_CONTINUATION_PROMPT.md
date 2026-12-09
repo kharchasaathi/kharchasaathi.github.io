@@ -7,6 +7,7 @@ Continue the existing KharchaSaathi repository and product. Never rebuild from s
 2. `docs/KHARCHASAATHI_MASTER_PHASE_TRACKER.md` — current verified status and evidence.
 3. `docs/PHASE01_FIREBASE_SECURITY_AUDIT.md` — detailed Phase 01 repository audit.
 4. `docs/RESET_DATA_SAFETY.md` — before reset/backup/destructive work.
+5. `docs/SERVICE_RESPONSIBILITY_DATA_FLOW_ROADMAP.md` — authoritative Firebase/R2/B2 responsibilities, OTP separation, data flows and cost controls.
 
 ## Project
 - Repository: https://github.com/kharchasaathi/kharchasaathi.github.io
@@ -27,6 +28,14 @@ Continue the existing KharchaSaathi repository and product. Never rebuild from s
 - Main branch protection was reported disabled at baseline check.
 - PR #92 (OTP design docs) and PR #91 (older baseline/security docs) were open at the baseline check; fetch and reconcile before further work.
 - Historical PR #88 is merged work, not the current main SHA.
+
+## Service architecture decision (2026-12-09)
+- Firebase Auth + Firestore remain the system of record for identity and structured business/financial data.
+- R2 is only for private object/file bytes (PDFs, images, attachments, exports) when a real feature needs it; it is not an OTP database.
+- B2 is selective off-site backup for approved R2 objects/recovery archives; no automatic copy of every upload.
+- OTP challenge state belongs in Firestore or D1 depending on the approved backend path; never store OTP in R2/B2.
+- R2 subscription is active, but the 2026-12-09 dashboard showed no bucket, 0 B, 0 Class A/B operations and $0.00 billable usage. Overage authorization is enabled; set budget alerts and app quotas before production traffic.
+- Read `docs/SERVICE_RESPONSIBILITY_DATA_FLOW_ROADMAP.md` before further storage/OTP implementation.
 
 ## Phase status
 - Phase 00: AUDITING for the 2026-12-07 cycle; the prior 2026-12-05 cycle baseline was completed. Do not mark this cycle complete until its checklist is revalidated.
@@ -75,6 +84,6 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 2. Merge PR #102 into its OTP base branch `feature/otp-whatsapp-primary-email-alternative`, then re-review PR #100 as a combined Email OTP + WhatsApp OTP implementation.
 3. Keep PR #100 and #102 off `main` until the owner approves the production deployment boundary.
 4. Configure Brevo SMTP and Meta WhatsApp Cloud API secrets in the intended isolated KharchaSaathi staging project; test controlled email inboxes and a verified WhatsApp test recipient. Never send secrets in chat.
-5. Create separate KharchaSaathi-owned R2, B2 and AWS S3 buckets only after owner account setup; configure `OBJECT_STORAGE_CONFIG` in staging Secret Manager; test upload/finalize/download/delete, UID isolation, selective backup and restore.
+5. Follow `docs/SERVICE_RESPONSIBILITY_DATA_FLOW_ROADMAP.md`: R2 bucket only when a file feature is ready; B2 only for selective backup; never use either for OTP. Set usage alerts/quotas before R2 production use. Keep AWS S3 disabled unless separately justified.
 6. Keep JioMart console inventory closed; do not spend time on more retired-project screenshots. Do not delete JioMart data or deploy to that project unless the owner explicitly asks.
 7. Production deployment, paid resources, secret configuration and any production Rules change remain separate approval gates.
