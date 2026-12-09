@@ -104,6 +104,7 @@ Documents to maintain:
 - `docs/KHARCHASAATHI_MASTER_PHASE_TRACKER.md`
 - `docs/PHASE01_FIREBASE_SECURITY_AUDIT.md`
 - `docs/RESET_DATA_SAFETY.md` (retain and consult for reset/backup work)
+- `docs/SERVICE_RESPONSIBILITY_DATA_FLOW_ROADMAP.md` (Firebase / R2 / B2 service boundaries, OTP separation, cost guardrails and data flows)
 
 **Phase 00 status at 2026-12-05: COMPLETED for the recorded baseline cycle.** Evidence: main SHA `f8687b091c5612801ea21a0f7234c31fd0a613e9`, PR #93 merged, Business Modules Validation PASS, Firebase Hosting PASS, GitHub Pages PASS and live website opened. This is a dated baseline, not a claim that all app features were manually tested. Re-run Phase 00 at the start of every future work cycle.
 
@@ -202,6 +203,8 @@ E. Regression:
 
 ### PHASE 03 — ADMIN DASHBOARD & STORAGE MANAGEMENT
 Priority: P0/P1.
+
+Service boundaries are defined in `docs/SERVICE_RESPONSIBILITY_DATA_FLOW_ROADMAP.md`. Firebase Auth/Firestore remain the application identity and structured business-data layer; R2 is private object storage for file bytes; B2 is selective off-site backup only. **R2/B2 must never be used to store OTP codes or challenge records.** Do not create duplicate copies by default. Apply the documented quota, budget-alert and approval gates before production usage.
 
 - Secure Admin login/authorization.
 - User list, account status and user-specific usage report.

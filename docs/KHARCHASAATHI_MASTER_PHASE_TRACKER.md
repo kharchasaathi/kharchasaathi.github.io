@@ -1,7 +1,8 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
-Last updated: 2026-12-07
-Current verified main baseline: `587c50097832a40289a5ba8a51256c9a7adb0a21`
+Last updated: 2026-12-09
+Current verified main baseline at documentation branch creation: `7c6eeee18013feb3c539e8630c9c2eb228c3dcf5` (main; re-fetch before merge)
 Roadmap: `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md`
+Service boundaries: `docs/SERVICE_RESPONSIBILITY_DATA_FLOW_ROADMAP.md`
 
 ## Status definitions
 NOT_STARTED | AUDITING | PLANNED | IN_PROGRESS | TESTING | BLOCKED | APPROVAL_REQUIRED | COMPLETED | DEPLOYED
@@ -14,7 +15,7 @@ Only evidence-backed work counts as completed. NOT_TESTED, BLOCKED and APPROVAL_
 | 00 Project audit & baseline | P0 | AUDITING | Current main SHA and active work PRs rechecked on 2026-12-07; full cycle checklist still open | Refresh the current cycle's repo/PR/CI/deployment and staging evidence before Phase 00 exit |
 | 01 Firebase security & backend | P0 | AUDITING | Storage metadata server-write-only Rules added in feature branch; emulator tests PASS; no production deploy | Complete entitlement/App Check review and obtain approval before any production Rules or Functions deployment |
 | 02 Financial & Customer Khata integrity | P0 | NOT_STARTED | 0% | Define isolated end-to-end reconciliation tests |
-| 03 Admin & storage management | P0/P1 | IN_PROGRESS | R2/B2/AWS S3 adapters, signed URLs, UID isolation, selective backup/restore and browser client added in PR #102; real provider tests NOT_TESTED | Configure owner-controlled staging buckets/secrets, run upload/restore tests and add usage/cost monitoring |
+| 03 Admin & storage management | P0/P1 | IN_PROGRESS | Architecture documented: Firebase = identity/business data; R2 = private file objects; B2 = selective verified backup; OTP excluded from R2/B2. R2 subscription active, but bucket not created; usage 0 B / 0 operations in 2026-12-09 screenshots. PR #102 adapter code exists; live provider tests NOT_TESTED | Add cost alerts/quotas; create private R2 bucket only when file integration is ready; configure/test B2 only when backup is needed |
 | 04 Backup & disaster recovery | P1 | NOT_STARTED | 0% | Review PR #58/#59/#87 and test restore plan |
 | 05 Firestore scalability & reliability | P1 | NOT_STARTED | 0% | Audit document sizes, sync and concurrency |
 | 06 English-only UI & mobile UX | P1 | NOT_STARTED | 0% | Reproduce mobile Stock/Sales/Khata/Ledger issues |
@@ -53,6 +54,14 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 | Remaining Auth settings | NOT_STARTED | Password policy, User actions, Blocking functions, activity logging, signup quota, SMS region, Fraud Defense not yet inspected | Inspect screenshots and record current values |
 | Storage/API restrictions/backend | NOT_STARTED | Repository audit did not evidence Storage Rules/App Check integration/trusted backend; live config not yet fully checked | Inspect Storage, API key restrictions, Functions/Workers and secrets |
 | Production Rules/settings change | APPROVAL_REQUIRED | No production configuration changed | Present exact diff and test evidence; obtain explicit approval |
+
+## Service architecture decision — 2026-12-09
+- Added `docs/SERVICE_RESPONSIBILITY_DATA_FLOW_ROADMAP.md` to define the exact responsibilities of Firebase, Cloudflare R2, Backblaze B2, OTP storage and optional AWS S3.
+- Firebase Auth + Firestore remain the system of record for identity and structured business/financial data.
+- R2 is for private file bytes only; it is not needed for OTP. B2 is selective off-site backup, not a live primary database and not automatic replication of every upload.
+- OTP challenge state belongs in Firestore or D1 depending on the final approved OTP backend path; never in R2/B2.
+- Owner screenshots on 2026-12-09: R2 subscription purchase confirmed at $0/month base price; dashboard showed no bucket created, 0 B stored, 0 Class A/B operations and $0.00 billable usage. Overage authorization was accepted during activation; configure alerts/limits before production use.
+- R2 account subscription ACTIVE; bucket NOT_CREATED; app integration NOT_CONFIGURED/NOT_TESTED; B2 provisioning and live backup/restore NOT_VERIFIED.
 
 ## Task evidence log
 | Date | Phase | Task | Status | Branch / SHA | PR | CI / deployment evidence | Notes / next action |
