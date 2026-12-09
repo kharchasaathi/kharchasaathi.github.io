@@ -270,3 +270,53 @@ Additional owner-provided screenshots for database `kharchasaathi-email-otp-prod
 | D1 table columns and types | PENDING | Run read-only PRAGMA table_info for each table |
 | D1 indexes and constraints | PENDING | Inspect sqlite_master and index_list after column audit |
 | D1 row contents / OTP retention | PENDING | Avoid exposing OTP values; inspect only metadata/counts if needed |
+
+
+## 16. Additional D1 schema inspection — 2026-12-10
+
+Owner-provided Cloudflare D1 Explore Data screenshots were inspected. These are dashboard/query-console observations, not an independent API-level integrity audit.
+
+### Observed schema
+
+- `email_otp_challenges` columns:
+  - `email TEXT PRIMARY KEY` (PRAGMA table_info reports notnull=0)
+  - `otp_hash TEXT NOT NULL`
+  - `created_at INTEGER NOT NULL`
+  - `expires_at INTEGER NOT NULL`
+  - `attempts INTEGER NOT NULL DEFAULT 0`
+  - `delivery TEXT NOT NULL`
+  - `verified_at INTEGER`
+  - `claimed_uid TEXT`
+- `otp_rate_limits` columns:
+  - `rate_key TEXT PRIMARY KEY` (PRAGMA table_info reports notnull=0)
+  - `window_start INTEGER NOT NULL`
+  - `hits INTEGER NOT NULL`
+- Index inventory shows the expected automatic primary-key indexes and `idx_email_otp_expiry` on `email_otp_challenges(expires_at)`.
+- `PRAGMA table_list` displayed both application tables plus Cloudflare/internal SQLite metadata tables.
+
+### Current row-count observation
+
+A read-only count query displayed 0 rows in both `email_otp_challenges` and `otp_rate_limits` at screenshot capture. The accompanying `SUM(CASE...)` expression returned NULL for empty tables; therefore the screenshot does not establish a numeric null-key count. No row data was exposed or changed.
+
+An earlier owner screenshot recorded non-zero usage counters for a selected 24-hour dashboard period. These observations may represent different time windows or database states; do not infer that rows were deleted or that the counters contradict the current empty-table result without a timestamped audit trail.
+
+### Integrity-check limitation
+
+- `PRAGMA integrity_check;` returned `not authorized: SQLITE_AUTH` in the Cloudflare Console.
+- This is an authorization restriction on that console command, not evidence that the database is corrupt.
+- Database integrity remains NOT VERIFIED. Do not claim PASS.
+- The schema's TEXT primary-key columns report `notnull=0`; review whether application-side validation and explicit NOT NULL constraints are adequate before any schema migration. Do not change the existing database during Phase 00.
+
+### Updated D1 status
+
+| Item | Status | Evidence |
+|---|---|---|
+| Both application tables exist | PASS (screenshot) | Explore Data / PRAGMA table_list |
+| Column inventory | PASS (screenshot) | PRAGMA table_info |
+| Expiry index exists | PASS (screenshot) | sqlite_master index query |
+| Current row counts | PASS (screenshot observation) | Both tables show 0 rows at capture |
+| Null-key aggregate | INCONCLUSIVE | SUM returned NULL because tables were empty |
+| SQLite integrity check | NOT VERIFIED | Console returned SQLITE_AUTH |
+| Schema safety / constraints review | PENDING | Review code and test constraints; no live migration |
+| D1-to-Worker binding / production connection | NOT APPROVED | Keep D1 disconnected from production until environment decision and security gates pass |
+
