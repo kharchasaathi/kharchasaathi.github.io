@@ -109,3 +109,70 @@ The following facts were confirmed from screenshots shared by the owner on 2026-
 4. Verify live Firebase project identity, deployed Rules, Auth settings and App Check.
 5. Inventory the proposed JioMart staging resources without modifying them.
 6. Reconcile findings, update the master phase tracker, and only then decide whether Phase 00 completion criteria are met.
+
+## 10. Additional Phase 00 verification — 2026-12-09
+
+### Current repository / PR state refresh
+- Repository remains public; default branch is main; current main ref rechecked at 7c6eeee18013feb3c539e8630c9c2eb228c3dcf5.
+- Current open PR search returned 10 PRs: #105, #103, #104, #101, #99, #96 (draft), #95 (draft), #92 (draft), #91, and #65. Review and reconcile duplicates/stale docs before merging; no bulk merge.
+- PR #105 audit-log PR: one documentation file, head cf948d50b6757e9149a8f67a03aa9dc180ca341c; PR check "KharchaSaathi Business Modules Validation" run #48365841984 completed successfully. REST PR metadata reports mergeable/clean. It remains OPEN and unmerged.
+- PR #101 is OPEN but its base SHA is stale (587c50097832a40289a5ba8a51256c9a7adb0a21) and GitHub reports mergeable_state=dirty; do not merge without refresh/rebase and duplicate-doc review.
+- PR #104 is OPEN and GitHub currently reports mergeable_state=clean; it is documentation only, but do not merge automatically before checking overlap with the current architecture decision and other docs PRs.
+
+### Canonical project configuration and deployment boundary
+- .firebaserc sets default Firebase project to kharchasaathi-main.
+- firebase.json configures Firebase Hosting and Firestore Rules; Functions runtime is Node.js 22.
+- .github/workflows/firebase-hosting.yml deploys Hosting to kharchasaathi-main on every push to main.
+- .github/workflows/firebase-firestore-rules.yml runs Rules Emulator tests and then deploys Firestore Rules to kharchasaathi-main on relevant pushes to main.
+- This confirms merges affecting hosting or Rules can trigger production deployment automatically. Treat PR merge as a production-change boundary; inspect exact diff and obtain explicit approval before merging such changes.
+- .github/workflows/firestore-rules.yml is the PR/push validation workflow and runs npm run test:rules.
+
+### Firebase source findings — Phase 00 handoff to Phase 01
+- Current repository firestore.rules allows a signed-in user to read/write their entire own root /users/{userId} document. Nested user-owned collections are UID-scoped, and storage metadata is server-write-only.
+- Root-document broad write means trusted fields (subscription/trial/payment/admin entitlements, if stored there) are not protected at Rules level. This is a HIGH security finding to carry into Phase 01; no production change made.
+- Existing repository Phase 01 audit document already records historic console observations: App Check was Monitoring with 0% verified / 100% unverified at capture, both listed Web Apps were unregistered, Email/Password and Google providers were enabled, and additional Auth settings remained uninspected. These are historical screenshot observations, not current live Console verification.
+- Live deployed Firestore Rules version, current Auth settings, App Check state, Storage Rules, API key restrictions and deployed Functions still cannot be proven from GitHub source/CI alone.
+
+### PR #103 deeper source review
+- D1 schema source defines email_otp_challenges with email primary key and otp_hash, timestamps, attempts, delivery, verified timestamp and claimed UID; otp_rate_limits stores rate key, window start and hits; one expiry index is defined.
+- The schema executed successfully in a local in-memory SQLite compatibility check, creating both tables and the expiry index. This proves SQL syntax under SQLite only; it does NOT prove the Cloudflare D1 database's live columns/indexes match.
+- Worker source verifies Firebase JWT signature, issuer, audience and expiry, but a Firebase revocation check and robust auth_time freshness policy are not implemented in the inspected code.
+- In claimOtp, Firebase emailVerified is updated before the D1 atomic claim update. Concurrent requests could race; claim reservation/idempotency must be redesigned so only the winning verified challenge can update Firebase.
+- No Worker deployment, provider delivery, secrets, frontend integration or end-to-end signup verification is proven.
+- These are Phase 08 implementation blockers discovered during Phase 00 inventory; record now, implement/fix in the correct phase or an explicitly approved urgent security fix. Do not deploy.
+
+### D1 evidence limitations
+- Owner screenshots prove the D1 dashboard lists the two expected table names and shows 7 queries, 36 rows read, 7 rows written, 32.77 KB storage and $0.00 billable usage for the selected last-24-hour view.
+- Screenshots do not expose column definitions or indexes. Do not ask the owner to reopen the same overview/table list. If schema confirmation is still required, ask only for the specific table's Structure/schema view (not row data) after the current audit items are exhausted.
+- D1 database ID and name are recorded in section 4. Never place secret values in this log.
+
+## 11. Updated exit checklist — 2026-12-09
+
+| Audit item | Updated status | Evidence / next action |
+|---|---|---|
+| GitHub repo/default branch/current main SHA | PASS | Rechecked main ref |
+| Current open PR inventory | PARTIAL | 10 open PRs recorded; review duplicate/stale docs and all changed files before disposition |
+| Main CI / Hosting / Rules workflows | PASS (workflow runs) | Three successful run IDs recorded in section 1 |
+| PR #105 audit-log validation | PASS | Run #48365841984 success; PR remains unmerged |
+| PR #101 stale base/conflict state | BLOCKED | GitHub reports dirty; reconcile against current main |
+| PR #104 doc overlap review | PENDING | Mergeable clean but requires content/architecture review |
+| Firebase project target in repo | PASS (source config) | .firebaserc = kharchasaathi-main |
+| Production deployment automation identified | PASS (source config) | Hosting and Rules workflows deploy to kharchasaathi-main on main push |
+| Firestore Rules source review | PARTIAL / HIGH RISK | Root user document broad write; carry to Phase 01 |
+| Live deployed Firebase Rules/Auth/App Check | PENDING | Must inspect current Firebase Console; repo source is insufficient |
+| D1 table names / usage screenshot | PASS (owner screenshot) | Section 4 |
+| D1 actual column/index schema | PENDING | Dashboard schema/Structure view or verified D1 query required |
+| PR #103 schema source syntax | PASS (local SQLite syntax check only) | Not live D1 schema parity |
+| PR #103 Worker security / signup integration | BLOCKED | JWT revocation/auth_time and claim race; no frontend integration / E2E evidence |
+| Cloudflare Worker live deployment/secrets | PENDING | Cloudflare account view needed; do not disclose secret values |
+| Cloudflare R2 bucket/settings | PENDING | Current inventory/bucket settings not independently verified |
+| JioMart staging resource inventory | PENDING | Cloud account/project inventory required; do not alter JioMart |
+| Production/staging isolation | PENDING | Verify actual resource IDs, domains, credentials and data boundaries |
+| Final Phase 00 exit review | BLOCKED | Console-side items and PR disposition still open |
+
+## 12. Safe next actions
+1. Review PR #105 and merge only after owner approval; it is documentation-only but remains unmerged.
+2. Reconcile PR #101 stale/conflicting documentation and inspect #104/#99/#91/#65 for duplicates before deciding which to close or merge.
+3. Continue Console verification only for genuinely missing evidence: Firebase live Rules/Auth/App Check; Cloudflare Worker deployments and R2 bucket inventory; D1 table Structure; staging project resource inventory.
+4. Do not ask for screenshots already represented in sections 4 and 10.
+5. Do not modify production Rules, user data, Cloudflare databases/buckets, JioMart resources, billing or secrets during Phase 00.
