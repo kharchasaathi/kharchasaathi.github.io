@@ -353,3 +353,47 @@ An earlier owner screenshot recorded non-zero usage counters for a selected 24-h
 - Documentation PR inventory and content triage: COMPLETED for the 10 open PRs returned on 2026-12-10.
 - PR merge/deployment: APPROVAL_REQUIRED because main push triggers production Hosting deployment.
 - Phase 00 remains BLOCKED / AUDITING until live Firebase Console verification, complete Cloudflare account inventory, JioMart staging resource inventory, and the final exit review are complete.
+
+
+## 18. Post-merge and deployment verification — 2026-12-10
+
+### PR #105 merge and main baseline
+- Owner-provided GitHub screenshots show PR #105 ("docs: add Phase 00 live audit evidence log") as MERGED and CLOSED. The merge event shows commit `c6fb666` entering `main`; GitHub reports one check passed.
+- Live GitHub API recheck confirms current default branch is `main` and latest main SHA is `c6fb66693c45146e71cc6fd0c982ec86c64a468d`.
+- PR #105 head recorded in its merge body: `6311fc3226ceefca1a31c5bcca13cd232e120956`; PR merged at 2026-12-09T19:29:59Z.
+- Exact post-merge workflows on the current main SHA:
+  - Firebase Hosting run [#48386605740](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48386605740) — COMPLETED / SUCCESS (workflow run #31).
+  - GitHub Pages build/deployment run [#48386605070](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48386605070) — COMPLETED / SUCCESS (workflow run #1637).
+- These results prove both deployment workflows completed for the current main commit. They do not independently prove live website page content, Firebase Console configuration, authentication, or business workflows. Manual live-site functional verification remains NOT TESTED in this evidence log.
+
+### Updated GitHub PR inventory
+Live open-PR query after PR #105 merge returned 9 open PRs: #104, #103, #101, #99, #96 (draft), #95 (draft), #92 (draft), #91 and #65. PR #100 and #102 are now CLOSED / MERGED; PR #105 is CLOSED / MERGED. Keep OTP/security work and older documentation PRs subject to the previously recorded scope review; do not bulk-merge or bulk-close.
+
+### Additional owner-provided D1 Explore Data screenshots
+The latest screenshots show the D1 Console query results for database `kharchasaathi-email-otp-prod`:
+- `PRAGMA table_info(email_otp_challenges)` displays: `email TEXT` (primary key), `otp_hash TEXT NOT NULL`, `created_at INTEGER NOT NULL`, `expires_at INTEGER NOT NULL`, `attempts INTEGER NOT NULL DEFAULT 0`, `delivery TEXT NOT NULL`, `verified_at INTEGER`, `claimed_uid TEXT`.
+- `PRAGMA table_info(otp_rate_limits)` displays: `rate_key TEXT` (primary key), `window_start INTEGER NOT NULL`, `hits INTEGER NOT NULL`.
+- Index query displays the automatic primary-key indexes and `idx_email_otp_expiry` on `email_otp_challenges(expires_at)`.
+- `PRAGMA table_list` shows both application tables. The read-only count query displays 0 rows in both tables at capture time.
+- `PRAGMA integrity_check` returned `not authorized: SQLITE_AUTH`. Database integrity therefore remains NOT VERIFIED; this response is not proof of corruption.
+- The screenshots do not show a Worker binding to this D1 database. Do not connect it to production or modify its schema/data during Phase 00.
+
+### Updated Phase 00 status
+| Item | Status | Evidence / remaining action |
+|---|---|---|
+| PR #105 merged | PASS | GitHub PR page screenshot + live PR API |
+| Current main SHA | PASS | `c6fb66693c45146e71cc6fd0c982ec86c64a468d` |
+| Post-merge Firebase Hosting workflow | PASS | Run #48386605740 |
+| Post-merge GitHub Pages workflow | PASS | Run #48386605070 |
+| Current open PR inventory | PASS (inventory only) | 9 open PRs enumerated; no bulk merge/close |
+| D1 table columns and types | PASS (owner screenshot) | Both table_info outputs visible |
+| D1 expiry index | PASS (owner screenshot) | `idx_email_otp_expiry` visible |
+| D1 current row counts | PASS (owner screenshot) | 0 rows in each table at capture |
+| D1 integrity check | NOT VERIFIED | Console rejects command with SQLITE_AUTH |
+| Live website functional QA | NOT TESTED | Open public site and test page behavior separately |
+| Live Firebase Rules/Auth/App Check | PENDING | Requires Firebase Console evidence |
+| Cloudflare account/Worker/R2 full inventory | PARTIAL | Screenshots show no Worker project and no R2 bucket in displayed account; confirm account context and remaining settings |
+| JioMart staging complete resource inventory | PENDING | Must enumerate Auth, Firestore, Storage, Hosting, Rules and billing without changing anything |
+| Production/staging isolation | PENDING | Verify exact project IDs, domains, bindings and credentials before any setup |
+
+**Conclusion:** GitHub Phase 00 documentation, PR #105 merge, and the two post-merge deployment workflows are now verified PASS. Phase 00 as a whole remains BLOCKED / IN PROGRESS because the Firebase live-console audit, full Cloudflare inventory, complete JioMart staging inventory/isolation and final live functional review are not yet evidenced. No production data, Firebase settings, Cloudflare resources, secrets or JioMart resources were changed during this update.
