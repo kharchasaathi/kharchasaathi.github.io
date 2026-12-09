@@ -221,3 +221,30 @@ Owner-provided Cloudflare dashboard screenshots inspected:
 | Observability events | PASS (screenshot observation) | 0 / 200,000 for displayed Today period |
 | R2 bucket inventory | PENDING | Separate R2 dashboard/bucket view still required |
 | D1 database schema parity | PENDING | Table Structure/schema evidence still required |
+
+## 16. Cloudflare R2 Object Storage Console verification — 2026-12-10
+
+Owner-provided R2 dashboard screenshots inspected:
+- R2 Object Storage Overview is accessible in the displayed Cloudflare account.
+- Bucket list explicitly says "You haven't created a bucket yet." Therefore no R2 bucket is currently evidenced in this account.
+- Usage period displayed: December 9 – January 9.
+- Class A Operations: 9.
+- Class B Operations: 0.
+- Total storage: 0 B.
+- Billing Dashboard shows $0.00 billable usage / no billable usage incurred yet.
+- Account Details displays an Account ID and S3 API endpoint, both partially truncated in the screenshots. Do not record incomplete values as full identifiers.
+- "Manage API Tokens" is visible, but no token was created, viewed, copied, or changed. Never put R2 credentials in GitHub notes.
+- R2 pricing notice displayed: new pay-as-you-go subscriptions starting Jan 1, 2027 are shown at $0.0185/GB-month; existing pay-as-you-go subscriptions retain $0.015 until Mar 15, 2027; contract rates unchanged until renewal. This is a dashboard notice and should be rechecked against official pricing before financial forecasting.
+- No bucket was created and no billing, token, or account setting was changed during this audit.
+
+### Phase 00 checklist update
+| Audit item | Status | Evidence / next action |
+|---|---|---|
+| R2 account overview accessible | PASS (screenshot observation) | R2 Overview visible |
+| R2 bucket inventory | PASS (screenshot observation) | Empty bucket list; no bucket created |
+| R2 storage usage | PASS (screenshot observation) | 0 B for displayed period |
+| R2 Class A / Class B operations | PASS (screenshot observation) | 9 / 0 |
+| R2 billable usage | PASS (screenshot observation) | $0.00 |
+| R2 S3 endpoint / Account ID | PARTIAL | Visible but truncated; obtain full values only if needed through safe console copy; never expose credentials |
+| R2 API credentials | NOT CREATED / NOT VERIFIED | No token created or exposed |
+| R2 bucket policy, lifecycle, CORS, public access | PENDING | No bucket exists; design before creation |
