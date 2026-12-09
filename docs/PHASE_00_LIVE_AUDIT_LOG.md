@@ -320,3 +320,36 @@ An earlier owner screenshot recorded non-zero usage counters for a selected 24-h
 | Schema safety / constraints review | PENDING | Review code and test constraints; no live migration |
 | D1-to-Worker binding / production connection | NOT APPROVED | Keep D1 disconnected from production until environment decision and security gates pass |
 
+
+
+## 12. GitHub documentation PR triage — 2026-12-10
+
+### PR #105 latest-head validation
+- PR #105 head: `b30d1232a5fe91fd14089a02496831a8edb65d00`.
+- Exact-head workflow run [#48385260021](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48385260021) completed SUCCESS.
+- Job `validate-business-modules` completed all listed steps, including JavaScript syntax, Firestore Rules Emulator tests, Cloud Functions dependency install, phone OTP security primitives, OTP signup UI wiring, onboarding/service integration, Admin authentication safeguards and Admin authorization policy.
+- This is CI validation of the branch; it is not production deployment, live Firebase verification, or proof of external email/WhatsApp delivery.
+- PR #105 remains OPEN and mergeable. Do not merge automatically: the repository's Firebase Hosting workflow runs on every push to `main` and deploys to `kharchasaathi-main`, including a docs-only merge. Production deployment boundary remains approval-gated.
+
+### Open documentation PR disposition review
+- **#104 — service responsibility/data-flow roadmap:** useful architecture content (Firebase remains identity/business-data system of record; R2 private object bytes; B2 selective backup; OTP excluded from R2/B2). However, the PR also changes the master tracker, launch roadmap and continuation prompt using a stale 2026-12-09 baseline and older phase/OTP status text. Do not merge the whole PR as-is. Reconcile the authoritative service-responsibility document and cherry-pick/rebase only the non-conflicting content in a later docs-only PR.
+- **#101 — 2026-12-07 baseline/staging docs:** GitHub reports dirty/non-mergeable; contains stale main SHA and historical PR #100/WhatsApp-primary assumptions. Do not merge. Retain as historical evidence; supersede its current-status claims with this live audit.
+- **#99 — 2026-12-05 OTP channel decision:** documents WhatsApp-primary + Firebase email action-link MVP and SMS/MSG91 deferred. This conflicts with the later owner decision and PR #103 work for numeric Email OTP first, WhatsApp second. Do not merge as current product policy. Retain as dated historical decision only; Phase 08 must use the latest owner-approved direction.
+- **#96 — Phase 01 trusted-backend migration plan:** substantive design-only material and explicit warning not to replace current Rules before operation-level compatibility inventory. It is useful Phase 01 source material, but its tracker edits are stale and must not be merged wholesale. Carry forward the plan as a reference during Phase 01.
+- **#95 — Phase 01 Firebase security/backend audit:** useful detailed field/path ownership inventory, but old baseline SHA and duplicate tracker changes. Do not merge wholesale; reconcile with the newest Phase 01 audit document when Phase 01 begins.
+- **#92 — older OTP design:** useful requirements (preserve UIDs, searchable international phone input, server-side OTP broker), but older channel assumptions and stale tracker/continuation notes. Retain as historical design input; do not merge wholesale.
+- **#91 — 2026-12-05 baseline:** superseded by later Phase 00 audit evidence and stale baseline SHA. Retain as historical record; do not merge.
+- **#65 — 2026-12-02 legacy Phase 0 Firebase audit:** dated legacy audit; retain for historical findings only. Do not merge as the current baseline.
+- No PRs were closed, force-pushed, rebased, or merged during this triage. No production resources or settings were changed.
+
+### Current GitHub action boundary
+- #105 is the only currently mergeable PR directly containing the new Phase 00 audit update, but merge triggers the production Hosting workflow on `main`.
+- #104 is mergeable but has stale/overlapping documentation changes.
+- #101, #99, #95, #92, #91 and #65 report non-mergeable/dirty states; #96 is mergeable but contains Phase 01 docs that are not Phase 00 exit work.
+- Keep all PRs open pending a deliberate consolidation/approval decision. Do not bulk-merge documentation PRs.
+
+### Phase 00 GitHub exit status
+- Latest-head PR #105 validation: PASS.
+- Documentation PR inventory and content triage: COMPLETED for the 10 open PRs returned on 2026-12-10.
+- PR merge/deployment: APPROVAL_REQUIRED because main push triggers production Hosting deployment.
+- Phase 00 remains BLOCKED / AUDITING until live Firebase Console verification, complete Cloudflare account inventory, JioMart staging resource inventory, and the final exit review are complete.
