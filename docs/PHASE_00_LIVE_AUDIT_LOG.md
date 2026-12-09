@@ -248,3 +248,25 @@ Owner-provided R2 dashboard screenshots inspected:
 | R2 S3 endpoint / Account ID | PARTIAL | Visible but truncated; obtain full values only if needed through safe console copy; never expose credentials |
 | R2 API credentials | NOT CREATED / NOT VERIFIED | No token created or exposed |
 | R2 bucket policy, lifecycle, CORS, public access | PENDING | No bucket exists; design before creation |
+
+## 17. Cloudflare D1 overview and console screenshots — 2026-12-10
+
+Additional owner-provided screenshots for database `kharchasaathi-email-otp-prod`:
+- Billing dashboard shows $0.00 billable usage / no billable usage incurred yet.
+- Database overview shows 2 tables and current storage used 32.77 kB.
+- The captured overview metrics show Total queries 0, Rows read 0, Rows written 0 for the displayed dashboard view/period.
+- D1 Console tab is open and shows the SQL query entry area and Execute button. No SQL statement or query result is visible in the screenshots.
+- These screenshots do not reveal table columns, constraints, indexes, triggers, or actual row contents. Schema audit remains pending.
+- No SQL was executed and no database data or schema was changed during this screenshot review.
+
+### Phase 00 checklist update
+| Audit item | Status | Evidence / next action |
+|---|---|---|
+| D1 database visible in dashboard | PASS (screenshot observation) | kharchasaathi-email-otp-prod |
+| D1 table count | PASS (screenshot observation) | 2 tables |
+| D1 current storage | PASS (screenshot observation) | 32.77 kB |
+| D1 displayed query/read/write metrics | PASS (screenshot observation) | 0 / 0 / 0 for displayed view |
+| D1 billable usage | PASS (screenshot observation) | $0.00 |
+| D1 table columns and types | PENDING | Run read-only PRAGMA table_info for each table |
+| D1 indexes and constraints | PENDING | Inspect sqlite_master and index_list after column audit |
+| D1 row contents / OTP retention | PENDING | Avoid exposing OTP values; inspect only metadata/counts if needed |
