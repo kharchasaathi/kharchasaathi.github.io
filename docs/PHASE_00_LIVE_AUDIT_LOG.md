@@ -176,3 +176,28 @@ The following facts were confirmed from screenshots shared by the owner on 2026-
 3. Continue Console verification only for genuinely missing evidence: Firebase live Rules/Auth/App Check; Cloudflare Worker deployments and R2 bucket inventory; D1 table Structure; staging project resource inventory.
 4. Do not ask for screenshots already represented in sections 4 and 10.
 5. Do not modify production Rules, user data, Cloudflare databases/buckets, JioMart resources, billing or secrets during Phase 00.
+
+## 13. Branch protection and staging branch evidence — 2026-12-09
+
+- GitHub branch inventory was paginated: 100 branches on page 1 and 8 on page 2 (108 total observed).
+- Every returned branch, including main, reports protected=false. Main branch protection is therefore NOT enabled in the current GitHub API response. This is a repository governance risk; do not change protection settings during Phase 00 without owner review. Recommend requiring PR review and required CI checks before production merges in a later controlled governance task.
+- Staging branch exists: chore/staging-environment-bootstrap at 39bce27c676fd4651ca50ad0026ec772b55f5bc9.
+- Historical Staging Validation run #47756271933 completed successfully. Its jobs show:
+  - Validate staging target isolation — success.
+  - Firestore Security Rules Emulator — success.
+- The staging workflow source uses npm run test:staging-config and npm run test:rules. It is triggered on the staging branch and selected pull-request paths.
+- This is repository/emulator validation only. It does NOT prove a live Firebase staging project has been provisioned, Hosting deployed, real Authentication configured, or that JioMart project resources were reset.
+- PR #101 contains docs/JIOMART_STAGING_RESET_RUNBOOK.md. It records owner authorization for project ID jiomart-digital and says execution was NOT EXECUTED. Its screenshot evidence showed project selector jiomart-digital, Firestore (default), collection pages/document home, location asia-south1; screenshot did not enumerate all collections, Storage, Hosting sites or Auth users. The runbook explicitly prohibits touching kharchasaathi-main and paid upgrades. Treat this as a scope record, not proof of resource cleanup or a complete inventory.
+- The staging branch and runbook must be reconciled with current main and the owner-approved environment architecture before any real staging reset/deployment. Do not execute cleanup during Phase 00.
+
+## 14. Additional exit checklist
+
+| Audit item | Updated status | Evidence / next action |
+|---|---|---|
+| Full branch inventory | PASS (108 names returned) | API pages 1 and 2 |
+| Main branch protection | BLOCKED / HIGH RISK | API reports protected=false; no protection settings changed |
+| Staging branch existence | PASS (source branch) | chore/staging-environment-bootstrap |
+| Staging isolation / Rules emulator CI | PASS (historical workflow evidence) | Run #47756271933; not live staging deployment |
+| JioMart project scope / prior authorization record | PARTIAL | PR #101 runbook; execution NOT EXECUTED; screenshot inventory incomplete |
+| Live JioMart Firebase resources | PENDING | Need current console inventory before any destructive work |
+| Live staging Firebase Hosting/Auth/Rules | PENDING | Emulator success is not live environment provisioning |
