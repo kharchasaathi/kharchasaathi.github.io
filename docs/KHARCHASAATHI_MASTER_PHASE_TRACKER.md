@@ -75,3 +75,16 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - Keep external dependencies visibly BLOCKED or APPROVAL_REQUIRED.
 - Do not mark a phase COMPLETED until its exit criteria in the master roadmap pass.
 - Screenshot observations are not the same as code-level verification or production tests.
+
+## Current work cycle — 2026-12-09 (Phase 00 refresh)
+
+| Date | Phase | Task | Status | Branch / SHA | PR | CI / deployment evidence | Notes / next action |
+|---|---|---|---|---|---|---|---|
+| 2026-12-09 | 00 | Current main ref, repository config and open PR inventory | AUDITING | main 7c6eeee18013feb3c539e8630c9c2eb228c3dcf5 | #105 audit log | Main Rules/Hosting workflows PASS; PR #105 validation run #48365841984 PASS | 10 open PRs found; #101 stale/dirty; #104 clean but docs overlap review required |
+| 2026-12-09 | 00 | Cloudflare D1 screenshot evidence | COMPLETED (screenshot observation) | — | — | Owner screenshots | Database kharchasaathi-email-otp-prod, ID 95bb478f-458a-42d8-b7b5-4cd7405fa444, tables email_otp_challenges and otp_rate_limits; 7 queries, 36 rows read, 7 written, 32.77 KB, $0.00 in selected 24-hour view |
+| 2026-12-09 | 00 | Firebase project/deployment target source audit | COMPLETED (repository source) | main 7c6eeee18013feb3c539e8630c9c2eb228c3dcf5 | — | .firebaserc, firebase.json, deployment workflows | Default project kharchasaathi-main; main pushes can automatically deploy Hosting and Firestore Rules to production |
+| 2026-12-09 | 00 | Firestore Rules source risk review | BLOCKED / HIGH RISK | main 7c6eeee18013feb3c539e8630c9c2eb228c3dcf5 | — | firestore.rules source review | Owner can write entire own root user document; trusted entitlement fields need Phase 01 schema inventory/backend protection |
+| 2026-12-09 | 00 | PR #103 Worker/schema audit | BLOCKED | PR #103 head 1afa8c7dcfd15758632babe97cfd2fe21fa0a0db | #103 | CI syntax/schema checks pass; local SQLite schema syntax check passes | Live D1 schema parity, Worker deployment/secrets, JWT revocation/auth_time, claim race, frontend signup integration and E2E tests unresolved |
+| 2026-12-09 | 00 | Firebase/Cloudflare Console and staging inventory | PENDING | — | — | Not yet verified | Live Firebase Rules/Auth/App Check; Cloudflare Worker/R2; JioMart staging inventory and isolation still require console evidence |
+
+**Phase 00 current status: BLOCKED / AUDITING — NOT COMPLETED.** See docs/PHASE_00_LIVE_AUDIT_LOG.md for the detailed evidence log. Do not begin Phase 01 implementation until the Phase 00 exit review is complete; Phase 01 risk findings are recorded for handoff only.
