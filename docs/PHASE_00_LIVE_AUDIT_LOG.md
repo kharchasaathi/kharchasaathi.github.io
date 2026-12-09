@@ -201,3 +201,23 @@ The following facts were confirmed from screenshots shared by the owner on 2026-
 | JioMart project scope / prior authorization record | PARTIAL | PR #101 runbook; execution NOT EXECUTED; screenshot inventory incomplete |
 | Live JioMart Firebase resources | PENDING | Need current console inventory before any destructive work |
 | Live staging Firebase Hosting/Auth/Rules | PENDING | Emulator success is not live environment provisioning |
+
+## 15. Cloudflare Workers & Pages Console verification — 2026-12-10
+
+Owner-provided Cloudflare dashboard screenshots inspected:
+- Workers & Pages account overview explicitly displays "No projects found" / "You have not created any projects yet."
+- Usage panel for the displayed "Today" period shows Requests today 0 / 100,000 and Observability events today 0 / 200,000.
+- Therefore, at screenshot capture time, this Cloudflare account has no listed Workers & Pages projects and no Worker deployment is evidenced. Do not claim the email OTP Worker is deployed.
+- The screenshots show account details but the account ID is truncated; do not transcribe or store an incomplete ID as a verified identifier.
+- This screenshot does not prove absence of Workers in another Cloudflare account, another account context, or another environment. Verify the account selector before any deployment.
+- No project was created and no deployment/settings/billing changes were made during this audit.
+
+### Phase 00 checklist update
+| Audit item | Status | Evidence / next action |
+|---|---|---|
+| Cloudflare Workers & Pages listed projects | PASS (screenshot observation) | No projects found in the displayed account |
+| Worker deployment in displayed account | NOT DEPLOYED / NOT EVIDENCED | No projects listed; verify correct account context before any creation |
+| Workers request usage | PASS (screenshot observation) | 0 / 100,000 for displayed Today period |
+| Observability events | PASS (screenshot observation) | 0 / 200,000 for displayed Today period |
+| R2 bucket inventory | PENDING | Separate R2 dashboard/bucket view still required |
+| D1 database schema parity | PENDING | Table Structure/schema evidence still required |
