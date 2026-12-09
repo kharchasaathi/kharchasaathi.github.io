@@ -1,6 +1,6 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
-Last updated: 2026-12-10
-Current verified main baseline: `7c6eeee18013feb3c539e8630c9c2eb228c3dcf5` (rechecked 2026-12-10)
+Last updated: 2026-12-10 (post-merge refresh)
+Current verified main baseline: `c6fb66693c45146e71cc6fd0c982ec86c64a468d` (post PR #105 merge; 2026-12-10)
 Roadmap: `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md`
 
 ## Status definitions
@@ -116,3 +116,15 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - #104 is useful but its tracker/continuation edits are stale; #101/#99/#95/#92/#91/#65 are stale, conflicting or superseded; #96 is useful Phase 01 design reference but not Phase 00 exit work. No PR was merged or closed.
 - PR #105 remains open/mergeable. Merge is APPROVAL_REQUIRED because `.github/workflows/firebase-hosting.yml` deploys to production `kharchasaathi-main` on every push to `main`, including docs-only changes.
 - Phase 00 remains AUDITING / BLOCKED: live Firebase Console, complete Cloudflare inventory, JioMart staging resource inventory and final exit review remain open.
+
+
+## Current work cycle — 2026-12-10 post-merge refresh
+
+- Current verified `main` SHA: `c6fb66693c45146e71cc6fd0c982ec86c64a468d`.
+- PR #105 is MERGED and CLOSED. Its merge commit triggered Firebase Hosting run [#48386605740](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48386605740) SUCCESS and GitHub Pages run [#48386605070](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48386605070) SUCCESS on the exact current main SHA.
+- Current open PRs: #104, #103, #101, #99, #96 (draft), #95 (draft), #92 (draft), #91, #65. #100 and #102 are merged; #105 is merged. PR inventory is complete for this API query; no bulk merge/close.
+- Owner screenshots now verify D1 table columns for `email_otp_challenges` and `otp_rate_limits`, expiry index `idx_email_otp_expiry`, and 0 rows in each table at capture. `PRAGMA integrity_check` is NOT VERIFIED because Cloudflare Console returned `SQLITE_AUTH`.
+- Cloudflare Worker is not evidenced as deployed in the displayed account; R2 has no bucket in the displayed account. Keep D1 disconnected from production.
+- GitHub/documentation/deployment portion of this Phase 00 cycle: COMPLETED. Overall Phase 00: BLOCKED / AUDITING — NOT COMPLETED.
+- Remaining exit gates: live Firebase Rules/Auth/App Check; full Cloudflare account context/inventory; complete non-destructive JioMart staging resource inventory and isolation; live website functional QA; final evidence review.
+- Detailed evidence: `docs/PHASE_00_LIVE_AUDIT_LOG.md` section 18.
