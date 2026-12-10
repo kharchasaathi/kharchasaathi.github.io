@@ -89,3 +89,12 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 - Cloudflare Workers & Pages showed no projects in the displayed account; R2 showed no bucket. Confirm account context before creating anything.
 - Phase 00 GitHub/docs/deployment tasks are complete, but Phase 00 overall remains BLOCKED until live Firebase Rules/Auth/App Check, full Cloudflare account inventory, complete non-destructive JioMart staging inventory/isolation and live functional QA have evidence.
 - First next action: finish the remaining Phase 00 external-console inventory and update the audit log. Do not start Phase 01 implementation until the Phase 00 exit review passes. Preserve all production/JioMart data and do not create paid resources or deploy OTP Worker without the appropriate explicit gate.
+
+
+## Latest owner-provided Firebase Console evidence — 2026-12-10
+- Correct Google account now selected; Firebase Project Settings confirms project ID `kharchasaathi-main` and Owner access.
+- Firestore Data view loads existing collections. The earlier permission-denied/empty view was a session/account access issue; do not infer data loss.
+- Firestore Rules editor shows UID-scoped ownership, storage metadata client-write denial, and catch-all deny. No public `allow true` appears in the screenshot. Exact published Rules version/timestamp remains unverified.
+- The root `/users/{userId}` document is owner-writable; protect trusted entitlement/admin fields in Phase 01 through backend/Rules design, not by weakening UID ownership.
+- Do not ask the owner to repeat already supplied Firebase screenshots. Do not edit or publish production Rules during Phase 00.
+- Phase 00 is still BLOCKED by remaining Firebase Auth/App Check and deployed Rules evidence, full Cloudflare account inventory, complete non-destructive JioMart staging inventory/isolation, and live website functional QA. Finish those gates before Phase 01 implementation.
