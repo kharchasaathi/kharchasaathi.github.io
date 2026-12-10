@@ -149,3 +149,13 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - Inspect root-level Firestore collection usage against app code before any Rules change: current source denies paths outside `/users/{uid}`, while the Console screenshot shows several root collections. This is a Phase 01 compatibility/security audit item, not permission to alter production Rules now.
 
 **Phase 00 status: AUDITING / BLOCKED — NOT COMPLETED.** GitHub baseline refresh is PASS; branch protection needs owner action; external Firebase/Cloudflare/JioMart and live functional verification remain open. See `docs/PHASE_00_LIVE_AUDIT_LOG.md` section 20.
+
+
+## Owner-confirmed GitHub branch protection — 2026-12-10
+
+- Owner completed the `main` branch protection rule in GitHub Settings and supplied the success screenshot (“Branch protection rule settings saved”).
+- Follow-up live GitHub API verification for `branches/main` now reports `protected: true`.
+- Required status check is `validate-business-modules` (GitHub Actions app ID 15368); branch protection API reports enforcement level `everyone`.
+- The owner screenshot shows PR required, required status check selected, branch up-to-date requirement enabled, conversation resolution required, bypass disabled, force pushes disabled and deletions disabled.
+- This supersedes the earlier `protected=false` observation in the preceding baseline section. Branch protection is now PASS. Required check was confirmed present by the exact-head run #429 (workflow run 48448070639) and the saved owner screenshot.
+- Phase 00 remains AUDITING / BLOCKED because Firebase deployed Rules/Auth/App Check, root-collection compatibility, Cloudflare inventory, JioMart staging inventory and live functional QA remain open.
