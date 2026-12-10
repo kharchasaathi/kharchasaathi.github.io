@@ -128,3 +128,11 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - GitHub/documentation/deployment portion of this Phase 00 cycle: COMPLETED. Overall Phase 00: BLOCKED / AUDITING — NOT COMPLETED.
 - Remaining exit gates: live Firebase Rules/Auth/App Check; full Cloudflare account context/inventory; complete non-destructive JioMart staging resource inventory and isolation; live website functional QA; final evidence review.
 - Detailed evidence: `docs/PHASE_00_LIVE_AUDIT_LOG.md` section 18.
+
+
+## Firebase Console evidence refresh — 2026-12-10
+- Owner screenshots now confirm the correct Firebase project `kharchasaathi-main`, Owner access, and existing Firestore collections are visible after correcting the Google account/session.
+- The Rules editor displays UID-scoped user ownership, server-write-only `storageObjects` metadata, and default-deny catch-all rules; no public `allow true` is visible. Exact published Rules version/timestamp remains NOT VERIFIED from the screenshot.
+- Root `/users/{userId}` remains owner-writable as a whole document. Entitlement/admin field protection is a Phase 01 finding; do not weaken UID isolation or modify production Rules during Phase 00.
+- Phase 00 remains BLOCKED: Firebase Auth/App Check and deployed Rules version still need evidence; Cloudflare account-wide inventory, JioMart staging resource inventory/isolation, and live website functional QA remain open.
+- See `docs/PHASE_00_LIVE_AUDIT_LOG.md` section 19. No production configuration or data was changed.
