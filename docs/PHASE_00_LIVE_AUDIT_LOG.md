@@ -435,3 +435,36 @@ The owner supplied additional screenshots after switching to the correct Google 
 
 ### Safety decision
 No Firestore Rules, Auth settings, App Check settings, production data, Cloudflare resources, D1 rows/schema, secrets, billing, or JioMart resources were changed as part of this screenshot review. Phase 00 is an audit/baseline phase: it records risks and evidence; it does not silently implement Phase 01 security changes. The correct next step is to close the remaining Phase 00 evidence gaps, then begin Phase 01 with a separate reviewed Rules/claims design and emulator tests.
+
+
+## 20. Latest GitHub baseline refresh — 2026-12-10 (current live API)
+
+- Current repository default branch is `main`; latest verified main SHA is `70cac7a67d29bdfe071cb4a0cde19a41cffcc143`.
+- The latest main commit is documentation-only: it refreshes Firebase/infrastructure audit evidence. No application code, Firebase configuration, production data, Cloudflare resources, or secrets were changed by that commit.
+- Exact-main Actions run [#48446849902](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48446849902) — Firebase Hosting — COMPLETED / SUCCESS for SHA `70cac7a67d29bdfe071cb4a0cde19a41cffcc143`.
+- Exact-main Actions run [#48446848387](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48446848387) — GitHub Pages build and deployment — COMPLETED / SUCCESS for the same SHA.
+- Latest Business Modules Validation run observed: [#48446699252](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48446699252) — SUCCESS, PR event. This is not a main-commit functional QA result.
+- Live open-PR inventory (9): #104, #103, #101, #99, #96 (draft), #95 (draft), #92 (draft), #91, #65. The inventory was fetched from GitHub; prior content triage and no-bulk-merge decision remain in force.
+- Current main branch API response reports `protected=false`; branch protection is NOT ENABLED. The GitHub connection can read this state but the available integration does not expose a branch-protection write operation. Manual owner action is required to enable protection; recommended policy is PR-only changes, required successful validation checks, and no force pushes/deletions.
+- Current `firestore.rules` source blob SHA `2856b0e361659223a878efd1ab0a63fd9fb240fe` matches the UID-scoped rule text visible in the owner's Firebase screenshot: authenticated UID ownership, owner read/server-only write for `storageObjects`, and default deny outside the user's namespace. The screenshot still does not prove the exact published Rules version/timestamp.
+- The owner-provided Firebase screenshots now establish project ID `kharchasaathi-main`, project number `116390837159`, Owner access, existing Firestore collections visible, and the Rules editor content. Do not repeat requests for those same screenshots. Still outstanding: exact deployed Rules version; Firebase Auth full settings; App Check app registration/provider/metrics; live functional QA.
+- Important compatibility warning: the Firestore screenshot shows root-level collections (including `sales`, `stock`, `expenses`, `services`, `collections`, `users` and others), while the current Rules catch-all denies paths outside `/users/{uid}`. Before any Rules change or Phase 01 deployment, inspect application read/write paths and verify whether those root collections are legacy, active, or server-managed. Do not infer that the data is inaccessible or alter Rules during Phase 00.
+- GitHub Phase 00 baseline refresh: PASS. GitHub branch protection: BLOCKED / OWNER ACTION. Firebase deployed configuration and functional QA: PENDING. Overall Phase 00 remains BLOCKED / AUDITING; no Phase 01 implementation or production Rules change is authorized by this documentation refresh.
+
+
+## 21. GitHub main branch protection — owner action completed (2026-12-10)
+
+- Owner created and saved the classic branch protection rule for branch pattern `main`.
+- Owner screenshot explicitly confirms “Branch protection rule settings saved.”
+- Saved configuration observed in the immediately preceding screenshot:
+  - Require a pull request before merging: ON.
+  - Require status checks to pass before merging: ON.
+  - Required status check: `validate-business-modules` (GitHub Actions).
+  - Require branches to be up to date before merging: ON.
+  - Require conversation resolution before merging: ON.
+  - Do not allow bypassing the above settings: ON.
+  - Allow force pushes: OFF; Allow deletions: OFF.
+- Independent follow-up GitHub API read of `GET /repos/kharchasaathi/kharchasaathi.github.io/branches/main` reports `protected: true` and required check context `validate-business-modules` with GitHub Actions app ID 15368, enforcement `everyone`.
+- Required check evidence: PR #107 head `9d8691c2294fc89c4ce2da171175a01a5e3d0b42` completed workflow run [#429](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48448070639) successfully; job `validate-business-modules` passed all listed steps.
+- This supersedes the earlier “main branch protection NOT ENABLED” observation in sections 13/20. No production code/config/data changed by this owner action.
+- Phase 00 remains BLOCKED / AUDITING. Branch protection is now PASS; remaining gates include exact deployed Firestore Rules version, Firebase Auth/App Check settings, root-level collection compatibility audit, Cloudflare inventory, JioMart staging resource inventory/isolation and live website functional QA.
