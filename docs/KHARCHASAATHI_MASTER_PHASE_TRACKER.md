@@ -159,3 +159,14 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - The owner screenshot shows PR required, required status check selected, branch up-to-date requirement enabled, conversation resolution required, bypass disabled, force pushes disabled and deletions disabled.
 - This supersedes the earlier `protected=false` observation in the preceding baseline section. Branch protection is now PASS. Required check was confirmed present by the exact-head run #429 (workflow run 48448070639) and the saved owner screenshot.
 - Phase 00 remains AUDITING / BLOCKED because Firebase deployed Rules/Auth/App Check, root-collection compatibility, Cloudflare inventory, JioMart staging inventory and live functional QA remain open.
+
+## 2026-12-10 — Phase 00 GitHub baseline re-verification
+- Current default branch: `main`; exact current SHA: `7c107474dd416d3548634d459294dd536ce734ea`.
+- Repository metadata confirms default branch `main`, public repository, and connected GitHub access with admin/push permissions.
+- Main branch protection independently re-read from GitHub API: `protected=true`; required check `validate-business-modules` (GitHub Actions app ID 15368), enforcement `everyone`.
+- Owner screenshot confirms PR-only merge, required status checks, up-to-date branch requirement, conversation resolution, no bypass, force pushes disabled and deletions disabled.
+- Exact-main Firebase Hosting run [#48553987663](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48553987663), workflow run #33: COMPLETED / SUCCESS on the current SHA.
+- Exact-main GitHub Pages run [#48553985008](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48553985008), workflow run #1639: COMPLETED / SUCCESS on the current SHA. Build, report-build-status and deploy jobs passed; Node.js 20 deprecation warning remains a non-blocking maintenance item.
+- Live open PR inventory: #103, #104, #101, #99, #96 (draft), #95 (draft), #92 (draft), #91 and #65. Inventory only; no bulk merge/close. PR #103 remains open and its OTP security/deployment blockers remain recorded for Phase 08; no OTP is deployed.
+- Combined commit status endpoint currently returns no legacy status objects; the required GitHub Actions check is enforced through branch protection and was independently evidenced on the PR #107 exact head. Do not interpret the empty legacy status array as a failed check.
+- GitHub Phase 00 baseline, protection and hosting workflow evidence: PASS. This does not complete Phase 00 overall; external Firebase/Cloudflare/JioMart and live functional evidence remain open.
