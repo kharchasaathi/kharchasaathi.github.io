@@ -397,3 +397,41 @@ The latest screenshots show the D1 Console query results for database `kharchasa
 | Production/staging isolation | PENDING | Verify exact project IDs, domains, bindings and credentials before any setup |
 
 **Conclusion:** GitHub Phase 00 documentation, PR #105 merge, and the two post-merge deployment workflows are now verified PASS. Phase 00 as a whole remains BLOCKED / IN PROGRESS because the Firebase live-console audit, full Cloudflare inventory, complete JioMart staging inventory/isolation and final live functional review are not yet evidenced. No production data, Firebase settings, Cloudflare resources, secrets or JioMart resources were changed during this update.
+
+
+## 19. Firebase Console access and live Rules screenshot review — 2026-12-10
+
+The owner supplied additional screenshots after switching to the correct Google account. These supersede the earlier temporary “ask a project owner” access message for the screens shown.
+
+### Project identity and access
+- Firebase Project Settings screenshot identifies the selected project as **KharchaSaathi**, project ID `kharchasaathi-main`, project number `116390837159`.
+- Project Settings → Users and permissions shows the signed-in owner account with the **Owner** role.
+- Google Cloud IAM screenshot also shows the owner principal with **Owner (Legacy)** and the Firebase/GitHub deployment service accounts. Email addresses are intentionally not copied into this audit log.
+- Firestore Data view now loads and displays existing collections, including `collections`, `expenses`, `offsets`, `sales`, `services`, `stock`, `test`, `types`, `users` and other existing collections visible in the screenshot. This confirms the earlier empty/permission-denied view was an account/session access issue, not evidence that the database was empty.
+- Do not delete, rename, migrate, or bulk-edit any collection or document during Phase 00.
+
+### Firestore Rules screenshot
+- The Rules tab displays the UID-scoped rules matching the current GitHub `firestore.rules` source:
+  - `/users/{userId}`: authenticated user UID must equal `userId`.
+  - `/users/{userId}/storageObjects/{objectId}`: owner read allowed; client writes denied.
+  - Existing user-owned nested collections remain UID-scoped; `storageObjects` excluded from client writes.
+  - Catch-all rule denies all other document paths.
+- No public `allow read, write: if true` rule is visible in the supplied screenshot.
+- The screenshot shows the Rules editor and its source text, but does not expose a clear publish timestamp/version or prove that the currently displayed editor buffer is the exact deployed release. Therefore record **LIVE RULES CONTENT VISIBLE — DEPLOYED VERSION NOT INDEPENDENTLY CONFIRMED** until the Rules page's published status/version is verified.
+- The root user document rule permits its owner to write the whole root document. This is a known entitlement-integrity concern for Phase 01 (plan/trial/subscription/admin fields must be server-managed); do not weaken UID isolation or make broad changes in Phase 00.
+
+### Phase 00 status update
+| Item | Status | Evidence / remaining action |
+|---|---|---|
+| Correct Firebase project selected | PASS (owner screenshot) | Project ID `kharchasaathi-main` and project number visible |
+| Owner permission | PASS (owner screenshot) | Project Settings and Google Cloud IAM show Owner |
+| Firestore data access | PASS (owner screenshot) | Existing collections visible after correct account/session |
+| Firestore Rules content review | PASS (screenshot/source match) | UID ownership, storage metadata write-deny and catch-all deny visible |
+| Exact deployed Rules version | NOT VERIFIED | Confirm published version/timestamp; editor screenshot alone is insufficient |
+| Firebase Auth settings | PARTIAL / PENDING | Need provider, authorized domains, password policy, user actions and account security settings evidence |
+| App Check settings | PENDING | Need current app registrations, provider state, metrics and enforcement evidence |
+| Firestore functional QA | NOT TESTED | Use isolated test accounts/emulator; do not write test data into real customer collections |
+| Phase 00 exit | BLOCKED | Cloudflare account-wide inventory, JioMart staging inventory/isolation and live site functional QA remain open |
+
+### Safety decision
+No Firestore Rules, Auth settings, App Check settings, production data, Cloudflare resources, D1 rows/schema, secrets, billing, or JioMart resources were changed as part of this screenshot review. Phase 00 is an audit/baseline phase: it records risks and evidence; it does not silently implement Phase 01 security changes. The correct next step is to close the remaining Phase 00 evidence gaps, then begin Phase 01 with a separate reviewed Rules/claims design and emulator tests.
