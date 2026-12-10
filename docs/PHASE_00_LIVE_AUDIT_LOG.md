@@ -450,3 +450,21 @@ No Firestore Rules, Auth settings, App Check settings, production data, Cloudfla
 - The owner-provided Firebase screenshots now establish project ID `kharchasaathi-main`, project number `116390837159`, Owner access, existing Firestore collections visible, and the Rules editor content. Do not repeat requests for those same screenshots. Still outstanding: exact deployed Rules version; Firebase Auth full settings; App Check app registration/provider/metrics; live functional QA.
 - Important compatibility warning: the Firestore screenshot shows root-level collections (including `sales`, `stock`, `expenses`, `services`, `collections`, `users` and others), while the current Rules catch-all denies paths outside `/users/{uid}`. Before any Rules change or Phase 01 deployment, inspect application read/write paths and verify whether those root collections are legacy, active, or server-managed. Do not infer that the data is inaccessible or alter Rules during Phase 00.
 - GitHub Phase 00 baseline refresh: PASS. GitHub branch protection: BLOCKED / OWNER ACTION. Firebase deployed configuration and functional QA: PENDING. Overall Phase 00 remains BLOCKED / AUDITING; no Phase 01 implementation or production Rules change is authorized by this documentation refresh.
+
+
+## 21. GitHub main branch protection — owner action completed (2026-12-10)
+
+- Owner created and saved the classic branch protection rule for branch pattern `main`.
+- Owner screenshot explicitly confirms “Branch protection rule settings saved.”
+- Saved configuration observed in the immediately preceding screenshot:
+  - Require a pull request before merging: ON.
+  - Require status checks to pass before merging: ON.
+  - Required status check: `validate-business-modules` (GitHub Actions).
+  - Require branches to be up to date before merging: ON.
+  - Require conversation resolution before merging: ON.
+  - Do not allow bypassing the above settings: ON.
+  - Allow force pushes: OFF; Allow deletions: OFF.
+- Independent follow-up GitHub API read of `GET /repos/kharchasaathi/kharchasaathi.github.io/branches/main` reports `protected: true` and required check context `validate-business-modules` with GitHub Actions app ID 15368, enforcement `everyone`.
+- Required check evidence: PR #107 head `9d8691c2294fc89c4ce2da171175a01a5e3d0b42` completed workflow run [#429](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48448070639) successfully; job `validate-business-modules` passed all listed steps.
+- This supersedes the earlier “main branch protection NOT ENABLED” observation in sections 13/20. No production code/config/data changed by this owner action.
+- Phase 00 remains BLOCKED / AUDITING. Branch protection is now PASS; remaining gates include exact deployed Firestore Rules version, Firebase Auth/App Check settings, root-level collection compatibility audit, Cloudflare inventory, JioMart staging resource inventory/isolation and live website functional QA.
