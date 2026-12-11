@@ -100,15 +100,20 @@ test("send creates a short-lived challenge and returns no OTP in response", asyn
 
 test("wrong codes are capped at five attempts", async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response("{}", { status: 201 });
+  globalThis.fetch = async (_url, options) => {
+    const payload = JSON.parse(options.body);
+    const actual = payload.textContent.match(/code is (\\d{6})/)[1];
+    globalThis.__testWrongCode = actual === "000000" ? "000001" : "000000";
+    return new Response("{}", { status: 201 });
+  };
   try {
     const DB = new MemoryD1(), env = envFor(DB);
     await worker.fetch(req("/send", { email: "wrong@example.com" }), env);
     for (let i = 0; i < 5; i++) {
-      const response = await worker.fetch(req("/verify", { email: "wrong@example.com", otp: "000000" }), env);
+      const response = await worker.fetch(req("/verify", { email: "wrong@example.com", otp: globalThis.__testWrongCode }), env);
       assert.equal(response.status, 400);
     }
-    const blocked = await worker.fetch(req("/verify", { email: "wrong@example.com", otp: "000000" }), env);
+    const blocked = await worker.fetch(req("/verify", { email: "wrong@example.com", otp: globalThis.__testWrongCode }), env);
     assert.equal(blocked.status, 429);
     assert.equal((await blocked.json()).error, "TOO_MANY_ATTEMPTS");
   } finally { globalThis.fetch = originalFetch; }
