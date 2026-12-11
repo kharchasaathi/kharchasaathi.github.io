@@ -48,7 +48,9 @@ async function verifyFirebaseIdToken(token, env) {
   if (!await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, fromBase64url(parts[2]), signed)) throw new Error("UNAUTHENTICATED");
   const now = Math.floor(Date.now() / 1000);
   if (claims.aud !== env.FIREBASE_PROJECT_ID || claims.iss !== "https://securetoken.google.com/" + env.FIREBASE_PROJECT_ID ||
-      !claims.sub || claims.sub.length > 128 || !claims.email || claims.exp <= now || claims.iat > now || claims.auth_time > now) {
+      !claims.sub || claims.sub.length > 128 || (claims.user_id && claims.user_id !== claims.sub) ||
+      !claims.email || !Number.isFinite(claims.exp) || !Number.isFinite(claims.iat) ||
+      !Number.isFinite(claims.auth_time) || claims.exp <= now || claims.iat > now || claims.auth_time > now) {
     throw new Error("UNAUTHENTICATED");
   }
   return claims;
@@ -76,23 +78,14 @@ async function googleAccessToken(env) {
   if (!tokenResponse.ok) throw new Error("GOOGLE_TOKEN_FAILED");
   return (await tokenResponse.json()).access_token;
 }
-async function markFirebaseEmailVerified(uid, claims, env) {
+async function markFirebaseEmailVerified(uid, env) {
   const accessToken = await googleAccessToken(env);
   const result = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:update", {
     method: "POST",
     headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
-    body: JSON.stringify({
-      localId: uid,
-      emailVerified: true,
-      customAttributes: JSON.stringify({
-        ...Object.fromEntries(Object.entries(claims).filter(([key]) => ![
-          "iss", "aud", "auth_time", "user_id", "sub", "iat", "exp", "email", "email_verified",
-          "firebase", "phone_number", "name", "picture", "tenant"
-        ].includes(key))),
-        emailOtpVerified: true,
-        emailVerificationChannel: "numeric_email_otp"
-      })
-    })
+    // Never copy custom claims from an ID token: they may be stale and can
+    // overwrite newer trusted claims when sent as customAttributes.
+    body: JSON.stringify({ localId: uid, emailVerified: true })
   });
   if (!result.ok) throw new Error("FIREBASE_UPDATE_FAILED");
 }
@@ -156,16 +149,24 @@ async function verifyOtp(request, env) {
   return [200, { success: true, verified: true }];
 }
 async function claimOtp(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
   const claims = await verifyFirebaseIdToken(token, env);
   const email = normalizeEmail(claims.email);
-  const row = await env.DB.prepare("SELECT * FROM email_otp_challenges WHERE email=?").bind(email).first();
-  if (!row || !row.verified_at || Number(row.expires_at) <= Date.now()) return [400, { error: "VERIFY_CODE_FIRST" }];
-  if (row.claimed_uid && row.claimed_uid !== claims.sub) return [409, { error: "CODE_CLAIMED" }];
-  await markFirebaseEmailVerified(claims.sub, claims, env);
-  const claimed = await env.DB.prepare("UPDATE email_otp_challenges SET claimed_uid=? WHERE email=? AND verified_at IS NOT NULL AND expires_at>? AND (claimed_uid IS NULL OR claimed_uid=?) RETURNING email")
-    .bind(claims.sub, email, Date.now(), claims.sub).first();
-  if (!claimed) return [409, { error: "CODE_CLAIMED" }];
+  const now = Date.now();
+  // Reserve the verified challenge atomically for this Firebase UID before
+  // making the external Firebase update; another UID cannot win a race.
+  const claimed = await env.DB.prepare(
+    "UPDATE email_otp_challenges SET claimed_uid=? WHERE email=? AND verified_at IS NOT NULL AND expires_at>? AND (claimed_uid IS NULL OR claimed_uid=?) RETURNING email"
+  ).bind(claims.sub, email, now, claims.sub).first();
+  if (!claimed) return [409, { error: "CODE_NOT_AVAILABLE_OR_CLAIMED" }];
+  try {
+    await markFirebaseEmailVerified(claims.sub, env);
+  } catch (error) {
+    // Allow the same verified account to retry if Firebase is temporarily down.
+    await env.DB.prepare("UPDATE email_otp_challenges SET claimed_uid=NULL WHERE email=? AND claimed_uid=?")
+      .bind(email, claims.sub).run();
+    throw error;
+  }
   return [200, { success: true, emailVerified: true }];
 }
 export default {
