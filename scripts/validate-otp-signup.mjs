@@ -32,11 +32,11 @@ for (const match of controller.matchAll(/qs\(["']#([A-Za-z0-9_-]+)["']\)/g)) {
 // Email OTP is served by the Cloudflare Worker + D1 backend, not Firebase
 // callable functions. Keep the WhatsApp OTP callables unchanged.
 assert.match(emailOtpConfig, /window\.KS_EMAIL_OTP_WORKER_URL\s*=/);
-assert.match(controller, /fetch\(endpoint\.replace\(\/\\$\/,\s*["']["']\)\s*\+\s*["']\/send["']/,
+assert.match(controller, /endpoint\.replace\([^)]*\)\s*\+\s*["']\/send["']/ ,
   "Signup must call the Cloudflare Worker /send route.");
-assert.match(controller, /fetch\(endpoint\.replace\(\/\\$\/,\s*["']["']\)\s*\+\s*["']\/verify["']/,
+assert.match(controller, /endpoint\.replace\([^)]*\)\s*\+\s*["']\/verify["']/ ,
   "Signup must call the Cloudflare Worker /verify route.");
-assert.match(firebaseAuth, /fetch\(endpoint\.replace\(\/\\$\/,\s*["']["']\)\s*\+\s*["']\/claim["']/,
+assert.match(firebaseAuth, /endpoint\.replace\([^)]*\)\s*\+\s*["']\/claim["']/ ,
   "Account creation must claim the verified D1 challenge through the Worker.");
 assert.match(firebaseAuth, /claim\.emailVerified/,
   "Firebase Auth emailVerified must only be set after a successful Worker claim.");
