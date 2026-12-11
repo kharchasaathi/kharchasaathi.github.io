@@ -33,6 +33,12 @@ class MemoryD1 {
           const row = db.challenges.get(v[0]);
           return row ? { ...row } : null;
         }
+        if (sql.includes("SET claimed_uid=?")) {
+          const row = db.challenges.get(v[1]);
+          if (!row || row.verified_at === null || row.expires_at <= v[2] || (row.claimed_uid !== null && row.claimed_uid !== v[3])) return null;
+          row.claimed_uid = v[0];
+          return { email: row.email };
+        }
         if (sql.includes("SET verified_at=?")) {
           const row = db.challenges.get(v[1]);
           if (!row || row.verified_at !== null || row.expires_at <= v[2] || row.attempts >= 5) return null;
@@ -144,4 +150,57 @@ test("scheduled cleanup deletes only expired challenges and old rate-limit rows"
   assert.equal(DB.challenges.has("expired@example.com"), false);
   assert.equal(DB.limits.has("old"), false);
   assert.equal(DB.limits.has("recent"), true);
+});
+
+function b64url(value) {
+  return Buffer.from(value).toString("base64url");
+}
+
+test("claim validates Firebase token and never restores caller custom claims", async () => {
+  const pair = await crypto.subtle.generateKey({
+    name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256"
+  }, true, ["sign", "verify"]);
+  const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  jwk.kid = "test-key";
+  const privateDer = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
+  const privatePem = "-----BEGIN PRIVATE KEY-----\\n" +
+    Buffer.from(privateDer).toString("base64").match(/.{1,64}/g).join("\\n") +
+    "\\n-----END PRIVATE KEY-----";
+  const now = Math.floor(Date.now() / 1000);
+  const claims = {
+    aud: "staging-project", iss: "https://securetoken.google.com/staging-project",
+    sub: "test-uid", user_id: "test-uid", email: "claim@example.com",
+    iat: now, exp: now + 3600, auth_time: now, admin: true, customRole: "revoked-admin"
+  };
+  const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "test-key" }));
+  const payload = b64url(JSON.stringify(claims));
+  const unsigned = header + "." + payload;
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(unsigned));
+  const token = unsigned + "." + Buffer.from(signature).toString("base64url");
+  const DB = new MemoryD1();
+  DB.challenges.set("claim@example.com", {
+    email: "claim@example.com", verified_at: now * 1000, expires_at: (now + 300) * 1000, claimed_uid: null
+  });
+  const env = { ...envFor(DB), FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+    client_email: "staging-worker@example.iam.gserviceaccount.com", private_key: privatePem
+  }) };
+  const originalFetch = globalThis.fetch;
+  let updateBody;
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url).includes("/jwk/")) return Response.json({ keys: [jwk] });
+    if (String(url).includes("oauth2.googleapis.com/token")) return Response.json({ access_token: "test-access-token" });
+    if (String(url).includes("accounts:update")) {
+      updateBody = JSON.parse(options.body);
+      return Response.json({ localId: "test-uid", emailVerified: true });
+    }
+    throw new Error("Unexpected external request");
+  };
+  try {
+    const response = await worker.fetch(new Request("https://worker.test/claim", {
+      method: "POST", headers: { Origin: env.ALLOWED_ORIGIN, Authorization: "Bearer " + token }
+    }), env);
+    assert.equal(response.status, 200);
+    assert.deepEqual(updateBody, { localId: "test-uid", emailVerified: true });
+    assert.equal("customAttributes" in updateBody, false);
+  } finally { globalThis.fetch = originalFetch; }
 });
