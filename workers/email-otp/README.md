@@ -15,9 +15,9 @@ This Worker is the Spark-plan alternative to Firebase Cloud Functions for numeri
 - Brevo REST transactional API is used because Workers do not provide Node SMTP sockets. The Brevo SMTP key is **not** an API key.
 
 ## Cloudflare setup (manual account-owner steps)
-1. Create a D1 database named `kharchasaathi-email-otp`.
-2. Apply `schema.sql` with `wrangler d1 execute kharchasaathi-email-otp --remote --file=schema.sql`.
-3. Put the returned database ID in `wrangler.toml`.
+1. Reuse the already-created D1 database `kharchasaathi-email-otp-prod`; do not create a second database.
+2. Copy its exact Database ID from Cloudflare D1 database settings into `database_id` in `wrangler.toml` (the repository intentionally contains no account-specific ID until confirmed).
+3. Apply `schema.sql` to that existing database with `wrangler d1 execute kharchasaathi-email-otp-prod --remote --file=schema.sql`; `CREATE TABLE IF NOT EXISTS` preserves the two existing tables and adds the expiry index.
 4. Set Worker secrets with Wrangler or the dashboard:
    - `BREVO_API_KEY`: create a dedicated Brevo API v3 key (do not reuse the SMTP key).
    - `EMAIL_FROM`: exact verified sender address in Brevo.
@@ -26,7 +26,7 @@ This Worker is the Spark-plan alternative to Firebase Cloud Functions for numeri
 5. Set non-secret variables `FIREBASE_PROJECT_ID=kharchasaathi-main` and `ALLOWED_ORIGIN=https://kharchasaathi.in`.
 6. Deploy with `npx wrangler deploy`. Do not add any secrets to GitHub.
 7. Test only controlled mailboxes: send, verify, expired/replay/wrong code, resend/rate limits, then signup and claim. Check Brevo delivery events and Cloudflare logs (without logging PII).
-8. Only after Worker is deployed, update the signup frontend to call these endpoints. Until then, the existing Firebase callable functions remain the current frontend integration and will not work on Spark for deployed Functions.
+8. The signup page in this branch is wired to call `/send`, `/verify`, and `/claim`. Set the public Worker URL in `js/email-otp-config.js` after deployment. Until that URL and Worker secrets are configured, the email OTP flow remains unavailable; do not fall back to Firebase callable email OTP on Spark.
 
 ## Important
 - Do not set Firebase Auth emailVerified from the browser. Only the Worker claim endpoint may do it after checking the verified challenge and Firebase ID token.
