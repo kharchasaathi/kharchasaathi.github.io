@@ -5,5 +5,5 @@ workers_dev = true
 
 [[d1_databases]]
 binding = "DB"
-database_name = "kharchasaathi-email-otp"
+database_name = "kharchasaathi-email-otp-prod"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
