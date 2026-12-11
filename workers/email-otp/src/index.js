@@ -150,7 +150,7 @@ async function verifyOtp(request, env) {
   return [200, { success: true, verified: true }];
 }
 async function claimOtp(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const claims = await verifyFirebaseIdToken(token, env);
   const email = normalizeEmail(claims.email);
   const now = Date.now();
