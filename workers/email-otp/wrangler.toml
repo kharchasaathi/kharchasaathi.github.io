@@ -1,0 +1,25 @@
+name = "kharchasaathi-email-otp-staging"
+main = "src/index.js"
+compatibility_date = "2026-12-08"
+workers_dev = true
+
+# The existing D1 resource is currently reserved for isolated staging tests.
+# Its historical name contains "-prod"; do not connect it to live signup.
+[[d1_databases]]
+binding = "DB"
+database_name = "kharchasaathi-email-otp-prod"
+database_id = "95bb478f-458a-42d8-b7b5-4cd7405fa444"
+
+[env.staging]
+name = "kharchasaathi-email-otp-staging"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "kharchasaathi-email-otp-prod"
+database_id = "95bb478f-458a-42d8-b7b5-4cd7405fa444"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[env.staging.triggers]
+crons = ["*/15 * * * *"]

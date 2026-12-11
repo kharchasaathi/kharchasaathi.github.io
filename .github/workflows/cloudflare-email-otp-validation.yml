@@ -1,0 +1,43 @@
+name: Cloudflare Email OTP Worker Validation
+
+on:
+  pull_request:
+    paths:
+      - "workers/email-otp/**"
+      - "scripts/validate-otp-signup.mjs"
+      - "js/email-otp-config.js"
+      - "js/firebase.js"
+      - "signup.html"
+      - ".github/workflows/cloudflare-email-otp-validation.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "workers/email-otp/**"
+      - "scripts/validate-otp-signup.mjs"
+      - "js/email-otp-config.js"
+      - "js/firebase.js"
+      - "signup.html"
+      - ".github/workflows/cloudflare-email-otp-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Check Worker JavaScript syntax
+        run: node --check workers/email-otp/src/index.js
+      - name: Run Worker behavior and lifecycle tests
+        working-directory: workers/email-otp
+        run: npm test
+      - name: Validate signup integration
+        run: node scripts/validate-otp-signup.mjs
+      - name: Validate D1 schema
+        run: test -s workers/email-otp/schema.sql

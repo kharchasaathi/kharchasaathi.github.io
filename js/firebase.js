@@ -382,9 +382,16 @@ window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
           .httpsCallable("claimVerifiedPhone")({phone:verifiedPhone});
         if(!claim.data?.phoneVerified) throw new Error("Mobile verification could not be linked to this account.");
       }else if(verifiedEmail){
-        const claim = await firebase.app().functions("asia-south1")
-          .httpsCallable("claimVerifiedEmail")({email:verifiedEmail});
-        if(!claim.data?.emailVerified) throw new Error("Email verification could not be linked to this account.");
+        const endpoint = window.KS_EMAIL_OTP_WORKER_URL;
+        if(!endpoint) throw new Error("Email OTP service is not configured.");
+        const idToken = await user.getIdToken(true);
+        const response = await fetch(endpoint.replace(/\/$/,"") + "/claim", {
+          method: "POST",
+          headers: { "content-type": "application/json", "authorization": "Bearer " + idToken },
+          body: JSON.stringify({})
+        });
+        const claim = await response.json().catch(() => ({}));
+        if(!response.ok || !claim.emailVerified) throw new Error(claim.error || "Email verification could not be linked to this account.");
       }else{
         throw new Error("Complete one verification method before creating the account.");
       }
