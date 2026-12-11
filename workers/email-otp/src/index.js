@@ -111,7 +111,7 @@ async function sendOtp(request, env) {
     "VALUES (?, ?, ?, ?, 0, 'pending', NULL, NULL) " +
     "ON CONFLICT(email) DO UPDATE SET otp_hash=excluded.otp_hash, created_at=excluded.created_at, " +
     "expires_at=excluded.expires_at, attempts=0, delivery='pending', verified_at=NULL, claimed_uid=NULL " +
-    "WHERE email_otp_challenges.created_at <= ? RETURNING email")
+    "WHERE email_otp_challenges.created_at <= ? RETURNING email, created_at")
     .bind(email, digest, now, now + 300000, now - 60000).first();
   if (!challenge) return [429, { error: "RESEND_WAIT" }];
   const mail = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -125,10 +125,12 @@ async function sendOtp(request, env) {
     })
   });
   if (!mail.ok) {
-    await env.DB.prepare("UPDATE email_otp_challenges SET delivery='failed' WHERE email=?").bind(email).run();
+    await env.DB.prepare("UPDATE email_otp_challenges SET delivery='failed' WHERE email=? AND created_at=? AND otp_hash=?")
+      .bind(email, challenge.created_at, digest).run();
     return [503, { error: "DELIVERY_UNAVAILABLE" }];
   }
-  await env.DB.prepare("UPDATE email_otp_challenges SET delivery='accepted' WHERE email=?").bind(email).run();
+  await env.DB.prepare("UPDATE email_otp_challenges SET delivery='accepted' WHERE email=? AND created_at=? AND otp_hash=?")
+    .bind(email, challenge.created_at, digest).run();
   return [200, { success: true, expiresInSeconds: 300, resendAfterSeconds: 60 }];
 }
 async function verifyOtp(request, env) {
@@ -171,6 +173,14 @@ async function claimOtp(request, env) {
   return [200, { success: true, emailVerified: true }];
 }
 export default {
+  async scheduled(_controller, env, ctx) {
+    // Keep only unexpired challenges and the last 24 hours of rate-limit state.
+    // The predicates deliberately preserve every active challenge.
+    ctx.waitUntil(Promise.all([
+      env.DB.prepare("DELETE FROM email_otp_challenges WHERE expires_at <= ?").bind(Date.now()).run(),
+      env.DB.prepare("DELETE FROM otp_rate_limits WHERE window_start < ?").bind(Date.now() - 86400000).run()
+    ]));
+  },
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin, env) });
