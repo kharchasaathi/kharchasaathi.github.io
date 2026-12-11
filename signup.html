@@ -182,6 +182,10 @@ channelInputs.forEach(x=>x.addEventListener("change",()=>{
  qs("#sendOtpBtn").disabled=false;qs("#sendOtpBtn").textContent="Send WhatsApp OTP";
  qs("#sendEmailOtpBtn").disabled=false;qs("#sendEmailOtpBtn").textContent="Send Email OTP";
 }));
+if(selectedChannel()==="email"){
+ qs("#emailOtpPanel").hidden=false;
+ qs("#phonePanel").hidden=true;
+}
 qs("#emailOtp").addEventListener("input",()=>{qs("#emailOtp").value=qs("#emailOtp").value.replace(/[^0-9]/g,"").slice(0,6);});
 function emailMessage(t,color="#475569"){qs("#emailMsg").textContent=t;qs("#emailMsg").style.color=color;}
 qs("#sendEmailOtpBtn").addEventListener("click",async()=>{
