@@ -96,8 +96,11 @@ test("send creates a short-lived challenge and returns no OTP in response", asyn
     assert.equal(body.otp, undefined);
     assert.match(deliveredCode, /^\d{6}$/);
     assert.equal(DB.challenges.get("test@example.com").delivery, "accepted");
-    const verified = await worker.fetch(req("/verify", { email: "test@example.com", otp: deliveredCode }), envFor(DB));
-    assert.equal(verified.status, 200);
+    const concurrent = await Promise.all([
+      worker.fetch(req("/verify", { email: "test@example.com", otp: deliveredCode }), envFor(DB)),
+      worker.fetch(req("/verify", { email: "test@example.com", otp: deliveredCode }), envFor(DB))
+    ]);
+    assert.deepEqual(concurrent.map(x => x.status).sort(), [200, 409]);
     const replay = await worker.fetch(req("/verify", { email: "test@example.com", otp: deliveredCode }), envFor(DB));
     assert.equal(replay.status, 409);
     assert.equal((await replay.json()).error, "CODE_ALREADY_USED");
@@ -202,5 +205,18 @@ test("claim validates Firebase token and never restores caller custom claims", a
     assert.equal(response.status, 200);
     assert.deepEqual(updateBody, { localId: "test-uid", emailVerified: true });
     assert.equal("customAttributes" in updateBody, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("expired codes cannot be verified", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("{}", { status: 201 });
+  try {
+    const DB = new MemoryD1(), env = envFor(DB);
+    await worker.fetch(req("/send", { email: "expired@example.com" }), env);
+    DB.challenges.get("expired@example.com").expires_at = Date.now() - 1;
+    const response = await worker.fetch(req("/verify", { email: "expired@example.com", otp: "123456" }), env);
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).error, "CODE_EXPIRED");
   } finally { globalThis.fetch = originalFetch; }
 });
