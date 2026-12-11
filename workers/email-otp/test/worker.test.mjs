@@ -163,9 +163,9 @@ test("claim validates Firebase token and never restores caller custom claims", a
   const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
   jwk.kid = "test-key";
   const privateDer = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
-  const privatePem = "-----BEGIN PRIVATE KEY-----\\n" +
-    Buffer.from(privateDer).toString("base64").match(/.{1,64}/g).join("\\n") +
-    "\\n-----END PRIVATE KEY-----";
+  const privatePem = "-----BEGIN PRIVATE KEY-----\n" +
+    Buffer.from(privateDer).toString("base64").match(/.{1,64}/g).join("\n") +
+    "\n-----END PRIVATE KEY-----";
   const now = Math.floor(Date.now() / 1000);
   const claims = {
     aud: "staging-project", iss: "https://securetoken.google.com/staging-project",
