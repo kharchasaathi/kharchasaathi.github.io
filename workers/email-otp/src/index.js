@@ -103,16 +103,17 @@ async function sendOtp(request, env) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   if (!await incrementLimit(env.DB, "ip:" + await hmac(ip, env.OTP_HASH_SECRET), 20, 3600000)) return [429, { error: "RATE_LIMITED" }];
   if (!await incrementLimit(env.DB, "email:" + await hmac(email, env.OTP_HASH_SECRET), 3, 3600000)) return [429, { error: "RATE_LIMITED" }];
-  const existing = await env.DB.prepare("SELECT created_at FROM email_otp_challenges WHERE email = ?").bind(email).first();
-  if (existing && Date.now() - Number(existing.created_at) < 60000) return [429, { error: "RESEND_WAIT" }];
   const code = String(otpCode()).padStart(6, "0");
   const digest = await hmac(email + ":" + code, env.OTP_HASH_SECRET);
   const now = Date.now();
-  await env.DB.prepare(`INSERT INTO email_otp_challenges (email, otp_hash, created_at, expires_at, attempts, delivery, verified_at, claimed_uid)
-    VALUES (?, ?, ?, ?, 0, 'pending', NULL, NULL)
-    ON CONFLICT(email) DO UPDATE SET otp_hash=excluded.otp_hash, created_at=excluded.created_at,
-    expires_at=excluded.expires_at, attempts=0, delivery='pending', verified_at=NULL, claimed_uid=NULL`)
-    .bind(email, digest, now, now + 300000).run();
+  // Conditional UPSERT enforces the resend cooldown atomically under concurrency.
+  const challenge = await env.DB.prepare("INSERT INTO email_otp_challenges (email, otp_hash, created_at, expires_at, attempts, delivery, verified_at, claimed_uid) " +
+    "VALUES (?, ?, ?, ?, 0, 'pending', NULL, NULL) " +
+    "ON CONFLICT(email) DO UPDATE SET otp_hash=excluded.otp_hash, created_at=excluded.created_at, " +
+    "expires_at=excluded.expires_at, attempts=0, delivery='pending', verified_at=NULL, claimed_uid=NULL " +
+    "WHERE email_otp_challenges.created_at <= ? RETURNING email")
+    .bind(email, digest, now, now + 300000, now - 60000).first();
+  if (!challenge) return [429, { error: "RESEND_WAIT" }];
   const mail = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json", "accept": "application/json" },
