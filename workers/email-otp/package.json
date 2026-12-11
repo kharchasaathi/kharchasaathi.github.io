@@ -1,7 +1,9 @@
 {
   "name": "kharchasaathi-cloudflare-email-otp",
   "private": true,
+  "type": "module",
   "scripts": {
-    "check": "node --check src/index.js"
+    "check": "node --check src/index.js",
+    "test": "node --test test/*.test.mjs"
   }
 }
