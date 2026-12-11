@@ -20,3 +20,6 @@ database_id = "95bb478f-458a-42d8-b7b5-4cd7405fa444"
 
 [triggers]
 crons = ["*/15 * * * *"]
+
+[env.staging.triggers]
+crons = ["*/15 * * * *"]
