@@ -102,7 +102,7 @@ test("wrong codes are capped at five attempts", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (_url, options) => {
     const payload = JSON.parse(options.body);
-    const actual = payload.textContent.match(/code is (\\d{6})/)[1];
+    const actual = payload.textContent.match(/code is (\d{6})/)[1];
     globalThis.__testWrongCode = actual === "000000" ? "000001" : "000000";
     return new Response("{}", { status: 201 });
   };
