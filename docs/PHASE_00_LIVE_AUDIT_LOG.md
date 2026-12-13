@@ -478,3 +478,55 @@ No Firestore Rules, Auth settings, App Check settings, production data, Cloudfla
 - Current open PR inventory: #103, #104, #101, #99, #96 (draft), #95 (draft), #92 (draft), #91 and #65. No bulk merge or closure is authorized. PR #103 is still open; its OTP implementation is not deployed and the previously documented security/test/staging blockers remain assigned to Phase 08.
 - GitHub repository baseline and branch protection: PASS. Exact-main deployment workflows: PASS. This proves workflow completion only; it does not prove live user flows, Firebase deployed Rules version, Auth/App Check configuration, Cloudflare Worker/D1/R2 readiness, or JioMart staging isolation.
 - Phase 00 overall remains BLOCKED / AUDITING pending the remaining external-console and live functional evidence. No application code, production Firebase configuration, Cloudflare resources, secrets, user data or billing settings were changed by this audit update.
+
+
+## 22. Live Phase 00 refresh — 2026-12-13
+
+### GitHub baseline and protection
+- Live GitHub API confirms default branch `main`, current SHA `7c107474dd416d3548634d459294dd536ce734ea`.
+- Main branch protection API reports `protected=true`. Prior owner screenshot and API evidence record PR-only merges, required `validate-business-modules`, branch up-to-date requirement, conversation resolution, no bypass, force-push disabled and deletion disabled.
+- Exact-current-main Firebase Hosting run [#48553987663](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48553987663) completed SUCCESS for the exact main SHA.
+- Exact-current-main GitHub Pages run [#48553985008](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48553985008) completed SUCCESS for the exact main SHA.
+- The latest recent Business Modules Validation runs #49141110499, #49141100223 and #49141048144 succeeded on PR #109 documentation branch commits. Worker validation run #48713062949 succeeded on PR #103 head `66d6a1827b03adffe5a3a0d8681053a9f5a742b8`. These are PR-branch CI results, not main deployment or live end-to-end proof.
+- Current open PR inventory: #109 (fixed infrastructure decisions), #108 (Phase 00 baseline docs), #104 (service responsibility docs), #103 (Email OTP Worker), #101, #99, #96 draft, #95 draft, #92 draft, #91 and #65. No bulk merge/close. #108/#109 are documentation changes not yet on main; #104 and older documentation PRs require overlap/staleness review.
+
+### Live website
+- Public URL `https://kharchasaathi.in` responded to web retrieval with the KharchaSaathi landing page and Business Manager link. The retrieved index was last crawled five months ago, so it is not fresh interactive browser evidence. Login, dashboard, Stock, Sales, Khata, Ledger, mobile scrolling and authenticated flows remain NOT TESTED in this audit.
+
+### JioMart staging Firebase project — owner screenshots
+- Owner selected Firebase project `jiomart-digital` and opened its Storage product page.
+- Storage screen displayed that Storage requires a billing account (Blaze) upgrade and offered an “Upgrade project” action. No Files tab/object listing was available in the screenshot. This is evidence that Firebase Storage is not currently available on the displayed Spark project; it is not evidence about Firestore files or object contents.
+- No Firebase Storage upgrade was performed. No Storage objects were deleted.
+- Still not inventoried: Authentication users/providers, Firestore collections/documents/rules/indexes, Hosting sites/domains/releases, registered apps, service accounts/IAM, extensions, billing and other enabled products. The GitHub JioMart repository cleanup did not delete any Firebase resources or historical Git commits.
+- Do not delete the Firebase project, Firestore data, Auth users, Hosting sites, Rules, indexes, service accounts or other resources. First gather a non-destructive inventory, identify exact targets and obtain explicit owner approval for each destructive cleanup scope.
+
+### Cloudflare resources
+- Prior owner screenshots showed Workers & Pages “No projects found” in the displayed account, and R2 Overview showed no bucket and 0 B stored for the selected view. Treat these as screenshot observations, not an account-wide inventory until account context and selectors are confirmed.
+- Existing D1 database `kharchasaathi-email-otp-prod` ID `95bb478f-458a-42d8-b7b5-4cd7405fa444` has owner-observed OTP challenge/rate-limit tables and schema. The console's `PRAGMA integrity_check` returned `SQLITE_AUTH`; integrity remains NOT VERIFIED, not PASS and not evidence of corruption.
+- Need exact account-context verification, complete Worker inventory, D1 bindings/environment mapping, R2 buckets/tokens/CORS/lifecycle, and proof that no staging Worker or D1 is connected to production. Do not create paid resources or configure secrets during this inventory.
+
+### Production/staging configuration
+- Current main `.firebaserc` default project is `kharchasaathi-main`; it has no `jiomart-digital` staging alias.
+- Current `firebase.json` defines Functions source `functions` (Node.js 22), Hosting public root `.`, Firestore Rules path `firestore.rules`, and Firestore emulator port 8080.
+- The production deploy workflows are tied to main pushes. Do not merge or push changes that could deploy production until the exact deployment targets and workflow conditions are reviewed. No staging config or deployment is claimed.
+
+### Phase 00 gate matrix — current
+| Gate | Status | Evidence / remaining work |
+|---|---|---|
+| Latest main SHA | PASS | `7c107474dd416d3548634d459294dd536ce734ea` |
+| Main branch protection | PASS | API `protected=true` and prior owner/API evidence |
+| Exact-main Firebase Hosting | PASS | #48553987663 |
+| Exact-main GitHub Pages | PASS | #48553985008 |
+| Open PR inventory | PASS (inventory only) | 11 open PRs enumerated; disposition still pending |
+| PR branch CI | PASS (scoped) | #109 business validation runs; #103 Worker validation run #48713062949 |
+| Fresh interactive live-site QA | NOT TESTED | Need current device/browser walkthrough of public pages and authenticated business flows |
+| JioMart Firebase Auth inventory | NOT TESTED | Need Auth users/providers/settings screenshots |
+| JioMart Firestore inventory | NOT TESTED | Need collection/data/rules/index inventory; no edits/deletes |
+| JioMart Hosting inventory | NOT TESTED | Need sites/domains/releases/deployment target inventory |
+| JioMart project/apps/IAM inventory | NOT TESTED | Need project settings, registered apps, service accounts/permissions, extensions and billing context |
+| Firebase Storage on JioMart | NOT AVAILABLE (screenshot) | Blaze upgrade required; no bucket file listing available; do not upgrade |
+| Cloudflare Worker/D1/R2 full inventory | PARTIAL | Worker “No projects found”; R2 no bucket; D1 schema observed but integrity NOT VERIFIED and binding/account context pending |
+| Production/staging isolation | BLOCKED | Main config points to production; no verified staging alias/target/Worker binding/secrets yet |
+| PR/documentation disposition | IN_PROGRESS | #108/#109 open; #104 and older PRs need overlap/stale review |
+
+**Conclusion: Phase 00 remains BLOCKED / AUDITING — NOT COMPLETED.** GitHub baseline, protection and exact-main deployment checks are verified. External Firebase inventory, complete Cloudflare inventory, production/staging isolation and fresh live functional QA remain exit blockers. Do not start Phase 01 implementation until these Phase 00 gates are closed. No Firebase resources, Cloudflare resources, secrets, billing settings or production data were changed by this audit.
