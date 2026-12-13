@@ -98,3 +98,14 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 - The root `/users/{userId}` document is owner-writable; protect trusted entitlement/admin fields in Phase 01 through backend/Rules design, not by weakening UID ownership.
 - Do not ask the owner to repeat already supplied Firebase screenshots. Do not edit or publish production Rules during Phase 00.
 - Phase 00 is still BLOCKED by remaining Firebase Auth/App Check and deployed Rules evidence, full Cloudflare account inventory, complete non-destructive JioMart staging inventory/isolation, and live website functional QA. Finish those gates before Phase 01 implementation.
+
+
+## Latest Phase 00 status — live refresh 2026-12-13
+- Current main SHA: `7c107474dd416d3548634d459294dd536ce734ea`; main protection API `protected=true`.
+- Exact-main Firebase Hosting run #48553987663 and GitHub Pages run #48553985008 both SUCCESS on the exact SHA.
+- Current open PRs: #109, #108, #104, #103, #101, #99, #96 draft, #95 draft, #92 draft, #91, #65. Review documentation overlap; no bulk merge/close.
+- JioMart Firebase project screenshot: Storage requires Blaze upgrade; do not upgrade. Auth, Firestore, Hosting, Rules, indexes, apps, IAM and billing inventory remain incomplete. Do not delete resources.
+- Cloudflare screenshots: Workers & Pages showed no projects; R2 showed no bucket/0 B in selected view. D1 schema exists, but integrity_check returned SQLITE_AUTH and Worker binding/account-wide inventory remain unverified.
+- Current main `.firebaserc` defaults to `kharchasaathi-main`; no `jiomart-digital` staging alias. Do not deploy staging until all targets/secrets/rules are isolated.
+- Fresh interactive live website/business-flow QA remains NOT TESTED; public landing page retrieval is stale and insufficient.
+- **Phase 00 is BLOCKED / NOT COMPLETED. Do not begin Phase 01 implementation until the external Firebase/Cloudflare/JioMart inventory, staging isolation, live QA and PR disposition gates pass.**
