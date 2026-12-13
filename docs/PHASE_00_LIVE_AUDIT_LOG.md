@@ -530,3 +530,11 @@ No Firestore Rules, Auth settings, App Check settings, production data, Cloudfla
 | PR/documentation disposition | IN_PROGRESS | #108/#109 open; #104 and older PRs need overlap/stale review |
 
 **Conclusion: Phase 00 remains BLOCKED / AUDITING — NOT COMPLETED.** GitHub baseline, protection and exact-main deployment checks are verified. External Firebase inventory, complete Cloudflare inventory, production/staging isolation and fresh live functional QA remain exit blockers. Do not start Phase 01 implementation until these Phase 00 gates are closed. No Firebase resources, Cloudflare resources, secrets, billing settings or production data were changed by this audit.
+
+
+### Firebase Authentication — owner screenshot evidence (2026-12-13)
+- In Firebase Console project selector, screenshot shows project `jiomart-digital`, Authentication → Users.
+- The Users table displays exactly **1 user** on page 1 of 1 (1–1 of 1), with an email/password provider icon visible. Email and UID are partially masked in the screenshot; do not copy or expose them.
+- This proves at least one Auth account exists in the selected project. It does not establish whether the account is a JioMart test/admin account or whether it is used by any current app. Do not delete or modify it.
+- Sign-in method/provider configuration, authorized domains, templates, usage, project-level Auth settings, and linked application dependencies remain to be inventoried.
+- Next evidence requested: Authentication → Sign-in method screenshot. Continue non-destructively.
