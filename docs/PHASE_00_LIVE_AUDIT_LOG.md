@@ -538,3 +538,9 @@ No Firestore Rules, Auth settings, App Check settings, production data, Cloudfla
 - This proves at least one Auth account exists in the selected project. It does not establish whether the account is a JioMart test/admin account or whether it is used by any current app. Do not delete or modify it.
 - Sign-in method/provider configuration, authorized domains, templates, usage, project-level Auth settings, and linked application dependencies remain to be inventoried.
 - Next evidence requested: Authentication → Sign-in method screenshot. Continue non-destructively.
+
+
+### Firebase Authentication user ownership clarification — owner confirmation (2026-12-13)
+- Owner confirms the single account shown in the `jiomart-digital` Authentication Users screenshot is their own account and was created only for testing; owner states it contains no data.
+- This is owner-provided context, not independently verified account metadata. Keep the account intact during the non-destructive Phase 00 inventory. If cleanup is later requested, confirm the exact account and impact before deleting it.
+- The separate `Sign-in method` provider configuration screen has not yet been captured; enabled provider inventory remains pending.
