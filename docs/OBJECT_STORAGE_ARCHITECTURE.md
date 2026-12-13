@@ -1,5 +1,17 @@
 # KHARCHASAATHI — Object Storage Architecture (R2 / B2 / AWS S3)
 
+> **Separation rule:** This document covers application file/object storage only. It does not define Email OTP storage or delivery. Email OTP uses Cloudflare Worker + D1 + Brevo transactional Email API v3 as recorded in `docs/FIXED_INFRASTRUCTURE_AND_STAGING_DECISIONS.md`. D1 is not a file store; R2 is not an OTP store or email sender. Firebase Storage is not selected and must not be enabled/upgraded for this architecture.
+
+Last updated: 2026-12-13
+
+## Owner-confirmed provider roles
+- Cloudflare R2: primary private object/file storage.
+- Backblaze B2: optional selective backup for approved critical objects; no automatic replication.
+- AWS S3: future/optional provider; no provisioning or charges without explicit owner approval.
+- Firebase Auth + Firestore: identity and structured business/transaction data; Firestore stores UID-scoped file metadata, while R2 stores file bytes.
+- Keep R2 private and use server-authorized short-lived signed URLs and UID-derived object paths.
+
+
 Last updated: 2026-12-07
 
 ## Decision
