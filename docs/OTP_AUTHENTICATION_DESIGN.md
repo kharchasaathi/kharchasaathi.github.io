@@ -1,31 +1,39 @@
 # KHARCHASAATHI — Email OTP + WhatsApp OTP Authentication
 
-Last updated: 2026-12-07
+> **Architecture authority:** Read `docs/FIXED_INFRASTRUCTURE_AND_STAGING_DECISIONS.md` first. The owner-confirmed Email OTP implementation target is Cloudflare Worker + Cloudflare D1 + Brevo Email API v3. This decision supersedes older references in this document to Brevo SMTP, Firebase Secret Manager or Firebase Functions as the Email OTP delivery runtime. Do not silently revert to those paths.
+
+Last updated: 2026-12-13
+
+## Fixed Email OTP provider responsibilities
+
+- Cloudflare Worker is the server-side OTP API and trusted Firebase integration layer.
+- Cloudflare D1 stores only OTP challenge metadata and rate-limit counters; D1 does not send email.
+- Brevo transactional Email API v3 sends the numeric Email OTP. Use the Brevo API key as a Cloudflare Worker secret; do not substitute SMTP unless the owner explicitly approves a design change.
+- Keep the OTP HMAC secret and Brevo API key in the correct Worker environment's secrets. GitHub repository secrets do not automatically become Cloudflare Worker secrets.
+- Staging Worker and D1 bindings must be isolated from production. Verify the existing D1 database `kharchasaathi-email-otp-prod` before reuse; its name is not proof that it is safe as a staging database.
+- Firebase Auth remains the identity system. Worker-side Firebase token verification and trusted claim updates must be server-side; clients cannot self-assert verification claims.
+- R2 is unrelated to OTP challenge storage/delivery. Firebase Storage and Firebase Cloud Functions are not part of this selected Email OTP delivery architecture.
 
 ## Approved signup choices
 
 Signup presents two mutually exclusive verification routes:
 
 1. **WhatsApp OTP (mobile verification):** direct Meta WhatsApp Business Platform Cloud API using an approved Authentication template. No Firebase Phone Authentication is used. WhatsApp delivery failure does not trigger SMS.
-2. **Numeric Email OTP (email verification alternative):** six-digit code delivered through Brevo SMTP. Firebase's standard email action link is not represented as an OTP.
+2. **Numeric Email OTP (email verification alternative):** six-digit code delivered through Brevo transactional Email API v3 via Cloudflare Worker.
 
 The user chooses one route during signup; the two routes are alternatives, not a two-step requirement. WhatsApp verification sets the trusted `phoneVerified` claim and allows the account to proceed without a second Firebase email action link. Numeric Email OTP marks Firebase `emailVerified=true`. Ordinary sign-in for an already verified account does not require another OTP.
 
-## Email OTP
+## Email OTP security rules
 
-- Provider: Brevo SMTP relay.
 - Application generates a cryptographically random six-digit code.
-- HMAC-SHA256 digest only is stored; raw OTP is never written to Firestore.
+- HMAC-SHA256 digest only is stored; raw OTP is never written to D1, Firestore or logs.
 - Five-minute expiry, one-time use, five failed-attempt limit.
 - 60-second resend cooldown; maximum three sends per email per hour.
 - Maximum twenty sends per network IP per hour.
 - Successful claim is bound to the newly created Firebase UID and marks Firebase Auth `emailVerified=true`.
 - It does not set `phoneVerified`.
 - The WhatsApp route does not mark the email address as verified; the auth guard accepts the trusted `phoneVerified` claim as the alternative signup proof.
-- SMTP credentials and HMAC secret are stored in Firebase Secret Manager only.
-
-Brevo's published Free plan currently includes 300 email sends per day, including transactional emails; daily quota is not a guaranteed delivery SLA. Review the live plan before public rollout:
-https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan
+- Worker must validate Firebase token signature, issuer, audience and expiry before any trusted claim mutation. Never copy arbitrary caller-provided custom claims.
 
 ## WhatsApp OTP
 
@@ -51,15 +59,12 @@ Official Meta references:
 - Existing 14-day customer trial initialization remains unchanged. The seven-day SaaS target is not silently applied.
 - OTP verification does not alter historical business data, customer Khata, Daily Ledger, financial calculations or existing UIDs.
 
-## Required secrets
+## Required Cloudflare Worker secrets
 
 Email OTP:
+- `BREVO_API_KEY` — Brevo transactional Email API v3 key.
 - `OTP_HASH_SECRET` — high-entropy random secret, at least 32 bytes.
-- `EMAIL_SMTP_HOST` — Brevo SMTP relay host.
-- `EMAIL_SMTP_PORT` — 587 (STARTTLS) or 465 (TLS).
-- `EMAIL_SMTP_USER` — Brevo SMTP login.
-- `EMAIL_SMTP_PASS` — dedicated Brevo SMTP key, not the Brevo API key.
-- `EMAIL_FROM` — verified sender on the authenticated KharchaSaathi domain.
+- Sender identity — verified KharchaSaathi sender/domain configured in the Worker environment.
 
 WhatsApp OTP:
 - `OTP_HASH_SECRET` — same OTP HMAC secret, never reuse provider credentials.
@@ -69,12 +74,14 @@ WhatsApp OTP:
 - `META_WA_LANGUAGE`
 - `META_GRAPH_API_VERSION`
 
-Configure secrets only in the intended KharchaSaathi staging project's Secret Manager. Do not paste values into chat, screenshots, GitHub or browser code.
+Configure secrets only in the intended KharchaSaathi staging Worker environment. Do not paste values into chat, screenshots, GitHub source or browser code. A GitHub Actions secret is not automatically a Worker secret.
 
 ## Not yet complete
 
-- Brevo account/sender-domain verification and SMTP secret configuration are owner actions.
-- Meta Business/WABA/phone/template approval and token configuration are owner actions.
-- Real delivery tests have not been performed; no production credentials, messages, billing or deployment were changed.
+- Confirm the selected D1 database contains only intended OTP schema/test data and bind a staging-only D1 database/environment after isolation is proven.
+- Cloudflare Worker deployment, environment bindings and Worker secrets must be verified; a repository commit is not a deployed Worker.
+- Brevo sender/domain verification and API delivery tests remain owner/setup tasks.
+- Meta Business/WABA/phone/template approval and token configuration are owner/setup tasks.
+- Real delivery tests have not been performed; no production credentials, messages, billing or deployment are implied.
 - Firebase App Check is not yet enforced. Register and verify the actual web app, then stage App Check enforcement before public launch.
-- Staging Functions deployment, email inbox/spam tests, WhatsApp recipient delivery, abuse/rate-limit tests, signup/login/password-reset regression and provider billing reconciliation remain required.
+- Staging email inbox/spam tests, WhatsApp recipient delivery, abuse/rate-limit tests, signup/login/password-reset regression and provider billing reconciliation remain required.
