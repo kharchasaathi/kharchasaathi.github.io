@@ -170,3 +170,22 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - Live open PR inventory: #103, #104, #101, #99, #96 (draft), #95 (draft), #92 (draft), #91 and #65. Inventory only; no bulk merge/close. PR #103 remains open and its OTP security/deployment blockers remain recorded for Phase 08; no OTP is deployed.
 - Combined commit status endpoint currently returns no legacy status objects; the required GitHub Actions check is enforced through branch protection and was independently evidenced on the PR #107 exact head. Do not interpret the empty legacy status array as a failed check.
 - GitHub Phase 00 baseline, protection and hosting workflow evidence: PASS. This does not complete Phase 00 overall; external Firebase/Cloudflare/JioMart and live functional evidence remain open.
+
+
+## Current work cycle — 2026-12-13 (live Phase 00 refresh)
+
+| Date | Phase | Task | Status | Evidence / next action |
+|---|---|---|---|---|
+| 2026-12-13 | 00 | Current GitHub main baseline | PASS | Main SHA `7c107474dd416d3548634d459294dd536ce734ea` |
+| 2026-12-13 | 00 | Main branch protection | PASS | GitHub API `protected=true`; prior owner screenshot/API confirms PR-only, required `validate-business-modules`, up-to-date branch, conversation resolution, no bypass/force-push/deletion |
+| 2026-12-13 | 00 | Exact-main Firebase Hosting | PASS | Run [#48553987663](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48553987663), SUCCESS on exact main SHA |
+| 2026-12-13 | 00 | Exact-main GitHub Pages | PASS | Run [#48553985008](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48553985008), SUCCESS on exact main SHA |
+| 2026-12-13 | 00 | Current PR inventory | PASS (inventory only) | 10 open: #109, #108, #104, #103, #101, #99, #96 draft, #95 draft, #92 draft, #91, #65. No bulk merge/close. Review overlaps and stale PRs individually. |
+| 2026-12-13 | 00 | GitHub Actions recent validation | PARTIAL | Latest Business Modules Validation runs #49141110499, #49141100223, #49141048144 SUCCESS on PR #109 commits; Worker validation #48713062949 SUCCESS on PR #103 head `66d6a1827b03adffe5a3a0d8681053a9f5a742b8`. These are PR-branch CI, not deployment or live E2E. |
+| 2026-12-13 | 00 | Public website availability | PARTIAL / STALE EVIDENCE | URL responds in web retrieval, but retrieved crawl is dated 5 months ago and only exposes landing page. Fresh interactive browser/device QA of login, dashboard and business flows remains NOT TESTED. |
+| 2026-12-13 | 00 | Firebase staging project | BLOCKED / PARTIAL | Owner screenshots identify selected project `jiomart-digital`; Storage page states Blaze upgrade required and no Files view is available. Auth users, Firestore collections/data, Hosting sites/domains, Rules, indexes, apps and service accounts have not yet been inventoried. Do not delete anything. |
+| 2026-12-13 | 00 | Cloudflare inventory | PARTIAL | Prior owner screenshots: Workers & Pages displayed “No projects found”; R2 displayed no bucket and 0 B stored. D1 `kharchasaathi-email-otp-prod` schema/tables observed; integrity check returned SQLITE_AUTH, therefore NOT VERIFIED. Account context, complete Worker/D1/R2 bindings, tokens and environment isolation still need evidence. |
+| 2026-12-13 | 00 | Production/staging configuration separation | BLOCKED | Main `.firebaserc` defaults to `kharchasaathi-main`; no `jiomart-digital` staging alias in main `.firebaserc`. `firebase.json` includes Functions source and Hosting public root. Do not change config or deploy until staging target, secrets, Rules and hosting isolation are verified. |
+| 2026-12-13 | 00 | Documentation PR consolidation | IN_PROGRESS | #108 Phase 00 baseline docs and #109 fixed architecture decisions are open/mergeable; #104 and older docs PRs overlap or contain stale notes. Review and reconcile without bulk merge. Main remains unchanged. |
+
+**Phase 00 overall: BLOCKED / AUDITING — NOT COMPLETED.** GitHub baseline, branch protection and exact-main deployment workflows pass. Remaining blockers are fresh live website functional QA, full non-destructive `jiomart-digital` Firebase inventory, Cloudflare account/resource/binding inventory, staging/production isolation proof, and documentation PR disposition/final exit review. Do not begin Phase 01 implementation until these Phase 00 gates are closed. Phase 01 findings remain recorded as handoff risks only.
