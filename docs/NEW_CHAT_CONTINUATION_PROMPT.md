@@ -3,25 +3,10 @@
 Continue the existing KharchaSaathi repository and product. Never rebuild from scratch.
 
 ## Read first
-1. `docs/FIXED_INFRASTRUCTURE_AND_STAGING_DECISIONS.md` — owner-confirmed, fixed provider roles and staging boundaries. Do not reopen these decisions without explicit owner request.
-2. `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md` — single master workflow Phase 00–11.
-3. `docs/KHARCHASAATHI_MASTER_PHASE_TRACKER.md` — current verified status and evidence.
-4. `docs/PHASE01_FIREBASE_SECURITY_AUDIT.md` — detailed Phase 01 repository audit.
-5. `docs/RESET_DATA_SAFETY.md` — before reset/backup/destructive work.
-6. `docs/OTP_AUTHENTICATION_DESIGN.md` and `docs/OBJECT_STORAGE_ARCHITECTURE.md` — implementation-specific details; fixed-decision document takes precedence if any conflict exists.
-
-## Owner-confirmed infrastructure decisions — 2026-12-13
-- Production Firebase project remains `kharchasaathi-main`; do not touch it during staging work.
-- Existing Firebase project `jiomart-digital` is selected to be repurposed as isolated KharchaSaathi staging because Firebase project-creation quota is exhausted. Do not delete this Firebase project.
-- GitHub repository `kharchasaathi/jiomart-digital` is retained for staging. JioMart website source files have been removed from its `main` branch; the remaining `README.md` identifies KharchaSaathi Staging. This does not delete Firebase data or Git history.
-- Email OTP: Cloudflare Worker + D1 for OTP challenge/rate-limit metadata + Brevo transactional Email API v3 for sending. D1 does not send email.
-- R2 is a separate private object/file store for uploads/documents/PDFs; it is not used for OTP challenge storage or email delivery.
-- Backblaze B2 is optional selective backup for approved critical objects; AWS S3 is future/optional only. No provisioning or paid upgrades without approval.
-- Firebase Auth + Firestore remain identity and structured business/transaction data. Firebase Storage is not selected; the owner screenshot showed Blaze upgrade required, so do not enable/upgrade it for this architecture.
-- Do not change providers, swap D1/R2 responsibilities, or re-ask the owner to choose these providers unless the owner explicitly reopens the decision.
-- Before reusing `jiomart-digital`, inventory Auth users, Firestore data, Hosting sites/targets, Rules, indexes, registered apps, service accounts and other resources. No deletion of Firebase Auth/Firestore/Hosting/project resources without showing the exact list and getting explicit approval.
-- Existing D1 database `kharchasaathi-email-otp-prod` ID `95bb478f-458a-42d8-b7b5-4cd7405fa444` was previously created and schema observed. Do not recreate it without evidence. Its `prod` name does not make it safe for staging; verify contents and isolation before binding it.
-- GitHub repository secrets are not automatically Cloudflare Worker secrets. Configure Brevo API key and OTP HMAC secret in the intended Worker environment only.
+1. `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md` — single master workflow Phase 00–11.
+2. `docs/KHARCHASAATHI_MASTER_PHASE_TRACKER.md` — current verified status and evidence.
+3. `docs/PHASE01_FIREBASE_SECURITY_AUDIT.md` — detailed Phase 01 repository audit.
+4. `docs/RESET_DATA_SAFETY.md` — before reset/backup/destructive work.
 
 ## Project
 - Repository: https://github.com/kharchasaathi/kharchasaathi.github.io
@@ -32,17 +17,39 @@ Continue the existing KharchaSaathi repository and product. Never rebuild from s
 - Product: Business Manager / Mini ERP / SaaS
 - Target: website and Android app share the same Firebase backend and account identity. The Android app does not require a `www` domain.
 
-## Latest verified baseline (2026-12-10; always re-fetch before work)
-- Main SHA at that audit: `c6fb66693c45146e71cc6fd0c982ec86c64a468d`; a later live fetch returned `7c107474dd416d3548634d459294dd536ce734ea` while preparing this documentation PR. Re-fetch main before any new work.
-- PR #105 Phase 00 audit evidence log was merged/closed at the earlier audit.
-- Earlier observed main deployment workflows: Firebase Hosting run #48386605740 SUCCESS; GitHub Pages run #48386605070 SUCCESS. Re-check current runs.
-- Re-fetch all current PRs, branches, Actions and deployments; do not rely on stale status.
+## Latest verified baseline (2026-12-05; always re-fetch before work)
+- Main SHA: `f8687b091c5612801ea21a0f7234c31fd0a613e9`.
+- PR #93 merged: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/93
+- Business Modules Validation #47490668833 PASS: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490668833
+- Firebase Hosting #47490700367 PASS: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490700367
+- GitHub Pages #47490699621 PASS: https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/47490699621
+- Live website opened successfully on 2026-12-05.
+- Main branch protection was reported disabled at baseline check.
+- PR #92 (OTP design docs) and PR #91 (older baseline/security docs) were open at the baseline check; fetch and reconcile before further work.
+- Historical PR #88 is merged work, not the current main SHA.
 
 ## Phase status
-- Phase 00: AUDITING / BLOCKED until current live Firebase and Cloudflare inventory, staging isolation and live QA are evidenced.
-- Phase 01: AUDITING / APPROVAL_REQUIRED for production changes.
-- Phase 03: IN_PROGRESS — R2/B2/AWS S3 adapter code exists; real provider accounts/buckets/secrets and live upload/restore remain NOT_TESTED.
-- Phase 08: IN_PROGRESS — Worker/D1/Brevo Email OTP architecture is fixed; Worker deployment, staging D1 isolation, real Brevo delivery and signup end-to-end remain NOT_TESTED. WhatsApp OTP remains an alternative route, not an automatic fallback.
+- Phase 00: AUDITING for the 2026-12-07 cycle; the prior 2026-12-05 cycle baseline was completed. Do not mark this cycle complete until its checklist is revalidated.
+- Phase 01: AUDITING / APPROVAL_REQUIRED for production changes. Repository audit and owner-provided Firebase Console screenshot review are recorded, but security fixes, tests and production verification are not complete.
+- Phases 02–07, 09–11: follow tracker status; do not claim completion without evidence.
+- Phase 03: IN_PROGRESS — R2/B2/AWS S3 adapter code, UID-scoped signed URLs, backup/restore callables, metadata Rules and browser client are in PR #102. Real provider accounts/buckets/secrets and live uploads/restores are NOT_TESTED.
+- Phase 08: IN_PROGRESS — Brevo numeric Email OTP and Meta WhatsApp Cloud API OTP are implemented as alternative signup methods. Firebase Phone Auth and automatic SMS/MSG91 fallback are deliberately excluded. Real provider delivery is NOT_TESTED.
+
+## Phase 01 — latest owner-provided Firebase Console evidence
+- Firestore Rules screenshot: authenticated UID-scoped `/users/{userId}/{document=**}` rule and default-deny catch-all; screenshot does not show public `allow true`. Verify current deployed Rules/version before changes.
+- App Check APIs: Firestore and Authentication both Monitoring, 0% verified / 100% unverified at capture.
+- App Check Apps: two Web Apps (`KharchaSaathi Web`, `kharchasaathi-web`) both show Register and no attestation provider. Match their Firebase App IDs with source config before registering.
+- Authentication providers: Email/Password and Google enabled. Phone provider not shown enabled. SMS MFA panel indicated upgrade required; MFA is distinct from first-time phone verification.
+- Authentication Users: 12 visible accounts are testing-only; owner said they may be removed. Do not delete without explicit cleanup confirmation and project verification.
+- Account linking: “Link accounts that use the same email” selected. Implement secure authenticated provider linking; do not merge solely by matching email text.
+- Authorized domains: `localhost`, `kharchasaathi-main.firebaseapp.com`, `kharchasaathi-main.web.app`, `kharchasaathi.in`. No `www.kharchasaathi.in` requirement currently. Android app OAuth identity/config is separate.
+- Password policy, User actions, Blocking functions, activity logging, signup quota, SMS region policy, Fraud Defense, Storage, API restrictions and backend endpoints still need inspection.
+
+## Critical security findings
+- Repository Rules are UID-scoped, but owner can write own root user document including subscription/trial fields such as `plan`, `trialStartedAt`, `trialEndsAt`, `subscriptionActive`. Protect server-owned entitlements using trusted backend and restrictive Rules after field/write-path inventory.
+- No server-trusted Admin custom-claim/Admin SDK authorization was identified in repository audit. Reauthentication is not Admin authorization.
+- No App Check integration or Storage Rules/trusted backend was evidenced in inspected repository files. Live Firebase Console may contain external configuration; inspect rather than assume.
+- App Check should remain Monitoring until correct app registration and verified legitimate requests; do not enforce prematurely.
 
 ## Preserve existing modules and work
 Dashboard, Profile, Categories, Stock/FIFO, Sales, Credit Sales/Collections, Customer Khata, Services, Daily Ledger, Expenses, Withdrawals, opening/closing balances, profit, GST, Finance Bar, Accounting Audit, Firebase Sync, Login/Signup/Password Reset, PWA, Financial Overview and Reset.
@@ -64,9 +71,43 @@ Preserve/regression-test PR #45, #54–#59, #69–#77, #87 and #88; do not rebui
 For every meaningful update include current Phase/task, completed/pending/blocked items, evidence-based progress, branch/SHA, PR, CI run, deployment status, links, next exact action and required owner approval.
 
 ## Next exact work
-1. Finish Phase 00 non-destructive inventory of the `jiomart-digital` Firebase project (Auth, Firestore, Hosting, Rules, indexes, apps and service accounts). Do not delete data before presenting exact targets and receiving approval.
-2. Verify Cloudflare account context, existing Worker(s), D1 database contents/schema, bindings and R2 buckets without creating paid resources.
-3. Reconcile the current Worker source and tests with the fixed Worker + D1 + Brevo API v3 architecture; do not switch back to Firebase Functions/SMTP or use R2 for OTP.
-4. Configure staging-only Worker secrets/bindings after the staging project and D1 isolation are proven; test real email delivery and Firebase UID claim safely.
-5. Continue R2 private file-storage validation separately from OTP. Test UID isolation, upload/download/delete and selective B2 restore only after owner-controlled buckets/secrets are available.
-6. Keep production `kharchasaathi-main` unchanged. No production deployment, paid resources, secret configuration or Rules changes without the required explicit approval.
+1. Finish CI on the latest PR #102 head and fix any failures before merge.
+2. Merge PR #102 into its OTP base branch `feature/otp-whatsapp-primary-email-alternative`, then re-review PR #100 as a combined Email OTP + WhatsApp OTP implementation.
+3. Keep PR #100 and #102 off `main` until the owner approves the production deployment boundary.
+4. Configure Brevo SMTP and Meta WhatsApp Cloud API secrets in the intended isolated KharchaSaathi staging project; test controlled email inboxes and a verified WhatsApp test recipient. Never send secrets in chat.
+5. Create separate KharchaSaathi-owned R2, B2 and AWS S3 buckets only after owner account setup; configure `OBJECT_STORAGE_CONFIG` in staging Secret Manager; test upload/finalize/download/delete, UID isolation, selective backup and restore.
+6. Keep JioMart console inventory closed; do not spend time on more retired-project screenshots. Do not delete JioMart data or deploy to that project unless the owner explicitly asks.
+7. Production deployment, paid resources, secret configuration and any production Rules change remain separate approval gates.
+
+
+## Latest verified status — 2026-12-10 (post PR #105 merge)
+- Current main SHA: `c6fb66693c45146e71cc6fd0c982ec86c64a468d` (re-fetch before any new work).
+- PR #105 Phase 00 audit evidence log is MERGED/CLOSED.
+- Exact current-main deployment workflows: Firebase Hosting run #48386605740 SUCCESS; GitHub Pages run #48386605070 SUCCESS.
+- Current open PRs observed: #104, #103, #101, #99, #96 (draft), #95 (draft), #92 (draft), #91, #65. PR #100 and #102 are merged; PR #105 is merged. Review before any merge/closure; do not bulk-merge.
+- Owner-provided D1 screenshots verify both application table schemas, expiry index, and 0 rows in each table at capture. `PRAGMA integrity_check` returned `SQLITE_AUTH`, so database integrity is NOT VERIFIED. Do not modify or connect this D1 database to production.
+- Cloudflare Workers & Pages showed no projects in the displayed account; R2 showed no bucket. Confirm account context before creating anything.
+- Phase 00 GitHub/docs/deployment tasks are complete, but Phase 00 overall remains BLOCKED until live Firebase Rules/Auth/App Check, full Cloudflare account inventory, complete non-destructive JioMart staging inventory/isolation and live functional QA have evidence.
+- First next action: finish the remaining Phase 00 external-console inventory and update the audit log. Do not start Phase 01 implementation until the Phase 00 exit review passes. Preserve all production/JioMart data and do not create paid resources or deploy OTP Worker without the appropriate explicit gate.
+
+
+## Latest owner-provided Firebase Console evidence — 2026-12-10
+- Correct Google account now selected; Firebase Project Settings confirms project ID `kharchasaathi-main` and Owner access.
+- Firestore Data view loads existing collections. The earlier permission-denied/empty view was a session/account access issue; do not infer data loss.
+- Firestore Rules editor shows UID-scoped ownership, storage metadata client-write denial, and catch-all deny. No public `allow true` appears in the screenshot. Exact published Rules version/timestamp remains unverified.
+- The root `/users/{userId}` document is owner-writable; protect trusted entitlement/admin fields in Phase 01 through backend/Rules design, not by weakening UID ownership.
+- Do not ask the owner to repeat already supplied Firebase screenshots. Do not edit or publish production Rules during Phase 00.
+- Phase 00 is still BLOCKED by remaining Firebase Auth/App Check and deployed Rules evidence, full Cloudflare account inventory, complete non-destructive JioMart staging inventory/isolation, and live website functional QA. Finish those gates before Phase 01 implementation.
+
+
+## Fixed owner-confirmed infrastructure decisions — 2026-12-13
+Read `docs/FIXED_INFRASTRUCTURE_AND_STAGING_DECISIONS.md` first. These decisions are authoritative; do not re-ask or silently change them:
+- Production Firebase: `kharchasaathi-main`; intended isolated staging Firebase: existing `jiomart-digital` (do not delete project).
+- GitHub `kharchasaathi/jiomart-digital` was cleaned of 46 legacy JioMart files; only staging README remains on main. Firebase resources/data were not deleted.
+- Email OTP: Cloudflare Worker + D1 challenge/rate-limit metadata + Brevo transactional Email API v3. D1 does not send email.
+- R2 is separate private file/object storage, not OTP storage or delivery. B2 is selective backup; AWS S3 future optional.
+- Firebase Storage is not selected; screenshot showed Blaze upgrade required. Do not upgrade it.
+- Inventory JioMart Firebase Auth/Firestore/Hosting/Rules/apps before cleanup; no data/resource deletion without exact-list review and approval.
+- Verify D1 `kharchasaathi-email-otp-prod` (ID `95bb478f-458a-42d8-b7b5-4cd7405fa444`) before staging binding; do not recreate without evidence and do not assume the `prod` named DB is safe for staging.
+- GitHub secrets are not Cloudflare Worker secrets; configure secrets in the correct Worker environment.
+
