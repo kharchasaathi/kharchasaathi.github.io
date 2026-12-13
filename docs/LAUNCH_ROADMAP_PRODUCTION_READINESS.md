@@ -1,4 +1,6 @@
 # KHARCHASAATHI — MASTER DEVELOPMENT WORKFLOW
+> **Fixed architecture decisions:** Before planning or executing infrastructure, OTP, storage or staging work, read `docs/FIXED_INFRASTRUCTURE_AND_STAGING_DECISIONS.md`. Its owner-confirmed provider roles are authoritative. Do not reopen or silently change them. If older roadmap text conflicts (for example Firebase Functions/SMTP for Email OTP, or treating R2 as OTP storage), treat that as stale documentation and align implementation to the fixed-decision file.
+
 Last updated: 2026-12-05
 Repository: https://github.com/kharchasaathi/kharchasaathi.github.io
 Website: https://kharchasaathi.in
