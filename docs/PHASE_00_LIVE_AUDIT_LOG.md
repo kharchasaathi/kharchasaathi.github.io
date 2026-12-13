@@ -544,3 +544,11 @@ No Firestore Rules, Auth settings, App Check settings, production data, Cloudfla
 - Owner confirms the single account shown in the `jiomart-digital` Authentication Users screenshot is their own account and was created only for testing; owner states it contains no data.
 - This is owner-provided context, not independently verified account metadata. Keep the account intact during the non-destructive Phase 00 inventory. If cleanup is later requested, confirm the exact account and impact before deleting it.
 - The separate `Sign-in method` provider configuration screen has not yet been captured; enabled provider inventory remains pending.
+
+
+### Firebase Authentication — Sign-in method screenshot evidence (2026-12-13)
+- In project `jiomart-digital`, Authentication → Sign-in method shows **Email/Password: Enabled**.
+- **Google: Disabled**.
+- **SMS Multi-factor Authentication: not enabled**; console presents an “Upgrade to enable” action. This is MFA, not proof that the phone-number sign-in provider is enabled or disabled.
+- No provider settings were changed. Do not enable Google or SMS MFA as part of inventory.
+- Remaining Auth inventory: Templates, Usage, Settings (authorized domains, password policy / account controls where shown), and any other provider rows below the visible screen if present.
