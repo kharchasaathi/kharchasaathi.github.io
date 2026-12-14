@@ -559,3 +559,10 @@ No Firestore Rules, Auth settings, App Check settings, production data, Cloudfla
 - The selected Email address verification template is in English. Sender name is shown as “not provided”; From is `noreply@jiomart-digital.firebaseapp.com`; Reply to is `noreply`. Subject is “Verify your email for %APP_NAME%”. The body contains the default verification action link using the `jiomart-digital.firebaseapp.com` auth action URL.
 - Screenshot only shows the selected verification template. It does not establish the configuration/content of Password reset, Email address change, MFA enrollment, SMS verification or SMTP settings.
 - No template, SMTP, or SMS settings were edited. Inspect remaining templates and SMTP settings only as read-only inventory.
+
+
+### Firebase Authentication — Usage and Settings screenshot evidence (2026-12-15)
+- Usage tab screenshot: Daily Active Users and Monthly Active Users charts both display **No Data** for the shown current billing period (Dec 1–Jan 1, PST). SMS Usage chart also displays **No Data**; total sent/verified values are not populated. This is screenshot evidence for the displayed period only, not proof that the project has never had usage.
+- Settings tab screenshot: User account linking section is selected. The radio option **“Link accounts that use the same email”** is selected. The alternative “Create multiple accounts for each identity provider” is not selected.
+- The screenshot lists additional settings sections: User actions, Blocking functions, User activity logging, Sign-up quota, Password policy, Authorized domains, SMS region policy, and Fraud Defense. Their actual configuration values were not opened or verified.
+- No settings were changed. Continue read-only inspection; do not modify provider/account-linking/security settings during Phase 00 inventory.
