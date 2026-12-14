@@ -1,0 +1,13 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+const root = new URL("../", import.meta.url);
+const rc = JSON.parse(readFileSync(new URL(".firebaserc", root), "utf8"));
+const source = readFileSync(new URL("js/firebase.js", root), "utf8");
+const config = JSON.parse(readFileSync(new URL("firebase.json", root), "utf8"));
+assert.equal(rc.projects?.default, "kharchasaathi-main");
+assert.equal(rc.projects?.staging, "jiomart-digital");
+assert.match(source, /projectId:\s*"jiomart-digital"/);
+assert.match(source, /STAGING safety check failed/);
+assert.match(source, /__KHARCHASAATHI_ENV__ = "STAGING"/);
+assert.equal(config.hosting?.target, "staging");
+console.log("PASS: staging build is isolated from Production and targets jiomart-digital.");
