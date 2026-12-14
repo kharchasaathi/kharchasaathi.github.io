@@ -86,3 +86,13 @@ Remaining:
 - Never deploy with implicit Firebase project selection.
 - Never mark a phase complete without evidence.
 - Report code, CI, merge, cloud configuration, deployment and live functional verification as separate statuses.
+
+
+## Work started on 2026-12-15 after checkpoint creation
+- Created documentation checkpoint PR #110: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/110 (branch `docs/staging-phase00-checkpoint-2026-12-15`; head `cfe85e12e4d0723ca067ef8e94b7e5558b6d4218`). It records screenshots, decisions, current status and continuation instructions. CI run #49388527191 was started; check final result.
+- Created a NEW staging branch from current main, avoiding the stale branch: `staging/kharchasaathi-firebase-bootstrap-2026-12-15`.
+- Staging PR #111: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/111; latest head at creation `d40bd54da552f363dd3d1496b1095efaa403fcc2`.
+- New branch changes only staging branch Firebase client config to `jiomart-digital`, adds a project-ID runtime guard and STAGING markers, retains Production as `.firebaserc` default, adds a staging alias/Hosting target, and adds a GitHub Actions config-isolation validator.
+- Staging config workflow run #49388647972 started on the exact branch head; check final result before treating config validation as PASS.
+- No Firebase Console/Cloud resources changed, no rules deployed, no hosting site created, no Firestore/Auth/Storage data deleted, and no Production settings touched.
+- Next code tasks: add comprehensive Firestore Emulator UID isolation tests against current-main Rules; inspect/adjust the existing staging build for correct current-main dependencies; confirm hosting site creation prerequisites; validate branch in CI. Then, with owner console/CLI session, create the dedicated hosting site and deploy only to explicit `jiomart-digital` after showing exact rules/deployment effects.
