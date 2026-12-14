@@ -98,3 +98,20 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 - The root `/users/{userId}` document is owner-writable; protect trusted entitlement/admin fields in Phase 01 through backend/Rules design, not by weakening UID ownership.
 - Do not ask the owner to repeat already supplied Firebase screenshots. Do not edit or publish production Rules during Phase 00.
 - Phase 00 is still BLOCKED by remaining Firebase Auth/App Check and deployed Rules evidence, full Cloudflare account inventory, complete non-destructive JioMart staging inventory/isolation, and live website functional QA. Finish those gates before Phase 01 implementation.
+
+
+## Staging setup update — 2026-12-15 (owner-confirmed Firebase Console)
+
+- Owner created a second Firebase Hosting site inside the existing Firebase project jiomart-digital; the new site ID is exactly kharchasaathi-staging.
+- Firebase Console screenshot shows the site selector entries jiomart-digital and kharchasaathi-staging; selecting the new site shows domains https://kharchasaathi-staging.web.app and https://kharchasaathi-staging.firebaseapp.com.
+- Hosting site creation is CONFIRMED by owner screenshot. The dashboard still says “Waiting for your first release”; no staging release/deployment has occurred yet.
+- Existing JioMart Hosting site remains separately listed. Creating the new Hosting site did not delete or replace it.
+- Firebase project reuse decision: use jiomart-digital as the isolated KharchaSaathi staging Firebase project because Firebase project creation limits were reached. This is an owner-approved staging use, not permission to erase all JioMart project resources.
+- Critical config finding from live GitHub main source: .firebaserc currently has only projects.default = kharchasaathi-main; firebase.json has one top-level Hosting configuration and no multi-site staging target. Do not run a generic firebase deploy from the repository: the current default alias points to production kharchasaathi-main.
+- Next engineering task: create a staging-only Firebase CLI alias/Hosting target and a separate staging deployment config/workflow that explicitly selects project jiomart-digital and site kharchasaathi-staging. Keep the existing production deployment path unchanged. Add safeguards that fail if the selected project/site is not the staging target.
+- Before any staging deployment, inspect existing .firebaserc, firebase.json, Hosting workflows and repository secrets; ensure the staging workflow cannot deploy Firestore Rules, Functions, or Hosting to production. Prefer deploying Hosting only for this first staging release.
+- Do not put Firebase service-account JSON, API secrets, Brevo keys or other credentials into Git. Configure staging-only secrets through the appropriate GitHub/Cloudflare secret store after confirming exact workflow requirements.
+- JioMart data deletion is NOT authorized by Hosting-site creation. Firestore documents, Authentication users, Storage objects, existing Hosting site/config and other project resources remain untouched unless individually inventoried and explicitly approved for deletion.
+- Current OTP PR #103 remains OPEN and NOT MERGED at latest metadata refresh; head SHA observed 66d6a1827b03adffe5a3a0d8681053a9f5a742b8 (re-fetch before relying on it). It requires isolated staging Firebase credentials, Worker secrets, controlled email delivery and end-to-end signup/claim tests. Do not connect the D1 database whose name includes -prod to live production signup.
+- Current GitHub main SHA at this documentation cycle start: 7c107474dd416d3548634d459294dd536ce734ea (2026-12-10). Main branch protection is enabled with required check validate-business-modules; re-fetch latest SHA before next work.
+- Next exact sequence: (1) add staging-only CLI config/target and a dedicated staging deploy workflow on a feature branch; (2) validate project/site guardrails and CI; (3) obtain owner confirmation of any required staging secrets; (4) deploy Hosting-only to kharchasaathi-staging; (5) open staging URL and test app configuration/auth/data isolation; (6) only then proceed to Worker + Email OTP E2E.
