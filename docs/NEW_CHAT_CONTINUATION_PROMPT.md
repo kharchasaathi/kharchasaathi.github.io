@@ -98,3 +98,10 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 - The root `/users/{userId}` document is owner-writable; protect trusted entitlement/admin fields in Phase 01 through backend/Rules design, not by weakening UID ownership.
 - Do not ask the owner to repeat already supplied Firebase screenshots. Do not edit or publish production Rules during Phase 00.
 - Phase 00 is still BLOCKED by remaining Firebase Auth/App Check and deployed Rules evidence, full Cloudflare account inventory, complete non-destructive JioMart staging inventory/isolation, and live website functional QA. Finish those gates before Phase 01 implementation.
+
+
+## Latest continuation checkpoint — 2026-12-15
+Read `docs/CHAT_CONTINUATION_CHECKPOINT_2026-12-15.md` first for the current Phase 00 evidence, owner-provided JioMart Firebase screenshots, stale staging branch audit, PR #103 status, staging plan, safety boundaries and next exact execution sequence.
+
+Current main SHA observed: `7c107474dd416d3548634d459294dd536ce734ea` (re-fetch before work).
+User direction: treat JioMart as retired; reuse `jiomart-digital` only as KharchaSaathi staging; keep `kharchasaathi-main` untouched; batch-review screenshots; do not delete Firestore/Auth/Hosting/project/repository under the ambiguous term “JioMart files”. Existing staging bootstrap branch is 18 commits ahead / 76 behind main and must not be merged or deployed as-is. Build a fresh staging branch from latest main and re-audit transplanted changes.
