@@ -34,7 +34,9 @@ jobs:
           package-manager-cache: false
 
       - name: Install Firebase CLI
-        run: npm install --global firebase-tools
+        run: |
+          curl -fsSL https://firebase.tools | bash
+          firebase --version
 
       - name: Deploy Firebase Hosting
         run: firebase deploy --only hosting --project kharchasaathi-main
