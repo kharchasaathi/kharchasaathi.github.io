@@ -98,3 +98,14 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 - The root `/users/{userId}` document is owner-writable; protect trusted entitlement/admin fields in Phase 01 through backend/Rules design, not by weakening UID ownership.
 - Do not ask the owner to repeat already supplied Firebase screenshots. Do not edit or publish production Rules during Phase 00.
 - Phase 00 is still BLOCKED by remaining Firebase Auth/App Check and deployed Rules evidence, full Cloudflare account inventory, complete non-destructive JioMart staging inventory/isolation, and live website functional QA. Finish those gates before Phase 01 implementation.
+
+
+## Latest continuation — 2026-12-15 (after PR #113 merge)
+
+- Current main SHA: `6db84b6def4b83c23108d65131c0cbcaa0c6e23d` — re-fetch before work.
+- PR #113 is MERGED. Exact-main Firebase Hosting run #49398862916 SUCCESS and GitHub Pages run #49398860258 SUCCESS. This is deployment workflow evidence; do not equate it with live functional UI verification.
+- Production source remains pointed at Firebase project `kharchasaathi-main`; `.firebaserc` default and production `firebase.json` are preserved. PR #113 adds a separate manual-only staging Hosting workflow and `firebase.staging.json`.
+- Do NOT merge PR #111 as-is: it switches `js/firebase.js` to `jiomart-digital` and changes `firebase.json` Hosting target to `staging`, which is unsafe for main/production. It also targets a project with legacy JioMart data/rules that must be inventoried and isolated before any KharchaSaathi staging app is deployed.
+- PR #112 (staging Hosting documentation) and PR #110 (Phase 00 checkpoint) remain open; review and reconcile their dated notes before merging documentation.
+- Staging deployment has NOT been run. Verify staging-only WIF secrets and prepare an isolated staging frontend/backend configuration first; never deploy the current production frontend to a project containing legacy JioMart data.
+- Phase 00 remains AUDITING / BLOCKED. Do not begin Phase 01 implementation until all Phase 00 exit criteria have evidence. Continue non-destructive audit work only.
