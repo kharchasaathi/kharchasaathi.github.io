@@ -468,3 +468,35 @@ No Firestore Rules, Auth settings, App Check settings, production data, Cloudfla
 - Required check evidence: PR #107 head `9d8691c2294fc89c4ce2da171175a01a5e3d0b42` completed workflow run [#429](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/48448070639) successfully; job `validate-business-modules` passed all listed steps.
 - This supersedes the earlier “main branch protection NOT ENABLED” observation in sections 13/20. No production code/config/data changed by this owner action.
 - Phase 00 remains BLOCKED / AUDITING. Branch protection is now PASS; remaining gates include exact deployed Firestore Rules version, Firebase Auth/App Check settings, root-level collection compatibility audit, Cloudflare inventory, JioMart staging resource inventory/isolation and live website functional QA.
+
+
+## 22. Post PR #113 merge and deployment audit — 2026-12-15
+
+### GitHub evidence
+- Main ref re-fetched after merge: `6db84b6def4b83c23108d65131c0cbcaa0c6e23d`.
+- PR #113: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/113 — MERGED / CLOSED at 2026-12-14T21:36:15Z. Squash merge SHA equals current main.
+- PR #113 exact head CI: Business Modules Validation run [#49393505419](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49393505419) SUCCESS.
+- Production Firebase Hosting run [#49398862916](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49398862916) SUCCESS; deploy_production job and Deploy Firebase Hosting step completed successfully.
+- GitHub Pages run [#49398860258](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49398860258) SUCCESS; build and deploy jobs completed.
+- A web fetch of the custom domain returned the KharchaSaathi page but was served from a crawl dated four days earlier; this is not sufficient evidence of a fresh post-deploy live UI verification. Record live functional verification as NOT VERIFIED.
+
+### Production/staging source separation
+- Main `js/firebase.js` source audit still selects project ID `kharchasaathi-main`.
+- Main `.firebaserc` default project remains `kharchasaathi-main`.
+- Main `firebase.json` retains the existing production Hosting configuration without a staging target.
+- PR #113 adds `.firebaserc` alias `staging` -> `jiomart-digital`, target `kharchasaathi-staging`, separate `firebase.staging.json`, and manual-only `workflow_dispatch` Hosting deployment. No staging workflow was run.
+
+### PR disposition
+- PR #111 remains OPEN / NOT SAFE TO MERGE AS-IS. Its diff changes `js/firebase.js` to `jiomart-digital` and sets the main `firebase.json` Hosting target to `staging`. Merging it would redirect the production app configuration and interfere with the existing production Hosting workflow.
+- PR #112 remains DRAFT / OPEN (staging Hosting documentation); PR #110 remains OPEN (Phase 00 checkpoint documentation). Both were reviewed; neither is represented as merged.
+- Owner-provided PR #111 description records legacy `pages/home` content and broad legacy read Rules in `jiomart-digital`. No staging deployment may occur until a non-destructive inventory and proper isolated Auth/Firestore/Rules configuration are complete. Do not delete or modify JioMart resources.
+
+### Status
+- PR #113 merge: PASS.
+- Production Firebase Hosting workflow: PASS.
+- GitHub Pages workflow: PASS.
+- Production Firebase project/config preservation: PASS (source audit).
+- Fresh post-deploy live functional QA: NOT VERIFIED.
+- Staging WIF secrets: NOT VERIFIED.
+- Staging frontend/backend isolation: BLOCKED.
+- Overall Phase 00: AUDITING / BLOCKED — NOT COMPLETED. No Phase 01 implementation started.

@@ -159,3 +159,16 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - The owner screenshot shows PR required, required status check selected, branch up-to-date requirement enabled, conversation resolution required, bypass disabled, force pushes disabled and deletions disabled.
 - This supersedes the earlier `protected=false` observation in the preceding baseline section. Branch protection is now PASS. Required check was confirmed present by the exact-head run #429 (workflow run 48448070639) and the saved owner screenshot.
 - Phase 00 remains AUDITING / BLOCKED because Firebase deployed Rules/Auth/App Check, root-collection compatibility, Cloudflare inventory, JioMart staging inventory and live functional QA remain open.
+
+
+## Current work cycle — 2026-12-15 post PR #113 merge
+
+- Latest verified main SHA: `6db84b6def4b83c23108d65131c0cbcaa0c6e23d`.
+- PR #113 (isolated, manual Firebase Hosting staging workflow) was marked ready and squash-merged: https://github.com/kharchasaathi/kharchasaathi.github.io/pull/113. Merge commit is the current main SHA above.
+- PR #113 head `7940a04c0ca5cfefbbca9700598c61e684b0408b`; Business Modules Validation run [#49393505419](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49393505419) PASS.
+- Exact-main Firebase Hosting run [#49398862916](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49398862916) COMPLETED / SUCCESS. GitHub Pages run [#49398860258](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49398860258) COMPLETED / SUCCESS. These prove workflow deployment jobs succeeded; a post-deploy live functional UI check is still NOT VERIFIED.
+- Source audit confirms main `js/firebase.js` still selects `kharchasaathi-main`; `.firebaserc` default remains `kharchasaathi-main`; production `firebase.json` remains the existing un-targeted Hosting config. PR #113 adds a separate `firebase.staging.json` and `workflow_dispatch` staging workflow.
+- PR #111 remains OPEN and must NOT be merged: it changes main app `js/firebase.js` to `jiomart-digital` and changes production `firebase.json` Hosting target to `staging`. That would redirect the production app / interfere with production deployment. Use a separate staging build/configuration; do not merge this PR as-is.
+- PR #112 (staging Hosting documentation) and PR #110 (Phase 00 checkpoint) remain open; their notes were reviewed and are not yet merged into main.
+- Staging deployment remains BLOCKED / NOT RUN: staging WIF secrets are not verified, and a staging frontend must not connect to legacy JioMart Firestore/Auth data. The owner-provided PR #111 notes identify legacy `pages/home` data and broad legacy read Rules; complete non-destructive resource inventory and backend isolation first. No staging deployment, data cleanup, Rules change, Auth change, or secret change was performed.
+- Phase 00 remains AUDITING / BLOCKED — NOT COMPLETED. Remaining exit gates include live Firebase Auth/deployed Rules/App Check verification, full Cloudflare account/Worker/R2 inventory, JioMart staging resource and data isolation, staging build safety, and post-deploy live functional QA.
