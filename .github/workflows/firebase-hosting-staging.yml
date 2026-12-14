@@ -1,0 +1,52 @@
+name: Firebase Hosting Staging
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: firebase-hosting-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy_staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Guard staging project and Hosting target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -p "require('./.firebaserc').projects.staging")" = "jiomart-digital"
+          test "$(node -p "require('./.firebaserc').targets['jiomart-digital'].hosting.staging[0]")" = "kharchasaathi-staging"
+          test "$(node -p "require('./firebase.staging.json').hosting.target")" = "staging"
+          test "$(node -p "require('./firebase.staging.json').hosting.public")" = "."
+
+      - name: Authenticate to Google Cloud with staging Workload Identity Federation
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.STAGING_GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.STAGING_GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Verify Firebase CLI project selection
+        run: |
+          firebase projects:list --json > /tmp/firebase-projects.json
+          node -e "const p=require('/tmp/firebase-projects.json'); if(!p.result?.some(x=>x.projectId==='jiomart-digital')) process.exit(1)"
+
+      - name: Deploy Hosting only to KharchaSaathi staging site
+        run: firebase deploy --only hosting:staging --project staging --config firebase.staging.json --non-interactive
