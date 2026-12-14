@@ -552,3 +552,10 @@ No Firestore Rules, Auth settings, App Check settings, production data, Cloudfla
 - **SMS Multi-factor Authentication: not enabled**; console presents an “Upgrade to enable” action. This is MFA, not proof that the phone-number sign-in provider is enabled or disabled.
 - No provider settings were changed. Do not enable Google or SMS MFA as part of inventory.
 - Remaining Auth inventory: Templates, Usage, Settings (authorized domains, password policy / account controls where shown), and any other provider rows below the visible screen if present.
+
+
+### Firebase Authentication — Templates screenshot evidence (2026-12-15)
+- In project `jiomart-digital`, Authentication → Templates displays the Email templates list: Email address verification, Password reset, Email address change, Multi-factor enrollment, plus SMTP settings; SMS verification is also listed in the SMS section.
+- The selected Email address verification template is in English. Sender name is shown as “not provided”; From is `noreply@jiomart-digital.firebaseapp.com`; Reply to is `noreply`. Subject is “Verify your email for %APP_NAME%”. The body contains the default verification action link using the `jiomart-digital.firebaseapp.com` auth action URL.
+- Screenshot only shows the selected verification template. It does not establish the configuration/content of Password reset, Email address change, MFA enrollment, SMS verification or SMTP settings.
+- No template, SMTP, or SMS settings were edited. Inspect remaining templates and SMTP settings only as read-only inventory.
