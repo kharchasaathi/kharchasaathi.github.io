@@ -159,3 +159,19 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - The owner screenshot shows PR required, required status check selected, branch up-to-date requirement enabled, conversation resolution required, bypass disabled, force pushes disabled and deletions disabled.
 - This supersedes the earlier `protected=false` observation in the preceding baseline section. Branch protection is now PASS. Required check was confirmed present by the exact-head run #429 (workflow run 48448070639) and the saved owner screenshot.
 - Phase 00 remains AUDITING / BLOCKED because Firebase deployed Rules/Auth/App Check, root-collection compatibility, Cloudflare inventory, JioMart staging inventory and live functional QA remain open.
+
+
+## Staging Hosting progress — 2026-12-15
+
+| Item | Status | Evidence | Remaining |
+|---|---|---|---|
+| Reuse existing Firebase project jiomart-digital for staging | OWNER-CONFIRMED | User explicitly selected this project because project creation limits were reached | Verify exact project ID in CLI/Console before deploy |
+| Create separate Firebase Hosting site | COMPLETED (Console screenshot) | Site ID kharchasaathi-staging; domains kharchasaathi-staging.web.app and kharchasaathi-staging.firebaseapp.com | First release not deployed |
+| Existing JioMart Hosting site preserved | CONFIRMED by site selector | jiomart-digital and kharchasaathi-staging appear as separate sites | No deletion authorized |
+| GitHub Firebase CLI config supports staging target | NOT_STARTED | Current .firebaserc default is kharchasaathi-main; current firebase.json has one Hosting config | Add staging alias/target/config without changing production route |
+| Staging-only Hosting workflow | NOT_STARTED | Existing production workflow must be preserved | Add guarded workflow; deploy Hosting only |
+| Staging Hosting first release | NOT_DEPLOYED | Console shows “Waiting for your first release” | Run guarded workflow after CI and secrets review |
+| JioMart resource cleanup | NOT_STARTED / APPROVAL_REQUIRED | No Firestore/Auth/Storage deletion performed | Inventory each resource and request explicit scoped approval |
+| PR #103 Email OTP | OPEN / NOT_MERGED | Current metadata refresh: head 66d6a1827b03adffe5a3a0d8681053a9f5a742b8 | Isolated staging secrets, Worker deploy, controlled mailbox E2E |
+
+**Current phase:** Phase 00 remains AUDITING / BLOCKED. Hosting site creation is a verified staging prerequisite, not completion of staging environment or Phase 00. Do not deploy or merge to production main as part of staging setup.
