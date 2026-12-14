@@ -1,0 +1,24 @@
+name: KharchaSaathi Staging Configuration Validation
+on:
+  push:
+    branches:
+      - staging/kharchasaathi-firebase-bootstrap-2026-12-15
+  pull_request:
+    branches: [main]
+    paths:
+      - "js/firebase.js"
+      - ".firebaserc"
+      - "firebase.json"
+      - "scripts/validate-staging-config.mjs"
+      - ".github/workflows/staging-config-validation.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/validate-staging-config.mjs
