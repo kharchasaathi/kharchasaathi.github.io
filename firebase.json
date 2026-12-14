@@ -16,7 +16,8 @@
       "README.md"
     ],
     "cleanUrls": false,
-    "trailingSlash": false
+    "trailingSlash": false,
+    "target": "staging"
   },
   "firestore": {
     "rules": "firestore.rules"
