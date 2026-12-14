@@ -1,5 +1,15 @@
 {
   "projects": {
-    "default": "kharchasaathi-main"
+    "default": "kharchasaathi-main",
+    "staging": "jiomart-digital"
+  },
+  "targets": {
+    "jiomart-digital": {
+      "hosting": {
+        "staging": [
+          "kharchasaathi-staging"
+        ]
+      }
+    }
   }
 }
