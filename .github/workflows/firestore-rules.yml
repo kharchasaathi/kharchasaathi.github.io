@@ -25,5 +25,9 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - run: npm install
+      - name: Install Firebase CLI
+        run: |
+          curl -fsSL https://firebase.tools | bash
+          firebase --version
+      - run: npm install --no-audit --no-fund
       - run: npm run test:rules

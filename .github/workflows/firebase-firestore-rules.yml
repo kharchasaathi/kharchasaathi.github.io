@@ -8,8 +8,6 @@ on:
       - "firestore.rules"
       - "firebase.json"
       - "tests/firestore.rules.test.mjs"
-      - "package.json"
-      - ".github/workflows/firebase-firestore-rules.yml"
 
 permissions:
   contents: read
@@ -34,7 +32,12 @@ jobs:
           package-manager-cache: false
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
+
+      - name: Install Firebase CLI
+        run: |
+          curl -fsSL https://firebase.tools | bash
+          firebase --version
 
       - name: Run Firestore Rules Emulator tests
         run: npm run test:rules
@@ -44,9 +47,6 @@ jobs:
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-
-      - name: Install Firebase CLI
-        run: npm install --global firebase-tools
 
       - name: Deploy Firestore Rules only
         run: firebase deploy --only firestore:rules --project kharchasaathi-main
