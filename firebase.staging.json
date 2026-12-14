@@ -1,0 +1,19 @@
+{
+  "hosting": {
+    "target": "staging",
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "firebase.staging.json",
+      ".firebaserc",
+      "**/.*",
+      "**/node_modules/**",
+      ".github/**",
+      "docs/**",
+      "scripts/**",
+      "README.md"
+    ],
+    "cleanUrls": false,
+    "trailingSlash": false
+  }
+}
