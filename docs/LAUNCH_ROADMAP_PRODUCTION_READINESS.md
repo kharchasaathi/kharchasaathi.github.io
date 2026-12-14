@@ -447,3 +447,14 @@ Phase ID, Phase Name, Task, Priority, Status, Evidence, PR, Commit SHA, CI Run, 
 ## Final Goal
 
 Deliver KharchaSaathi as a secure, reliable, English-only, global-ready Business Management SaaS with a 7-day trial, India ₹49/month plan, secure OTP onboarding, optional passkey/biometric unlock, Admin controls, backup/recovery, financial accuracy, mobile-friendly website and Android app, and a verified Google Play global release. Every milestone must have traceable GitHub, CI, test and deployment evidence.
+
+
+## Firebase staging Hosting environment — 2026-12-15
+
+Owner has created the Firebase Hosting site kharchasaathi-staging inside the existing jiomart-digital project. Confirmed URLs: https://kharchasaathi-staging.web.app and https://kharchasaathi-staging.firebaseapp.com. The Firebase Console still reports “Waiting for your first release”; therefore creation is complete but deployment is pending.
+
+Repository safety finding: current .firebaserc defaults to kharchasaathi-main (production), and current firebase.json has a single Hosting configuration. Do not run generic Firebase CLI deployment commands from the current repository. Implement an isolated staging alias/target and a dedicated Hosting-only deploy workflow that explicitly targets jiomart-digital + kharchasaathi-staging; keep production workflows unchanged and add hard fail guards against a wrong project/site.
+
+Staging project reuse does not authorize deleting JioMart Firestore data, Auth users, Storage objects, Hosting site or other resources. No deletion has been performed. Inventory and obtain explicit approval for any destructive cleanup.
+
+PR #103 Email OTP is still open/unmerged at the last refresh; use only staging Firebase credentials and staging Worker secrets for its E2E tests. Never connect the D1 resource named kharchasaathi-email-otp-prod to live production signup without a separately reviewed environment/security decision.
