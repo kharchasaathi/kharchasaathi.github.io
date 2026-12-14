@@ -79,6 +79,10 @@ jobs:
           node --check js/reset-engine.js
           node --check js/storage-usage.js
           node --check js/khata-reset.js
+      - name: Install Firebase CLI
+        run: |
+          curl -fsSL https://firebase.tools | bash
+          firebase --version
       - name: Install root test dependencies
         run: npm install --no-audit --no-fund
       - name: Run Firestore Rules Emulator tests
