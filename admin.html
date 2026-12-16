@@ -22,6 +22,7 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
 <h2>Admin registration</h2><p class="intro">Enter the email address approved by the owner. Only invited email addresses can continue.</p>
 <label for="inviteEmail">Admin email</label><input id="inviteEmail" type="email" autocomplete="email" placeholder="name@gmail.com">
 <button id="checkBtn" type="button">Check invitation</button>
+<button id="showLoginBtn" class="secondary" type="button">Already registered? Login with password</button>
 </section>
 <section id="googlePanel" class="panel" hidden>
 <h2>Verify Google account</h2><p class="intro">Continue with the Google account that exactly matches your approved Admin email.</p>
@@ -39,6 +40,7 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
 <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password">
 <button id="loginBtn" type="button">Login securely</button>
 <a href="#" id="forgotLink" class="link">Forgot password?</a>
+<button id="showRegisterBtn" class="secondary" type="button">New Admin? Register here</button>
 </section>
 <div id="msg" role="status" aria-live="polite">Admin registration is invitation-only.</div>
 <div class="note">Admin access is separate from customer subscriptions. Google verification uses sign-in only; KharchaSaathi does not read your Gmail inbox. Fingerprint/passkey sign-in will be added in a later security-tested release.</div>
@@ -121,6 +123,17 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
    location.href="/tools/business-dashboard.html";
   }catch(e){try{await auth.signOut()}catch(_){}window.__ksAdminEnrollmentPending=false;message(e.message||"Admin login failed.","error")}
   finally{$("loginBtn").disabled=false}
+ };
+ $("showLoginBtn").onclick=()=>{
+  $("loginEmail").value=normalize($("inviteEmail").value)||$("loginEmail").value;
+  $("loginPassword").value="";
+  show("loginPanel");
+  message("Enter your registered Admin email and password. Google verification is not required again.");
+ };
+ $("showRegisterBtn").onclick=()=>{
+  $("inviteEmail").value=normalize($("loginEmail").value)||$("inviteEmail").value;
+  show("checkPanel");
+  message("New Admin registration starts with a one-time invitation and Google verification.");
  };
  $("forgotLink").onclick=async e=>{
   e.preventDefault();const email=normalize($("loginEmail").value);
