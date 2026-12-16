@@ -54,6 +54,7 @@ jobs:
           node --check functions/email-otp.js
           node --check functions/storage-adapters.js
           node --check functions/admin-policy.js
+          node --check cloudflare/admin-auth/src/index.js
           node --check js/core.js
           node --check js/login-utils.js
           node --check js/accounting-audit.js
@@ -100,5 +101,7 @@ jobs:
         run: node scripts/validate-business-modules.mjs
       - name: Validate Admin authentication safeguards
         run: node scripts/validate-admin-auth.mjs
+      - name: Test Spark-compatible Admin Worker
+        run: npm run test:admin-auth
       - name: Test Admin authorization policy
         run: node --test functions/test/admin-policy.test.js
