@@ -580,3 +580,12 @@ No production Firestore Rules, user data, Firebase Authentication settings, App 
 - No production Firebase Rules/Auth/App Check settings, user data, Cloudflare resources, secrets, billing, JioMart resources or deployment settings were changed.
 
 **Phase 00 overall: AUDIT BASELINE RECORDED; EXIT REVIEW STILL OPEN / NOT COMPLETED.** Remaining pre-Phase-01 gates are the exact live Firestore Rules publication check (or explicit acceptance of screenshot/source evidence boundary), final current open-PR triage, and an authenticated live smoke-test of core modules/financial flows. Do not claim Phase 00 completed until those evidence gaps are resolved or explicitly accepted by the owner. No Phase 01 implementation was started.
+
+
+## 23. Owner-performed authenticated module smoke test — 2026-12-16
+
+Owner supplied six Android Chrome screenshots after signing into the production website. Categories (Mobile Accessories and two subcategories), Stock (Mi 6a; total 10, sold 1, remaining 9; stock investment displayed ₹400 then ₹360 after sale), Sales history/Collect/Print Bill/totals, separate Customer Credit Khata (2 accounts, ₹375 total outstanding; ₹250 and ₹125), and Financial Overview (opening ₹1,015; sales profit/today profit ₹110; closing ₹1,165) all rendered. Record this as owner-performed UI smoke-test PASS, not automated E2E or full accounting validation.
+
+The Sales page showed pending-credit summary ₹0 while the independent Customer Khata showed ₹375. Khata is explicitly separate and can include off-app/opening balances; confirm the origin before treating this as a defect. No data was changed. Carry full sales/Khata/FIFO/ledger/GST reconciliation to Phase 02. Android screenshot access does not establish responsive usability: desktop-scaled content is visible; mobile responsive QA remains partial and carries to Phase 05.
+
+**Updated:** authenticated core module screen loading PASS (owner screenshot evidence); financial integrity and mobile usability remain NOT VERIFIED. Phase 00 exit review remains open; PR #118 CI/merge, final open-PR disposition, and explicit acceptance of remaining live Rules/D1 evidence limits are outstanding. No Phase 01 work started.
