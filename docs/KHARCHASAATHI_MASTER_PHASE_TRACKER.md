@@ -223,3 +223,20 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - D1 integrity NOT VERIFIED (`SQLITE_AUTH`); no Worker deployment or production signup binding. Phase 03 follow-up, not Phase 00 blocker. R2 bucket not evidenced in captured console; reverify in Phase 06. PR #119 live owner-confirmed ₹375 pending credit is bounded UI evidence, not financial reconciliation.
 - Phase 02 financial reconciliation, Phase 05 mobile responsive QA, Phase 03 OTP delivery and post-launch infrastructure remain in their owning phases. Dedicated staging, B2/S3, multi-cloud, advanced backup/DR and quotas are deferred.
 - **Next: PHASE 01 — Firebase Security & Backend Foundation.** Do not reopen Phase 00 or ask for screenshots already documented. No production Rules/Auth/App Check change without explicit approval after exact diff, tests and rollback plan.
+
+
+## 2026-12-17 — Admin lifetime-free policy implementation checkpoint
+
+| Item | Status | Evidence / boundary |
+|---|---|---|
+| Owner policy: allowlist-controlled lifetime-free Admin | APPROVED | Owner confirmed Admins remain free only while their email stays in the Admin list; removal revokes access. |
+| Spark-compatible Worker source | IMPLEMENTED IN BRANCH | `cloudflare/admin-auth/`; not deployed. |
+| Admin signup/login UI wiring | IMPLEMENTED IN BRANCH | `admin.html` calls same-origin Worker API; no Firebase Functions callable. |
+| Dashboard Admin entitlement check | IMPLEMENTED IN BRANCH | Live Worker check; Admin profile marker; global DEV_MODE bypass removed. |
+| Customer trial rule | SOURCE UPDATED | Existing 14-day trial duration preserved; expired trial blocks access. Requires regression CI and live test. |
+| Worker unit tests + source validation + CI | ADDED | Exact PR run pending. |
+| Cloudflare KV namespace, binding, route and private allowlist | NOT CONFIGURED | Requires owner Cloudflare account action; no resources changed. |
+| Other privileged custom-claim endpoints | BLOCKED / AUDIT REQUIRED | Must migrate or retire before Phase 01 completion. |
+| Production Rules/Auth/App Check rollout | NOT STARTED | Exact diff, test evidence, rollback plan and explicit owner approval required. |
+
+Branch: `feat/phase01-spark-admin-lifetime-access`. Source-only PR is not a live deployment. Do not merge/deploy frontend before Worker route is verified.
