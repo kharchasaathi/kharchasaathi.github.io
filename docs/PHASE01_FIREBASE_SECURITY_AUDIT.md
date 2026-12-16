@@ -132,4 +132,4 @@ Important blockers / boundaries:
 - Existing Firebase Functions Admin callables remain in source but are no longer used by Admin UI; do not deploy on Spark.
 - Other privileged endpoints still requiring Firebase custom Admin claims are not migrated and remain a Phase 01 blocker.
 - No production Firestore Rules, Firebase Auth settings, App Check enforcement, accounts, UIDs, business data, secrets, billing, Worker, KV or DNS settings were changed.
-- PR/CI/deployment evidence must be appended after actual GitHub CI results. Do not claim tests passed before the exact run completes.
+- PR CI evidence: Business Modules Validation #49889983282 and Firestore Rules #49889983355 SUCCESS on tested PR head `bb9da40baa72d576f2c080e24515e46e1a45c706`. This is CI/source evidence only, not live Cloudflare deployment.
