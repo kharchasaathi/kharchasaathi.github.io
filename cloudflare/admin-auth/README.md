@@ -10,7 +10,7 @@ In Cloudflare Dashboard → Workers & Pages → KV, manage one key per Admin:
 - Key: normalized lowercase email, e.g. `owner@example.com`
 - Value: `enabled`
 
-To revoke an Admin, delete that key or change its value. The Worker checks KV on each authorization request; do not rely on an old Firebase custom claim. KV propagation is eventually consistent, so deletion may take a short time to reach every edge location. The app must re-check authorization on each new dashboard access. For a strict immediate-revocation requirement, replace KV with a strongly consistent control-plane store before production rollout.
+To revoke an Admin, delete that key or change its value. The Worker checks KV on each authorization request; do not rely on an old Firebase custom claim. The dashboard also re-checks an active Admin session every 60 seconds and when the tab returns to the foreground. KV propagation is eventually consistent, so removal may take a short time to reach every edge location; allow up to a couple of minutes for a foreground session to be blocked. For a strict immediate-revocation requirement, replace KV with a strongly consistent control-plane store before production rollout.
 
 Do not place email addresses, private keys or credentials in GitHub source.
 
