@@ -52,3 +52,10 @@ The older `checkAdminInvitation` and `activateAdminAccount` callable functions r
 - The dashboard removes the global `DEV_MODE = true` trial bypass. Customer trial expiry is enforced again.
 - Automated source checks and Worker unit tests are included in CI; do not call them PASS until the exact PR run succeeds.
 - No production Firestore Rules, Auth provider settings, App Check enforcement, user data, Worker, KV, or DNS configuration is changed by the PR.
+
+
+## Admin registration, password login and recovery UX
+- New Admin registration is a one-time flow: invitation allowlist check → Google identity verification → personal password setup and linking to the same Firebase UID.
+- After setup, the Admin uses email + password directly. Normal login does not open Google sign-in again; the Worker verifies the already-linked Google identity from the signed Firebase ID token and checks the live allowlist.
+- The Admin login screen exposes a Forgot Password link using Firebase Authentication's password reset email flow. The UI uses a generic confirmation message to avoid revealing whether an email is registered.
+- The login screen and registration screen have explicit navigation links so returning Admins do not have to repeat invitation/Google verification.
