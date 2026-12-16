@@ -69,3 +69,32 @@ Phase 00 is not marked complete yet. The GitHub baseline and source audits are r
 ## Safety record
 
 No production Firebase Rules/Auth/App Check settings, customer/business data, JioMart resources, Cloudflare resources, secrets, billing settings, R2 buckets, Worker deployments or production configuration were changed during this audit.
+
+
+## Authenticated live smoke-test evidence — owner screenshots, 2026-12-16
+
+The owner logged into `https://kharchasaathi.in` and supplied six screenshots showing the signed-in application. These screenshots are recorded as user-performed live smoke-test evidence; no credentials or sensitive account identifiers are reproduced here.
+
+| Area | Observed evidence | Status |
+|---|---|---|
+| Categories | Mobile Accessories category, two subcategories (6d glass, Uv glass), linked-record counts, archive action | UI PASS |
+| Stock | Mi 6a stock row; 10 total, 1 sold, 9 remaining; batch details and Sell/Credit actions visible | UI / basic flow PASS (owner-performed) |
+| Stock value | Stock investment card changes from ₹400 before sale to ₹360 after the sale in the supplied sequential screenshots | UI / observed update PASS; ledger reconciliation not independently verified |
+| Sales | Sales history, Cash/Credit statuses, Collect and Print Bill controls, totals shown | UI PASS; full sale-to-ledger reconciliation not verified |
+| Customer Credit Khata | Two customer accounts; total outstanding ₹375; individual balances ₹250 and ₹125 | UI PASS; separate from Daily Ledger by design |
+| Financial Overview | Opening balance ₹1,015, sales profit ₹110, today's profit ₹110, closing balance ₹1,165, cash-flow/withdrawal cards visible | UI PASS; accounting formula/source reconciliation not independently verified |
+| Navigation / signed-in shell | Categories, Stock, Sales, Khata, Ledger and Financial Overview screens load while signed in | UI PASS |
+
+### Important evidence limits / follow-up
+- These are owner-operated screenshots, not an automated browser test. They prove the screens loaded and the displayed sample actions/values were visible; they do not prove every validation, reload, concurrency, permission or cross-user isolation case.
+- The Sales screen shows a pending-credit summary of ₹0 while the independent Customer Khata shows ₹375 outstanding. This may be expected because Customer Khata can contain independently entered/off-app opening or credit balances. Confirm with the user whether the ₹375 is independent Khata debt or should reconcile to app credit sales; do not alter records based on screenshots alone.
+- Reconcile the stock investment and financial overview values against FIFO batches, sales postings, ledger postings, GST state and opening/closing balance calculations in Phase 02. Do not infer a financial bug or change data from UI screenshots alone.
+- Mobile screenshot evidence shows the user accessed the application on Android Chrome, but the application content appears desktop-scaled/small in several screenshots. Mobile usability/scroll/column readability still needs a dedicated responsive QA pass; signed-in access alone is not a mobile UX PASS.
+
+### Revised Phase 00 disposition
+- Authenticated access and core module screen loading: PASS (owner screenshot evidence).
+- Basic stock sale state update: PASS (owner screenshot sequence; not full integration proof).
+- Sales, Customer Khata and Financial Overview screen availability: PASS.
+- Financial reconciliation, Khata↔Sales relationship, FIFO allocation, ledger posting and GST correctness: NOT VERIFIED; carry forward to Phase 02.
+- Mobile responsive usability: PARTIAL / NOT VERIFIED; carry forward to Phase 05.
+- Phase 00 remains EXIT REVIEW OPEN pending PR #118 CI/merge and final open-PR disposition, plus an explicit decision on whether the remaining live Rules/D1 evidence gaps are accepted as documented limitations. No Phase 01 implementation has started.
