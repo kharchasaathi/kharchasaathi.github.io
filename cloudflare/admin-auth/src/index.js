@@ -110,9 +110,12 @@ async function verifyFirebaseIdToken(token) {
 function hasVerifiedGoogleIdentity(claims) {
   const identities = claims.firebase?.identities || {};
   const googleIds = identities["google.com"];
+  const email = normalizeEmail(claims.email);
+  const passwordEmails = identities.email;
   return claims.email_verified === true &&
+    validEmail(email) &&
     Array.isArray(googleIds) && googleIds.length > 0 &&
-    normalizeEmail(claims.email) === normalizeEmail(claims.firebase?.sign_in_provider === "google.com" ? claims.email : claims.email);
+    Array.isArray(passwordEmails) && passwordEmails.map(normalizeEmail).includes(email);
 }
 
 async function readJson(request) {
