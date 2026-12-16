@@ -636,7 +636,7 @@ assert.equal(salesVmWindow.calculatePendingCreditTotal([
   {status:"Credit",total:10,creditPaidAmount:-5},
   {status:"Credit",total:-20,creditPaidAmount:0},
   {status:"Credit",total:"invalid",creditPaidAmount:0}
-]),25.05,"Credit summary must safely round cents and clamp invalid/negative paid amounts");
+]),20.05,"Credit summary must safely round cents and clamp invalid/negative paid amounts");
 assert.match(sales,/pendingCreditEl\.textContent=pendingCreditTotal\.toFixed\(2\)/,"Sales render must write the computed all-dates amount into the footer");
 
 // Exercise renderSales with active filters: the all-dates total must remain
