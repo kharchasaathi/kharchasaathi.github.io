@@ -107,3 +107,29 @@ Current four emulator tests do not assert protected entitlement/admin field tamp
 | Production changes | APPROVAL_REQUIRED | Exact proposed diff and tests must be shown first |
 
 **Phase 01 is not complete.** Repository audit and screenshot review are recorded; protected-field/Admin fixes, expanded tests, App Check registration/enforcement, remaining live settings verification and production approval are outstanding.
+
+
+## 2026-12-17 — Admin lifetime-free policy and Spark-compatible implementation branch
+
+Owner-approved policy:
+- Admin status is invitation-only; the owner controls the allowlist privately.
+- Admin access and lifetime-free entitlement apply only while the email remains enabled in the live allowlist.
+- Removing an email revokes Admin access at the next Worker authorization after Cloudflare KV propagation. Re-adding restores eligibility.
+- Admins are exempt from customer trial/subscription expiry. Ordinary customers retain the existing 14-day trial and paid subscription rules.
+- No dedicated test accounts; the owner may add their own email privately to the allowlist.
+
+Implementation branch: `feat/phase01-spark-admin-lifetime-access`
+- Added Cloudflare Worker source under `cloudflare/admin-auth/` for Firebase ID-token signature verification and live KV allowlist checks.
+- Updated `admin.html` to use Worker invitation/authorization endpoints; signup still verifies Google identity and links a personal password to the same Firebase UID.
+- Updated dashboard gate to check live Admin authorization and removed the global `DEV_MODE = true` trial bypass. Customer trial expiry is now enforced in source.
+- Added Admin profile metadata only after successful Worker authorization; metadata is not the authorization authority.
+- Added Worker unit tests, source validation and CI workflow steps.
+- Updated Admin backend setup documentation for Firebase Spark compatibility.
+
+Important blockers / boundaries:
+- Worker/KV/DNS route has NOT been deployed or configured in the owner's Cloudflare account. Frontend changes must not be merged/deployed before Worker route is live.
+- KV is eventually consistent; removal is not guaranteed instant globally. Strict immediate revocation requires a strongly consistent store.
+- Existing Firebase Functions Admin callables remain in source but are no longer used by Admin UI; do not deploy on Spark.
+- Other privileged endpoints still requiring Firebase custom Admin claims are not migrated and remain a Phase 01 blocker.
+- No production Firestore Rules, Firebase Auth settings, App Check enforcement, accounts, UIDs, business data, secrets, billing, Worker, KV or DNS settings were changed.
+- PR/CI/deployment evidence must be appended after actual GitHub CI results. Do not claim tests passed before the exact run completes.
