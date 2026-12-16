@@ -67,6 +67,13 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
    adminAccessSource: "live-cloudflare-allowlist",
    adminAccessVerifiedAt: Date.now()
   },{merge:true});
+  await firebase.firestore().collection("users").doc(user.uid).set({
+   email: user.email,
+   accountType: "admin",
+   subscriptionExempt: true,
+   adminAccessSource: "live-cloudflare-allowlist",
+   adminAccessVerifiedAt: Date.now()
+  },{merge:true});
   return data;
  };
  let approvedEmail="",googleUser=null;
