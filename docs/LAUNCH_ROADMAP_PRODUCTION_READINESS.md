@@ -456,3 +456,30 @@ Phase 00 (Project Audit & Baseline) is **COMPLETED for the 2026-12-16 launch-fir
 The owner-confirmed latest published Firestore Rules release (Dec 8, 2026, 10:00 PM) is recorded as screenshot evidence in PR #120 comment 7777206512, not as an independently fetched Firebase API revision. Current main is d2288b96dfb6bae1b3ff1c2f0a8169f157ea66ba; Firebase Hosting #49837098683 and GitHub Pages #49837096535 succeeded on that SHA. Main branch protection is enabled with required validate-business-modules.
 
 Do not keep Phase 00 open for work owned by later phases: Phase 01 security implementation; Phase 02 financial reconciliation; OTP delivery; Phase 05 mobile responsive QA; or post-launch staging/R2/B2/S3/advanced DR. D1 integrity remains NOT VERIFIED and deferred to the OTP workstream because the Worker is not deployed and D1 is not bound to production signup.
+
+
+## Authoritative workflow update — Version 3.1 — 2026-12-16
+
+This addendum supersedes any earlier status in this document that says the 2026-12-16 Phase 00 cycle is still auditing, blocked or awaiting evidence.
+
+### PHASE 00 — PROJECT AUDIT & BASELINE: COMPLETED
+
+- PR #121, “docs(phase00): close 2026-12-16 audit cycle”, was merged into main.
+- Merge commit / current Main SHA at handoff: d7fca3d59125755febd7980777a23d5a54f78889.
+- Required check on PR #121 passed; main branch protection is enabled and requires validate-business-modules.
+- Firebase Hosting run #49847610158: SUCCESS on the current Main SHA.
+- GitHub Pages run #49847606329: SUCCESS on the current Main SHA.
+- Owner opened https://kharchasaathi.github.io/ on mobile and supplied a screenshot showing the KharchaSaathi landing page, English selector and Business Manager card loaded. This verifies the public landing page only, not all modules.
+- Owner supplied the PR #121 merge screenshot showing Merged & Closed and post-merge workflow completion evidence.
+- Owner supplied Firestore Rules Release History screenshot; latest published release confirmed as Dec 8, 2026, 10:00 PM. Recorded in PR #120 comment 7777206512. This is owner-console screenshot evidence, not an independently fetched Firebase Rules API revision/hash.
+- Current open PRs at handoff: #103 Draft (Email OTP candidate; not merge/deploy approved), #95 Draft and #96 Draft (Phase 01 security/backend documentation). PR #111 remains closed as unsafe for production config.
+- No production Firebase Rules, Auth settings, Firestore data, Cloudflare resources, secrets, billing or JioMart resources were changed as part of Phase 00 closeout.
+- D1 PRAGMA integrity_check returned SQLITE_AUTH; integrity is NOT VERIFIED. D1 is not deployed/bound to production signup; this is an OTP-workstream follow-up, not a Phase 00 blocker.
+- No Worker deployment, real Brevo delivery, or R2 bucket creation is evidenced. Displayed Cloudflare console screenshots showed no Worker project and no R2 bucket at capture time.
+- Full financial reconciliation belongs to Phase 02; responsive mobile QA belongs to Phase 05; security implementation belongs to Phase 01; staging, B2/S3, advanced backup and DR are deferred post-launch.
+
+**Phase 00 status: COMPLETED. Do not reopen this cycle or move Phase 00 tasks into Phase 01.** Every new independent development cycle may perform a fresh Phase 00 baseline refresh, but that is not a reopening of the completed 2026-12-16 cycle.
+
+### New-chat handoff rule
+
+The next chat must start directly with PHASE 01 — SECURITY & BACKEND FOUNDATION, after checking current GitHub Main and reviewing PR #95/#96. Do not repeat Phase 00 work unless a new live change makes a baseline refresh necessary. Phase 01 is a separate chat and must be completed against its own evidence-backed exit criteria.
