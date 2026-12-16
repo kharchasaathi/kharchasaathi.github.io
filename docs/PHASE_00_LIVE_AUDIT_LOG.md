@@ -595,6 +595,23 @@ The Sales page showed pending-credit summary ₹0 while the independent Customer
 
 The owner's latest Android Chrome Sales screenshot shows multiple `Credit` rows with active `Collect` actions, but `Pending Credit (All Dates)` remains ₹0. Source review confirms the root cause: `tools/business-dashboard.html` initializes `#pendingCreditTotal` to static `0`; `js/sales.js` `renderSales()` calculates total sales, GST and profit, but never assigns the pending-credit total. The footer therefore remains zero regardless of outstanding Credit Sale records.
 
-Required Phase 02 fix: sum each Sales record's outstanding amount from its sale total less paid-to-date (safe handling of legacy missing paid amount, partial payments, settled records and rounding); keep it independent of date/category/view filters because the label says All Dates; exclude independent manual/opening Khata balances; add regression tests for no/one/multiple/partial/paid credits, filter independence and no Khata double-counting. Cross-check sale-linked Khata entries. **BUG CONFIRMED; FIX NOT YET APPLIED.** No production records were modified.
+Required Phase 02 fix: sum each Sales record's outstanding amount from its sale total less paid-to-date (safe handling of legacy missing paid amount, partial payments, settled records and rounding); keep it independent of date/category/view filters because the label says All Dates; exclude independent manual/opening Khata balances; add regression tests for no/one/multiple/partial/paid credits, filter independence and no Khata double-counting. Cross-check sale-linked Khata entries. **FIXED, MERGED AND LIVE-VERIFIED** by PR #119 (merge `16c24cf8e731bfc212182b5795e43bf33eb44143`). Owner's post-deployment production screenshot shows Sales `Pending Credit (All Dates)` = ₹375.00. No production records were modified.
 
 Device clarification from owner: earlier screenshot set is mixed, with some Android/mobile captures and some desktop captures. Do not classify all captures as one device type. The latest Sales defect screenshot is Android Chrome with desktop-scaled content. Responsive mobile usability remains a separate QA follow-up.
+
+
+## Phase 00 exit review and PR triage — 2026-12-16
+
+- PR #119 merged and owner-confirmed live: Sales Pending Credit footer displays ₹375.00 after deployment. Merge SHA `16c24cf8e731bfc212182b5795e43bf33eb44143`.
+- PR #118 Cloudflare audit documentation merged after required checks passed. Merge SHA `8662ffdfad0d3dd5fcc9b937f6c7b38375a26923`.
+- PRs closed as superseded: #112, #110, #109, #108, #104, #101, #99, #92, #91, #65.
+- PR #111 closed as unsafe for current scope because it redirects production browser config to `jiomart-digital` and staging Hosting target. Production `kharchasaathi-main` is preserved.
+- PR #103 remains OPEN AS DRAFT. No Worker deployed; Worker URL blank; D1 integrity/binding and real Brevo delivery remain unverified. Not production-approved.
+- PRs #95 and #96 remain OPEN DRAFT for Phase 01 security/backend work.
+- No branch deletion, cloud resource deletion, secrets, billing or production settings changed.
+- Firestore source Rules and Emulator tests PASS; exact published Production Rules revision/timestamp remains owner-console evidence pending.
+- D1 `PRAGMA integrity_check` previously returned `SQLITE_AUTH`. D1 is not bound to production signup and no Worker is deployed; integrity verification is deferred until OTP staging work is authorized.
+- Authenticated module UI smoke test is evidenced by owner screenshots. Financial reconciliation moves to Phase 02; mobile responsive QA moves to Phase 05.
+- Separate staging, R2 bucket provisioning, B2/S3, multi-cloud and advanced disaster recovery are DEFERRED post-launch.
+
+**Phase 00 exit review:** GitHub triage complete; only exact published Firestore Rules evidence/owner acceptance remains for Phase 00 closure. D1 is explicitly deferred as an unused, unbound OTP dependency.

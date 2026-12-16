@@ -121,3 +121,39 @@ Owner's additional Sales screenshot shows multiple rows whose status is `Credit`
 ## Screenshot device classification clarification
 
 The owner clarifies that the previously supplied screenshot set is mixed: some captures are from Android/mobile UI and others are desktop UI. Do not describe the entire set as desktop-only or mobile-only. The latest Sales screenshot is an Android Chrome capture showing desktop-scaled content; it demonstrates the pending-credit defect. Mobile responsiveness remains a separate QA item; desktop captures establish desktop UI evidence only.
+
+
+## Phase 00 exit review — final GitHub triage (2026-12-16)
+
+### Merged and live-verified work
+- PR #119 Sales pending-credit total fix: merged to main; required CI passed; owner confirmed production Sales footer displays ₹375.00 after deployment. Merge SHA: `16c24cf8e731bfc212182b5795e43bf33eb44143`.
+- PR #118 Cloudflare source/account-evidence audit: required CI passed, owner updated branch, then merged to main. Merge SHA: `8662ffdfad0d3dd5fcc9b937f6c7b38375a26923`.
+- Authenticated core-module UI smoke test: owner screenshots confirm Categories, Stock, Sales, Customer Credit Khata, Ledger navigation and Financial Overview load. This is screenshot-based smoke evidence, not complete financial reconciliation or mobile responsive QA.
+
+### Open PR triage — 2026-12-16
+| PR | Decision | Reason |
+|---|---|---|
+| #112 | CLOSED — superseded | Staging Hosting rollout plan; separate staging is deferred post-launch. |
+| #111 | CLOSED — unsafe for current scope | Changes browser Firebase project to `jiomart-digital` and Hosting target to staging. Production must remain `kharchasaathi-main`; no staging deployment is authorized. |
+| #110 | CLOSED — superseded | Historical continuation checkpoint; current baseline is recorded here and in the live audit log. |
+| #109 | CLOSED — superseded | Old fixed-staging/OTP/storage assumptions conflict with latest launch-first decisions. |
+| #108 | CLOSED — superseded | Stale Phase 00 baseline snapshot. |
+| #104 | CLOSED — superseded | Older Firebase/R2/B2 architecture note; latest service boundaries and Cloudflare audit are recorded in PR #118 documentation. |
+| #103 | OPEN AS DRAFT — not production-approved | Email OTP implementation candidate. Worker URL is blank; no Worker deployed; D1 integrity/binding and secrets/provider delivery remain unverified. Do not merge/deploy until security and staging-safe acceptance gates pass. |
+| #101 | CLOSED — superseded | Historical staging reset/runbook; no cloud cleanup is authorized by current workflow. |
+| #99 | CLOSED — superseded | Old WhatsApp-first/email-link/SMS-fallback design conflicts with current numeric Email OTP first, WhatsApp second, SMS deferred decision. |
+| #96 | OPEN DRAFT — Phase 01 handoff | Trusted backend migration plan; keep for Phase 01. |
+| #95 | OPEN DRAFT — Phase 01 handoff | Firebase security audit; keep for Phase 01. |
+| #92 | CLOSED — superseded | Old OTP design draft; current OTP policy is maintained in the latest master workflow. |
+| #91 | CLOSED — superseded | Historical Phase 00 tracker snapshot. |
+| #65 | CLOSED — superseded | Historical Phase 0 Firebase audit snapshot. |
+
+No branch deletion, Firebase resource deletion, Cloudflare resource change, secret change or production Rules change was performed. PR closures preserve commits and historical files.
+
+### Remaining Phase 00 evidence boundaries
+- Production Firebase project selection remains `kharchasaathi-main` in source/config. Source Rules and Emulator validation pass, but exact currently published Firestore Rules revision/timestamp is not independently API-verified.
+- Cloudflare screenshots already recorded show no Worker project and no R2 bucket in the displayed account view. D1 integrity check previously returned `SQLITE_AUTH`; because no Worker is deployed and D1 is not connected to production signup, D1 remote integrity/binding verification is deferred until the Email OTP staging setup is authorized. Do not run migrations or bind this database.
+- Financial reconciliation, sale-to-Khata allocation and FIFO/GST/ledger correctness carry to Phase 02. Responsive mobile usability carries to Phase 05.
+- Staging infrastructure, R2 bucket provisioning, B2/S3, multi-cloud backup and advanced DR are DEFERRED post-launch, not Phase 00 blockers.
+
+**Phase 00 disposition:** GitHub baseline and open-PR triage are complete; authenticated UI smoke evidence is recorded; Sales footer defect is fixed and live-verified. Exact live Firestore Rules publication evidence remains an owner-console evidence item. D1 integrity is explicitly deferred because the database is unused/unbound and Email OTP is not deployed. Phase 00 may be closed once the owner confirms the current published Rules view or explicitly accepts the recorded screenshot/source/emulator evidence boundary. No Phase 01 implementation has started.
