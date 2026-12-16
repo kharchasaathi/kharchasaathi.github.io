@@ -230,3 +230,32 @@ Remaining:
 No Production Firestore Rules, Auth settings, App Check enforcement, Functions deployment, Worker deployment, D1 binding, secrets, IAM, billing, user accounts, UIDs or business data were changed during this audit. No staging environment was created or used. No Firebase Blaze upgrade is authorized.
 
 **Next exact action:** complete the Firestore root-field and client-write inventory, then prepare the Spark-compatible trusted-backend design and emulator test matrix. Phase 02 and Phase 03 implementation must not start before Phase 01 exit criteria pass.
+
+
+### Interim Firestore path and write-caller inventory — 2026-12-17
+
+The following paths are confirmed in current `main` source. This is an initial source-backed inventory, not yet a complete operation/query/transaction inventory.
+
+| Firestore path | Current callers / operations found | Security and compatibility note |
+|---|---|---|
+| `users/{uid}` | `js/firebase.js` creates root profile/trial fields; `js/business-setup.js` updates `businessSetupRequired` and `businessSetupCompletedAt`; `functions/index.js` writes Admin and verification fields using Admin SDK | Mixed client-owned and server-owned fields. Current owner-write rule is too broad. |
+| `users/{uid}/data/{key}` | `js/firebase.js` `cloudSaveDebounced`; `js/firestore-listeners.js`; `js/reset-engine.js`; `js/expense-engine.js`; `js/khata-reset.js` | Existing module snapshots and reset writes are client-side. Preserve compatibility; do not deny writes until every caller is migrated. |
+| `users/{uid}/settings/businessProfile` | `js/business-setup.js` writes; `js/invoice.js` reads | User-owned business profile/settings. Validate fields and maintain onboarding/invoice behavior. |
+| `users/{uid}/ledger/{date}` | `js/ledger-engine.js`, `js/expense-engine.js`, `js/credit-payment-accounting.js`, `tools/daily-ledger.html`; reset engine archives/deletes ledger docs | Financial writes are currently browser-originated. A blanket server-only rule would break current modules. |
+| `users/{uid}/ledgerPostings/{paymentId}` | `js/credit-payment-accounting.js` creates idempotency receipts in a client transaction; `js/storage-usage.js` reads/counts | Receipts are currently client-writable under broad nested rule. Protecting them requires a compatible trusted posting path and regression tests. |
+| `users/{uid}/resetArchives/{archiveId}` and `.../ledger/{sourceDocumentId}` | `js/reset-engine.js` creates archive metadata, copies ledger documents, verifies and deletes live ledger docs | Reset archive is client-written today. Preserve reset safety and explicit owner confirmation; do not tighten without migration. |
+| `users/{uid}/storageObjects/{objectId}` | `js/object-storage.js` reads/list metadata; Functions callables create/finalize/delete metadata | Current Rules correctly permit owner read and deny client writes. Live provider configuration and Functions deployment are NOT VERIFIED. |
+| Server-managed top-level collections | `functions/index.js` uses Admin SDK for `_adminEnrollmentThrottle`, `_phoneOtpChallenges`, `_verifiedPhoneRegistry`, `_phoneOtpIpThrottle`, `_emailOtpChallenges`, `_emailOtpIpThrottle` | These are server-side paths; Admin SDK bypasses Firestore client Rules. No client access should be added. |
+
+### Root-field ownership evidence found so far
+
+- Client initialization in `js/firebase.js`: `email`, `businessSetupRequired`, `createdAt`, and for ordinary accounts `plan`, `trialStartedAt`, `trialEndsAt`, `subscriptionActive`.
+- Client onboarding in `js/business-setup.js`: `businessSetupRequired`, `businessSetupCompletedAt`.
+- Trusted Admin/verification code in `functions/index.js`: `accountType`, `subscriptionExempt`, Admin activation timestamp, phone/email verification fields.
+- This confirms the root document needs field-level ownership rules. A final allowlist must be based on every remaining root read/write caller and existing account compatibility, not this partial list alone.
+
+### Financial compatibility warning
+
+`js/credit-payment-accounting.js` currently writes both `ledger` totals and `ledgerPostings` receipts inside a browser Firestore transaction. `js/expense-engine.js` also writes both the expense snapshot and daily ledger in a browser transaction. `js/reset-engine.js` performs archive/copy/delete operations from the client. These write paths are part of the existing financial behavior. Do not deny them or replace them piecemeal before a trusted backend adapter, idempotency/failure recovery, and module regression tests are ready.
+
+**Inventory status remains IN_PROGRESS.** Remaining work includes a complete search for every get/list/query/batch/transaction/delete caller, all root fields and nested collections, and exact data shapes for each module.
