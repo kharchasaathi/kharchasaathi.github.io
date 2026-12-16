@@ -534,3 +534,49 @@ Audit scope: owner-provided Firebase Console screenshots already recorded in thi
 | Production Rules/Auth/App Check changes | NONE |
 
 No production Firestore Rules, user data, Firebase Authentication settings, App Check settings, Cloudflare resources, secrets or deployments were changed by this audit.
+
+
+## 22. Phase 00 launch-first baseline refresh — 2026-12-16 (IST)
+
+### Current GitHub baseline
+- Repository: `kharchasaathi/kharchasaathi.github.io`; default branch `main`.
+- Latest confirmed main SHA at this audit: `e491c3828a703b9eb8f850c5b0bbc950f9f27f50` (PR #117 merge SHA and PR #118 base SHA).
+- PR #117 (Firebase/Firestore compatibility audit) is MERGED. Its exact-main Firestore Rules workflow #49401210574 passed `npm run test:rules`.
+- PR #115 (Firebase CLI / CI repair) is MERGED. Exact-head Business Modules Validation #49401054222 and Firestore Rules #49401054093 passed.
+- PR #113 (manual-only staging Hosting workflow) is MERGED. It does not authorize staging deployment or JioMart data changes.
+- PR #118 (Cloudflare audit) is OPEN, mergeable at the time checked, head `e5040e3104303d17514c48c3c857e953974a2a29`; this branch is being updated to align with the owner's latest launch-first decisions. Do not treat it as merged until checks and merge are verified.
+- Search returned the current PR inventory with several historical open PRs (#112, #111, #110, #109, #108, #104, #103, #101, #99, #96 draft, #95 draft, #92 draft, #91, #65). Each requires triage; do not bulk merge or close. PR #111 is unsafe to merge as-is because its diff redirects production Firebase client/Hosting configuration to `jiomart-digital` / staging.
+- Branch search shows many stale feature and docs branches. Do not delete branches without PR/commit reachability and owner-approved cleanup.
+- Branch protection was previously confirmed enabled for `main` with required `validate-business-modules`; a fresh branch-protection API read was not available in this audit, so retain as previously verified rather than claiming a new verification.
+
+### CI / deployment evidence
+- Current main push workflow query for SHA `e491c3828a703b9eb8f850c5b0bbc950f9f27f50` returned Firebase Hosting run #49815877522 — SUCCESS.
+- The live custom domain `https://kharchasaathi.in/` responded and rendered the KharchaSaathi landing page in the web fetch. This is basic public-page availability only, not authenticated module, transaction, mobile, OTP or end-to-end functional QA.
+- Prior PR #113 production Firebase Hosting #49398862916 and GitHub Pages #49398860258 succeeded. Treat these as workflow deployment evidence, not proof of every live UI path.
+- Main `.firebaserc` keeps `default: kharchasaathi-main` and includes historical `staging: jiomart-digital` alias. Main `js/firebase.js` points to `kharchasaathi-main`. Preserve this production selection. No production config was changed in this audit.
+
+### Firebase / Firestore
+- PR #117 records the current source Rules matching owner-provided screenshot evidence, UID-scoped active browser paths and default-deny catch-all; exact live published Rules version/timestamp remains NOT VERIFIED.
+- Firebase Auth screenshot review and App Check screenshot review are already recorded; do not ask the owner to resend them. App Check registration/provider status remains a Phase 01 security follow-up, not a Phase 00 launch-first staging task.
+- Active browser business data paths are UID-scoped under `users/{uid}`; legacy top-level business collections are not to be deleted, migrated or exposed by loosening Rules.
+- HIGH carry-forward to Phase 01: owner-writable `/users/{uid}` root document includes fields that may contain trusted entitlement/admin values; protect them with trusted backend/Rules design.
+
+### Cloudflare / OTP / storage
+- Owner screenshots dated 2026-12-16 show no Workers & Pages project and no R2 bucket in the displayed Cloudflare account. R2 is available/upgraded, but no bucket exists; screenshots show 24 Class A operations, 0 Class B, 0 B stored and $0.00 billable usage for the displayed period.
+- Existing D1 database/table screenshots are already recorded. `PRAGMA integrity_check` returned `SQLITE_AUTH`; D1 integrity is NOT VERIFIED. Do not migrate, clear, bind or deploy against this database until purpose and integrity are resolved.
+- PR #103 Worker Email OTP source is not merged/deployed; its public Worker URL is blank, required secrets/provider delivery are not verified, and its code review identifies token revocation/recent-authentication hardening still required. CI/mock tests are not real email-delivery evidence.
+- R2 is file/object storage only and is not needed for Email OTP. D1 stores OTP metadata; Worker supplies API logic; Brevo/approved email provider sends email; Firebase Auth remains identity provider.
+- R2 bucket provisioning/live uploads, B2, AWS S3, multi-cloud replication, advanced storage quotas/analytics and automated disaster recovery are DEFERRED post-launch. A separate staging environment is also DEFERRED under the latest owner decision; no staging deployment, JioMart cleanup or repurposing is authorized.
+
+### Revised Phase 00 status
+- GitHub repository identity/default branch and current-main SHA baseline: PASS.
+- PR inventory / historical branches: INVENTORIED; triage of remaining open PRs is pending and no bulk action taken.
+- Firebase production project selection/source compatibility: PASS.
+- Firestore Rules source/emulator validation: PASS; exact live published Rules timestamp NOT VERIFIED.
+- Firebase Auth/App Check screenshot evidence: REVIEWED; live settings not independently re-polled.
+- Cloudflare basic account inventory: PASS as owner screenshot evidence; D1 integrity/binding/secrets NOT VERIFIED.
+- Production Hosting workflow: PASS; public landing page responds. Authenticated functional/mobile/financial QA: NOT VERIFIED.
+- Staging, R2 bucket creation, B2/S3, multi-cloud and advanced backup: DEFERRED post-launch; not blockers.
+- No production Firebase Rules/Auth/App Check settings, user data, Cloudflare resources, secrets, billing, JioMart resources or deployment settings were changed.
+
+**Phase 00 overall: AUDIT BASELINE RECORDED; EXIT REVIEW STILL OPEN / NOT COMPLETED.** Remaining pre-Phase-01 gates are the exact live Firestore Rules publication check (or explicit acceptance of screenshot/source evidence boundary), final current open-PR triage, and an authenticated live smoke-test of core modules/financial flows. Do not claim Phase 00 completed until those evidence gaps are resolved or explicitly accepted by the owner. No Phase 01 implementation was started.
