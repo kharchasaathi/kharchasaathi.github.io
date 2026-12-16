@@ -132,6 +132,9 @@ async function handle(request, env) {
   let body;
   try { body = await readJson(request); }
   catch (_) { return json({ error: "Invalid request." }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ error: "Invalid request." }, 400);
+  }
 
   if (url.pathname === "/api/admin-auth/invitation") {
     const email = normalizeEmail(body.email);
