@@ -54,15 +54,15 @@ PR #103 (`feat(otp): integrate Cloudflare D1 and Worker numeric email OTP`) is O
 
 ## 4A. Confirmed Firebase staging decision and R2 bucket mapping
 
-The previously agreed staging decision remains in force and is **not replaced by R2**:
+Updated owner decision (2026-12-16): launch-first; do not make a separate staging environment or multi-cloud storage a Phase 00/pre-launch blocker.
 
-- KharchaSaathi production Firebase project: `kharchasaathi-main` — leave production users/data untouched.
-- KharchaSaathi staging Firebase project: `jiomart-digital` — reuse the existing project-limit workaround; preserve all JioMart data and existing Authentication users.
-- Staging Hosting site/target: `kharchasaathi-staging` in `jiomart-digital`; deploy only after staging config, WIF/secrets, rules and isolation checks pass.
-- R2 is a separate object-storage service, not a Firebase project or Firebase replacement. Create a dedicated staging bucket `kharchasaathi-staging` and production bucket `kharchasaathi-production` only after the Cloudflare account/permission and storage policy review. Keep credentials, access policies and object namespaces separated.
-- Firebase Auth and Firestore remain in use. Cloudflare D1 is for OTP challenge/rate-limit data; Workers provide the OTP API; R2 stores files/objects. These services have distinct roles.
-
-The staging Firebase project must not be repurposed or overwritten, and no JioMart collections, files or Auth users may be deleted or migrated as part of KharchaSaathi staging setup.
+- Production Firebase project remains `kharchasaathi-main`; preserve its Auth users, Firestore data, Rules and Hosting configuration.
+- `jiomart-digital` and `kharchasaathi-staging` are historical staging artifacts only. No deployment, cleanup, migration or repurposing is authorized by this workflow. Preserve all JioMart resources.
+- Firebase Authentication and Firestore remain the existing identity/business-data backend. Do not migrate or replace them.
+- Cloudflare D1 may be used for OTP challenge/rate-limit metadata only after environment, schema and integrity are verified. A Worker provides API logic; Brevo (or an approved email provider) delivers email.
+- R2 is separate private object/file storage. No bucket currently exists in the owner screenshots. Bucket creation and live file-transfer tests are deferred until required for a launch feature and explicitly approved.
+- B2, AWS S3, cross-cloud replication, complex staging and disaster-recovery automation are post-launch work, not Phase 00 blockers.
+- Never delete, alter or repurpose JioMart collections, files, Auth users or settings.
 
 ## 4B. Phase 00 Cloudflare task 3 — exit criteria
 
@@ -98,8 +98,13 @@ Do not send API tokens, access keys, secret values, service-account JSON, email 
 ## 7. Phase 00 disposition
 
 **Cloudflare source/configuration audit:** COMPLETED.
-**Firebase staging decision:** PRESERVED — `jiomart-digital` remains the KharchaSaathi staging Firebase project; R2 is a separate storage layer.
-**Cloudflare task 3:** NOT COMPLETE — bucket creation alone is insufficient; see the exit criteria above.  
-**Cloudflare live account inventory:** BASIC CONSOLE EVIDENCE RECEIVED — no Worker project and no R2 bucket exist in the displayed account view. D1 and secrets remain separately unverified.  
-**Email OTP implementation:** PR #103 is not merged/deployed; staging configuration and real delivery remain outstanding.  
+**Staging:** DEFERRED POST-LAUNCH; historical `jiomart-digital` / `kharchasaathi-staging` artifacts are not an approved active target.  
+**R2 / B2 / AWS:** DEFERRED; no R2 bucket or B2/S3 provisioning is required for Phase 00.  
+**Cloudflare live account inventory:** BASIC CONSOLE EVIDENCE RECEIVED — no Worker project and no R2 bucket existed in the displayed 2026-12-16 account view. D1 integrity/binding and secrets remain unverified.  
+**Email OTP implementation:** PR #103 remains open and not deployed; security review, environment isolation and real delivery tests remain outstanding.  
 **Production readiness:** NOT APPROVED. No production resource, data, secret, signup setting or deployment was changed by this audit.
+
+
+## 8. Owner decision alignment — 2026-12-16
+
+This section supersedes earlier pre-launch staging/bucket requirements in this report. Launch-first decisions in the latest Master Workflow govern. Deferred infrastructure is not marked completed; it is explicitly DEFERRED and excluded from the Phase 00 exit gate. Do not create resources or incur charges without explicit owner approval.
