@@ -26,6 +26,8 @@ assert.doesNotMatch(adminPage, /functions\(\)\.httpsCallable/);
 assert.match(firebase, /window\.__ksAdminEnrollmentPending === true/);
 assert.match(firebase, /14\*24\*60\*60\*1000/);
 assert.match(dashboard, /fetch\("\/api\/admin-auth\/authorize"/);
+assert.match(dashboard, /window\.setInterval\(recheckLiveAdmin, 60 \* 1000\)/);
+assert.match(dashboard, /visibilitychange/);
 assert.match(dashboard, /data\.accountType === "admin"/);
 assert.doesNotMatch(dashboard, /DEV_MODE\s*=\s*true/);
 assert.match(dashboard, /Free trial expired\. Please subscribe\./);
