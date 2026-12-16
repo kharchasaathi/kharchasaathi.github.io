@@ -612,6 +612,56 @@ const salesVmWindow = {
 };
 const salesVmContext = {window:salesVmWindow,document:{getElementById:()=>null},Event,Date,Math,Number,String,Array,Map,Set,prompt:()=>"Cash",confirm:()=>true,alert:()=>{},console};
 vm.runInNewContext(sales,salesVmContext);
+
+// Sales pending-credit summary regression coverage: all dates/categories,
+// partial installments, legacy Credit rows, settled rows and rounding.
+assert.equal(salesVmWindow.calculatePendingCreditTotal([
+  {status:"Credit",total:150,creditPaidAmount:0}
+]),150,"An unpaid credit sale must contribute its full total");
+assert.equal(salesVmWindow.calculatePendingCreditTotal([
+  {status:"Credit",total:150,creditPaidAmount:50}
+]),100,"A partially paid credit sale must contribute only its outstanding amount");
+assert.equal(salesVmWindow.calculatePendingCreditTotal([
+  {status:"Credit",total:100},
+  {status:"Credit",total:250,creditPaidAmount:75},
+  {status:"Paid",total:900,fromCredit:true,creditPaidAmount:900}
+]),275,"Multiple credit sales must sum outstanding only and exclude paid sales");
+assert.equal(salesVmWindow.calculatePendingCreditTotal([
+  {status:"Credit",total:100,creditPaidAmount:100},
+  {status:"Credit",total:100,creditPaidAmount:150},
+  {status:"Paid",total:500,fromCredit:true}
+]),0,"Settled, overpaid and already-paid sales must not inflate pending credit");
+assert.equal(salesVmWindow.calculatePendingCreditTotal([
+  {status:"credit",total:10.10,creditPaidAmount:0.05},
+  {status:"Credit",total:10,creditPaidAmount:-5},
+  {status:"Credit",total:-20,creditPaidAmount:0},
+  {status:"Credit",total:"invalid",creditPaidAmount:0}
+]),20.05,"Credit summary must safely round cents and clamp invalid/negative paid amounts");
+assert.match(sales,/pendingCreditEl\.textContent=pendingCreditTotal\.toFixed\(2\)/,"Sales render must write the computed all-dates amount into the footer");
+
+// Exercise renderSales with active filters: the all-dates total must remain
+// independent from the filtered rows displayed in the table.
+const salesRenderElements={
+  saleType:{value:"Mobile Accessories",addEventListener:()=>{}},saleDate:{value:"2026-12-16",addEventListener:()=>{}},saleView:{value:"cash",addEventListener:()=>{}},
+  salesTotal:{textContent:""},gstTotal:{textContent:""},profitTotal:{textContent:""},pendingCreditTotal:{textContent:""}
+};
+const salesRenderBody={innerHTML:""};
+const salesRenderDocument={
+  querySelector:selector=>selector==="#salesTable tbody"?salesRenderBody:null,
+  getElementById:id=>salesRenderElements[id]||{addEventListener:()=>{}}
+};
+const salesRenderWindow={sales:[
+  {id:"cash-visible",type:"Mobile Accessories",date:"2026-12-16",status:"Paid",total:50,profit:10,fromCredit:false},
+  {id:"credit-old",type:"Mobile Accessories",date:"2026-12-01",status:"Credit",total:200,creditPaidAmount:50},
+  {id:"credit-other-category",type:"Other",date:"2026-12-10",status:"Credit",total:300,creditPaidAmount:100}
+]};
+vm.runInNewContext(sales,{window:salesRenderWindow,document:salesRenderDocument,Event,Date,Math,Number,String,Array,Map,Set,console});
+salesRenderWindow.renderSales();
+assert.equal(salesRenderElements.pendingCreditTotal.textContent,"350.00","All-dates pending total must ignore active date/category/payment filters");
+assert.match(salesRenderBody.innerHTML,/cash-visible/,"Active table filters must still control visible sales rows");
+assert.doesNotMatch(salesRenderBody.innerHTML,/credit-old|credit-other-category/,"Filtered credit rows must remain hidden while all-dates due is calculated");
+console.log("Sales pending-credit summary tests passed: unpaid, multiple, partial, legacy, settled, rounding, and filter-independent all-dates total.");
+
 await salesVmWindow.collectCreditSale("sale-partial");
 assert.equal(salesVmWindow.marked.amount,750);
 assert.equal(salesVmWindow.collection.amount,750);
