@@ -589,3 +589,12 @@ Owner supplied six Android Chrome screenshots after signing into the production 
 The Sales page showed pending-credit summary ₹0 while the independent Customer Khata showed ₹375. Khata is explicitly separate and can include off-app/opening balances; confirm the origin before treating this as a defect. No data was changed. Carry full sales/Khata/FIFO/ledger/GST reconciliation to Phase 02. Android screenshot access does not establish responsive usability: desktop-scaled content is visible; mobile responsive QA remains partial and carries to Phase 05.
 
 **Updated:** authenticated core module screen loading PASS (owner screenshot evidence); financial integrity and mobile usability remain NOT VERIFIED. Phase 00 exit review remains open; PR #118 CI/merge, final open-PR disposition, and explicit acceptance of remaining live Rules/D1 evidence limits are outstanding. No Phase 01 work started.
+
+
+## 24. Confirmed Sales pending-credit footer bug — 2026-12-16
+
+The owner's latest Android Chrome Sales screenshot shows multiple `Credit` rows with active `Collect` actions, but `Pending Credit (All Dates)` remains ₹0. Source review confirms the root cause: `tools/business-dashboard.html` initializes `#pendingCreditTotal` to static `0`; `js/sales.js` `renderSales()` calculates total sales, GST and profit, but never assigns the pending-credit total. The footer therefore remains zero regardless of outstanding Credit Sale records.
+
+Required Phase 02 fix: sum each Sales record's outstanding amount from its sale total less paid-to-date (safe handling of legacy missing paid amount, partial payments, settled records and rounding); keep it independent of date/category/view filters because the label says All Dates; exclude independent manual/opening Khata balances; add regression tests for no/one/multiple/partial/paid credits, filter independence and no Khata double-counting. Cross-check sale-linked Khata entries. **BUG CONFIRMED; FIX NOT YET APPLIED.** No production records were modified.
+
+Device clarification from owner: earlier screenshot set is mixed, with some Android/mobile captures and some desktop captures. Do not classify all captures as one device type. The latest Sales defect screenshot is Android Chrome with desktop-scaled content. Responsive mobile usability remains a separate QA follow-up.
