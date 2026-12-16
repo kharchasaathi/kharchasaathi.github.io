@@ -12,9 +12,9 @@
 | Worker source and signup integration | CODE AUDIT COMPLETED; NOT DEPLOYED | PR #103 source reviewed. It adds `/send`, `/verify`, `/claim`, signup calls and automated tests. PR #103 remains open. |
 | D1 database identity/schema | PARTIAL — owner screenshot evidence | Existing database `kharchasaathi-email-otp-prod`, ID `95bb478f-458a-42d8-b7b5-4cd7405fa444`; OTP tables and expiry index previously shown. `PRAGMA integrity_check` returned `SQLITE_AUTH`; integrity is not verified. |
 | D1 Worker binding | CONFIGURED IN SOURCE; ENVIRONMENT SAFETY REVIEW REQUIRED | Wrangler config binds the same D1 ID at top level and under `env.staging`. The database name includes `-prod` but README says staging/test-only. No production connection is approved. |
-| Worker deployment / secrets | NOT VERIFIED / NOT DEPLOYED | No deployment evidence. Worker requires secrets and variables in Cloudflare. Do not infer their existence from GitHub. |
+| Worker deployment / secrets | NOT DEPLOYED / NO PROJECT | Owner screenshots dated 2026-12-16 show Workers & Pages: “No projects found”; usage 0 / 100,000 requests and 0 / 200,000 observability events today. No Worker project is currently listed in this account view. Secrets are not evidenced. |
 | Signup endpoint | NOT CONFIGURED ON MAIN | `js/email-otp-config.js` sets `KS_EMAIL_OTP_WORKER_URL = ""`. The endpoint must remain empty until a verified staging Worker exists. |
-| R2 bucket and configuration | NOT VERIFIED AFTER PLAN UPGRADE | Older owner screenshots showed no bucket in the displayed account before the later R2 plan upgrade. Those screenshots do not establish current bucket inventory. |
+| R2 bucket and configuration | ACCOUNT ACTIVE; NO BUCKET | Owner screenshots dated 2026-12-16 show R2 Object Storage overview and account details, but the bucket list explicitly says “You haven't created a bucket yet.” Usage shows 24 Class A operations, 0 Class B, 0 B stored and $0.00 billable usage for the displayed period. R2 free allowance shown: up to 10 GB storage, 1 million Class A and 10 million Class B operations/month. |
 | Backblaze B2 / AWS S3 | NOT PROVISIONED / NOT TESTED | Repository adapter code exists, but no live account, bucket, credentials or backup/restore test is evidenced. |
 | Production/staging isolation | NOT VERIFIED END-TO-END | Worker README requires a dedicated staging Firebase project/service account and staging origin. No live deployment or end-to-end isolation test is evidenced. |
 
@@ -56,21 +56,23 @@ PR #103 (`feat(otp): integrate Cloudflare D1 and Worker numeric email OTP`) is O
 
 - D1 database name/ID and table names are recorded in `docs/PHASE_00_LIVE_AUDIT_LOG.md`.
 - Previously supplied D1 table screenshots showed the two OTP table schemas and expiry index. The separate integrity check was blocked by `SQLITE_AUTH`.
-- Older Cloudflare screenshots showed no Worker project and no R2 bucket in the displayed account at that time. They pre-date the owner's later R2 plan upgrade and are stale for current R2 inventory.
+- Current owner screenshots dated 2026-12-16 confirm Workers & Pages has no projects and R2 has no buckets in the displayed Cloudflare account. R2 is enabled/available; usage panel shows 24 Class A operations, 0 Class B, 0 B storage and $0.00 billable usage for the displayed billing period. The R2 page advertises up to 10 GB storage, 1 million Class A and 10 million Class B operations free each month. The screenshots show an account ID and a truncated `kharchasaathi-official.worke...` subdomain; the full account ID is deliberately not copied into this report.
 - Do not ask for Firebase screenshots again for this Cloudflare task.
 
 ## 6. Exact remaining owner-console evidence
 
-One current Cloudflare console capture set is still required to close the external account inventory:
-1. Account selector/account overview (account identity only; hide account numbers and all credentials).
-2. Workers & Pages project list showing whether the OTP Worker exists and its deployment status.
-3. R2 overview showing current bucket list after the plan upgrade.
+The screenshots supplied on 2026-12-16 close the requested basic account inventory:
+1. Account details panel is visible; account ID and truncated account subdomain are present.
+2. Workers & Pages project list confirms no projects/Worker deployment currently listed.
+3. R2 overview confirms the service page is available but the bucket list is empty.
+
+Still not evidenced by these screenshots: API token inventory/permissions, Worker secrets, D1 remote connectivity/integrity, R2 bucket settings (because no bucket exists), CORS, signed URL behavior, live upload/download, or B2 backup/restore. Do not send API tokens, access keys, secret values, service-account JSON, email OTPs or private key material.
 
 Do not send API tokens, access keys, secret values, service-account JSON, email OTPs or private key material. Do not create a bucket, Worker, database, deploy, run a remote migration, or change billing as part of this audit.
 
 ## 7. Phase 00 disposition
 
 **Cloudflare source/configuration audit:** COMPLETED.  
-**Cloudflare live account inventory:** PARTIAL — current post-upgrade R2/Worker console evidence remains outstanding.  
+**Cloudflare live account inventory:** BASIC CONSOLE EVIDENCE RECEIVED — no Worker project and no R2 bucket exist in the displayed account view. D1 and secrets remain separately unverified.  
 **Email OTP implementation:** PR #103 is not merged/deployed; staging configuration and real delivery remain outstanding.  
 **Production readiness:** NOT APPROVED. No production resource, data, secret, signup setting or deployment was changed by this audit.
