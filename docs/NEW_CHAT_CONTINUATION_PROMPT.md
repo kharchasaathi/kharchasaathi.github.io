@@ -123,3 +123,77 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 - Separate staging, R2 bucket provisioning, B2/S3, multi-cloud and advanced DR are post-launch deferrals. No JioMart resources were modified.
 
 **Next phase: Phase 01 — Firebase Security & Backend Foundation.** Begin with a fresh Phase 01 scope audit and PR #95/#96 review. Do not make production Rules/Auth/App Check changes without presenting the exact proposed diff, tests and obtaining explicit approval. Preserve the existing Firebase project, user data and all business modules.
+
+
+# NEW CHAT HANDOFF — START PHASE 01 — 2026-12-16
+
+## Phase 00 is complete — do not restart
+
+**PHASE 00 — PROJECT AUDIT & BASELINE: COMPLETED.** PR #121 merged and closed (documentation-only, four files). Merge commit/current Main SHA at handoff: `d7fca3d59125755febd7980777a23d5a54f78889`. Required validation passed. Main branch protection is enabled; required check: `validate-business-modules`. Firebase Hosting run #49847610158 and GitHub Pages run #49847606329 succeeded on this SHA. Owner opened `https://kharchasaathi.github.io/` on Android; screenshot shows landing page, English selector and Business Manager card. This verifies the landing page only. Owner screenshot confirms PR #121 merged/closed.
+
+Phase 00 audit work and screenshot findings are retained in `docs/PHASE_00_LIVE_AUDIT_LOG.md` sections 25–26, `docs/KHARCHASAATHI_MASTER_PHASE_TRACKER.md`, PR #120 comment 7777206512 and PR #121. Owner Rules Release History screenshot shows latest published release Dec 8, 2026 10:00 PM; screenshot evidence only, not independent Firebase Rules API verification. Rules editor screenshot showed UID-scoped rules and catch-all deny; no broad allow-all rule visible in that capture. Rules source blob SHA `2856b0e361659223a878efd1ab0a63fd9fb240fe`; emulator workflow #49401210574 passed on its tested commit. Source/emulator evidence does not prove deployed revision.
+
+Phase 00 completed current GitHub Main/branches/PR/CI/deployment baseline, existing modules inventory, Firebase/Auth/Firestore and Rules screenshot review, Cloudflare/R2/D1/Worker status capture, OTP PR/branch baseline, documentation review, blocker/deferred classification and tracker synchronization. No mandatory Phase 00 task remains for the 2026-12-16 cycle. Do not reopen Phase 00 or carry later-phase work into it.
+
+## Live GitHub baseline at handoff
+
+- Repository: `kharchasaathi/kharchasaathi.github.io`; default branch `main`.
+- Current Main SHA: `d7fca3d59125755febd7980777a23d5a54f78889`.
+- Branch protection enabled; required status check `validate-business-modules`.
+- Firebase Hosting #49847610158 SUCCESS; GitHub Pages #49847606329 SUCCESS, both on current SHA.
+- Open PR #103 Draft — Cloudflare D1/Worker numeric Email OTP; head `feat/cloudflare-worker-email-otp`, SHA `66d6a1827b03adffe5a3a0d8681053a9f5a742b8`. No Worker deployment, production binding, secrets/provider setup or real mailbox E2E evidenced. Do not merge/deploy in Phase 01; OTP is Phase 03.
+- Open PR #95 Draft — Firebase security audit documentation; Phase 01 reference.
+- Open PR #96 Draft — trusted backend migration plan; Phase 01 reference.
+- PR #111 closed/not merged because it switches production configuration to JioMart/staging; never merge.
+- PR #121 is the Phase 00 closeout, merged/closed.
+
+## Key prior evidence — do not ask owner to resend
+
+### Firebase / Firestore / Auth
+- Project `kharchasaathi-main`; Firestore location `asia-south1`.
+- Owner Rules editor screenshot showed UID-scoped `/users/{userId}` rules, storage object owner read/server-write denied, and catch-all deny; no broad `allow read, write: if true` visible in that capture.
+- Latest published Rules release per owner screenshot: Dec 8, 2026 10:00 PM; PR #120 comment 7777206512. This is not an independent Firebase API revision read.
+- Auth screenshot: Email/Password and Google enabled; email verification and password reset templates present; 12 test accounts visible at capture. Do not delete Auth accounts/UIDs.
+- Same-email account linking setting selected; email enumeration protection enabled; password policy minimum 6, notify-only.
+- App Check in monitoring; 0% verified / 100% unverified at capture; two web apps had registration actions/no attestation provider. Do not enforce until app IDs/provider/traffic verified.
+- Critical Phase 01 check: trusted admin/role/entitlement/subscription/trial fields must not be user-self-writable at `users/{uid}` root. Audit server-side authorization and every UID-scoped path.
+- Legacy top-level collections were visible in console; current browser business data paths were found under `users/{uid}`. Preserve legacy data; do not delete or loosen rules.
+- No production Rules/Auth changes were made in Phase 00.
+
+### Cloudflare / OTP / email
+- Historical D1: `kharchasaathi-email-otp-prod`, ID `95bb478f-458a-42d8-b7b5-4cd7405fa444`; tables `email_otp_challenges`, `otp_rate_limits`.
+- D1 integrity check returned `SQLITE_AUTH`; integrity is **NOT VERIFIED**, not proven corrupt. D1 is Cloudflare, not Firebase; no direct DB link. Worker is the application bridge.
+- No Worker deployment or production signup binding evidenced. Do not clear/migrate/bind/deploy against this historical DB without isolated OTP setup and safety review.
+- Cloudflare screenshots showed no Worker project and no R2 bucket at capture. R2 subscription upgrade is owner-reported; verify current subscription/bucket when Phase 06 needs it.
+- Email OTP design: Cloudflare Worker + D1 + Brevo Transactional Email API v3; D1 stores challenge metadata/digests/rate limits, Worker validates and calls provider, Firebase Auth remains identity backend. No real Brevo delivery verified.
+- Owner decision: Email OTP first; WhatsApp second; SMS/MSG91 deferred/disabled. Signup should allow Email OR WhatsApp; one successful method is sufficient.
+- Never request API keys, SMTP passwords, service-account private keys, passwords or OTPs in chat. Secrets only in secure provider UI.
+
+### Existing application and financial work
+- Preserve all existing modules: Business Dashboard/Profile, Categories, Stock/FIFO Purchases, Sales, Credit Sales/Collections, Customer Credit Khata, Mobile Repair/Service, Daily Ledger, Income/Expenses, Withdrawals, Opening/Closing Balance, Profit/GST, Universal Finance Bar, Accounting Audit, Firebase Sync, Login/Signup/Password Reset, PWA, Financial Overview and Business Data Reset.
+- Daily Ledger and Customer Credit Khata remain separate.
+- Preserve merged work PR #45, #54–#59, #69–#77, #87, #88 and all other merged code; audit before changes.
+- PR #119 fixed Sales Pending Credit All Dates footer; owner confirmed live ₹375.00. This is not full accounting reconciliation.
+- Phase 02 must audit FIFO, payment allocation, sale status, profit/investment-return/GST ledger posting, partial/full collection, idempotency, sale-time GST snapshot and Sales/Khata/Ledger consistency.
+- Owner says existing financial data is testing data and may be reset after exact collection/impact inventory and explicit confirmation. Never delete Auth users/UIDs, business profile, categories, app/system config, subscription settings or security configuration during financial reset.
+
+## Start PHASE 01 now — Security & Backend Foundation
+
+1. Refresh current Main SHA, branch/PR state and checks; do not redo Phase 00.
+2. Review PR #95/#96 and current Firestore Rules source, Firebase config, auth flows, Firestore paths, admin/entitlement logic, server-side code and security tests.
+3. Distinguish source Rules, emulator tests, owner screenshots and actual deployed Rules revision. Do not claim an independent deployed revision without evidence.
+4. Audit Email/Password, Google, verification, password reset, session/logout, account switching, provider linking, account deletion, UID preservation and invalid/expired token handling.
+5. Audit UID isolation for `users/{uid}`, `users/{uid}/data/{key}`, settings, ledger, ledgerPostings, Khata, subscriptions and storage metadata. Pay special attention to owner-writable root fields and trusted admin/role/entitlement/trial/billing values.
+6. Audit server-side authorization, admin-only operations, XSS/innerHTML, unsafe DOM insertion, secrets exposure, token validation and privileged operations.
+7. Audit App Check and propose safe registration/enforcement; do not enforce prematurely.
+8. Consolidate useful #95/#96 findings into a coherent Phase 01 plan/PR; avoid tiny PR fragmentation.
+9. Run emulator/automated tests for unauthenticated denial, cross-user denial, privilege escalation, admin authorization and auth regression. Record exact run/commit evidence; never mark unrun tests PASS.
+10. Prepare exact proposed production Rules/Auth changes with risk, compatibility, test evidence and rollback plan. **Do not change/deploy production Rules, Auth settings, App Check enforcement or user data without showing the plan and obtaining explicit owner approval.**
+
+### Phase 01 exit criteria
+Auth audit complete; Rules/UID isolation audit complete; trusted privileged fields protected and tested; server-side admin authorization reviewed; XSS/secrets/token audit complete; unauthenticated and cross-user denial tests PASS; login/signup/provider-linking/UID regression PASS; proposed production changes owner-approved before rollout; deployment and live verification separately recorded.
+
+### Boundaries
+Preserve Firebase Spark; no Blaze upgrade. No production destructive action, paid resource, migration or test-user deletion. Do not merge #103 or start OTP delivery in Phase 01. No staging/B2/AWS/advanced backup/DR/multi-cloud work now. Preserve current app, Auth, Firestore, UIDs, business modules and data. Work independently in GitHub for non-destructive audit/code/tests/docs; ask only for genuine owner approvals or required console actions.
+
+**First action: start Phase 01 live audit; inspect PR #95/#96 and current production security source. Phase 00 is closed.**
