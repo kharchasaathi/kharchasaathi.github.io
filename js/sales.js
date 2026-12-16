@@ -345,6 +345,26 @@ window.collectCreditSale=collectCreditSale;
 
 
 /* ===========================================================
+   SALES PENDING CREDIT SUMMARY
+   This is intentionally independent of the active table filters
+   and of manual/opening balances in the separate Customer Khata.
+=========================================================== */
+function calculatePendingCreditTotal(salesList){
+  const cents = value => Math.round((Number(value) + Number.EPSILON) * 100);
+  return (Array.isArray(salesList) ? salesList : []).reduce((sum, sale) => {
+    if(String(sale?.status || "").trim().toLowerCase() !== "credit") return sum;
+    const total = Number(sale?.total);
+    if(!Number.isFinite(total) || total <= 0) return sum;
+    const paidRaw = Number(sale?.creditPaidAmount ?? 0);
+    const paid = Number.isFinite(paidRaw) ? Math.max(0, Math.min(total, paidRaw)) : 0;
+    const dueCents = Math.max(0, cents(total) - cents(paid));
+    return sum + dueCents;
+  }, 0) / 100;
+}
+window.calculatePendingCreditTotal = calculatePendingCreditTotal;
+
+
+/* ===========================================================
    RENDER SALES
 =========================================================== */
 function renderSales(){
@@ -434,10 +454,13 @@ function renderSales(){
   const totalEl=document.getElementById("salesTotal");
   const gstEl=document.getElementById("gstTotal");
   const profitEl=document.getElementById("profitTotal");
+  const pendingCreditEl=document.getElementById("pendingCreditTotal");
+  const pendingCreditTotal=calculatePendingCreditTotal(window.sales);
 
   if(totalEl) totalEl.textContent=totalSum.toFixed(2);
   if(gstEl) gstEl.textContent=gstSum.toFixed(2);
   if(profitEl) profitEl.textContent=profitSum.toFixed(2);
+  if(pendingCreditEl) pendingCreditEl.textContent=pendingCreditTotal.toFixed(2);
 
 }
 window.renderSales=renderSales;
