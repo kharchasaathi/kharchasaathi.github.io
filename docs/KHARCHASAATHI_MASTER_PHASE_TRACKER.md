@@ -234,7 +234,7 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 | Admin signup/login UI wiring | IMPLEMENTED IN BRANCH | `admin.html` calls same-origin Worker API; no Firebase Functions callable. |
 | Dashboard Admin entitlement check | IMPLEMENTED IN BRANCH | Live Worker check; Admin profile marker; global DEV_MODE bypass removed. |
 | Customer trial rule | SOURCE UPDATED | Existing 14-day trial duration preserved; expired trial blocks access. Requires regression CI and live test. |
-| Worker unit tests + source validation + CI | ADDED | Exact PR run pending. |
+| Worker unit tests + source validation + CI | PASS | Business Modules Validation #49889983282 and Firestore Rules #49889983355 SUCCESS on tested PR head `bb9da40baa72d576f2c080e24515e46e1a45c706`. |
 | Cloudflare KV namespace, binding, route and private allowlist | NOT CONFIGURED | Requires owner Cloudflare account action; no resources changed. |
 | Other privileged custom-claim endpoints | BLOCKED / AUDIT REQUIRED | Must migrate or retire before Phase 01 completion. |
 | Production Rules/Auth/App Check rollout | NOT STARTED | Exact diff, test evidence, rollback plan and explicit owner approval required. |
