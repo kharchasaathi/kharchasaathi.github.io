@@ -47,7 +47,6 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-functions-compat.js"></script>
 <script src="/js/firebase.js"></script>
 <script>
 (function(){
@@ -55,7 +54,14 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
  const show=id=>panels.forEach(p=>$(p).hidden=p!==id);
  const message=(text,type="")=>{$("msg").textContent=text;$("msg").className=type};
  const normalize=s=>String(s||"").trim().toLowerCase();
- const functions=()=>firebase.app().functions("asia-south1");
+ const adminApi="/api/admin-auth";
+ const authorizeAdmin=async user=>{
+  const token=await user.getIdToken(true);
+  const response=await fetch(adminApi+"/authorize",{method:"POST",headers:{Authorization:"Bearer "+token}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||data.admin!==true||data.lifetimeFree!==true)throw new Error(data.error||"Your email is not on the Admin allowlist.");
+  return data;
+ };
  let approvedEmail="",googleUser=null;
  $("checkBtn").onclick=async()=>{
   approvedEmail=normalize($("inviteEmail").value);
@@ -88,9 +94,8 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   try{
    const credential=firebase.auth.EmailAuthProvider.credential(approvedEmail,p);
    await googleUser.linkWithCredential(credential);
-   const activation=await functions().httpsCallable("activateAdminAccount")({});
-   if(!activation.data?.success)throw new Error("Admin activation could not be confirmed.");
    await googleUser.getIdToken(true);
+   await authorizeAdmin(googleUser);
    window.__ksAdminEnrollmentPending=false;
    message("Admin account created successfully. Redirecting…","success");
    setTimeout(()=>location.href="/tools/business-dashboard.html",700);
@@ -103,8 +108,8 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   $("loginBtn").disabled=true;message("Signing in…");
   try{
    const result=await auth.signInWithEmailAndPassword(email,password);
-   const token=await result.user.getIdTokenResult(true);
-   if(token.claims.admin!==true||normalize(token.claims.adminEmail)!==email){await auth.signOut();throw new Error("This account is not authorized for Admin access.")}
+   try{await authorizeAdmin(result.user)}
+   catch(error){await auth.signOut();throw error}
    location.href="/tools/business-dashboard.html";
   }catch(e){message(e.message||"Admin login failed.","error")}
   finally{$("loginBtn").disabled=false}
