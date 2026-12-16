@@ -500,3 +500,83 @@ No Firestore Rules, Auth settings, App Check settings, production data, Cloudfla
 - Staging WIF secrets: NOT VERIFIED.
 - Staging frontend/backend isolation: BLOCKED.
 - Overall Phase 00: AUDITING / BLOCKED — NOT COMPLETED. No Phase 01 implementation started.
+
+
+## 23. Owner-provided Firebase Console evidence — 2026-12-16 (additional screenshots)
+
+These screenshots extend the earlier Firebase evidence. They are recorded once here and must not be requested again unless a specific screen has materially changed.
+
+### Firestore Data and Rules
+- Firestore Data view shows existing root collections including `collections`, `connection_test`, `expenses`, `offsets`, `sales`, `services`, `stock`, `test`, `types`, `users`, and other entries. A selected user document contains an `items` array.
+- Database location shown: `asia-south1`.
+- Rules editor screenshot shows:
+  - `/users/{userId}`: authenticated UID must equal `userId` for read/write.
+  - `/users/{userId}/storageObjects/{objectId}`: owner read; client write denied.
+  - Existing user-owned subcollections remain UID-scoped, excluding `storageObjects`.
+  - Catch-all `/{document=**}` denies access.
+- No broad public `allow read, write: if true` rule is visible in the supplied Rules screenshot.
+- The editor screenshot does not establish the exact published Rules release/version. Keep deployed-version verification open.
+- Compatibility risk remains: root collections are visible in Data, while the displayed Rules deny paths outside `/users/{uid}`. Inspect actual application read/write paths before changing Rules. Do not infer data loss or deploy a Rules change.
+
+### Authentication — Sign-in methods and templates
+- Email/Password: Enabled.
+- Google: Enabled.
+- SMS Multi-factor Authentication panel says Identity Platform upgrade is required. This is SMS MFA, not the Email OTP flow selected for signup.
+- Email verification and password-reset templates are present in Authentication → Templates.
+- Authentication Users page shows 12 accounts at capture. Do not delete or modify them during this audit.
+- User account linking is set to link accounts that use the same email. This setting alone does not prove application-level safe provider linking.
+
+### Authentication — Settings
+- User actions: create accounts enabled; delete accounts enabled; email enumeration protection enabled.
+- Sign-up quota: 100 new Email/Password and anonymous accounts per hour from one IP (console value shown).
+- Password policy: Notify enforcement, not Require enforcement; minimum length 6; no additional character-class requirements selected in the screenshot.
+- Authorized domains shown: `localhost`, `kharchasaathi-main.firebaseapp.com`, `kharchasaathi-main.web.app`, `kharchasaathi.in`.
+- SMS region policy: Deny selected. This affects Firebase SMS delivery, not Brevo email delivery.
+- Fraud Defense/reCAPTCHA SMS defense: not configured; console says reCAPTCHA site keys must first be set up.
+- Authentication usage screenshot: daily active users peak 3; monthly active users 2; SMS usage shows no data for the selected billing period.
+
+### App Check
+- Cloud Firestore: Monitoring; 0% verified / 100% unverified requests at capture.
+- Authentication: Monitoring; 0% verified / 100% unverified requests at capture.
+- Two Web Apps (`KharchaSaathi Web`, `kharchasaathi-web`) both show Register and no attestation provider.
+- Do not enable enforcement until source App IDs are matched, the correct app is registered, and legitimate traffic is verified.
+
+### Hosting and usage
+- Hosting dashboard shows current release short ID `c8e278`, timestamp 2026-12-15 3:18 AM (console screenshot).
+- Default domains shown: `kharchasaathi-main.web.app` and `kharchasaathi-main.firebaseapp.com`; custom domain `kharchasaathi.in`.
+- Hosting Usage screenshot shows 43.92 MB current storage and 615.07 KB total downloads for the displayed billing period.
+- Firestore Usage and Query Insights show no data for the selected time window. This is not evidence that Firestore contains no documents; the Data tab visibly shows existing collections.
+
+### Email OTP architecture correction — owner-approved direction
+- Email OTP delivery must use **Cloudflare Worker + Cloudflare D1 + Brevo Transactional Email API v3**.
+- D1 stores OTP challenge/rate-limit metadata and HMAC digests; it is not object storage.
+- R2 is for file/object storage only; it is not required for Email OTP.
+- Firebase Authentication and Firestore remain the existing account identity and business-data backend. Firebase's Email Verification/Cloud Functions delivery path is not the selected OTP delivery path. The Worker uses a Firebase ID token/service account only to set the Auth user's `emailVerified` flag after a verified challenge; this does not mean Firebase sends the OTP email.
+- Do not upgrade Firebase to Blaze solely for Email OTP delivery. Do not substitute Brevo SMTP via Firebase Functions for the approved Worker + D1 + Brevo API v3 design.
+- PR #109 contains the fixed architecture documentation but remains OPEN; current main `functions/OTP_PROVIDER_SETUP.md` still describes the older Brevo SMTP + Firebase Functions approach and must be reconciled.
+
+### Current Worker / signup implementation audit
+- Current main SHA at this audit: `3c9297e8b51d326a794a679293d26e0f04b635c4` (latest commit PR #115).
+- PR #103 remains OPEN. Its branch `feat/cloudflare-worker-email-otp` is 32 commits ahead and 6 commits behind current main; do not merge it without reconciling the divergence.
+- PR #103 branch contains Worker routes `/send`, `/verify`, `/claim`, HMAC challenge storage, 5-minute expiry, 60-second resend cooldown, per-email/IP limits, five-attempt limit, and Worker behavior tests.
+- PR #103 branch also changes `signup.html` to call Worker `/send` and `/verify`; `js/firebase.js` calls Worker `/claim` after Firebase account creation. The branch adds `js/email-otp-config.js`, but its Worker URL is still blank.
+- Current main `signup.html` still calls Firebase callable functions `sendEmailOtp` and `verifyEmailOtp`; the Worker integration is therefore NOT live on main.
+- Current PR #103 `wrangler.toml` names the Worker `kharchasaathi-email-otp-staging` and binds D1 ID `95bb478f-458a-42d8-b7b5-4cd7405fa444` (database name `kharchasaathi-email-otp-prod`) to the staging environment. Do not deploy until target environment and secret/project bindings are deliberately reconciled.
+- Worker secrets/variables are not evidenced as configured; no Worker deployment or real Brevo mailbox test is evidenced. D1 `PRAGMA integrity_check` previously returned `SQLITE_AUTH`; record as NOT VERIFIED, not as database corruption.
+- The latest Cloudflare console screenshots available in this audit showed no deployed Worker in the displayed account. Owner later reported R2 was upgraded; this is an owner statement, not an independently inspected bucket/configuration result.
+
+### Seven-item Phase 00 task status (2026-12-16)
+| # | Task | Status | Evidence / remaining work |
+|---|---|---|---|
+| 1 | Firebase Audit | PARTIAL | New Auth settings, provider, templates, Rules, App Check and Hosting screenshots recorded. Exact published Rules version, App Check app registration/valid traffic, and end-to-end Auth flows remain unverified. |
+| 2 | Firestore Compatibility | BLOCKED / NOT COMPLETE | Root collections are visible but Rules deny paths outside `/users/{uid}`. Audit actual application collection paths and test compatibility before any Rules change. |
+| 3 | Cloudflare Inventory | PARTIAL | D1 schema/index/empty-table screenshot evidence is recorded; R2 upgrade is owner-reported. Worker deployment, account/resource binding, secrets and D1 integrity remain unverified. |
+| 4 | Staging Isolation | IN PROGRESS / BLOCKED | PR #113 adds separate manual-only Hosting target `kharchasaathi-staging` in `jiomart-digital`; complete Auth/Firestore/Rules/Worker/D1 isolation and legacy JioMart inventory are not verified. PR #111 remains unsafe to merge as-is. |
+| 5 | Staging Deployment | BLOCKED / NOT RUN | Staging WIF secrets, isolated app/backend configuration and first staging deployment are not evidenced. |
+| 6 | Live Functional QA | NOT STARTED | Login, signup Email OTP, dashboard, Stock, Sales, Khata and Ledger end-to-end tests are not evidenced on the deployed site. |
+| 7 | Final Phase 00 Sign-off | BLOCKED | Requires tasks 1–6 exit evidence and a reconciled PR/Actions/deployment baseline. |
+
+**Count:** 0 of 7 tasks are fully complete; 3 are partially/in progress (1, 3, 4); 4 are blocked/not started (2, 5, 6, 7). This is an evidence-based status, not a percentage-complete claim.
+
+### No-repeat screenshot rule
+Do not ask the owner to resend the Firebase Data, Rules, Indexes, Disaster Recovery, Usage, Query Insights, Hosting, App Check, Authentication Users, Sign-in methods, Templates, or Authentication Settings screenshots already recorded in sections 18–23. Use this audit log as the source of truth and request only a genuinely new, narrowly identified piece of evidence if required.
