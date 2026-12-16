@@ -88,6 +88,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Run Firestore Rules Emulator tests
         run: npm run test:rules
+      - name: Test Spark-compatible Admin Worker
+        run: npm run test:admin-auth
       - name: Install Cloud Functions dependencies
         run: npm install --prefix functions --no-audit --no-fund
       - name: Test phone OTP security primitives
@@ -101,7 +103,5 @@ jobs:
         run: node scripts/validate-business-modules.mjs
       - name: Validate Admin authentication safeguards
         run: node scripts/validate-admin-auth.mjs
-      - name: Test Spark-compatible Admin Worker
-        run: npm run test:admin-auth
       - name: Test Admin authorization policy
         run: node --test functions/test/admin-policy.test.js
