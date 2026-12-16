@@ -109,3 +109,14 @@ For every meaningful update include current Phase/task, completed/pending/blocke
 - PR #112 (staging Hosting documentation) and PR #110 (Phase 00 checkpoint) remain open; review and reconcile their dated notes before merging documentation.
 - Staging deployment has NOT been run. Verify staging-only WIF secrets and prepare an isolated staging frontend/backend configuration first; never deploy the current production frontend to a project containing legacy JioMart data.
 - Phase 00 remains AUDITING / BLOCKED. Do not begin Phase 01 implementation until all Phase 00 exit criteria have evidence. Continue non-destructive audit work only.
+
+
+## Latest owner screenshots and OTP handoff — 2026-12-16
+- Read `docs/PHASE_00_LIVE_AUDIT_LOG.md` section 23 before asking for any console evidence.
+- Owner has supplied Firebase Data, Rules, Indexes, Disaster Recovery, Usage, Query Insights, Hosting, App Check, Authentication Users, Sign-in methods, Templates and Settings screenshots. Do NOT request these screenshots again.
+- Seven Phase 00 tasks are tracked as: Firebase Audit (PARTIAL), Firestore Compatibility (BLOCKED), Cloudflare Inventory (PARTIAL), Staging Isolation (IN PROGRESS/BLOCKED), Staging Deployment (BLOCKED/NOT RUN), Live Functional QA (NOT STARTED), Final Sign-off (BLOCKED). 0/7 fully complete; 3 partial/in progress; 4 blocked/not started.
+- Email OTP architecture is fixed: Cloudflare Worker + D1 + Brevo Transactional Email API v3. R2 is for object/file storage only. Firebase Auth + Firestore remain the current identity/business backend; the Worker uses Firebase Auth only to set `emailVerified` after OTP verification. No Firebase Blaze upgrade is needed solely to deliver Email OTP.
+- PR #103 is still open and its branch is 32 ahead / 6 behind main. It contains Worker and signup integration, but the Worker URL config is blank and no deployment/secrets/real delivery test is evidenced. Current main signup still uses Firebase callable Email OTP. Do not claim OTP is working until staging deployment and controlled mailbox E2E pass.
+- PR #109 fixed-architecture docs remain open; current `functions/OTP_PROVIDER_SETUP.md` has stale Brevo SMTP/Firebase Functions instructions. Reconcile this conflict.
+- Staging remains in scope per the owner's later direction. PR #113 adds manual-only Hosting staging, but backend/Auth/Firestore/Rules/D1 isolation and first deployment remain pending. Never merge PR #111 as-is.
+- Never ask for secret values in chat or GitHub. Use Cloudflare Worker secrets.
