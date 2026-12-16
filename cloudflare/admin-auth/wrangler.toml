@@ -1,0 +1,11 @@
+name = "kharchasaathi-admin-auth"
+main = "src/index.js"
+compatibility_date = "2026-12-17"
+
+[[kv_namespaces]]
+binding = "ADMIN_ALLOWLIST"
+id = "REPLACE_WITH_PRODUCTION_KV_NAMESPACE_ID"
+
+# Deploy this Worker to the kharchasaathi.in zone with route:
+# kharchasaathi.in/api/admin-auth/*
+# Do not configure any Firebase service-account secret or Firebase Admin SDK.
