@@ -223,3 +223,56 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - D1 integrity NOT VERIFIED (`SQLITE_AUTH`); no Worker deployment or production signup binding. Phase 03 follow-up, not Phase 00 blocker. R2 bucket not evidenced in captured console; reverify in Phase 06. PR #119 live owner-confirmed ₹375 pending credit is bounded UI evidence, not financial reconciliation.
 - Phase 02 financial reconciliation, Phase 05 mobile responsive QA, Phase 03 OTP delivery and post-launch infrastructure remain in their owning phases. Dedicated staging, B2/S3, multi-cloud, advanced backup/DR and quotas are deferred.
 - **Next: PHASE 01 — Firebase Security & Backend Foundation.** Do not reopen Phase 00 or ask for screenshots already documented. No production Rules/Auth/App Check change without explicit approval after exact diff, tests and rollback plan.
+
+
+---
+
+## Authoritative Phase 01 live audit update — 2026-12-17
+
+**Current main:** `eba9b7f2284316efd7f2a31b3533806bf16a2afe`  
+**Phase 00:** COMPLETED — do not restart.  
+**Phase 01:** AUDITING / BLOCKED — NOT COMPLETED.
+
+### Current evidence
+- PR #122 merged/closed; its merge SHA is the current main SHA.
+- Exact-main Firebase Hosting run #49854435970 SUCCESS (`deploy_production` job only). This is not a Rules deployment, business-module CI run, or authenticated UI test.
+- PR #95 and #96 remain open Drafts on old base SHA `587c50097832a40289a5ba8a51256c9a7adb0a21`; GitHub reports `mergeable=false`. Do not merge as-is.
+- PR #97 Admin enrollment/login is merged (merge SHA `b67c7f97ac91d62a0740b32990d469e8468c94e5`).
+- PR #103 Email OTP remains open Draft and belongs to Phase 03.
+- Current repository branch search returned 126 branches, including old staging-named refs. Their existence does not authorize staging work.
+
+### Corrected findings
+1. Current `firestore.rules` is UID-scoped with default deny and server-write-only `storageObjects` metadata. However, the root `users/{uid}` rule still allows the owner to write every root field, including plan/trial/subscription fields.
+2. `tools/business-dashboard.html` trusts root document entitlement fields and still has `DEV_MODE = true`, bypassing expired-trial blocking. Treat this as a launch-blocking entitlement-integrity gap; no exploitation is claimed.
+3. The Rules Emulator suite currently has six tests, not four. It does not cover protected entitlement/Admin fields, all nested ledger/archive paths, or complete module regression. Historical run #49401210574 is not a current-main test.
+4. Admin implementation exists: PR #97, `admin.html`, `functions/index.js`, `functions/admin-policy.js`; Admin custom claims are assigned through Admin SDK in source. Earlier statements that no Admin implementation exists are superseded. Actual Functions deployment/secrets/live Admin E2E remain NOT VERIFIED.
+5. Firebase Functions require Blaze for deployment. Owner decision is Spark only; do not upgrade. Design a Spark-compatible trusted backend for launch-critical Admin/entitlement work, considering Cloudflare Workers where suitable. Keep Phase 03 Email OTP separate.
+6. App Check initialization was not found in browser source; reviewed callable functions set `enforceAppCheck: false`. Historical screenshot showed Monitoring 0% verified / 100% unverified and unregistered Web Apps. No enforcement until registration and valid client traffic are proven.
+7. Normal `login.html` exposes Email/Password only and lacks a visible Google Sign-In and Forgot Password link. Reset page/helper exist. Admin has a separate Google-based flow. Complete Auth flow audit remains pending.
+8. XSS review is partial: dynamic HTML sinks exist across several modules; selected Khata/Stock paths escape values, but whole-repository validation remains pending.
+
+### Phase 01 task tracker
+| Task | Status |
+|---|---|
+| Live Main SHA / PR / branch / workflow baseline | COMPLETED |
+| PR #95/#96/#97/#103/#122 review | COMPLETED |
+| Current Rules source review | COMPLETED |
+| Existing Rules test inventory | COMPLETED |
+| Root entitlement field risk and DEV_MODE review | COMPLETED |
+| Admin custom-claim source review | COMPLETED |
+| Spark/Functions billing compatibility review | COMPLETED |
+| Full Firestore path/write inventory | IN_PROGRESS |
+| Auth flow and account lifecycle audit | IN_PROGRESS |
+| App Check and live Firebase Console verification | BLOCKED / NOT_TESTED |
+| Whole-repository XSS and Git-history secrets audit | NOT_STARTED |
+| Spark-compatible trusted backend design | NOT_STARTED |
+| Expanded emulator and privilege-escalation tests | NOT_STARTED |
+| Candidate Rules and module compatibility validation | NOT_STARTED |
+| Owner approval and production rollout | APPROVAL_REQUIRED |
+
+No numeric Phase 01 percentage is claimed until the complete applicable task denominator and exact validation evidence are established.
+
+### Safety
+No production Rules/Auth/App Check changes, Functions/Worker deployment, D1 binding, secret/IAM change, billing change, data deletion or staging work was performed. No Firebase Blaze upgrade. No test was marked PASS without a current test run.
+
+**Next:** finish full Firestore write inventory and design the Spark-compatible trusted backend; do not start Phase 02 or Phase 03 implementation.
