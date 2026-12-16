@@ -437,45 +437,52 @@ body{
 
         const data = snap.data() || {};
         const now  = Date.now();
-        const tokenResult = await user.getIdTokenResult(true);
+        // Admin authorization is checked against the live owner-managed allowlist.
+        // Removing the email revokes Admin/lifetime-free access at the next check.
+        let liveAdmin = false;
+        try {
+          const idToken = await user.getIdToken(true);
+          const response = await fetch("/api/admin-auth/authorize", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + idToken }
+          });
+          const result = await response.json().catch(() => ({}));
+          liveAdmin = response.ok && result.admin === true && result.lifetimeFree === true;
+        } catch (adminCheckError) {
+          console.warn("Live Admin authorization check unavailable:", adminCheckError);
+        }
 
-        // Admin authorization is based only on a server-issued custom claim.
-        // Admin accounts remain UID-scoped and receive no customer paywall.
-        if(tokenResult?.claims?.admin === true &&
-           String(tokenResult?.claims?.adminEmail || "").toLowerCase() === String(user.email || "").toLowerCase()){
+        if (liveAdmin) {
           allowAccess(user);
           return;
         }
 
+        // A previously enrolled Admin must not fall back to a customer trial
+        // after removal from the live allowlist or during an authorization outage.
+        if (data.accountType === "admin") {
+          blockAccess(
+            "Admin access is unavailable or has been revoked. Contact the owner.",
+            LOGIN_PAGE
+          );
+          return;
+        }
+
         /* ======================
-   FREE TRIAL (DEV MODE SAFE)
-====================== */
+           CUSTOMER FREE TRIAL
+        ====================== */
 
-const DEV_MODE = true;
-
-if(data.plan === "free_trial"){
-
-  const expired = (!data.trialEndsAt || now > data.trialEndsAt);
-
-  if(expired){
-
-    console.warn("⚠ Trial expired - DEV MODE (access allowed)");
-
-    if(!DEV_MODE){
-
-      blockAccess(
-        "Free trial expired. Please subscribe.",
-        SUBSCRIBE_PAGE
-      );
-
-      return;
-    }
-
-  }
-
-  allowAccess(user);
-  return;
-}
+        if(data.plan === "free_trial"){
+          const expired = (!data.trialEndsAt || now > data.trialEndsAt);
+          if(expired){
+            blockAccess(
+              "Free trial expired. Please subscribe.",
+              SUBSCRIBE_PAGE
+            );
+            return;
+          }
+          allowAccess(user);
+          return;
+        }
 
         /* ======================
            PAID SUBSCRIPTION
