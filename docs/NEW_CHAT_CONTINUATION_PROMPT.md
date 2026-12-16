@@ -197,3 +197,23 @@ Auth audit complete; Rules/UID isolation audit complete; trusted privileged fiel
 Preserve Firebase Spark; no Blaze upgrade. No production destructive action, paid resource, migration or test-user deletion. Do not merge #103 or start OTP delivery in Phase 01. No staging/B2/AWS/advanced backup/DR/multi-cloud work now. Preserve current app, Auth, Firestore, UIDs, business modules and data. Work independently in GitHub for non-destructive audit/code/tests/docs; ask only for genuine owner approvals or required console actions.
 
 **First action: start Phase 01 live audit; inspect PR #95/#96 and current production security source. Phase 00 is closed.**
+
+
+---
+
+## 2026-12-17 — Authoritative Phase 01 live audit correction
+
+- Phase 00 is COMPLETED; do not repeat it.
+- Current main SHA: `eba9b7f2284316efd7f2a31b3533806bf16a2afe`.
+- Exact-main Firebase Hosting run #49854435970 succeeded; this is Hosting evidence only. No current-main Rules Emulator/Business Modules run was established in this audit.
+- PR #95/#96 remain Draft and are based on old main SHA `587c50097832a40289a5ba8a51256c9a7adb0a21`; do not merge as-is.
+- PR #97 is merged and Admin source code exists in `functions/index.js`, `functions/admin-policy.js`, and `admin.html`. Earlier notes claiming no Admin implementation are stale. Actual Firebase Functions deployment and secrets are NOT VERIFIED.
+- Critical: root Firestore rule allows users to write all their own `users/{uid}` root fields, including trial/subscription entitlement fields. Dashboard reads those fields and still contains `DEV_MODE = true`. Protect entitlements with a trusted backend before launch; preserve existing 14-day trial behavior until Phase 07 approval.
+- Current Rules suite has six tests, not four. It lacks protected-field/Admin and full nested-path coverage.
+- Firebase Functions deployment requires Blaze; the owner decision is Spark only. Do not upgrade. Design a Spark-compatible trusted backend, considering Cloudflare Workers where suitable. Do not conflate that work with Phase 03 Email OTP or deploy/bind the historical D1 database.
+- App Check browser initialization was not found; callable Functions reviewed use `enforceAppCheck: false`. Historical screenshot evidence showed Monitoring 0% verified / 100% unverified and unregistered Web Apps. Do not enforce prematurely.
+- Normal login UI currently exposes Email/Password only and lacks visible Google Sign-In/Forgot Password links; reset page/helper exist. Admin has its separate Google verification flow.
+- XSS review is partial; dynamic HTML sinks exist in multiple modules. Selected Khata/Stock paths escape values, but a complete sink-by-sink audit is pending.
+- No Production Rules/Auth/App Check change, deployment, Worker/D1 action, secret/IAM/billing change, data deletion, or staging work was performed.
+
+**Next exact task:** complete the full Firestore root-field and client-write inventory; then design the Spark-compatible trusted backend and expanded Rules Emulator tests. Phase 01 remains AUDITING / BLOCKED, not completed.
