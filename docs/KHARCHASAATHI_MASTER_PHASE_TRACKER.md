@@ -182,3 +182,30 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 | 2026-12-16 | 00 | Firestore active-path compatibility audit | COMPLETED (code audit) | main `3c9297e8b51d326a794a679293d26e0f04b635c4` | Source audit: `js/firebase.js`, `js/firestore-listeners.js`, `js/ledger-engine.js`, `js/credit-payment-accounting.js`, `js/reset-engine.js`, `functions/index.js` | Active browser business data is under `users/{uid}`; visible top-level business collections are not referenced by current browser code and appear legacy. Admin SDK underscore-prefixed collections are server-managed. Do not loosen Rules or alter legacy data. |
 
 **Important carry-forward to Phase 01:** protect trusted entitlement/admin fields on the owner-writable `users/{uid}` root document. Exact deployed Rules version and provenance/retention of legacy top-level collections remain explicitly unverified; neither blocks the completed source-compatibility audit, but both remain security/data-governance follow-ups. No production settings or data changed.
+
+
+## Authoritative Phase 00 closeout — 2026-12-16
+
+**Status: COMPLETED for the 2026-12-16 launch-first audit cycle.** This closeout supersedes earlier dated notes in this file that still describe the same cycle as open or blocked. It does not claim that later-phase implementation or post-launch infrastructure is complete.
+
+### Exit checklist and evidence
+| Phase 00 task | Final status | Evidence / boundary |
+|---|---|---|
+| Latest main SHA, branch protection and repository identity | PASS | Main SHA d2288b96dfb6bae1b3ff1c2f0a8169f157ea66ba; default branch main; branch protection enabled with required validate-business-modules. |
+| Open PR inventory and disposition | PASS | Live inventory: #103 Draft (Email OTP; not merge/deploy approved), #95 and #96 Draft (Phase 01 references). Superseded PRs closed; unsafe #111 closed. |
+| GitHub CI and deployment workflow review | PASS | Main SHA Firebase Hosting #49837098683 SUCCESS; GitHub Pages #49837096535 SUCCESS. Firestore Rules Emulator #49401210574 PASS on its tested commit. |
+| Firebase project/config and active Firestore paths | PASS | Source remains kharchasaathi-main; active browser paths are UID-scoped; legacy top-level collections preserved. |
+| Published Firestore Rules release evidence | PASS — owner-console evidence | Owner confirmed latest published release Dec 8, 2026, 10:00 PM in PR #120 comment 7777206512. Screenshot evidence only; no independently fetched Firebase Rules API revision/hash. No Rules were edited or republished. |
+| Firebase Auth / App Check evidence review | PASS — evidence recorded | Previously supplied screenshots reviewed and recorded. No settings changed. App Check registration/enforcement and trusted entitlement/Admin protection remain Phase 01 work. |
+| Cloudflare account/resource inventory | PASS — owner screenshot evidence | No Worker project and no R2 bucket in the displayed account at capture. D1 integrity returned SQLITE_AUTH; it is unused/unbound to production signup and explicitly deferred to OTP work. |
+| Public website and authenticated core-module smoke test | PASS — bounded manual evidence | Public landing page responded. Owner screenshots show Categories, Stock, Sales, Customer Khata and Financial Overview loading. PR #119 Sales Pending Credit All Dates fix merged and owner-confirmed live at ₹375.00. Not full accounting or responsive QA. |
+| Staging / R2 / B2 / S3 / advanced DR | DEFERRED by launch-first scope | Not Phase 00 exit blockers under the latest owner decision. No JioMart resources altered. |
+
+### Final carry-forward (not Phase 00 blockers)
+- Phase 01: Firebase security implementation, entitlement/admin field protection, App Check registration decision and trusted backend design. PRs #95/#96 remain drafts.
+- Phase 02: financial reconciliation across Sales, Khata, FIFO, GST and Daily Ledger. Keep Daily Ledger and Customer Khata separate.
+- OTP: PR #103 remains draft; no Worker deployment, D1 binding/migration, secrets setup or real Brevo delivery is evidenced. D1 integrity remains NOT VERIFIED and deferred until isolated OTP work is authorized.
+- Phase 05: responsive mobile QA.
+- Post-launch: separate staging, R2 bucket, B2/S3, multi-cloud and advanced disaster recovery.
+
+**Decision:** Phase 00 exit criteria for this audit cycle are satisfied. Do not reopen Phase 00 for tasks explicitly owned by later phases or deferred by the launch-first scope. Start Phase 01 as a new phase with its own audit, implementation, tests and approval gates.

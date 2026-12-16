@@ -615,3 +615,18 @@ Device clarification from owner: earlier screenshot set is mixed, with some Andr
 - Separate staging, R2 bucket provisioning, B2/S3, multi-cloud and advanced disaster recovery are DEFERRED post-launch.
 
 **Phase 00 exit review:** GitHub triage complete; only exact published Firestore Rules evidence/owner acceptance remains for Phase 00 closure. D1 is explicitly deferred as an unused, unbound OTP dependency.
+
+
+## 25. Authoritative Phase 00 closeout — 2026-12-16
+
+This section is the final closeout for the 2026-12-16 launch-first audit cycle and supersedes earlier statements in this log that the same cycle remained open pending the Rules Release History screenshot, final PR triage or authenticated core-module smoke test.
+
+- **Firestore Rules Release History:** owner confirmed in PR #120 comment 7777206512 that Dec 8, 2026, 10:00 PM is the latest published release. This is owner-console screenshot evidence only; no independent Firebase Rules API revision/hash was fetched. No Rules were edited or republished.
+- **PR inventory:** live GitHub currently shows only #103, #95 and #96 open. #103 remains Draft and not approved for merge/deployment; #95/#96 are Phase 01 drafts. Superseded PRs were closed and unsafe #111 was closed. PR #120 records final triage.
+- **Main / protection:** main SHA d2288b96dfb6bae1b3ff1c2f0a8169f157ea66ba; branch protection enabled; required check validate-business-modules.
+- **CI/deploy:** Firebase Hosting #49837098683 and GitHub Pages #49837096535 succeeded on the exact current main SHA. Firestore Rules Emulator #49401210574 passed on its tested commit.
+- **Core UI smoke test:** owner screenshots show Categories, Stock, Sales, separate Customer Khata and Financial Overview loading. PR #119 Sales pending-credit footer fix is merged and owner-confirmed live at ₹375.00. This is bounded smoke-test evidence, not complete accounting reconciliation or responsive QA.
+- **Cloudflare:** screenshots show no Worker project and no R2 bucket in the displayed account. D1 PRAGMA integrity_check returned SQLITE_AUTH; integrity remains NOT VERIFIED. Since no Worker is deployed and D1 is not bound to production signup, D1 integrity is explicitly deferred to the OTP workstream, not a Phase 00 blocker.
+- **Deferred scope:** separate staging, R2 bucket provisioning, B2/S3, multi-cloud and advanced DR remain post-launch deferrals. No JioMart resources, production Firebase settings, secrets, billing or user data were changed.
+
+**Final Phase 00 status: COMPLETED for the 2026-12-16 audit cycle.** Phase 01 security implementation, Phase 02 financial reconciliation, OTP delivery, mobile responsive QA and post-launch infrastructure remain separately tracked in their owning phases. Do not relabel those as Phase 00 incomplete work.
