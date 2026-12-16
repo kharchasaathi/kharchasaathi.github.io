@@ -22,10 +22,11 @@ test("requires a verified linked Google identity", () => {
   const valid = {
     email: "owner@gmail.com",
     email_verified: true,
-    firebase: { identities: { "google.com": ["google-user-id"] } }
+    firebase: { identities: { "google.com": ["google-user-id"], email: ["owner@gmail.com"] } }
   };
   assert.equal(hasVerifiedGoogleIdentity(valid), true);
   assert.equal(hasVerifiedGoogleIdentity({ ...valid, email_verified: false }), false);
-  assert.equal(hasVerifiedGoogleIdentity({ ...valid, firebase: { identities: {} } }), false);
-  assert.equal(hasVerifiedGoogleIdentity({ email: "x", email_verified: true, firebase: { identities: { "google.com": ["id"] } } }), true);
+  assert.equal(hasVerifiedGoogleIdentity({ ...valid, firebase: { identities: { email: ["owner@gmail.com"] } } }), false);
+  assert.equal(hasVerifiedGoogleIdentity({ email: "x", email_verified: true, firebase: { identities: { "google.com": ["id"], email: ["x"] } } }), false);
+  assert.equal(hasVerifiedGoogleIdentity({ ...valid, firebase: { identities: { "google.com": ["google-user-id"] } } }), false);
 });
