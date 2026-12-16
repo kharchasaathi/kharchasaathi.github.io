@@ -60,6 +60,13 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   const response=await fetch(adminApi+"/authorize",{method:"POST",headers:{Authorization:"Bearer "+token}});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||data.admin!==true||data.lifetimeFree!==true)throw new Error(data.error||"Your email is not on the Admin allowlist.");
+  await firebase.firestore().collection("users").doc(user.uid).set({
+   email: user.email,
+   accountType: "admin",
+   subscriptionExempt: true,
+   adminAccessSource: "live-cloudflare-allowlist",
+   adminAccessVerifiedAt: Date.now()
+  },{merge:true});
   return data;
  };
  let approvedEmail="",googleUser=null;
@@ -68,8 +75,9 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   if(!approvedEmail){message("Enter your Admin email.","error");return}
   $("checkBtn").disabled=true;message("Checking invitation…");
   try{
-   const result=await functions().httpsCallable("checkAdminInvitation")({email:approvedEmail});
-   if(!result.data?.eligible){message("Your email is not registered as an admin.","error");return}
+   const response=await fetch(adminApi+"/invitation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:approvedEmail})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok||result.eligible!==true){message(result.message||result.error||"Your email is not on the Admin allowlist. Contact the owner.","error");return}
    $("loginEmail").value=approvedEmail;show("googlePanel");message("Invitation confirmed. Verify the matching Google account.","success");
   }catch(e){message(e.message||"Could not check invitation. Please try later.","error")}
   finally{$("checkBtn").disabled=false}
@@ -105,13 +113,13 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
  $("loginBtn").onclick=async()=>{
   const email=normalize($("loginEmail").value),password=$("loginPassword").value;
   if(!email||!password){message("Enter your email and password.","error");return}
-  $("loginBtn").disabled=true;message("Signing in…");
+  $("loginBtn").disabled=true;window.__ksAdminEnrollmentPending=true;message("Signing in…");
   try{
    const result=await auth.signInWithEmailAndPassword(email,password);
    try{await authorizeAdmin(result.user)}
    catch(error){await auth.signOut();throw error}
    location.href="/tools/business-dashboard.html";
-  }catch(e){message(e.message||"Admin login failed.","error")}
+  }catch(e){try{await auth.signOut()}catch(_){}window.__ksAdminEnrollmentPending=false;message(e.message||"Admin login failed.","error")}
   finally{$("loginBtn").disabled=false}
  };
  $("forgotLink").onclick=async e=>{
