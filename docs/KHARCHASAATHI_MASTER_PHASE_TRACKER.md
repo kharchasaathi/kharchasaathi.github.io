@@ -172,3 +172,13 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - PR #112 (staging Hosting documentation) and PR #110 (Phase 00 checkpoint) remain open; their notes were reviewed and are not yet merged into main.
 - Staging deployment remains BLOCKED / NOT RUN: staging WIF secrets are not verified, and a staging frontend must not connect to legacy JioMart Firestore/Auth data. The owner-provided PR #111 notes identify legacy `pages/home` data and broad legacy read Rules; complete non-destructive resource inventory and backend isolation first. No staging deployment, data cleanup, Rules change, Auth change, or secret change was performed.
 - Phase 00 remains AUDITING / BLOCKED — NOT COMPLETED. Remaining exit gates include live Firebase Auth/deployed Rules/App Check verification, full Cloudflare account/Worker/R2 inventory, JioMart staging resource and data isolation, staging build safety, and post-deploy live functional QA.
+
+
+## 2026-12-16 — Firebase Audit and Firestore Compatibility code audit
+
+| Date | Phase | Task | Status | Branch / SHA | PR / CI evidence | Findings / boundary |
+|---|---|---|---|---|---|---|
+| 2026-12-16 | 00 | Firebase project + Rules source/screenshot audit | COMPLETED (audit); live published version NOT VERIFIED | main `3c9297e8b51d326a794a679293d26e0f04b635c4` | Firestore Security Rules run [#49401210574](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49401210574) SUCCESS; `npm run test:rules` PASS | Project config matches `kharchasaathi-main`; screenshot matches UID-scoped Rules and default deny; Auth/App Check screenshots recorded. Do not ask owner to resend. Exact live Rules publication timestamp remains unverified. |
+| 2026-12-16 | 00 | Firestore active-path compatibility audit | COMPLETED (code audit) | main `3c9297e8b51d326a794a679293d26e0f04b635c4` | Source audit: `js/firebase.js`, `js/firestore-listeners.js`, `js/ledger-engine.js`, `js/credit-payment-accounting.js`, `js/reset-engine.js`, `functions/index.js` | Active browser business data is under `users/{uid}`; visible top-level business collections are not referenced by current browser code and appear legacy. Admin SDK underscore-prefixed collections are server-managed. Do not loosen Rules or alter legacy data. |
+
+**Important carry-forward to Phase 01:** protect trusted entitlement/admin fields on the owner-writable `users/{uid}` root document. Exact deployed Rules version and provenance/retention of legacy top-level collections remain explicitly unverified; neither blocks the completed source-compatibility audit, but both remain security/data-governance follow-ups. No production settings or data changed.
