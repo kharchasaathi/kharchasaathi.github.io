@@ -642,7 +642,7 @@ assert.match(sales,/pendingCreditEl\.textContent=pendingCreditTotal\.toFixed\(2\
 // Exercise renderSales with active filters: the all-dates total must remain
 // independent from the filtered rows displayed in the table.
 const salesRenderElements={
-  saleType:{value:"Mobile Accessories"},saleDate:{value:"2026-12-16"},saleView:{value:"cash"},
+  saleType:{value:"Mobile Accessories",addEventListener:()=>{}},saleDate:{value:"2026-12-16",addEventListener:()=>{}},saleView:{value:"cash",addEventListener:()=>{}},
   salesTotal:{textContent:""},gstTotal:{textContent:""},profitTotal:{textContent:""},pendingCreditTotal:{textContent:""}
 };
 const salesRenderBody={innerHTML:""};
