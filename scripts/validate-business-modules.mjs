@@ -648,7 +648,7 @@ const salesRenderElements={
 const salesRenderBody={innerHTML:""};
 const salesRenderDocument={
   querySelector:selector=>selector==="#salesTable tbody"?salesRenderBody:null,
-  getElementById:id=>salesRenderElements[id]||null
+  getElementById:id=>salesRenderElements[id]||{addEventListener:()=>{}}
 };
 const salesRenderWindow={sales:[
   {id:"cash-visible",type:"Mobile Accessories",date:"2026-12-16",status:"Paid",total:50,profit:10,fromCredit:false},
