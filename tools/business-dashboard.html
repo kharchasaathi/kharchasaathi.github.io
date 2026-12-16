@@ -454,6 +454,43 @@ body{
 
         if (liveAdmin) {
           allowAccess(user);
+
+          // Re-check active Admin sessions periodically and whenever the tab
+          // returns to the foreground so allowlist removal takes effect without
+          // requiring the Admin to sign out manually.
+          let adminRecheckInFlight = false;
+          const recheckLiveAdmin = async () => {
+            if (adminRecheckInFlight) return;
+            adminRecheckInFlight = true;
+            try {
+              const activeUser = window.auth?.currentUser;
+              if (!activeUser || activeUser.uid !== user.uid) {
+                blockAccess("Admin session changed. Please sign in again.", LOGIN_PAGE);
+                return;
+              }
+              const token = await activeUser.getIdToken();
+              const response = await fetch("/api/admin-auth/authorize", {
+                method: "POST",
+                headers: { Authorization: "Bearer " + token }
+              });
+              const result = await response.json().catch(() => ({}));
+              if (!response.ok || result.admin !== true || result.lifetimeFree !== true) {
+                blockAccess(
+                  result.error || "Admin access has been revoked. Contact the owner.",
+                  LOGIN_PAGE
+                );
+              }
+            } catch (error) {
+              console.error("Admin session revalidation failed:", error);
+              blockAccess("Admin authorization is unavailable. Please sign in again.", LOGIN_PAGE);
+            } finally {
+              adminRecheckInFlight = false;
+            }
+          };
+          window.setInterval(recheckLiveAdmin, 60 * 1000);
+          document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) recheckLiveAdmin();
+          });
           return;
         }
 
