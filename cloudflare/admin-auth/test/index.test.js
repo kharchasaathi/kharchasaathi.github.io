@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeEmail, validEmail, isAllowedAdmin, hasVerifiedGoogleIdentity } from "./index.js";
+import { normalizeEmail, validEmail, isAllowedAdmin, hasVerifiedGoogleIdentity } from "../src/index.js";
 
 test("normalizes Admin email consistently", () => {
   assert.equal(normalizeEmail("  Owner@GMAIL.com "), "owner@gmail.com");
