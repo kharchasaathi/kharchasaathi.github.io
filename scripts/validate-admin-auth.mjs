@@ -8,7 +8,7 @@ const firebase = fs.readFileSync("js/firebase.js", "utf8");
 const dashboard = fs.readFileSync("tools/business-dashboard.html", "utf8");
 
 assert.match(worker, /ADMIN_ALLOWLIST/);
-assert.match(worker, /securetoken@system\\.gserviceaccount\\.com/);
+assert.match(worker, /securetoken@system\.gserviceaccount\.com/);
 assert.match(worker, /crypto\.subtle\.verify/);
 assert.match(worker, /claims\.aud !== FIREBASE_PROJECT_ID/);
 assert.match(worker, /claims\.iss !== FIREBASE_ISSUER/);
