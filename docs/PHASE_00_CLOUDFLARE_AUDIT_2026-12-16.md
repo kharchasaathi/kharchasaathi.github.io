@@ -52,6 +52,31 @@ PR #103 (`feat(otp): integrate Cloudflare D1 and Worker numeric email OTP`) is O
 - No R2 bucket, B2 bucket, S3 bucket, credentials, CORS policy, live upload, cross-UID denial, backup or restore has been independently verified by this source audit.
 - R2 is independent of D1/OTP and should not be added to the Worker unless a separate concrete requirement is approved.
 
+## 4A. Confirmed Firebase staging decision and R2 bucket mapping
+
+The previously agreed staging decision remains in force and is **not replaced by R2**:
+
+- KharchaSaathi production Firebase project: `kharchasaathi-main` — leave production users/data untouched.
+- KharchaSaathi staging Firebase project: `jiomart-digital` — reuse the existing project-limit workaround; preserve all JioMart data and existing Authentication users.
+- Staging Hosting site/target: `kharchasaathi-staging` in `jiomart-digital`; deploy only after staging config, WIF/secrets, rules and isolation checks pass.
+- R2 is a separate object-storage service, not a Firebase project or Firebase replacement. Create a dedicated staging bucket `kharchasaathi-staging` and production bucket `kharchasaathi-production` only after the Cloudflare account/permission and storage policy review. Keep credentials, access policies and object namespaces separated.
+- Firebase Auth and Firestore remain in use. Cloudflare D1 is for OTP challenge/rate-limit data; Workers provide the OTP API; R2 stores files/objects. These services have distinct roles.
+
+The staging Firebase project must not be repurposed or overwritten, and no JioMart collections, files or Auth users may be deleted or migrated as part of KharchaSaathi staging setup.
+
+## 4B. Phase 00 Cloudflare task 3 — exit criteria
+
+Creating two R2 buckets by itself does **not** complete this task. The task closes only when all applicable evidence is recorded:
+
+1. Cloudflare account inventory: account identity, access/roles and relevant product availability confirmed without exposing secrets.
+2. Workers: project inventory checked; OTP Worker source/security reviewed; staging Worker deployed only after required configuration and secrets are supplied securely; endpoint and allowed origin verified.
+3. D1: intended database identified, staging/production separation decided, schema and integrity checked with appropriate permissions, Worker binding verified. The existing database name containing `-prod` must not be bound to staging until its intended environment is resolved.
+4. R2: staging and production buckets created in the intended account, with private access, separate credentials/policies, CORS/lifecycle settings as required, and verified upload/download plus unauthorized-access denial.
+5. Integration evidence: Worker↔D1 and storage adapter↔R2 tested in staging; no production data or JioMart data touched.
+6. GitHub evidence: config/docs/validation committed, CI passed, PR merged, and deployment state recorded.
+
+No live Cloudflare resource creation, secrets, D1 migration or deployment is claimed by this repository-only audit.
+
 ## 5. Owner-console evidence already recorded — do not request again
 
 - D1 database name/ID and table names are recorded in `docs/PHASE_00_LIVE_AUDIT_LOG.md`.
@@ -72,7 +97,9 @@ Do not send API tokens, access keys, secret values, service-account JSON, email 
 
 ## 7. Phase 00 disposition
 
-**Cloudflare source/configuration audit:** COMPLETED.  
+**Cloudflare source/configuration audit:** COMPLETED.
+**Firebase staging decision:** PRESERVED — `jiomart-digital` remains the KharchaSaathi staging Firebase project; R2 is a separate storage layer.
+**Cloudflare task 3:** NOT COMPLETE — bucket creation alone is insufficient; see the exit criteria above.  
 **Cloudflare live account inventory:** BASIC CONSOLE EVIDENCE RECEIVED — no Worker project and no R2 bucket exist in the displayed account view. D1 and secrets remain separately unverified.  
 **Email OTP implementation:** PR #103 is not merged/deployed; staging configuration and real delivery remain outstanding.  
 **Production readiness:** NOT APPROVED. No production resource, data, secret, signup setting or deployment was changed by this audit.
