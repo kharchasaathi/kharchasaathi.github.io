@@ -1,0 +1,76 @@
+# Phase 00 — Cloudflare Account and Integration Audit
+
+**Audit date:** 2026-12-16 (IST)  
+**Repository:** `kharchasaathi/kharchasaathi.github.io`  
+**Main baseline:** `e491c3828a703b9eb8f850c5b0bbc950f9f27f50` (PR #117 merge)  
+**Scope:** GitHub source/configuration audit plus previously supplied owner-console evidence. This is not a claim of live Cloudflare account access.
+
+## 1. Executive status
+
+| Area | Status | Evidence / limitation |
+|---|---|---|
+| Worker source and signup integration | CODE AUDIT COMPLETED; NOT DEPLOYED | PR #103 source reviewed. It adds `/send`, `/verify`, `/claim`, signup calls and automated tests. PR #103 remains open. |
+| D1 database identity/schema | PARTIAL — owner screenshot evidence | Existing database `kharchasaathi-email-otp-prod`, ID `95bb478f-458a-42d8-b7b5-4cd7405fa444`; OTP tables and expiry index previously shown. `PRAGMA integrity_check` returned `SQLITE_AUTH`; integrity is not verified. |
+| D1 Worker binding | CONFIGURED IN SOURCE; ENVIRONMENT SAFETY REVIEW REQUIRED | Wrangler config binds the same D1 ID at top level and under `env.staging`. The database name includes `-prod` but README says staging/test-only. No production connection is approved. |
+| Worker deployment / secrets | NOT VERIFIED / NOT DEPLOYED | No deployment evidence. Worker requires secrets and variables in Cloudflare. Do not infer their existence from GitHub. |
+| Signup endpoint | NOT CONFIGURED ON MAIN | `js/email-otp-config.js` sets `KS_EMAIL_OTP_WORKER_URL = ""`. The endpoint must remain empty until a verified staging Worker exists. |
+| R2 bucket and configuration | NOT VERIFIED AFTER PLAN UPGRADE | Older owner screenshots showed no bucket in the displayed account before the later R2 plan upgrade. Those screenshots do not establish current bucket inventory. |
+| Backblaze B2 / AWS S3 | NOT PROVISIONED / NOT TESTED | Repository adapter code exists, but no live account, bucket, credentials or backup/restore test is evidenced. |
+| Production/staging isolation | NOT VERIFIED END-TO-END | Worker README requires a dedicated staging Firebase project/service account and staging origin. No live deployment or end-to-end isolation test is evidenced. |
+
+## 2. Email OTP architecture — important distinction
+
+- **Cloudflare D1** stores OTP challenge metadata and rate-limit counters.
+- **Cloudflare Worker** exposes the send, verify and claim API.
+- **Brevo Email API v3** delivers the email. A Worker is not an email delivery provider; Brevo API credentials and a verified sender are required.
+- **Firebase Authentication remains the identity provider**: the Worker validates Firebase ID tokens and calls Identity Toolkit to set `emailVerified=true`. This does not require Firebase Cloud Functions or a Blaze upgrade, but it does not remove Firebase Authentication from the app.
+- **R2 is not required for email OTP.** R2 is object/file storage for uploads and attachments. D1 is the OTP database. Upgrading R2 does not configure D1, deploy a Worker, or deliver email.
+
+## 3. PR #103 source review
+
+PR #103 (`feat(otp): integrate Cloudflare D1 and Worker numeric email OTP`) is OPEN and targets `main`. It changes 11 files and adds:
+- Worker routes `POST /send`, `POST /verify`, and authenticated `POST /claim`.
+- D1 schema for `email_otp_challenges`, `otp_rate_limits`, and the expiry index.
+- Brevo API v3 delivery; HMAC-only OTP storage; 5-minute expiry; one-time verification; resend cooldown; per-email/IP limits; five-attempt limit; scheduled expiry cleanup.
+- Signup UI calls and a Worker URL config file.
+- Automated Worker tests and signup integration validation.
+
+### Remaining code/configuration gates
+1. The Worker URL in the public frontend config is intentionally blank. Signup cannot use this Worker until a staging endpoint is deployed and configured in a staging-only build.
+2. Worker secrets are required: `BREVO_API_KEY`, `EMAIL_FROM`, `OTP_HASH_SECRET`, and staging-only `FIREBASE_SERVICE_ACCOUNT_JSON`. Non-secret variables: `FIREBASE_PROJECT_ID` and `ALLOWED_ORIGIN`. No secret values should be committed or shared in chat.
+3. Wrangler's top-level and staging D1 bindings both point to the database whose name contains `-prod`. Keep this resource disconnected from live signup. Confirm its intended use and integrity before any remote schema operation or deployment.
+4. Worker ID-token verification checks signature, issuer, audience and expiry, but the reviewed code does not perform Firebase token revocation checking or enforce a meaningful recent-authentication window. Review this before accepting the claim route for production.
+5. Tests use an in-memory D1 mock for behavior; they are not a live Cloudflare D1, Brevo delivery, Firebase Auth or full browser signup test.
+6. PR #103 must not be merged/deployed to production merely because its CI passes. First complete the staging security review and controlled end-to-end tests.
+
+## 4. R2 / object-storage source review
+
+- `docs/OBJECT_STORAGE_ARCHITECTURE.md` defines R2 as primary private object storage, B2 as selective backup, and S3 as optional future storage.
+- `functions/storage-adapters.js` implements provider configuration and tests cover the R2 endpoint/region configuration.
+- Storage backend functions use server-side configuration; the browser should receive short-lived signed URLs. UID-scoped paths and server-controlled metadata are the intended boundary.
+- `OBJECT_STORAGE_CONFIG` is a Firebase Functions Secret Manager value in the current implementation. It is not a Cloudflare Worker binding.
+- No R2 bucket, B2 bucket, S3 bucket, credentials, CORS policy, live upload, cross-UID denial, backup or restore has been independently verified by this source audit.
+- R2 is independent of D1/OTP and should not be added to the Worker unless a separate concrete requirement is approved.
+
+## 5. Owner-console evidence already recorded — do not request again
+
+- D1 database name/ID and table names are recorded in `docs/PHASE_00_LIVE_AUDIT_LOG.md`.
+- Previously supplied D1 table screenshots showed the two OTP table schemas and expiry index. The separate integrity check was blocked by `SQLITE_AUTH`.
+- Older Cloudflare screenshots showed no Worker project and no R2 bucket in the displayed account at that time. They pre-date the owner's later R2 plan upgrade and are stale for current R2 inventory.
+- Do not ask for Firebase screenshots again for this Cloudflare task.
+
+## 6. Exact remaining owner-console evidence
+
+One current Cloudflare console capture set is still required to close the external account inventory:
+1. Account selector/account overview (account identity only; hide account numbers and all credentials).
+2. Workers & Pages project list showing whether the OTP Worker exists and its deployment status.
+3. R2 overview showing current bucket list after the plan upgrade.
+
+Do not send API tokens, access keys, secret values, service-account JSON, email OTPs or private key material. Do not create a bucket, Worker, database, deploy, run a remote migration, or change billing as part of this audit.
+
+## 7. Phase 00 disposition
+
+**Cloudflare source/configuration audit:** COMPLETED.  
+**Cloudflare live account inventory:** PARTIAL — current post-upgrade R2/Worker console evidence remains outstanding.  
+**Email OTP implementation:** PR #103 is not merged/deployed; staging configuration and real delivery remain outstanding.  
+**Production readiness:** NOT APPROVED. No production resource, data, secret, signup setting or deployment was changed by this audit.
