@@ -500,3 +500,37 @@ No Firestore Rules, Auth settings, App Check settings, production data, Cloudfla
 - Staging WIF secrets: NOT VERIFIED.
 - Staging frontend/backend isolation: BLOCKED.
 - Overall Phase 00: AUDITING / BLOCKED — NOT COMPLETED. No Phase 01 implementation started.
+
+
+## 21. Firebase Rules and Firestore compatibility audit — 2026-12-16
+
+Audit scope: owner-provided Firebase Console screenshots already recorded in this log, current GitHub `main` source at `3c9297e8b51d326a794a679293d26e0f04b635c4`, and the exact-main Firestore Rules workflow.
+
+### Firebase / Firestore Rules audit
+- Firebase project identity in the owner's prior screenshots: `kharchasaathi-main`; this matches `.firebaserc` and the Firebase client configuration in `js/firebase.js`.
+- The Rules editor screenshot matches the current repository `firestore.rules` source: owner-only access to `/users/{userId}`, owner read/server-only write for `/users/{userId}/storageObjects/{objectId}`, UID-scoped nested user collections, and a default-deny catch-all. No public `allow read, write: if true` rule is present in the screenshot or current source.
+- Current exact-main Firestore Security Rules workflow run [#49401210574](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49401210574) completed SUCCESS on commit `3c9297e8b51d326a794a679293d26e0f04b635c4`. Job `firestore-rules` completed `npm run test:rules` successfully. This proves emulator tests against repository rules, not the live published Rules version.
+- Auth screenshots previously supplied show Email/Password and Google providers enabled; the Settings screenshots cover user actions, signup quota, password policy, authorized domains, SMS region policy and Fraud Defense setup. App Check screenshots show both listed Web App entries as Unregistered; prior API metrics screenshot records Firestore and Authentication in Monitoring with 0% verified / 100% unverified at capture. These are recorded screenshot observations, not current live API polling.
+- Exact live published Rules version / publication timestamp is not exposed in the supplied Rules editor screenshot. Keep this narrow console-version check marked NOT VERIFIED; do not ask the owner to resend the same Rules code screenshot. No production Rules or Auth/App Check settings were changed.
+
+### Firestore compatibility code audit
+- Active browser application data paths found in current source are user-scoped: `users/{uid}`, `users/{uid}/data/{key}`, `users/{uid}/settings/{doc}`, `users/{uid}/ledger/{date}`, `users/{uid}/ledgerPostings/{paymentId}`, `users/{uid}/resetArchives/...`, and `users/{uid}/storageObjects/{objectId}`.
+- The active dashboard/listener and module code stores business snapshots such as sales, stock, expenses, services, collections, types and offsets as documents beneath `users/{uid}/data`; Ledger and payment receipts use the corresponding user-scoped subcollections. No active browser-code access to top-level `/sales`, `/stock`, `/expenses`, `/services`, `/collections`, `/types` or `/offsets` was found in the repository search.
+- The top-level collections visible in the owner's Firestore Data screenshot (including `sales`, `stock`, `expenses`, `services`, `collections`, `types`, `offsets` and `test`) therefore appear to be legacy / historical collections from the current code audit, not active paths used by the present browser application. Their ownership, age and retention status are NOT proven by source code. Do not delete, migrate, rename or bulk-edit them as part of this audit.
+- Cloud Functions use several top-level underscore-prefixed collections (for example `_adminEnrollmentThrottle`, `_phoneOtpChallenges`, `_verifiedPhoneRegistry`, `_phoneOtpIpThrottle`, `_emailOtpChallenges`, `_emailOtpIpThrottle`) through the Admin SDK. Admin SDK access bypasses Firestore client Security Rules; these are server-managed collections, not client paths that need broad Rules access.
+- Conclusion: current active browser data paths are compatible with the UID-scoped Rules; the catch-all correctly denies legacy top-level business collections to browser clients. Do NOT loosen the catch-all to make legacy root collections accessible. Any future legacy migration must be separately planned, backed up, owner-scoped and tested.
+- Existing HIGH finding remains: `/users/{userId}` root document is fully writable by its owner, so trusted entitlement/admin fields stored there need field-level/backend protection in Phase 01. This is not a reason to weaken UID isolation or to change production Rules in this Phase 00 audit.
+
+### Result and evidence boundary
+| Work item | Result |
+|---|---|
+| Firebase project/config source match | PASS |
+| Rules source vs owner screenshot | PASS |
+| Current-main Rules Emulator workflow | PASS — run #49401210574 |
+| Auth / App Check screenshot review | COMPLETED as screenshot evidence; App Check registration/enforcement remains a security follow-up |
+| Exact live published Rules version/timestamp | NOT VERIFIED from available screenshot |
+| Active Firestore client path compatibility | PASS — code audit |
+| Legacy top-level collection provenance / retention | NOT VERIFIED; no data changed |
+| Production Rules/Auth/App Check changes | NONE |
+
+No production Firestore Rules, user data, Firebase Authentication settings, App Check settings, Cloudflare resources, secrets or deployments were changed by this audit.
