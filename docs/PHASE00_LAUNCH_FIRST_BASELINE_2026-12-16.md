@@ -98,3 +98,26 @@ The owner logged into `https://kharchasaathi.in` and supplied six screenshots sh
 - Financial reconciliation, Khata↔Sales relationship, FIFO allocation, ledger posting and GST correctness: NOT VERIFIED; carry forward to Phase 02.
 - Mobile responsive usability: PARTIAL / NOT VERIFIED; carry forward to Phase 05.
 - Phase 00 remains EXIT REVIEW OPEN pending PR #118 CI/merge and final open-PR disposition, plus an explicit decision on whether the remaining live Rules/D1 evidence gaps are accepted as documented limitations. No Phase 01 implementation has started.
+
+
+## Confirmed Sales pending-credit total defect — 2026-12-16
+
+Owner's additional Sales screenshot shows multiple rows whose status is `Credit` and whose `Collect` buttons are available, while the footer `Pending Credit (All Dates)` remains `0`. This is a confirmed UI-calculation defect, not merely a possible mismatch with the independent Customer Khata.
+
+### Source-level root cause
+- `tools/business-dashboard.html` defines the footer element `#pendingCreditTotal` with a static initial text value of `0`.
+- Current `js/sales.js` `renderSales()` filters and renders Credit rows and calculates `totalSum`, `profitSum` and `gstSum`, but it never reads `#pendingCreditTotal` or assigns a pending-credit amount to it.
+- Therefore the footer remains at its hard-coded initial `0`, even when one or more sales have `status === "Credit"`.
+
+### Required correction / validation (carry forward to Phase 02)
+1. Calculate Sales-module outstanding from each Credit Sale's own amount and paid-to-date data (e.g. `total - creditPaidAmount`, with safe non-negative rounding); do not use independent Khata opening/manual balances in this Sales-only total.
+2. Handle legacy records where `creditPaidAmount` is absent, partial payments, fully paid/settled rows, malformed/negative values and currency rounding safely.
+3. Keep the summary independent of current date/category/view filters because its label explicitly says `All Dates` (and should be all sales categories); decide whether it means all outstanding credit sales, not the currently filtered table.
+4. Add regression tests proving: no credit = ₹0; one unpaid credit = full due; multiple credits = sum; partial payment = remaining due; paid/settled = ₹0; filter changes do not alter All Dates total; independent manual Khata opening balances do not inflate Sales pending credit.
+5. Verify the Sales footer against the sum of Credit rows' outstanding amounts and reconcile Sales-linked balances with Khata sale-linked entries without double-counting.
+
+**Status:** BUG CONFIRMED BY SOURCE REVIEW; FIX NOT YET APPLIED. This is a financial-summary correctness issue and a Phase 02 priority. No production data was modified.
+
+## Screenshot device classification clarification
+
+The owner clarifies that the previously supplied screenshot set is mixed: some captures are from Android/mobile UI and others are desktop UI. Do not describe the entire set as desktop-only or mobile-only. The latest Sales screenshot is an Android Chrome capture showing desktop-scaled content; it demonstrates the pending-credit defect. Mobile responsiveness remains a separate QA item; desktop captures establish desktop UI evidence only.
