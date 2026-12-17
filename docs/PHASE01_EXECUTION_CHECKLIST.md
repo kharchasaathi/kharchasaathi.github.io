@@ -1,0 +1,131 @@
+# PHASE 01 — EXECUTION CHECKLIST (GitHub vs Owner Console)
+
+Updated: 2026-12-17
+Working branch: `feat/phase01-spark-admin-lifetime-access`
+Related implementation PR: #124 (Draft; do not merge/deploy yet)
+Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
+
+## Execution rules
+- Preserve the existing application, Firebase project `kharchasaathi-main`, UIDs, user data, ledger calculations and all business modules.
+- Keep Firebase Spark. Do not upgrade to Blaze.
+- No production Firestore Rules/Auth/App Check changes, secret rotation, account deletion, billing changes or Cloudflare deployment without owner approval.
+- Do not mark an item complete from source inspection alone when live Console evidence or end-to-end testing is required.
+- Phase 01 must pass all GitHub and owner-console gates before Phase 02 starts.
+
+## A. GitHub work — assistant-owned
+
+### A1. Baseline and configuration source audit
+- [x] Confirm PR #124 is open, Draft, based on main, and mergeable.
+- [x] Confirm current PR head and changed-file inventory.
+- [x] Confirm Firebase project ID in source is `kharchasaathi-main`.
+- [x] Confirm `firebase.json` declares Firestore Rules and Node.js 22 Functions source.
+- [ ] Inventory every Firebase Auth entry point and state transition across login, signup, verify-email, reset-password, admin and dashboard.
+- [ ] Inventory all Firebase Functions/callables, their auth checks, secrets, App Check enforcement and client callers.
+- [ ] Inventory every Firestore collection/path, read/write/update/delete/query/listener/batch/transaction caller and field ownership.
+- [ ] Inventory every external API/Worker endpoint and privileged operation.
+
+### A2. Firestore Rules and entitlement protection
+- [x] Confirm source Rules are UID-scoped and have a default-deny catch-all.
+- [x] Confirm storageObjects metadata is owner-readable and client-write-denied in the current source.
+- [x] Confirm existing emulator tests cover unauthenticated denial, own-user access, cross-user denial, top-level denial and storage metadata boundaries.
+- [ ] Build complete root profile field inventory from all code writers/readers.
+- [ ] Separate user-editable profile fields from server-owned entitlement/admin/verification fields.
+- [ ] Trace trial creation and every writer of plan, trialStartedAt, trialEndsAt, subscriptionActive, subscriptionEndsAt, subscriptionExempt, accountType and verification fields.
+- [ ] Draft minimal Rules diff that preserves legitimate existing business writes while protecting trusted fields.
+- [ ] Add positive and negative emulator tests for every protected field, nested path, create/update/delete and cross-user attempt.
+- [ ] Run all existing module regression tests against the candidate Rules.
+- [ ] Prepare rollback diff and production rollout steps; request owner approval before deploy.
+
+### A3. Admin access and Spark-compatible backend
+- [x] Implement one-time invitation check → Google verification → password linking to the same UID in PR #124.
+- [x] Implement returning Admin email/password login and Forgot Password UI.
+- [x] Implement Cloudflare Worker source for Firebase ID-token verification and live KV allowlist checks.
+- [x] Remove global DEV_MODE trial bypass in PR branch; preserve customer 14-day trial.
+- [x] Add Worker unit tests and source validation to CI.
+- [x] CI on current PR head: Business Modules Validation #49934702842 SUCCESS; Firestore Security Rules #49934702849 SUCCESS.
+- [ ] Review every Admin-only callable/API operation and decide migrate to Worker, retain only in trusted deployed backend, or retire safely.
+- [ ] Ensure no Admin-only feature relies on client-editable Firestore metadata or stale custom claims.
+- [ ] Add/verify authorization tests for each privileged operation and failure/expiry/revocation cases.
+- [ ] Complete Cloudflare Worker deployment and end-to-end checks only after owner performs Console setup and approves deployment.
+
+### A4. App Check and API protection (source side)
+- [ ] Inspect current web app initialization and identify the exact Firebase App ID(s) used by production pages.
+- [ ] Add App Check client initialization only after the owner registers the correct Firebase app and selects an attestation provider.
+- [ ] Add tests/diagnostics for valid, missing and invalid App Check tokens where applicable.
+- [ ] Do not enable enforcement in code or Console until legitimate traffic is verified.
+- [ ] Audit Functions endpoints with `enforceAppCheck: false`; add enforcement only with compatible client rollout and tests.
+
+### A5. XSS and frontend security
+- [x] Repository search identified dynamic HTML sinks in types, wanting, business-setup, service, stock, collection, khata-reset, storage-usage, sales and credit-book modules.
+- [x] No `outerHTML` matches found in the repository search; no `eval(` matches found.
+- [ ] Inspect each dynamic HTML sink and trace whether every interpolated value is constant, escaped, validated or untrusted.
+- [ ] Replace unsafe dynamic HTML with DOM/textContent or context-safe escaping where needed.
+- [ ] Add malicious-input regression tests for customer names, notes, categories, products, service records and imported data.
+- [ ] Review URL sinks, event-handler attributes, inline scripts, postMessage and DOM clobbering risks.
+- [ ] Run all business-module validation and syntax checks after fixes.
+
+### A6. Secrets and repository security
+- [ ] Run a complete current-tree and Git-history secret scan using supported repository tooling/CI.
+- [ ] Inspect GitHub workflow definitions for token permissions, untrusted PR contexts, secret exposure and deployment gates.
+- [ ] Check committed config for private credentials; distinguish public Firebase web config from private secrets.
+- [ ] Document findings and safe remediation; never rotate/revoke a live credential without owner approval.
+
+### A7. CI and release evidence
+- [x] Current PR head has two successful CI workflows (#49934702842, #49934702849).
+- [ ] Add/extend tests for Rules protected fields, Admin privilege matrix, Auth lifecycle, XSS and endpoint authorization.
+- [ ] Run all required workflows on the final code head.
+- [ ] Review PR diff, mergeability, branch protection and deployment workflows.
+- [ ] Prepare a single evidence-based Phase 01 release report and rollback plan.
+- [ ] Obtain owner approval before merge/deploy; verify live site after approved deployment.
+
+## B. Owner Console / screenshot tasks — do these after GitHub work
+
+### B1. Firebase Console — project and Rules
+- [ ] Open Firebase Console and confirm selected project is `kharchasaathi-main`.
+- [ ] Firestore → Rules: show the complete currently published Rules and latest release timestamp/version.
+- [ ] Confirm no public read/write rule exists in the live published revision.
+- [ ] Firestore → Usage/Database: show relevant database configuration if needed for compatibility review.
+
+### B2. Firebase Authentication Console
+- [ ] Authentication → Sign-in method: show Email/Password and Google provider status.
+- [ ] Authentication → Settings: show authorized domains and password policy.
+- [ ] Authentication → Templates: show password reset and email verification templates/action URLs.
+- [ ] Authentication → Users: confirm account inventory only; no account deletion without a separate explicit request.
+- [ ] Authentication → Settings / user actions: show account linking and relevant abuse/quota settings.
+- [ ] Authentication → App Check / related settings: show current Auth integration status if available.
+
+### B3. Firebase App Check Console
+- [ ] App Check → Apps: show registered Web Apps and their Firebase App IDs.
+- [ ] App Check → APIs: show Firestore and Authentication metrics/verification percentages.
+- [ ] Do not click Enforce. First share screenshots so the correct app/provider and safe rollout can be determined.
+
+### B4. Cloudflare Console — Admin Worker
+- [ ] Workers & Pages: create or confirm the Worker project only after the reviewed source is ready.
+- [ ] Workers KV: create namespace `KHARCHASAATHI_ADMIN_ALLOWLIST`.
+- [ ] Bind namespace to Worker as `ADMIN_ALLOWLIST`.
+- [ ] Configure namespace ID in `cloudflare/admin-auth/wrangler.toml` through the approved deployment workflow.
+- [ ] Add owner email privately as normalized lowercase key with value `enabled`; never commit it to GitHub or share it in screenshots/chat.
+- [ ] Configure route `kharchasaathi.in/api/admin-auth/*` on the correct zone.
+- [ ] Show Worker deployment status, route and KV binding screenshots (hide all tokens and private values).
+- [ ] Only after review and explicit approval, run invitation/login/password-reset/revoke/re-add end-to-end tests.
+
+### B5. Production change approvals
+- [ ] Review exact Firestore Rules diff and rollback plan.
+- [ ] Review App Check provider/enforcement plan.
+- [ ] Review Cloudflare Worker deployment and route.
+- [ ] Give explicit approval for each production-impacting action; no approval is inferred from screenshots alone.
+
+## Current evidence and known findings
+- PR #124 is OPEN + DRAFT; latest observed head: `216bb4dc4d01afbecfba341a7054985eac88e084`.
+- CI for that exact head: Business Modules Validation #49934702842 SUCCESS; Firestore Security Rules #49934702849 SUCCESS.
+- The branch has not been merged and its Worker/KV/route have not been deployed.
+- Source Rules currently allow the signed-in owner to write their entire `users/{uid}` root document. This means trusted fields need an explicit field-ownership design and tests before tightening Rules.
+- Existing app modules write to `users/{uid}`, `data`, `settings`, `ledger` and `ledgerPostings`; do not apply blanket server-only write restrictions.
+- `functions/index.js` contains legacy Admin callable functions and other privileged operations; the PR Admin UI no longer calls the old Admin callables, but every other privileged endpoint still needs caller/authorization mapping.
+- Functions are declared in `firebase.json` with Node.js 22. Firebase Functions deployment is not part of this Spark-compatible Worker path; do not upgrade to Blaze.
+- Search found dynamic HTML sinks across multiple frontend modules. A search match is not automatically an XSS vulnerability; inspect interpolated data and escape context before changing.
+- App Check historical screenshots reported Monitoring and 0% verified / 100% unverified at capture. This is historical Console evidence, not a current live status check.
+- No production Rules/Auth/App Check changes, account/data deletion, credential rotation, billing change or Cloudflare deployment has been performed.
+
+## Phase 01 exit criteria
+Phase 01 is complete only when every assistant-owned GitHub task is either completed with evidence or explicitly ruled out with rationale, every owner-console gate has been verified, required CI passes on final code, all production changes have owner approval and live verification, and no unresolved critical/high security blocker remains. Phase 02 must not start before then.
