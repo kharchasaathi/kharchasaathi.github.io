@@ -450,7 +450,7 @@ assert.match(dashboard, /\/css\/invoice\.css/, "Invoice styles must be loaded");
 assert.match(dashboard, /\/js\/invoice\.js/, "Invoice module must be loaded");
 assert.match(dashboard, /id="invoiceCustomerModal"/, "Customer details must be collected only in the print-bill modal");
 assert.match(dashboard, /id="invoiceCustomerGstin"/, "Optional customer GSTIN field is missing");
-assert.match(sales, /openSaleInvoice\('\$\{escSales\(s\.id\)\}'\)/, "Each saved sale must expose its own Print Bill action");
+assert.match(sales, /data-sale-action="print-invoice" data-sale-id="\$\{escSales\(s\.id\)\}"/, "Each saved sale must expose its own safely delegated Print Bill action");
 assert.match(invoiceSource, /window\.sales\s*\|\|\s*\[\]/, "Invoice must read the existing sales array");
 assert.match(invoiceSource, /window\.saveSales\(\)/, "Invoice number and customer details must persist on the sale");
 assert.match(invoiceSource, /window\.open\("",\s*"_blank"/, "Invoice must open a print-friendly document");
