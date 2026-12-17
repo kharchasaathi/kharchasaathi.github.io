@@ -838,6 +838,8 @@ const serviceEscSource = service.slice(service.indexOf("const esc ="), service.i
 const salesEscStart = sales.indexOf("const escSales =");
 const salesEscSource = sales.slice(salesEscStart, sales.indexOf("\n", salesEscStart));
 const stockEscSource = stock.slice(stock.indexOf("function escapeStockText"), stock.indexOf("window.escapeStockText"));
+const creditDateSource = creditBook.slice(creditBook.indexOf("const round="), creditBook.indexOf("function cloudWritable"));
+const creditDateLabel = vm.runInNewContext(creditDateSource + "\ndateLabel");
 const serviceEsc = vm.runInNewContext(serviceEscSource + "\nesc");
 const salesEsc = vm.runInNewContext(salesEscSource + "\nescSales");
 const stockEsc = vm.runInNewContext(stockEscSource + "\nescapeStockText");
@@ -847,4 +849,7 @@ for (const [name, encode] of [["service",serviceEsc],["sales",salesEsc],["stock"
   assert.match(encoded, /&lt;img/, name + " escaping must encode markup delimiters");
   assert.match(encoded, /&quot; onmouseover=&quot;/, name + " escaping must encode attribute-breaking quotes");
 }
+const encodedCreditDate = creditDateLabel(xssPayload);
+assert.doesNotMatch(encodedCreditDate, /<img/i, "Khata date labels must neutralize malicious imported date values");
+assert.match(encodedCreditDate, /&lt;img/, "Khata date labels must encode markup delimiters");
 console.log("XSS regression checks passed: service/sales/stock malicious text encoding, safe data attributes, delegated actions and Wanting dates.");
