@@ -290,7 +290,21 @@ modal.hidden=false;modal.setAttribute("aria-hidden","false");document.body.style
 window.openStockSale=openStockSale;
 function closeStockSale(){const modal=document.getElementById("stockSaleModal");if(modal){modal.hidden=true;modal.setAttribute("aria-hidden","true");}document.body.style.overflow="";activeStockSale=null;}
 window.closeStockSale=closeStockSale;
-document.addEventListener("click",e=>{const btn=e.target.closest("[data-stock-payment]");if(!btn||!activeStockSale||activeStockSale.mode!=="Paid")return;activeStockSale.paymentMode=btn.dataset.stockPayment;document.querySelectorAll("[data-stock-payment]").forEach(item=>item.setAttribute("aria-pressed",String(item===btn)));reviewStockSale();});
+document.addEventListener("click",e=>{
+const target=e.target.closest?.("button");
+if(!target)return;
+const paymentButton=target.closest("[data-stock-payment]");
+if(paymentButton&&activeStockSale&&activeStockSale.mode==="Paid"){
+activeStockSale.paymentMode=paymentButton.dataset.stockPayment;
+document.querySelectorAll("[data-stock-payment]").forEach(item=>item.setAttribute("aria-pressed",String(item===paymentButton)));
+reviewStockSale();return;
+}
+const actionButton=target.closest("[data-stock-action]");
+if(actionButton){const id=actionButton.dataset.stockId,action=actionButton.dataset.stockAction;if(!id)return;
+if(action==="history")showStockHistory(id);else if(action==="sell")stockQuickSale(id,"Paid");else if(action==="credit")stockQuickSale(id,"Credit");return;}
+const toggleButton=target.closest("[data-stock-toggle]");
+if(toggleButton)toggleStockGroup(Number(toggleButton.dataset.stockToggle));
+});
 function normCreditPhone(value){let d=String(value||"").replace(/\D/g,"");if(d.length>10&&d.startsWith("91"))d=d.slice(-10);if(d.length===11&&d.startsWith("0"))d=d.slice(1);return d;}
 function reviewStockSale(){
 if(!activeStockSale)return;
