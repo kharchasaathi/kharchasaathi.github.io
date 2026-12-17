@@ -5,6 +5,12 @@ Working branch: `feat/phase01-spark-admin-lifetime-access`
 Related implementation PR: #124 (Draft; do not merge/deploy yet)
 Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 
+## Mandatory ChatGPT progress-update format (owner instruction — 2026-12-17)
+- Every Phase 01 reply must end with the same complete 32-item numbered checklist, grouped into GitHub-owned work and owner Console/screenshot work.
+- Every reply must show explicit completed count, remaining/blocked count, current phase status, and the exact next task number/title.
+- Update item statuses only from verified evidence. A subtask is not complete merely because its parent section has partial progress.
+- Keep the list order and numbering stable across replies; do not replace the checklist with a short summary.
+
 ## Execution rules
 - Preserve the existing application, Firebase project `kharchasaathi-main`, UIDs, user data, ledger calculations and all business modules.
 - Keep Firebase Spark. Do not upgrade to Blaze.
@@ -28,7 +34,8 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 - [x] Confirm source Rules are UID-scoped and have a default-deny catch-all.
 - [x] Confirm storageObjects metadata is owner-readable and client-write-denied in the current source.
 - [x] Confirm existing emulator tests cover unauthenticated denial, own-user access, cross-user denial, top-level denial and storage metadata boundaries.
-- [ ] Build complete root profile field inventory from all code writers/readers.
+- [x] Initial root profile field map from identified source writers/readers (see audit findings below).
+- [ ] Complete exhaustive repository-wide caller/field inventory and verify no additional root-field writers remain.
 - [ ] Separate user-editable profile fields from server-owned entitlement/admin/verification fields.
 - [ ] Trace trial creation and every writer of plan, trialStartedAt, trialEndsAt, subscriptionActive, subscriptionEndsAt, subscriptionExempt, accountType and verification fields.
 - [ ] Draft minimal Rules diff that preserves legitimate existing business writes while protecting trusted fields.
@@ -126,6 +133,19 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 - Password policy is Notify enforcement, minimum length 6, maximum 4096, no additional complexity requirements selected.
 - Password reset and email verification templates are still Firebase defaults; sender is `noreply@kharchasaathi-main.firebaseapp.com` and action URL uses the Firebase-hosted default handler.
 - App Check screenshots were not included in this batch. Authentication User actions, blocking functions, quota, fraud-defense details and live usage metrics are also not fully evidenced.
+
+## Root profile field ownership — initial source inventory (2026-12-17)
+Observed direct root-document writers:
+- `js/firebase.js::ensureUserDoc` creates a new root document with `email`, `businessSetupRequired`, `createdAt`; customer path additionally writes `plan=free_trial`, `trialStartedAt`, `trialEndsAt` (+14 days), `subscriptionActive=false`; legacy Admin-claim path writes `accountType=admin`, `subscriptionExempt=true`.
+- `js/business-setup.js::saveProfile` merges `businessSetupRequired=false` and `businessSetupCompletedAt` into `users/{uid}`.
+- `functions/index.js::activateAdminAccount` (legacy callable) uses Admin SDK to merge `email`, `accountType=admin`, `subscriptionExempt=true`, `adminActivatedAt` and sets Firebase custom Admin claims.
+- `functions/index.js::claimVerifiedPhone` uses Admin SDK to merge `phone`, `phoneVerified=true`, `phoneVerifiedAt` and sets custom phone claims.
+- Dashboard `tools/business-dashboard.html` reads root entitlement fields: `accountType`, `plan`, `trialEndsAt`, `subscriptionActive`, `subscriptionEndsAt`; Admin authorization is separately checked via Cloudflare Worker.
+
+Initial field classification (requires full callsite verification before rules changes):
+- Trusted/server-owned candidates: `plan`, `trialStartedAt`, `trialEndsAt`, `subscriptionActive`, `subscriptionEndsAt`, `subscriptionExempt`, `accountType`, `adminActivatedAt`, `phoneVerified`, `phoneVerifiedAt` and any future payment/verification/admin entitlement fields.
+- User/profile/workflow fields observed: `email`, `businessSetupRequired`, `businessSetupCompletedAt`, `createdAt`, `phone`. These still need validation of which actor should write each field; do not assume all are user-editable.
+- Root document is fully client-writable in current Rules. Do not tighten until all legacy callers, migration behavior and trusted writer architecture are mapped and tested.
 
 ## Current evidence and known findings
 - PR #124 is OPEN + DRAFT; latest observed head: `216bb4dc4d01afbecfba341a7054985eac88e084`.
