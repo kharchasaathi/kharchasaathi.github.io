@@ -814,7 +814,7 @@ console.log("Daily Ledger reconciliation runtime tests passed: partial credit al
 // XSS regression coverage for dynamic HTML rendering and delegated row actions.
 assert.doesNotMatch(service, /onclick="collectServiceCredit/, "Service credit actions must not use inline JavaScript handlers");
 assert.match(service, /data-service-action="collect-credit" data-id="\$\{esc\(j\.id\)\}"/, "Service credit action IDs must be HTML-escaped in data attributes");
-assert.match(service, /<td>\$\{esc\(j\.jobId\)\}<\\/td>/, "Service job identifiers must be escaped before HTML rendering");
+assert.match(service, /<td>\$\{esc\(j\.jobId\)\}<\/td>/, "Service job identifiers must be escaped before HTML rendering");
 assert.match(service, /esc\(toDisplay\(j\.date_in\)\)/, "Service display dates must be escaped");
 assert.match(service, /esc\(toDisplay\(d\)\)/, "Service date filter labels must be escaped");
 assert.doesNotMatch(sales, /onclick="(?:collectCreditSale|openSaleInvoice)/, "Sales row actions must not use inline JavaScript handlers");
@@ -835,7 +835,8 @@ const salesEsc = vm.runInNewContext(salesEscSource + "\nescSales");
 const stockEsc = vm.runInNewContext(stockEscSource + "\nescapeStockText");
 for (const [name, encode] of [["service",serviceEsc],["sales",salesEsc],["stock",stockEsc]]) {
   const encoded = encode(xssPayload);
-  assert.doesNotMatch(encoded, /<img|onerror=|onmouseover=/i, name + " escaping must neutralize HTML payloads");
+  assert.doesNotMatch(encoded, /<img/i, name + " escaping must neutralize HTML payloads");
   assert.match(encoded, /&lt;img/, name + " escaping must encode markup delimiters");
+  assert.match(encoded, /&quot; onmouseover=&quot;/, name + " escaping must encode attribute-breaking quotes");
 }
 console.log("XSS regression checks passed: service/sales/stock malicious text encoding, safe data attributes, delegated actions and Wanting dates.");
