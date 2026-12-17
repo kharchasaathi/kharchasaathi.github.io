@@ -828,7 +828,8 @@ assert.match(stock, /data-stock-action="credit" data-stock-id="\'\+escapeStockTe
 assert.match(wanting, /\$\{esc\(wToDisp\(w\.date\)\)\}/, "Wanting display dates must be escaped");
 const xssPayload = '" onmouseover="alert(1)"><img src=x onerror=alert(1)>';
 const serviceEscSource = service.slice(service.indexOf("const esc ="), service.indexOf("const num ="));
-const salesEscSource = sales.slice(sales.indexOf("const escSales ="), sales.indexOf("/*"));
+const salesEscStart = sales.indexOf("const escSales =");
+const salesEscSource = sales.slice(salesEscStart, sales.indexOf("\n", salesEscStart));
 const stockEscSource = stock.slice(stock.indexOf("function escapeStockText"), stock.indexOf("window.escapeStockText"));
 const serviceEsc = vm.runInNewContext(serviceEscSource + "\nesc");
 const salesEsc = vm.runInNewContext(salesEscSource + "\nescSales");
