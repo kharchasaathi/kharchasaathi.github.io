@@ -252,3 +252,11 @@ Every Phase 01 progress reply must end with the same complete 32-item numbered c
 
 ## Phase 01 next-task progress — root field ownership
 Initial source inventory added to `docs/PHASE01_EXECUTION_CHECKLIST.md`: `js/firebase.js::ensureUserDoc` writes new user profile and 14-day customer trial fields; legacy Admin claim path writes Admin metadata; `js/business-setup.js::saveProfile` updates onboarding flags; `functions/index.js` Admin SDK callables write Admin and phone verification metadata. Dashboard reads trial/subscription/Admin fields. This is partial progress only; exhaustive writer/reader/caller search and trusted-field ownership validation remain open. No Firestore Rules changes made.
+
+
+## Phase 01 task 9 — exhaustive root profile caller inventory completed (2026-12-17)
+- Scanned the complete tracked source tree on `feat/phase01-spark-admin-lifetime-access` (103 tracked files; all JS/HTML/JSON/Rules/MJS/YAML source/config files) for root `users/{uid}` reads, writes, deletes and entitlement fields.
+- Identified all six direct root-write callsites across four files: `js/firebase.js::ensureUserDoc`; `admin.html::authorizeAdmin`; `js/business-setup.js::saveProfile`; and three Admin SDK callables in `functions/index.js` (`activateAdminAccount`, `claimVerifiedPhone`, `claimVerifiedEmail`). No further root-profile writer was found in the tracked source tree.
+- Root readers/consumers include `ensureUserDoc`, `tools/business-dashboard.html` and `js/storage-usage.js`. Dashboard consumes accountType, plan, trialEndsAt, subscriptionActive and subscriptionEndsAt; live Worker authorization remains the actual Admin gate.
+- Inventory includes 18 root fields and UID-scoped data/settings/ledger/ledgerPostings/resetArchives/storageObjects paths. Full evidence and field ownership table: `docs/PHASE01_EXECUTION_CHECKLIST.md`.
+- Important unresolved finding: `subscriptionEndsAt` is read by dashboard but no writer was found in this branch. Trusted fields remain client-writable under current root Rules. No Rules changes made. Next task: A2 field ownership separation and trace all entitlement writers/data migration compatibility.
