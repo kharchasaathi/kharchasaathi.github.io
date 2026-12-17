@@ -406,3 +406,39 @@ Every callable currently declares `enforceAppCheck: false`:
 - Task No. 18 is complete for the identified source sinks and regression coverage. The automated CI checks passed.
 - This is not a live browser penetration test; no production data or accounts were used, and no production deployment was performed. URL/DOM/postMessage review remains Task No. 19.
 - No Firestore Rules, Firebase Console, Cloudflare resources, secrets, billing, live user data, merge or deployment were changed.
+
+
+## URL, DOM and postMessage security audit — task No. 19 (2026-12-17)
+
+### Scope and method
+- Audited the PR #124 branch recursive Git tree at commit `ec37c74007c988680a6ababf2d3453bc326fe2fa`; inspected all 52 tracked JavaScript, HTML and MJS files (application pages/modules, Firebase Functions, Cloudflare Worker, service worker, test and validation scripts).
+- Searched URL navigation/opening and href assignment, dynamic URL construction, HTML/DOM sinks, document writing, DOMParser/contextual fragments, srcdoc, postMessage/message listeners, eval/Function constructors and javascript:/data: URL patterns. Inspected surrounding source for the significant matches.
+- Findings below distinguish fixed same-origin routes and locally generated Blob URLs from values derived from persisted/customer input or server responses. This is a static source audit, not runtime browser testing.
+
+### URL/navigation findings
+1. **Fixed same-origin navigation observed:** Admin, login, reset-password, verify-email, Firebase auth lifecycle, dashboard logout/guard and signup flows navigate to literal local routes such as `/login.html`, `/verify-email.html` and `/tools/business-dashboard.html`. No user-controlled redirect parameter or arbitrary external redirect sink was identified in the inspected callsites.
+2. **Dashboard guard redirect parameter:** `tools/business-dashboard.html::blockAccess(message, redirectTo)` passes `redirectTo` to `window.location.replace`. Current inspected callsites use fixed internal route constants; keep this helper restricted to an allowlist of same-origin paths if new callsites are added. No attacker-controlled source was found feeding it in this audit.
+3. **WhatsApp sharing:** `js/expense-engine.js`, `js/ledger-engine.js` and `tools/daily-ledger.html` construct `https://wa.me/?text=` URLs using `encodeURIComponent` on generated report text. This is a fixed external origin with encoded content, not an arbitrary user-provided destination.
+4. **Generated downloads:** CSV/TXT export modules assign locally generated `URL.createObjectURL(blob)` values to temporary anchor `href` attributes and click them. These are browser-generated Blob URLs, not untrusted navigation destinations.
+5. **Private object storage URLs — follow-up hardening:** `js/object-storage.js` consumes `uploadUrl` and `downloadUrl` returned by authenticated callable Functions. The upload URL is passed to `fetch(..., {method:"PUT"})`; download URL is returned to its caller. These URLs are server-issued rather than directly user-entered, but the client does not visibly enforce an expected HTTPS host/protocol before use. Ensure the trusted server signer restricts hosts and schemes, and consider client-side HTTPS/host validation before fetch/navigation. Do not trust a Firestore-stored URL as equivalent to a freshly signed URL.
+6. **No `javascript:` URL or dynamic `data:` navigation pattern** was found in the inspected application source. Data URLs in the source search were not identified as navigation sinks.
+
+### DOM / HTML sink findings
+1. **HTML sinks remain widespread by design:** `innerHTML`, `insertAdjacentHTML` and `document.write` are used in business setup, customer Khata, Service, Sales, Stock, Types, Wanting, Collections, Daily Ledger, Expense, dashboard and invoice rendering. No. 18 fixed the previously identified Service/Sales/Stock inline-handler and interpolation issues, but this audit does not certify every sink as safe.
+2. **Reviewed escaped data templates:** inspected examples include `js/business-setup.js` custom service category options and business setup review; `js/stock.js` sale modal/review and stock action data attributes; `js/credit-book.js` customer name/phone/business metadata/notes and print statement; `js/service.js` financial summary uses numeric coercion; `js/types.js` category/subcategory option renderers use escaping; `js/wanting.js` subcategory options use escaping. These are source observations, not a blanket clearance of every dynamic interpolation in those files.
+3. **Print document sinks:** `js/invoice.js` writes `buildInvoice(...)` output into a newly opened window; `js/credit-book.js` writes the customer Khata statement into a new window. Khata values in the inspected builder are escaped/formatted before insertion. Invoice safety depends on the complete `buildInvoice` template maintaining context-appropriate escaping for customer, business and sale fields; retain this as a regression-test target because `document.write` parses active HTML.
+4. **Dashboard body replacement:** `tools/business-dashboard.html` clears `document.body.innerHTML` to block access; the replacement is an empty string and the redirect argument is currently a fixed local route.
+5. **No use found** in the 52-file source set for `DOMParser`, `createContextualFragment`, `outerHTML`, `srcdoc`, `postMessage`, `message` event listeners, `onmessage`, `eval(` or `new Function` in application code. The validator script `scripts/validate-otp-signup.mjs` uses `new Function` to syntax-check extracted source during CI; it is test tooling, not runtime application execution. A test harness also uses `new Function` only for validation.
+6. **CSS/style assignment:** no message-based or user-controlled CSS injection API was found by the targeted source scan. Inline style strings in reviewed templates are static constants; dynamic numeric values should continue to be range/type validated before interpolation.
+
+### Risk summary / follow-up
+- No confirmed arbitrary external redirect or postMessage trust-boundary issue was identified in this source pass.
+- Keep `blockAccess` redirects limited to known same-origin routes.
+- Add URL scheme/host validation around server-issued object-storage upload/download URLs, and test expired, malformed, non-HTTPS and unexpected-host URLs.
+- Keep explicit malicious-input regression coverage for all remaining `innerHTML`/print-document builders, especially the full invoice template and any imported Firestore/localStorage fields. Prefer DOM `textContent`/element construction for plain text instead of adding new HTML-string sinks.
+- Confirm no runtime dependency or future embedded widget introduces message listeners or postMessage communication without strict origin, source and payload validation.
+- No source remediation was in scope for No. 19. No production data, Firebase Rules/Console, Cloudflare resources, secrets, billing, merge or deployment were changed.
+
+### Completion boundary
+- Task No. 19 is complete as a repository-wide static URL/DOM/postMessage audit of all 52 tracked JS/HTML/MJS files on the PR #124 branch.
+- This is not a dynamic browser security test or an exhaustive proof of safety for every HTML interpolation. The object-storage signed-URL host validation and invoice-template regression coverage remain explicit hardening follow-ups.
