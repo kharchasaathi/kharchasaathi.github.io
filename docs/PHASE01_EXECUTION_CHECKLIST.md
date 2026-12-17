@@ -82,16 +82,16 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 
 ### B1. Firebase Console — project and Rules
 - [ ] Open Firebase Console and confirm selected project is `kharchasaathi-main`.
-- [ ] Firestore → Rules: show the complete currently published Rules and latest release timestamp/version.
-- [ ] Confirm no public read/write rule exists in the live published revision.
+- [x] Firestore → Rules: owner screenshots show the complete published Rules and release history; latest revision shown is Dec 8, 2026, 10:00 PM.
+- [x] Confirmed from screenshot: no public read/write rule; user paths are UID-scoped, storageObjects client writes denied, catch-all denies other paths.
 - [ ] Firestore → Usage/Database: show relevant database configuration if needed for compatibility review.
 
 ### B2. Firebase Authentication Console
-- [ ] Authentication → Sign-in method: show Email/Password and Google provider status.
-- [ ] Authentication → Settings: show authorized domains and password policy.
-- [ ] Authentication → Templates: show password reset and email verification templates/action URLs.
+- [x] Screenshot confirms Email/Password and Google providers are Enabled.
+- [x] Screenshots confirm authorized domains include localhost, kharchasaathi-main.firebaseapp.com, kharchasaathi-main.web.app and kharchasaathi.in; password policy is Notify enforcement, minimum 6, maximum 4096, no complexity boxes selected.
+- [x] Screenshots show default Firebase Password Reset and Email Verification templates, sender noreply@kharchasaathi-main.firebaseapp.com, default Firebase action URL.
 - [ ] Authentication → Users: confirm account inventory only; no account deletion without a separate explicit request.
-- [ ] Authentication → Settings / user actions: show account linking and relevant abuse/quota settings.
+- [x] Screenshot confirms account linking is set to “Link accounts that use the same email”. User actions / quota / fraud settings not shown; still need review.
 - [ ] Authentication → App Check / related settings: show current Auth integration status if available.
 
 ### B3. Firebase App Check Console
@@ -114,6 +114,14 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 - [ ] Review App Check provider/enforcement plan.
 - [ ] Review Cloudflare Worker deployment and route.
 - [ ] Give explicit approval for each production-impacting action; no approval is inferred from screenshots alone.
+
+## Owner screenshot evidence received — 2026-12-17
+- Firestore published Rules screenshot and release timeline received. Latest visible published version: Dec 8, 2026, 10:00 PM. The visible published content matches the current branch Rules: UID-scoped user root and subcollections, server-write-only `storageObjects`, and catch-all deny. The root `users/{uid}` document remains fully client-writable; entitlement field protection is not yet solved.
+- Authentication screenshots confirm Email/Password and Google providers enabled; authorized domains include localhost, `kharchasaathi-main.firebaseapp.com`, `kharchasaathi-main.web.app`, and `kharchasaathi.in`.
+- Account linking is set to link accounts using the same email.
+- Password policy is Notify enforcement, minimum length 6, maximum 4096, no additional complexity requirements selected.
+- Password reset and email verification templates are still Firebase defaults; sender is `noreply@kharchasaathi-main.firebaseapp.com` and action URL uses the Firebase-hosted default handler.
+- App Check screenshots were not included in this batch. Authentication User actions, blocking functions, quota, fraud-defense details and live usage metrics are also not fully evidenced.
 
 ## Current evidence and known findings
 - PR #124 is OPEN + DRAFT; latest observed head: `216bb4dc4d01afbecfba341a7054985eac88e084`.
