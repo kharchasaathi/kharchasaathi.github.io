@@ -809,3 +809,33 @@ assert.equal(dailyLedgerAccountingWindow.buildDailySalesAccounting("2026-12-03",
   {id:"fallback-payment",paymentId:"fallback-payment",kind:"payment",date:"2026-12-03",ledgerPostedDate:"2026-12-04",ledgerPosted:true,allocations:[{saleId:"credit-sale",amount:25,priorPaid:50}]}
 ]).creditCollected,0,"A payment posted on a later date must not appear in the original payment-date ledger");
 console.log("Daily Ledger reconciliation runtime tests passed: partial credit allocations, duplicate receipts, pending posting exclusion and actual posting-date fallback.");
+
+
+// XSS regression coverage for dynamic HTML rendering and delegated row actions.
+assert.doesNotMatch(service, /onclick="collectServiceCredit/, "Service credit actions must not use inline JavaScript handlers");
+assert.match(service, /data-service-action="collect-credit" data-id="\$\{esc\(j\.id\)\}"/, "Service credit action IDs must be HTML-escaped in data attributes");
+assert.match(service, /<td>\$\{esc\(j\.jobId\)\}<\\/td>/, "Service job identifiers must be escaped before HTML rendering");
+assert.match(service, /esc\(toDisplay\(j\.date_in\)\)/, "Service display dates must be escaped");
+assert.match(service, /esc\(toDisplay\(d\)\)/, "Service date filter labels must be escaped");
+assert.doesNotMatch(sales, /onclick="(?:collectCreditSale|openSaleInvoice)/, "Sales row actions must not use inline JavaScript handlers");
+assert.match(sales, /data-sale-action="collect-credit" data-sale-id="\$\{escSales\(s\.id\)\}"/, "Credit collection IDs must be escaped in data attributes");
+assert.match(sales, /data-sale-action="print-invoice" data-sale-id="\$\{escSales\(s\.id\)\}"/, "Invoice IDs must be escaped in data attributes");
+assert.match(sales, /window\.openSaleInvoice\?\.\(id\)/, "Delegated invoice action must call the existing invoice module");
+assert.doesNotMatch(stock, /onclick="(?:showStockHistory|stockQuickSale|toggleStockGroup)/, "Stock row actions must not use inline JavaScript handlers");
+assert.match(stock, /data-stock-action="history" data-stock-id="\'\+escapeStockText\(p\.id\)\+\'/, "Stock history IDs must be escaped in data attributes");
+assert.match(stock, /data-stock-action="sell" data-stock-id="\'\+escapeStockText\(active\.id\)\+\'/, "Stock sale IDs must be escaped in data attributes");
+assert.match(stock, /data-stock-action="credit" data-stock-id="\'\+escapeStockText\(active\.id\)\+\'/, "Stock credit IDs must be escaped in data attributes");
+assert.match(wanting, /\$\{esc\(wToDisp\(w\.date\)\)\}/, "Wanting display dates must be escaped");
+const xssPayload = '" onmouseover="alert(1)"><img src=x onerror=alert(1)>';
+const serviceEscSource = service.slice(service.indexOf("const esc ="), service.indexOf("const num ="));
+const salesEscSource = sales.slice(sales.indexOf("const escSales ="), sales.indexOf("/*"));
+const stockEscSource = stock.slice(stock.indexOf("function escapeStockText"), stock.indexOf("window.escapeStockText"));
+const serviceEsc = vm.runInNewContext(serviceEscSource + "\nesc");
+const salesEsc = vm.runInNewContext(salesEscSource + "\nescSales");
+const stockEsc = vm.runInNewContext(stockEscSource + "\nescapeStockText");
+for (const [name, encode] of [["service",serviceEsc],["sales",salesEsc],["stock",stockEsc]]) {
+  const encoded = encode(xssPayload);
+  assert.doesNotMatch(encoded, /<img|onerror=|onmouseover=/i, name + " escaping must neutralize HTML payloads");
+  assert.match(encoded, /&lt;img/, name + " escaping must encode markup delimiters");
+}
+console.log("XSS regression checks passed: service/sales/stock malicious text encoding, safe data attributes, delegated actions and Wanting dates.");
