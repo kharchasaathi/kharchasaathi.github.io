@@ -245,3 +245,10 @@ Branch: `feat/phase01-spark-admin-lifetime-access`. Source-only PR is not a live
 ## Phase 01 execution split — 2026-12-17
 
 The authoritative numbered execution checklist is now `docs/PHASE01_EXECUTION_CHECKLIST.md`. It separates assistant-owned GitHub source/audit/test/documentation work from owner-required Firebase/Cloudflare Console and production-approval steps. Work through the GitHub section first; present the owner screenshot/Console list at the end. Phase 01 remains IN_PROGRESS; no Phase 02 work may begin until all Phase 01 exit criteria pass. PR #124 remains Draft and is not deployed.
+
+
+## Mandatory Phase 01 reply tracking format — 2026-12-17
+Every Phase 01 progress reply must end with the same complete 32-item numbered checklist, split into assistant-owned GitHub work and owner Console/screenshot work. Each reply must show verified completed count, remaining/blocked count, Phase 01 status, and exact next task number/title. Keep numbering stable and update statuses only with evidence. The authoritative detailed checklist is `docs/PHASE01_EXECUTION_CHECKLIST.md`.
+
+## Phase 01 next-task progress — root field ownership
+Initial source inventory added to `docs/PHASE01_EXECUTION_CHECKLIST.md`: `js/firebase.js::ensureUserDoc` writes new user profile and 14-day customer trial fields; legacy Admin claim path writes Admin metadata; `js/business-setup.js::saveProfile` updates onboarding flags; `functions/index.js` Admin SDK callables write Admin and phone verification metadata. Dashboard reads trial/subscription/Admin fields. This is partial progress only; exhaustive writer/reader/caller search and trusted-field ownership validation remain open. No Firestore Rules changes made.
