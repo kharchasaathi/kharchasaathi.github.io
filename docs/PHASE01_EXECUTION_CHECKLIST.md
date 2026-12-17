@@ -70,7 +70,7 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 - [x] Inspect the identified dynamic HTML sinks and trace interpolated values / output contexts; findings and remediation candidates recorded below (source audit only).
 - [x] Replace the identified unsafe dynamic HTML contexts with context-safe escaping and delegated data-attribute actions; changes recorded below (source fix only, not production deployed).
 - [x] Add malicious-input/source regression checks for customer names, notes, categories, products, service records and imported data; helper payload tests and module sink assertions pass in CI.
-- [ ] Review URL sinks, event-handler attributes, inline scripts, postMessage and DOM clobbering risks.
+- [x] Review URL sinks, event-handler attributes, inline scripts, postMessage and DOM clobbering risks — repository-wide static audit completed in Task No. 19; signed object-storage URL host validation remains a follow-up hardening item.
 - [ ] Run all business-module validation and syntax checks after fixes.
 
 ### A6. Secrets and repository security
