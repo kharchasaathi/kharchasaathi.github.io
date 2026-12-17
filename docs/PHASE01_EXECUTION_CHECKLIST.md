@@ -67,7 +67,7 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 ### A5. XSS and frontend security
 - [x] Repository search identified dynamic HTML sinks in types, wanting, business-setup, service, stock, collection, khata-reset, storage-usage, sales and credit-book modules.
 - [x] No `outerHTML` matches found in the repository search; no `eval(` matches found.
-- [ ] Inspect each dynamic HTML sink and trace whether every interpolated value is constant, escaped, validated or untrusted.
+- [x] Inspect the identified dynamic HTML sinks and trace interpolated values / output contexts; findings and remediation candidates recorded below (source audit only).
 - [ ] Replace unsafe dynamic HTML with DOM/textContent or context-safe escaping where needed.
 - [ ] Add malicious-input regression tests for customer names, notes, categories, products, service records and imported data.
 - [ ] Review URL sinks, event-handler attributes, inline scripts, postMessage and DOM clobbering risks.
@@ -352,3 +352,33 @@ Every callable currently declares `enforceAppCheck: false`:
 - Task No. 16 is complete as a source-level Functions/App Check/abuse-protection audit: all 15 callable exports, their `enforceAppCheck` setting, auth gates, current throttles and identified gaps are recorded.
 - App Check client integration, server enforcement, new throttles/TTL cleanup, storage quotas, tests and deployment are not implemented; they remain separate follow-up work with owner Console/approval dependencies.
 - No production code, Firebase Console setting, billing plan, secret, user data, Function deployment or Hosting deployment was changed.
+
+
+## XSS dynamic HTML sink audit — task No. 17 (2026-12-17)
+
+### Scope and method
+- Re-fetched the current PR #124 branch source for the previously identified sink-bearing modules: `js/types.js`, `js/wanting.js`, `js/business-setup.js`, `js/service.js`, `js/stock.js`, `js/collection.js`, `js/khata-reset.js`, `js/storage-usage.js`, `js/sales.js`, and `js/credit-book.js`.
+- Inspected each reported `innerHTML`, `insertAdjacentHTML`, and `document.write` context and traced interpolated values to escaping/formatting helpers where visible.
+- Prior repository search recorded no `outerHTML` or `eval(` matches. This task is a source audit of the identified sink inventory, not a browser penetration test or proof that every possible DOM/URL sink in every dependency is safe.
+
+### Findings — confirmed high-priority unsafe contexts
+1. **Service table — `js/service.js` around lines 213–251:** pending/history rows interpolate `j.jobId` and `toDisplay(j.date_in/date_out)` directly into HTML text context without visible HTML escaping. The pending row places `j.id` directly into a quoted `data-id` attribute; history renders `j.id` inside an inline JavaScript handler (`onclick="collectServiceCredit(...)"`) and renders `j.status` directly. Treat service records as untrusted persisted/imported data. The `esc()` helper exists and is already used for customer, phone, work type, model and description, but not for all fields or the JS-handler context.
+2. **Service filter dropdown — `js/service.js` around line 106:** dates are inserted into an `option` value/label. Verify the date source and apply appropriate text/attribute encoding or strict date validation as part of No. 18.
+3. **Wanting date — `js/wanting.js` around line 48:** `wToDisp(w.date)` is interpolated directly into HTML text. Other visible user-controlled fields (type, subcategory, product name and note) use `esc()`. Validate/encode the date output in No. 18.
+4. **Sales action handler — `js/sales.js` around lines 411–440:** sale text fields use `escSales()`, but sale IDs are inserted into inline JavaScript `onclick` attributes after HTML escaping. HTML entity escaping is not a safe JavaScript-string encoder because the browser decodes entities before the handler source is parsed. Move these actions to delegated event listeners/data attributes with safe attribute encoding; do not rely on `escSales(id)` inside inline JS.
+5. **Stock action handlers — `js/stock.js` around lines 434–440:** visible product/category/batch text is generally escaped with `escapeStockText()`, but IDs are interpolated into inline JavaScript handlers (`showStockHistory`, `stockQuickSale`) after HTML escaping. Same HTML-vs-JavaScript context mismatch as Sales. Refactor to data attributes plus delegated handlers or another context-safe approach.
+
+### Reviewed sinks with no direct unescaped user-data issue identified in inspected context
+- `js/types.js`: category names and subcategories use `esc()` in card text, labels, and option values; status/explanation strings are constants. Numeric counts/indexes are derived values. No obvious unescaped category payload in the inspected templates.
+- `js/business-setup.js`: user-entered business profile values are escaped before insertion into attributes/text; fixed headings/options are constants. Custom option lists use `esc()`.
+- `js/collection.js`: receipt date/time/source/details/mode values use `esc()`.
+- `js/khata-reset.js`: inserted values are numeric summary counts and formatted numeric money; surrounding copy is constant.
+- `js/storage-usage.js`: breakdown labels are locally constructed fixed strings and counts/bytes are measured numeric values; user-facing result text uses `textContent`.
+- `js/credit-book.js`: customer names/phones/notes/descriptions and business metadata use `esc()` in the inspected HTML and print templates. However, date helpers (`dateLabel`) and numeric/quantity renderers should be validated for strict output types in the regression pass; `document.write` remains a sensitive sink and should be covered by malicious-input tests. The `insertAdjacentHTML` call inserts the fixed `creditLineMarkup()` template; inspect that helper during No. 18 to confirm all dynamic attributes are encoded.
+- `js/service.js` financial summary and static modal shell use fixed markup and numeric values in the inspected lines; this does not clear the service table issues above.
+
+### Risk interpretation and required next work
+- Confirmed priority remediation candidates: service table text/attribute/inline-handler interpolation; Sales and Stock inline-JavaScript ID interpolation; Wanting date output; Service date filter option output.
+- Do not treat HTML escaping as interchangeable with JavaScript-string, URL, CSS or attribute-context encoding. Prefer removing inline handlers and using delegated listeners with `dataset` values, and use `textContent`/DOM construction for plain text.
+- No source fixes, malicious payload execution, browser tests, CI run, production changes, Firestore changes, deployment or merge were performed in Task No. 17.
+- Task No. 17 is complete as the dynamic HTML sink source audit. Task No. 18 remains open for fixes and malicious-input regression tests.
