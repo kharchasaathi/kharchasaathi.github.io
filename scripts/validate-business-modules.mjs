@@ -611,7 +611,7 @@ const salesVmWindow = {
   addCollectionEntry:async(source,details,amount,mode,paymentId)=>{salesVmWindow.collection={source,details,amount,mode,paymentId};return true;},
   saveSales:()=>{},dispatchEvent:()=>{},creditBookNotifyPendingBalances:()=>{},todayDate:()=>"2026-12-01"
 };
-const salesVmContext = {window:salesVmWindow,document:{getElementById:()=>null},Event,Date,Math,Number,String,Array,Map,Set,prompt:()=>"Cash",confirm:()=>true,alert:()=>{},console};
+const salesVmContext = {window:salesVmWindow,document:{getElementById:()=>null,addEventListener:()=>{}},Event,Date,Math,Number,String,Array,Map,Set,prompt:()=>"Cash",confirm:()=>true,alert:()=>{},console};
 vm.runInNewContext(sales,salesVmContext);
 
 // Sales pending-credit summary regression coverage: all dates/categories,
