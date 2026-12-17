@@ -44,6 +44,8 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 - [x] Add Worker unit tests and source validation to CI.
 - [x] CI on current PR head: Business Modules Validation #49934702842 SUCCESS; Firestore Security Rules #49934702849 SUCCESS.
 - [ ] Review every Admin-only callable/API operation and decide migrate to Worker, retain only in trusted deployed backend, or retire safely.
+- [x] Initial endpoint inventory: `getStorageProviderStatus`, `backupStorageObject`, and `restoreStorageObjectFromBackup` explicitly require `request.auth.token.admin === true`; `createStorageUploadUrl`, `finalizeStorageUpload`, `createStorageDownloadUrl`, and `deleteStoredObject` use authenticated UID checks and need ownership/path audit. `activateAdminAccount` is the existing callable that sets custom Admin claims, but PR #124 Admin UI no longer calls it.
+- [ ] Resolve the architecture gap: the Cloudflare Worker validates allowlist membership but cannot set Firebase custom claims; therefore Admin-only Functions still requiring the `admin` custom claim will not automatically authorize newly enrolled Admins under the Worker-only flow. Do not merge until migrated or a Spark-compatible trusted authorization design is implemented and tested.
 - [ ] Ensure no Admin-only feature relies on client-editable Firestore metadata or stale custom claims.
 - [ ] Add/verify authorization tests for each privileged operation and failure/expiry/revocation cases.
 - [ ] Complete Cloudflare Worker deployment and end-to-end checks only after owner performs Console setup and approves deployment.
@@ -66,6 +68,8 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 
 ### A6. Secrets and repository security
 - [ ] Run a complete current-tree and Git-history secret scan using supported repository tooling/CI.
+- [x] Initial Functions scan confirms Firebase Functions source is Node.js 22 and callable endpoints declare `enforceAppCheck: false` for Admin/OTP/storage operations; no production Functions deploy is part of this Spark-only plan.
+- [ ] Review endpoint-specific abuse controls, rate limits, App Check compatibility and request validation for every callable.
 - [ ] Inspect GitHub workflow definitions for token permissions, untrusted PR contexts, secret exposure and deployment gates.
 - [ ] Check committed config for private credentials; distinguish public Firebase web config from private secrets.
 - [ ] Document findings and safe remediation; never rotate/revoke a live credential without owner approval.
@@ -127,6 +131,7 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 - PR #124 is OPEN + DRAFT; latest observed head: `216bb4dc4d01afbecfba341a7054985eac88e084`.
 - CI for that exact head: Business Modules Validation #49934702842 SUCCESS; Firestore Security Rules #49934702849 SUCCESS.
 - The branch has not been merged and its Worker/KV/route have not been deployed.
+- Latest doc-only checklist update commit: `ad36bb92158a1202b4e1a758c52c34559d57b059`. The last two successful CI checks were run on code commit `ff954da1b03aaff77ed0502765af0721d2c296ee`; no CI run was created for the documentation-only latest commit.
 - Source Rules currently allow the signed-in owner to write their entire `users/{uid}` root document. This means trusted fields need an explicit field-ownership design and tests before tightening Rules.
 - Existing app modules write to `users/{uid}`, `data`, `settings`, `ledger` and `ledgerPostings`; do not apply blanket server-only write restrictions.
 - `functions/index.js` contains legacy Admin callable functions and other privileged operations; the PR Admin UI no longer calls the old Admin callables, but every other privileged endpoint still needs caller/authorization mapping.
