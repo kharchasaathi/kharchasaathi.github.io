@@ -68,8 +68,8 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 - [x] Repository search identified dynamic HTML sinks in types, wanting, business-setup, service, stock, collection, khata-reset, storage-usage, sales and credit-book modules.
 - [x] No `outerHTML` matches found in the repository search; no `eval(` matches found.
 - [x] Inspect the identified dynamic HTML sinks and trace interpolated values / output contexts; findings and remediation candidates recorded below (source audit only).
-- [ ] Replace unsafe dynamic HTML with DOM/textContent or context-safe escaping where needed.
-- [ ] Add malicious-input regression tests for customer names, notes, categories, products, service records and imported data.
+- [x] Replace the identified unsafe dynamic HTML contexts with context-safe escaping and delegated data-attribute actions; changes recorded below (source fix only, not production deployed).
+- [x] Add malicious-input/source regression checks for customer names, notes, categories, products, service records and imported data; helper payload tests and module sink assertions pass in CI.
 - [ ] Review URL sinks, event-handler attributes, inline scripts, postMessage and DOM clobbering risks.
 - [ ] Run all business-module validation and syntax checks after fixes.
 
@@ -382,3 +382,27 @@ Every callable currently declares `enforceAppCheck: false`:
 - Do not treat HTML escaping as interchangeable with JavaScript-string, URL, CSS or attribute-context encoding. Prefer removing inline handlers and using delegated listeners with `dataset` values, and use `textContent`/DOM construction for plain text.
 - No source fixes, malicious payload execution, browser tests, CI run, production changes, Firestore changes, deployment or merge were performed in Task No. 17.
 - Task No. 17 is complete as the dynamic HTML sink source audit. Task No. 18 remains open for fixes and malicious-input regression tests.
+
+
+## XSS remediation and malicious-input regression — task No. 18 (2026-12-17)
+
+### Source fixes completed on PR #124 branch
+- `js/service.js`: escaped job IDs, display dates, service record IDs and status text before HTML insertion; encoded date-filter option values/labels; coerced displayed investment, paid and profit values through the numeric helper; replaced the inline `collectServiceCredit(...)` handler with a delegated `data-service-action` click handler.
+- `js/sales.js`: removed inline JavaScript handlers from Credit Collection and Print Bill buttons. Both now carry HTML-escaped sale IDs in data attributes and use a delegated click listener; payment-mode text is escaped. The existing invoice module's `window.openSaleInvoice` API is preserved.
+- `js/stock.js`: removed inline JavaScript handlers from batch History, View batches, Sell and Credit actions. Added delegated handling for `data-stock-action` and `data-stock-toggle`; existing Cash/UPI selection and sale flow are preserved.
+- `js/wanting.js`: escaped the display-formatted date before rendering it into the Wanting table.
+- `js/credit-book.js`: made the shared Khata date label HTML-safe and escaped quantity values in the on-screen ledger and print statement. Customer names, descriptions, notes and business metadata continue to use the existing `esc()` helper.
+- Existing category and collection renderers were not unnecessarily rewritten; their category/receipt text already uses HTML escaping. Added regression assertions to guard those paths.
+
+### Regression coverage and verified results
+- Extended `scripts/validate-business-modules.mjs` with checks that Service, Sales and Stock row actions contain no identified inline JavaScript handlers and that their IDs are escaped in data attributes.
+- Added source assertions for Wanting dates, Khata customer names, dates, quantities and print notes, category names and collection details.
+- Added malicious HTML payload checks against the actual Service, Sales and Stock escaping helpers, and a malicious imported-date check against the Khata date-label helper.
+- JavaScript syntax check passed for the four modified operational modules in GitHub Actions.
+- GitHub Actions **KharchaSaathi Business Modules Validation #530** — SUCCESS (run `49954642573`).
+- GitHub Actions **Firestore Security Rules #133** — SUCCESS (run `49954642432`).
+
+### Completion boundary
+- Task No. 18 is complete for the identified source sinks and regression coverage. The automated CI checks passed.
+- This is not a live browser penetration test; no production data or accounts were used, and no production deployment was performed. URL/DOM/postMessage review remains Task No. 19.
+- No Firestore Rules, Firebase Console, Cloudflare resources, secrets, billing, live user data, merge or deployment were changed.
