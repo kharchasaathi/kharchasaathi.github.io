@@ -260,3 +260,14 @@ Initial source inventory added to `docs/PHASE01_EXECUTION_CHECKLIST.md`: `js/fir
 - Root readers/consumers include `ensureUserDoc`, `tools/business-dashboard.html` and `js/storage-usage.js`. Dashboard consumes accountType, plan, trialEndsAt, subscriptionActive and subscriptionEndsAt; live Worker authorization remains the actual Admin gate.
 - Inventory includes 18 root fields and UID-scoped data/settings/ledger/ledgerPostings/resetArchives/storageObjects paths. Full evidence and field ownership table: `docs/PHASE01_EXECUTION_CHECKLIST.md`.
 - Important unresolved finding: `subscriptionEndsAt` is read by dashboard but no writer was found in this branch. Trusted fields remain client-writable under current root Rules. No Rules changes made. Next task: A2 field ownership separation and trace all entitlement writers/data migration compatibility.
+
+
+## 2026-12-17 — Phase 01 Task No. 10: entitlement/trial ownership audit
+
+| Task | Status | Evidence / finding | Next action |
+|---|---|---|---|
+| Root profile ownership and entitlement writer trace | COMPLETED (source audit/design) | PR #124 branch: browser `ensureUserDoc` creates 14-day trial fields; Dashboard reads `plan`, `trialEndsAt`, `subscriptionActive`, `subscriptionEndsAt`; no `subscriptionEndsAt` writer found. Admin UI client-writes `accountType`/`subscriptionExempt`, which are not authority. Legacy Functions use Admin SDK/custom claims but cannot be assumed deployable under Spark. | Task No. 11: draft minimal Rules field-diff protection and emulator tests; preserve existing root profiles and onboarding. |
+
+Decision: retain Firebase Spark. Do not rely on browser clocks or client-written entitlement/Admin/verification fields. Evaluate Cloudflare Worker + D1 for subscription state only with a clear boundary: D1 does not automatically become a Firestore Rules trust source. If Firestore Rules must enforce entitlement state, assess a least-privilege trusted Firestore writer or a separate billing-plan decision. No Rules, production data, billing, Worker or deployment changes were made.
+
+`subscriptionEndsAt` remains an unresolved lifecycle gap: source reader exists, source writer was not found. Do not infer or fabricate its writer.
