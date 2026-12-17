@@ -248,7 +248,7 @@ function renderTables(){
               j.status==="credit"
               ? `Credit
                  <button class="small-btn"
-                   onclick="collectServiceCredit('${j.id}')">
+                   data-service-action="collect-credit" data-id="${esc(j.id)}">
                    Collect
                  </button>`
               : esc(j.status)
