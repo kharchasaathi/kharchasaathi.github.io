@@ -35,7 +35,7 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 - [x] Confirm storageObjects metadata is owner-readable and client-write-denied in the current source.
 - [x] Confirm existing emulator tests cover unauthenticated denial, own-user access, cross-user denial, top-level denial and storage metadata boundaries.
 - [x] Initial root profile field map from identified source writers/readers (see audit findings below).
-- [ ] Complete exhaustive repository-wide caller/field inventory and verify no additional root-field writers remain.
+- [x] Complete exhaustive repository-wide caller/field inventory and verify no additional root-field writers remain (source tree scan of all tracked JS/HTML/Functions files; writer/read map recorded below).
 - [ ] Separate user-editable profile fields from server-owned entitlement/admin/verification fields.
 - [ ] Trace trial creation and every writer of plan, trialStartedAt, trialEndsAt, subscriptionActive, subscriptionEndsAt, subscriptionExempt, accountType and verification fields.
 - [ ] Draft minimal Rules diff that preserves legitimate existing business writes while protecting trusted fields.
@@ -134,18 +134,72 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 - Password reset and email verification templates are still Firebase defaults; sender is `noreply@kharchasaathi-main.firebaseapp.com` and action URL uses the Firebase-hosted default handler.
 - App Check screenshots were not included in this batch. Authentication User actions, blocking functions, quota, fraud-defense details and live usage metrics are also not fully evidenced.
 
-## Root profile field ownership — initial source inventory (2026-12-17)
-Observed direct root-document writers:
-- `js/firebase.js::ensureUserDoc` creates a new root document with `email`, `businessSetupRequired`, `createdAt`; customer path additionally writes `plan=free_trial`, `trialStartedAt`, `trialEndsAt` (+14 days), `subscriptionActive=false`; legacy Admin-claim path writes `accountType=admin`, `subscriptionExempt=true`.
-- `js/business-setup.js::saveProfile` merges `businessSetupRequired=false` and `businessSetupCompletedAt` into `users/{uid}`.
-- `functions/index.js::activateAdminAccount` (legacy callable) uses Admin SDK to merge `email`, `accountType=admin`, `subscriptionExempt=true`, `adminActivatedAt` and sets Firebase custom Admin claims.
-- `functions/index.js::claimVerifiedPhone` uses Admin SDK to merge `phone`, `phoneVerified=true`, `phoneVerifiedAt` and sets custom phone claims.
-- Dashboard `tools/business-dashboard.html` reads root entitlement fields: `accountType`, `plan`, `trialEndsAt`, `subscriptionActive`, `subscriptionEndsAt`; Admin authorization is separately checked via Cloudflare Worker.
+## Root profile field ownership — exhaustive source inventory (2026-12-17)
 
-Initial field classification (requires full callsite verification before rules changes):
-- Trusted/server-owned candidates: `plan`, `trialStartedAt`, `trialEndsAt`, `subscriptionActive`, `subscriptionEndsAt`, `subscriptionExempt`, `accountType`, `adminActivatedAt`, `phoneVerified`, `phoneVerifiedAt` and any future payment/verification/admin entitlement fields.
-- User/profile/workflow fields observed: `email`, `businessSetupRequired`, `businessSetupCompletedAt`, `createdAt`, `phone`. These still need validation of which actor should write each field; do not assume all are user-editable.
-- Root document is fully client-writable in current Rules. Do not tighten until all legacy callers, migration behavior and trusted writer architecture are mapped and tested.
+Repository scope checked on branch `feat/phase01-spark-admin-lifetime-access`: recursive Git tree contains 103 tracked files; all tracked JS/HTML/JSON/Rules/MJS/YAML source/config files were reviewed for root `users/{uid}` paths, direct writes, reads and field references. No additional direct root-profile writer was found beyond the callsites listed below. This is a source-tree inventory, not a live database data-schema export.
+
+### Direct root document writers (all identified)
+
+1. `js/firebase.js::ensureUserDoc` — reads `users/{uid}`; on missing profile creates:
+   - Every new account: `email`, `businessSetupRequired=true`, `createdAt`.
+   - Customer path: `plan=free_trial`, `trialStartedAt`, `trialEndsAt` (14 days), `subscriptionActive=false`.
+   - Legacy Firebase custom-claim Admin path: `accountType=admin`, `subscriptionExempt=true`.
+   - Signup rollback cleanup may delete the newly created root document when onboarding fails. It is not a routine profile-field writer.
+2. `admin.html::authorizeAdmin` — after successful Cloudflare Worker `/authorize` response, client merges `email`, `accountType=admin`, `subscriptionExempt=true`, `adminAccessSource=live-cloudflare-allowlist`, `adminAccessVerifiedAt`. These fields are client-written and therefore must never be treated as proof of Admin authority. Dashboard separately checks the live Worker.
+3. `js/business-setup.js::saveProfile` — merges `businessSetupRequired=false` and `businessSetupCompletedAt`.
+4. `functions/index.js::activateAdminAccount` — legacy callable; after Google/provider/allowlist checks, Admin SDK merges `email`, `accountType=admin`, `subscriptionExempt=true`, `adminActivatedAt`; also sets Firebase custom Admin claim.
+5. `functions/index.js::claimVerifiedPhone` — authenticated callable; after OTP challenge and registry checks, Admin SDK merges `phone`, `phoneVerified=true`, `phoneVerifiedAt`; also sets phone custom claims.
+6. `functions/index.js::claimVerifiedEmail` — authenticated callable; after verified OTP challenge and email match, Admin SDK merges `email`, `emailVerified=true`, `emailVerificationChannel=numeric_email_otp`, `emailVerifiedAt`; also sets email custom claims.
+
+### Root document readers and consumers
+
+- `js/firebase.js::ensureUserDoc`: root existence and Admin custom-claim check.
+- `tools/business-dashboard.html`: root profile read; consumes `accountType`, `plan`, `trialEndsAt`, `subscriptionActive`, `subscriptionEndsAt`; live Admin authorization is independently checked by Worker.
+- `js/storage-usage.js`: reads root user document as part of storage usage measurement.
+- `js/business-setup.js`: writes onboarding status; reads profile from `settings/businessProfile`, not root business profile fields.
+- Other business modules primarily use UID-scoped subcollections, not root entitlement fields.
+
+### Root field inventory and preliminary ownership
+
+| Field | Writer(s) | Consumer / purpose | Preliminary owner |
+|---|---|---|---|
+| `email` | ensureUserDoc, admin.html, activateAdminAccount, claimVerifiedEmail | identity/profile | Auth/server-synchronized; not user-editable |
+| `createdAt` | ensureUserDoc | account creation metadata | server/system |
+| `businessSetupRequired` | ensureUserDoc, business-setup | onboarding gate | app workflow; needs safe client-write policy |
+| `businessSetupCompletedAt` | business-setup | onboarding completion | app workflow; needs safe client-write policy |
+| `plan` | ensureUserDoc | subscription gate | trusted server-owned |
+| `trialStartedAt` | ensureUserDoc | trial lifecycle | trusted server-owned |
+| `trialEndsAt` | ensureUserDoc | trial expiry | trusted server-owned |
+| `subscriptionActive` | ensureUserDoc | subscription gate | trusted server-owned |
+| `subscriptionEndsAt` | no writer found in scanned branch; dashboard reads | subscription expiry | trusted server-owned; writer/legacy data source still to locate |
+| `accountType` | ensureUserDoc legacy claim path, admin.html, activateAdminAccount | Admin/customer distinction | trusted server-owned; client metadata must not authorize |
+| `subscriptionExempt` | ensureUserDoc legacy claim path, admin.html, activateAdminAccount | Admin exemption metadata | trusted server-owned; client metadata must not authorize |
+| `adminActivatedAt` | activateAdminAccount | Admin audit metadata | trusted server-owned |
+| `adminAccessSource` | admin.html | diagnostic metadata | client-written; never authority |
+| `adminAccessVerifiedAt` | admin.html | diagnostic timestamp | client-written; never authority |
+| `phone` | claimVerifiedPhone | contact/verified phone | server-verified value |
+| `phoneVerified` | claimVerifiedPhone | phone verification status | trusted server-owned |
+| `phoneVerifiedAt` | claimVerifiedPhone | verification timestamp | trusted server-owned |
+| `emailVerified` | claimVerifiedEmail | email verification status | trusted server-owned |
+| `emailVerificationChannel` | claimVerifiedEmail | verification provenance | trusted server-owned |
+| `emailVerifiedAt` | claimVerifiedEmail | verification timestamp | trusted server-owned |
+
+### UID-scoped subcollection callers identified (not root-profile fields)
+
+- `users/{uid}/data/{key}`: `js/firebase.js`, `js/firestore-listeners.js`, `js/expense-engine.js`, `js/khata-reset.js`, `js/reset-engine.js`; used for synced business module snapshots and reset state.
+- `users/{uid}/settings/businessProfile`: `js/business-setup.js`, `js/invoice.js`.
+- `users/{uid}/ledger/{date}`: `js/expense-engine.js`, `js/ledger-engine.js`, `js/credit-payment-accounting.js`, `js/reset-engine.js`, `tools/daily-ledger.html`.
+- `users/{uid}/ledgerPostings/{paymentId}`: `js/credit-payment-accounting.js`; idempotency receipt.
+- `users/{uid}/resetArchives/{archiveId}/ledger/{date}`: `js/reset-engine.js`; reset archive.
+- `users/{uid}/storageObjects/{objectId}`: `functions/index.js`, `js/object-storage.js`, `js/storage-usage.js`; object metadata and storage operations.
+- Additional private top-level collections used by Functions for OTP challenges/throttles and verified phone registry are not nested under the user root and are outside this root-profile ownership table.
+
+### Audit conclusions / boundaries
+
+- Exhaustive source search found six root write callsites across four files (one client account initializer, one client Admin metadata merge, one client onboarding merge, and three trusted Functions callables). No additional root-profile writer was found in the tracked source tree.
+- The root rule still permits the signed-in UID to write its entire root document. Therefore trusted fields listed above are currently client-tamperable at the Rules boundary. The Admin UI's Worker check is the actual Admin gate; client-written `accountType`/`subscriptionExempt` are not proof of authorization.
+- No Rules change is proposed in this task. Before Rules hardening, complete task A2 field separation, locate the trusted subscription writer/source (especially `subscriptionEndsAt`), assess existing account compatibility, preserve onboarding and module writes, then write positive/negative emulator tests.
+- No live Firestore data export was performed; this inventory proves source callsites only, not that there are no historic/manual Console-written fields.
 
 ## Current evidence and known findings
 - PR #124 is OPEN + DRAFT; latest observed head: `216bb4dc4d01afbecfba341a7054985eac88e084`.
