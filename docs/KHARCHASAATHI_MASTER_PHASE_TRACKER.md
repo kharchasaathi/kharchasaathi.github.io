@@ -240,3 +240,8 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 | Production Rules/Auth/App Check rollout | NOT STARTED | Exact diff, test evidence, rollback plan and explicit owner approval required. |
 
 Branch: `feat/phase01-spark-admin-lifetime-access`. Source-only PR is not a live deployment. Do not merge/deploy frontend before Worker route is verified.
+
+
+## Phase 01 execution split — 2026-12-17
+
+The authoritative numbered execution checklist is now `docs/PHASE01_EXECUTION_CHECKLIST.md`. It separates assistant-owned GitHub source/audit/test/documentation work from owner-required Firebase/Cloudflare Console and production-approval steps. Work through the GitHub section first; present the owner screenshot/Console list at the end. Phase 01 remains IN_PROGRESS; no Phase 02 work may begin until all Phase 01 exit criteria pass. PR #124 remains Draft and is not deployed.
