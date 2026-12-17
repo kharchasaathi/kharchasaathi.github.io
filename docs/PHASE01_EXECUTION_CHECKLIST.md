@@ -25,7 +25,7 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 - [x] Confirm current PR head and changed-file inventory.
 - [x] Confirm Firebase project ID in source is `kharchasaathi-main`.
 - [x] Confirm `firebase.json` declares Firestore Rules and Node.js 22 Functions source.
-- [ ] Inventory every Firebase Auth entry point and state transition across login, signup, verify-email, reset-password, admin and dashboard.
+- [x] Inventory Firebase Auth entry points and state transitions across login, OTP signup, verify-email, reset-password, Admin and dashboard; findings recorded below (source audit only).
 - [ ] Inventory all Firebase Functions/callables, their auth checks, secrets, App Check enforcement and client callers.
 - [ ] Inventory every Firestore collection/path, read/write/update/delete/query/listener/batch/transaction caller and field ownership.
 - [ ] Inventory every external API/Worker endpoint and privileged operation.
@@ -250,3 +250,27 @@ Phase 01 is complete only when every assistant-owned GitHub task is either compl
 - Field ownership and source-writer trace are complete for the tracked branch; `subscriptionEndsAt` missing writer is recorded as an explicit gap.
 - This completes the inventory/design task only. It does not mean Firestore Rules protection is implemented, tested or deployed. Rules diff, emulator coverage and compatibility regression remain Task No. 11.
 - No source application code, Firestore Rules, live data, Firebase settings, Cloudflare resources, billing or deployment was changed.
+
+## Firebase Authentication lifecycle audit — independent task (2026-12-17)
+
+### Entry points and verified source behavior
+- `login.html`: directly calls Firebase Email/Password `signInWithEmailAndPassword`; dashboard redirect follows success. It does not call the shared `loginUser` helper.
+- `signup.html`: offers Email OTP or WhatsApp OTP; verifies OTP through callable Functions, then calls `fsSignUp`. It does not use the legacy `signupUser` helper.
+- `js/firebase.js::fsSignUp`: creates Firebase Auth user, creates the Firestore profile, claims the verified email/phone through a callable, refreshes the user/token, and attempts to delete the just-created profile/Auth user if verification claiming fails.
+- `verify-email.html`: supports Firebase email-link resend/reload for legacy or unverified accounts. Phone-verified custom claim can also satisfy the central auth gate.
+- `reset-password.html` + `js/login-utils.js::resetPassword`: sends Firebase password reset email. The page redirects an already signed-in user to the dashboard.
+- `admin.html`: separate Admin path uses Google popup, checks invitation/allowlist, links/uses Email+Password, and Worker authorization. Admin is not granted by a client flag.
+- `js/firebase.js`: central `onAuthStateChanged` enforces verification, initializes profile, loads UID-scoped cloud data, and clears in-memory business data on sign-out.
+- `js/login-utils.js`: attaches a second `onAuthStateChanged` listener and may call `cloudPullAllIfAvailable` / `clearLocalUI`; this duplicates lifecycle handling and needs consolidation review.
+- No explicit `setPersistence` call or dedicated account-switch UI was found in the reviewed entry points; Firebase default persistence therefore applies. Sign-out clears app memory and routes protected pages to login.
+- `functions/index.js`: OTP send/verify/claim callables are callable endpoints with `enforceAppCheck: false`; email claim updates Firebase `emailVerified` and sets verification custom claims; phone claim sets phone verification custom claims.
+- Legacy `signupUser` and `loginUser` helpers remain in `js/login-utils.js`, but the current signup/login pages use direct flows / `fsSignUp`. Legacy helper usage must be checked before removal.
+
+### Audit findings / follow-up
+1. Duplicate auth-state listeners exist in `js/firebase.js` and `js/login-utils.js`; assess duplicate cloud hydration and race behavior before consolidating.
+2. Login page trims password input; passwords are generally opaque strings and should not be silently altered. Confirm compatibility and remove trimming in a separately tested fix.
+3. The legacy `signupUser` helper bypasses OTP enrollment and should not be exposed as a current signup route; search all callers before deprecation.
+4. `fsSignUp` cleanup attempts deletion after a verification-claim failure. Its behavior under stricter root-document Rules must be covered before No. 10 Rules work.
+5. App Check is not enforced on OTP/Admin callables in source; tracked separately under App Check / endpoint abuse tasks.
+6. This is a source audit. No live Firebase Auth users, provider settings, sessions, account deletion, or production configuration were changed.
+
