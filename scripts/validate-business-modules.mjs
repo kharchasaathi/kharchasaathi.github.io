@@ -838,7 +838,7 @@ const serviceEscSource = service.slice(service.indexOf("const esc ="), service.i
 const salesEscStart = sales.indexOf("const escSales =");
 const salesEscSource = sales.slice(salesEscStart, sales.indexOf("\n", salesEscStart));
 const stockEscSource = stock.slice(stock.indexOf("function escapeStockText"), stock.indexOf("window.escapeStockText"));
-const creditDateSource = creditBook.slice(creditBook.indexOf("const round="), creditBook.indexOf("function cloudWritable"));
+const creditDateSource = creditBook.slice(creditBook.indexOf("const round="), creditBook.indexOf("function customerIdFor"));
 const creditDateLabel = vm.runInNewContext(creditDateSource + "\ndateLabel");
 const serviceEsc = vm.runInNewContext(serviceEscSource + "\nesc");
 const salesEsc = vm.runInNewContext(salesEscSource + "\nescSales");
