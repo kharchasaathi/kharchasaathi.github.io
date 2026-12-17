@@ -442,3 +442,25 @@ Every callable currently declares `enforceAppCheck: false`:
 ### Completion boundary
 - Task No. 19 is complete as a repository-wide static URL/DOM/postMessage audit of all 52 tracked JS/HTML/MJS files on the PR #124 branch.
 - This is not a dynamic browser security test or an exhaustive proof of safety for every HTML interpolation. The object-storage signed-URL host validation and invoice-template regression coverage remain explicit hardening follow-ups.
+
+
+## Git history secrets scan — task No. 20 (2026-12-17) — INCOMPLETE / access limitation
+
+### Work performed
+- Confirmed repository is `kharchasaathi/kharchasaathi.github.io`, default branch `main`; reviewed PR #124 working branch source/config and used GitHub code search against the repository's indexed default-branch content for common credential indicators.
+- Searched for Firebase API key marker (`AIza`), GitHub token prefixes (`ghp_`, `github_pat_`), AWS access-key prefix (`AKIA`), Stripe live secret prefix (`sk_live_`), webhook signing prefix (`whsec_`), bearer JWT-like text, `x-api-key`, `client_secret`, `refresh_token`, private-key phrases and storage secret field names.
+- Reviewed the Firebase web configuration in `js/firebase.js`: it contains a Firebase Web API key in client-side config. A Firebase Web API key is an application identifier/config value, not a server credential by itself; its exposure is expected for browser Firebase apps. Security must come from correctly scoped Firebase Security Rules, Auth, API restrictions where applicable, and abuse controls. Do not treat this value alone as proof of a leaked private credential.
+- Matches for `secretAccessKey` are configuration property names, environment-variable lookups and test placeholders in storage adapter code/docs; they are not evidence of a literal AWS/R2/B2 secret value in the inspected excerpts.
+- Matches for private-key phrase searches include documentation wording/roadmap references, not a confirmed private-key block in the inspected indexed matches.
+- No matches were returned for the searched GitHub personal access token prefixes, AWS access-key prefix, Stripe live-key prefix, webhook signing prefix, bearer JWT pattern, client-secret or refresh-token terms.
+
+### Important coverage limitation
+- GitHub code search available through this integration searches the default-branch code index; it does not establish that every historical blob, deleted file, prior commit, tag, or other branch has been scanned.
+- The repository commit API exposes commit metadata, but this integration does not provide a reliable bulk historical blob/diff export or a usable Secret Scanning alerts endpoint in this workflow. Therefore a complete all-history scan and authoritative confirmation of repository Secret Scanning alerts could not be performed here.
+- Search results are not a substitute for GitHub Secret Scanning / Push Protection and do not prove that a secret was never committed.
+- **No. 20 must remain Pending** until the complete repository history and all relevant refs are scanned using GitHub Secret Scanning (or a verified full-history scanner such as Gitleaks/TruffleHog run against a full clone), and any findings are triaged. If a real credential is found, revoke/rotate it with the provider before history cleanup; do not merely delete the visible file or rewrite history and assume the credential is safe.
+
+### Safety boundary
+- No credential was copied into this report. No token/key was rotated, revoked, exposed further, or tested against a live service.
+- No repository history was rewritten; no production data, Firebase Console/Rules, Cloudflare, billing, secrets, merge or deployment was changed.
+- This entry records the partial current-index/source search only. It does not mark No. 20 complete.
