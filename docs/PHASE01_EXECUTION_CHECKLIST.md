@@ -62,7 +62,7 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 - [ ] Add App Check client initialization only after the owner registers the correct Firebase app and selects an attestation provider.
 - [ ] Add tests/diagnostics for valid, missing and invalid App Check tokens where applicable.
 - [ ] Do not enable enforcement in code or Console until legitimate traffic is verified.
-- [ ] Audit Functions endpoints with `enforceAppCheck: false`; add enforcement only with compatible client rollout and tests.
+- [x] Audit all Functions endpoints with `enforceAppCheck: false`; document endpoint auth, abuse controls, gaps and rollout dependencies below. Enforcement changes remain unimplemented and require coordinated client/Console approval.
 
 ### A5. XSS and frontend security
 - [x] Repository search identified dynamic HTML sinks in types, wanting, business-setup, service, stock, collection, khata-reset, storage-usage, sales and credit-book modules.
@@ -301,3 +301,54 @@ Reviewed the PR #124 branch's Firebase bootstrap and primary production entry pa
 - Task No. 15 is complete as a **client integration source audit**: current SDK/bootstrap, production app ID, page coverage and absence of App Check client initialization are documented.
 - App Check implementation and provider registration are not complete; they remain gated on owner Console evidence and the coordinated No. 16 Functions abuse/enforcement audit.
 - No application source code, dependency, Firebase Console setting, production token, Rules, Functions deployment or hosting deployment was changed.
+
+
+## Functions App Check and abuse-protection audit — task No. 16 (2026-12-17)
+
+### Scope and method
+- Reviewed the complete `functions/index.js` on the PR #124 branch (blob SHA `8741ab906ef85ce282d06096f774f33f2608ca1c`).
+- Cross-checked callable references in `admin.html`, `signup.html`, `js/firebase.js`, `js/object-storage.js`, and the OTP signup validation script.
+- Source-only audit. No live Functions invocation, production deployment, App Check enforcement, quota/billing setting or Firebase Console change was performed.
+
+### Callable inventory — all 15 exports
+Every callable currently declares `enforceAppCheck: false`:
+
+| Callable | Authentication / authorization in handler | Existing abuse controls / observations |
+|---|---|---|
+| `checkAdminInvitation` | Public; no Firebase Auth required | IP + normalized email hash throttle: 8 attempts / 15 minutes. Does not return allowlist. |
+| `activateAdminAccount` | Requires signed-in user; allowlist, verified Google identity, matching verified email and linked Email/Password provider | No endpoint-specific rate limit visible; privileged custom-claim assignment. |
+| `sendPhoneOtp` | Public | IP throttle 20/hour; per-phone challenge 45-second resend wait and 5 sends/hour; already-verified phone registry check; OTP expiry 5 minutes. |
+| `verifyPhoneOtp` | Public | Per-challenge maximum 5 incorrect attempts; one-time verification and expiry check. No separate IP throttle visible on verify requests. |
+| `claimVerifiedPhone` | Requires signed-in user | Requires verified, unexpired challenge; verified-phone registry prevents linking the same number to a different UID; server writes Auth claims/profile. |
+| `sendEmailOtp` | Public | IP throttle 20/hour; per-email 60-second resend wait and 3 sends/hour; OTP expiry 5 minutes. |
+| `verifyEmailOtp` | Public | Per-email challenge maximum 5 incorrect attempts; requires accepted delivery, one-time use and unexpired code. No separate IP throttle visible on verify requests. |
+| `claimVerifiedEmail` | Requires signed-in user whose Auth email matches the verified email | Requires verified, unexpired challenge; prevents claiming a challenge already linked to another UID; server updates Auth and profile. |
+| `getStorageProviderStatus` | Requires Firebase custom claim `admin === true` | Privileged status endpoint; no endpoint-specific rate limit visible. |
+| `createStorageUploadUrl` | Requires signed-in user UID | Validates integer file size, 1 byte–25 MB; creates UID-scoped object key and metadata; no per-user request/quota throttle visible. |
+| `finalizeStorageUpload` | Requires signed-in user UID and matching owner metadata | Requires pending-upload state; verifies stored size and content type against metadata. |
+| `createStorageDownloadUrl` | Requires signed-in user UID and ready object owned by that UID | Returns short-lived signed URL; no per-user request throttle visible. |
+| `deleteStoredObject` | Requires signed-in user UID and matching owner metadata | Deletes primary and recorded replicas; no per-user request throttle visible. |
+| `backupStorageObject` | Requires Firebase custom claim `admin === true` | Restricts target provider to B2/S3; checks ready source and records checksum metadata; no endpoint-specific rate limit visible. |
+| `restoreStorageObjectFromBackup` | Requires Firebase custom claim `admin === true` | Restricts source to B2/S3; refuses overwrite; verifies checksum and size; no endpoint-specific rate limit visible. |
+
+### Findings and risks
+1. **App Check is not enforced on any of the 15 callable exports.** The current client source audit (No. 15) also found no App Check SDK initialization. Client integration and server enforcement therefore remain a coordinated rollout, not a safe one-sided toggle.
+2. **Public callable surface:** Admin invitation check, phone/email OTP send and phone/email OTP verify do not require Firebase Authentication. This is expected for pre-signup verification, but exposes public callable capacity and provider costs.
+3. **Positive existing controls:** OTP send paths already have IP and destination-level limits; OTP verification has per-challenge attempt caps, expiry and one-time-use checks. Admin invitation checks are throttled. Claim endpoints require Auth and bind verified challenges to the signed-in UID.
+4. **Rate-limit storage lifecycle:** the phone IP-throttle record writes an `expireAt` field, but the source does not establish that a Firestore TTL policy is enabled. Email and Admin IP-throttle records do not write an expiry field. OTP challenge documents carry `expiresAt`, but this alone does not prove Firestore TTL cleanup is configured. Old throttle/challenge records may therefore accumulate unless a separately configured cleanup mechanism exists.
+5. **Verification endpoints lack a separate IP-level throttle.** They are bounded by per-challenge attempts, but repeated requests across many challenge keys can still consume callable/Firestore capacity. App Check would reduce unauthorized-client abuse but is not a substitute for server-side throttles.
+6. **Storage callable endpoints have UID ownership checks and upload-size/state validation, but no explicit per-UID operation rate or storage quota enforcement was found in these handlers.** Repeated authenticated calls can consume Function/Firestore/provider resources. Signed URL lifetime is short, but repeated URL issuance remains possible.
+7. **Admin claim compatibility remains a blocker:** the three Admin-only storage operations depend on Firebase custom claim `admin === true`; this is not granted by the Cloudflare Worker allowlist flow. Keep the existing No. 12 blocker.
+8. **Deployment boundary:** `firebase.json` declares Functions Node.js 22. The current project is to remain on Firebase Spark; do not assume these Functions can be deployed under the current plan or upgrade billing. This audit does not recommend a Functions deployment or Blaze upgrade.
+
+### Recommended remediation sequence (not implemented)
+1. Register/confirm the exact Web App in Firebase App Check Console and choose the supported attestation provider; obtain owner screenshots and confirm provider configuration.
+2. Integrate App Check once in the shared client bootstrap, then verify valid token traffic on all pages and callable paths while enforcement remains off.
+3. Add/verify endpoint-specific abuse protections: IP + destination throttles for verification attempts; explicit cleanup/TTL policy for throttle and challenge records; bounded storage operation quotas and per-UID limits. Ensure limits are atomic and do not expose raw email/phone values in document IDs.
+4. Add tests for missing/invalid/valid App Check tokens, public pre-auth OTP journeys, authenticated claims, per-IP/per-destination limits, challenge expiry/replay, and storage per-UID limits.
+5. Only enable enforcement after owner approval and verified legitimate traffic. Roll out callable enforcement in a controlled sequence with a rollback plan; do not turn on enforcement for Firestore/Auth APIs as a side effect of callable changes.
+
+### Completion boundary
+- Task No. 16 is complete as a source-level Functions/App Check/abuse-protection audit: all 15 callable exports, their `enforceAppCheck` setting, auth gates, current throttles and identified gaps are recorded.
+- App Check client integration, server enforcement, new throttles/TTL cleanup, storage quotas, tests and deployment are not implemented; they remain separate follow-up work with owner Console/approval dependencies.
+- No production code, Firebase Console setting, billing plan, secret, user data, Function deployment or Hosting deployment was changed.
