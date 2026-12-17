@@ -36,8 +36,8 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 - [x] Confirm existing emulator tests cover unauthenticated denial, own-user access, cross-user denial, top-level denial and storage metadata boundaries.
 - [x] Initial root profile field map from identified source writers/readers (see audit findings below).
 - [x] Complete exhaustive repository-wide caller/field inventory and verify no additional root-field writers remain (source tree scan of all tracked JS/HTML/Functions files; writer/read map recorded below).
-- [ ] Separate user-editable profile fields from server-owned entitlement/admin/verification fields.
-- [ ] Trace trial creation and every writer of plan, trialStartedAt, trialEndsAt, subscriptionActive, subscriptionEndsAt, subscriptionExempt, accountType and verification fields.
+- [x] Separate user-editable profile/workflow fields from server-owned entitlement/Admin/verification fields; record ownership matrix and compatibility boundaries below.
+- [x] Trace trial creation and every writer of plan, trialStartedAt, trialEndsAt, subscriptionActive, subscriptionEndsAt, subscriptionExempt, accountType and verification fields; confirm no `subscriptionEndsAt` writer exists in the scanned branch.
 - [ ] Draft minimal Rules diff that preserves legitimate existing business writes while protecting trusted fields.
 - [ ] Add positive and negative emulator tests for every protected field, nested path, create/update/delete and cross-user attempt.
 - [ ] Run all existing module regression tests against the candidate Rules.
@@ -216,3 +216,37 @@ Repository scope checked on branch `feat/phase01-spark-admin-lifetime-access`: r
 
 ## Phase 01 exit criteria
 Phase 01 is complete only when every assistant-owned GitHub task is either completed with evidence or explicitly ruled out with rationale, every owner-console gate has been verified, required CI passes on final code, all production changes have owner approval and live verification, and no unresolved critical/high security blocker remains. Phase 02 must not start before then.
+
+
+## Entitlement and trial field ownership — Task A2 / No. 10 (2026-12-17)
+
+### Source findings
+- `js/firebase.js::ensureUserDoc` creates a missing customer root profile from the browser and writes `plan=free_trial`, `trialStartedAt`, `trialEndsAt` (14 days), and `subscriptionActive=false`. This is a client-side bootstrap, not a trusted entitlement grant.
+- `tools/business-dashboard.html` reads `accountType`, `plan`, `trialEndsAt`, `subscriptionActive` and `subscriptionEndsAt` to gate access.
+- `subscriptionEndsAt` has a reader but no writer in the complete tracked source scan of this branch. Its intended payment/subscription writer and any legacy/manual data source remain unknown.
+- `admin.html::authorizeAdmin` client-writes `accountType` and `subscriptionExempt` after Worker allowlist verification. Those root fields are metadata only; never use them as proof of Admin authority. The live Worker authorization check is the actual UI gate.
+- `functions/index.js` contains legacy trusted Admin/verification writers using Admin SDK and custom claims. Functions source targets Node.js 22, but deployment is excluded under the current Firebase Spark constraint; do not depend on deploying these Functions as the launch solution.
+
+### Ownership classification
+| Field group | Fields | Ownership / policy |
+|---|---|---|
+| User identity / synchronized profile | `email` | Derive from Firebase Auth; client value is not authoritative. |
+| System account metadata | `createdAt` | System-owned; current browser initializer is legacy and must be considered in compatibility design. |
+| Onboarding workflow | `businessSetupRequired`, `businessSetupCompletedAt` | App workflow fields, not subscription entitlements. Preserve existing onboarding writes; constrain their permitted transitions separately in Rules. |
+| Customer entitlement | `plan`, `trialStartedAt`, `trialEndsAt`, `subscriptionActive`, `subscriptionEndsAt` | Trusted/server-owned. Client must not be able to create, extend, downgrade/upgrade or reactivate these values. |
+| Admin authorization / exemption | `accountType`, `subscriptionExempt`, `adminActivatedAt` | Trusted/server-owned. Client-written `adminAccessSource` and `adminAccessVerifiedAt` are diagnostic only and confer no authority. |
+| Verification evidence | `phone`, `phoneVerified`, `phoneVerifiedAt`, `emailVerified`, `emailVerificationChannel`, `emailVerifiedAt` | Trusted verification flow / Auth claims; do not allow direct client mutation to assert verification. |
+
+### Spark-compatible design decision (design only; no production changes)
+1. Keep Firebase Spark; do not deploy Firebase Functions or upgrade billing as a prerequisite.
+2. Treat the current browser-created trial values as untrusted until Rules enforce a narrowly defined first-profile creation contract. Existing customer documents must retain their current values; no mass migration or reset is authorized.
+3. The Rules hardening task must split root-document create/update permissions from the entitlement fields: owner-editable workflow/profile fields may remain writable only under explicit field-diff allowlists; entitlement/Admin/verification fields must be immutable to clients after trusted creation. Existing root-profile compatibility and `businessSetupRequired` transitions must be covered by emulator tests.
+4. A 14-day trial must be anchored to a trusted creation time, not a browser-supplied clock. The current source stores numeric `Date.now()` values; the candidate design must explicitly test server-time equality/expiry arithmetic and legacy numeric values before adoption. Do not silently change the stored type or break existing dashboard comparisons.
+5. For future paid subscription updates on Spark, evaluate a Cloudflare Worker + owner-controlled D1 entitlement ledger (Firebase ID-token verification, server-side state machine, idempotent payment events, audit history). This can be Spark-compatible for API/UI gating, but it does not by itself make Firestore Rules trust D1. If Firestore authorization must directly enforce entitlement state, a narrowly scoped trusted Firestore writer (for example a service-account-backed Worker with least-privilege credentials) or a billing-plan change would be required; assess credential risk and quota/cost before choosing. No such credentials, D1 schema, payment integration or Worker deployment is created in this task.
+6. The Worker allowlist remains the Admin authority source. Remove reliance on client-written `accountType`/`subscriptionExempt`; separately resolve legacy Admin-only callable endpoints that require Firebase `admin` custom claims before PR #124 can be merged.
+7. `subscriptionEndsAt` remains an unresolved source gap: do not invent a writer or infer it from payment state. Add it to subscription/billing lifecycle design and require explicit owner-approved source-of-truth before implementation.
+
+### Task No. 10 completion boundary
+- Field ownership and source-writer trace are complete for the tracked branch; `subscriptionEndsAt` missing writer is recorded as an explicit gap.
+- This completes the inventory/design task only. It does not mean Firestore Rules protection is implemented, tested or deployed. Rules diff, emulator coverage and compatibility regression remain Task No. 11.
+- No source application code, Firestore Rules, live data, Firebase settings, Cloudflare resources, billing or deployment was changed.
