@@ -108,8 +108,8 @@ function buildDateFilter(){
     [...set]
       .sort((a,b)=>b.localeCompare(a))
       .map(d =>
-        `<option value="${d}">
-          ${toDisplay(d)}
+        `<option value="${esc(d)}">
+          ${esc(toDisplay(d))}
         </option>`
       ).join("");
 
@@ -213,8 +213,8 @@ function renderTables(){
     pendBody.innerHTML=pending.length
       ? pending.map(j=>`
         <tr>
-          <td>${j.jobId}</td>
-          <td>${toDisplay(j.date_in)}</td>
+          <td>${esc(j.jobId)}</td>
+          <td>${esc(toDisplay(j.date_in))}</td>
           <td>${esc(j.customer)}</td>
           <td>${esc(j.phone)}</td>
           <td>${esc(j.workType||j.item)}</td>
@@ -223,7 +223,7 @@ function renderTables(){
           <td>${esc(j.workStatus||"Pending")}</td>
           <td>
             <button class="small-btn svc-view"
-              data-id="${j.id}">
+              data-id="${esc(j.id)}">
               View / Update
             </button>
           </td>
@@ -234,9 +234,9 @@ function renderTables(){
     histBody.innerHTML=history.length
       ? history.map(j=>`
         <tr>
-          <td>${j.jobId}</td>
-          <td>${toDisplay(j.date_in)}</td>
-          <td>${j.date_out?toDisplay(j.date_out):"-"}</td>
+          <td>${esc(j.jobId)}</td>
+          <td>${esc(toDisplay(j.date_in))}</td>
+          <td>${j.date_out?esc(toDisplay(j.date_out)):"-"}</td>
           <td>${esc(j.customer)}</td>
           <td>${esc(j.phone)}</td>
           <td>${esc(j.item)}</td>
@@ -251,7 +251,7 @@ function renderTables(){
                    onclick="collectServiceCredit('${j.id}')">
                    Collect
                  </button>`
-              : j.status
+              : esc(j.status)
             }
           </td>
         </tr>`).join("")
@@ -668,7 +668,13 @@ function closeServiceActionModal(){
 
 /* -------------------------------------------------- EVENTS */
 document.addEventListener("click",e=>{
-  const viewBtn=e.target.closest(".svc-view");
+  const target=e.target.closest?.("button");
+  if(!target)return;
+  if(target.matches("[data-service-action=\"collect-credit\"]")){
+    window.collectServiceCredit?.(target.dataset.id);
+    return;
+  }
+  const viewBtn=target.closest(".svc-view");
   if(viewBtn){
     openServiceActionModal(viewBtn.dataset.id);
     return;
