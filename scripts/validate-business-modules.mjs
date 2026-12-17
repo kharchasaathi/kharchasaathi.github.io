@@ -827,7 +827,7 @@ assert.match(stock, /data-stock-action="history" data-stock-id="\'\+escapeStockT
 assert.match(stock, /data-stock-action="sell" data-stock-id="\'\+escapeStockText\(active\.id\)\+\'/, "Stock sale IDs must be escaped in data attributes");
 assert.match(stock, /data-stock-action="credit" data-stock-id="\'\+escapeStockText\(active\.id\)\+\'/, "Stock credit IDs must be escaped in data attributes");
 assert.match(wanting, /\$\{esc\(wToDisp\(w\.date\)\)\}/, "Wanting display dates must be escaped");
-assert.match(creditBook, /<h3>\x27\+esc\(c\.name\)\+\x27<\\/h3>/, "Customer names must be escaped in Khata details");
+assert.match(creditBook, /<h3>\x27\+esc\(c\.name\)\+\x27<\/h3>/, "Customer names must be escaped in Khata details");
 assert.match(creditBook, /return esc\(p\.length===3/, "Khata date labels must be escaped before HTML rendering");
 assert.match(creditBook, /Qty: \x27\+esc\(row\.qty\)/, "Khata quantities must be escaped before HTML rendering");
 assert.match(creditBook, /meta\?\x27<small>\x27\+esc\(meta\)/, "Khata print notes must be escaped");
