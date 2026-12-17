@@ -58,7 +58,7 @@ Scope: Firebase Security & Backend Foundation. Phase 00 remains closed.
 - [ ] Complete Cloudflare Worker deployment and end-to-end checks only after owner performs Console setup and approves deployment.
 
 ### A4. App Check and API protection (source side)
-- [ ] Inspect current web app initialization and identify the exact Firebase App ID(s) used by production pages.
+- [x] Inspect current web app initialization and identify the exact Firebase App ID(s) used by production pages; source audit completed 2026-12-17 (findings below).
 - [ ] Add App Check client initialization only after the owner registers the correct Firebase app and selects an attestation provider.
 - [ ] Add tests/diagnostics for valid, missing and invalid App Check tokens where applicable.
 - [ ] Do not enable enforcement in code or Console until legitimate traffic is verified.
@@ -274,3 +274,30 @@ Phase 01 is complete only when every assistant-owned GitHub task is either compl
 5. App Check is not enforced on OTP/Admin callables in source; tracked separately under App Check / endpoint abuse tasks.
 6. This is a source audit. No live Firebase Auth users, provider settings, sessions, account deletion, or production configuration were changed.
 
+
+
+## App Check client integration source audit — task No. 15 (2026-12-17)
+
+### Scope inspected
+Reviewed the PR #124 branch's Firebase bootstrap and primary production entry pages: `js/firebase.js`, `index.html`, `login.html`, `signup.html`, `admin.html`, `verify-email.html`, `reset-password.html`, and `tools/business-dashboard.html`. Also inspected `package.json` and `firebase.json` for SDK/dependency and app configuration evidence.
+
+### Findings
+- The application initializes Firebase through the Firebase JavaScript **compat** SDK loaded from CDN version **9.6.11**. The common bootstrap is `js/firebase.js`, which calls `firebase.initializeApp(firebaseConfig)` if no app has already been initialized.
+- The configured production Firebase project is `kharchasaathi-main`; the configured Web App ID is **`1:116390837159:web:a9c45a99d933849f4c9482`**. The source inspected exposes one explicit Firebase config / Web App ID.
+- The inspected production pages load Firebase App/Auth/Firestore compat SDKs; signup and the business dashboard also load Functions compat. None of the inspected entry pages loads the Firebase App Check compat SDK.
+- No App Check initialization call, reCAPTCHA v3 / Enterprise provider construction, debug-token setup, App Check token retrieval, or App Check token auto-refresh configuration was found in the inspected source.
+- `package.json` has Firebase 11 and Rules test dependencies only; it does not declare a separate App Check package. `firebase.json` contains Hosting, Firestore Rules, Functions source and emulator configuration; no App Check configuration is present there.
+- Therefore the current client source does **not** initialize App Check or attach App Check tokens to requests. This is consistent with the outstanding Functions source audit finding that callable endpoints explicitly set `enforceAppCheck: false`; the client and enforcement sides must be addressed as a coordinated rollout.
+- This audit identifies the app ID from repository source only. It does not prove that this is the only Web App registered in Firebase Console, nor does it verify current App Check registration, provider choice, metrics, debug-token state or enforcement status.
+
+### Recommended safe implementation sequence
+1. Owner provides current Firebase Console → App Check → Apps screenshots and confirms the Web App registration matching the app ID above.
+2. Confirm an attestation provider supported by the existing compat SDK and the production domain; do not assume reCAPTCHA Enterprise/v3 configuration or invent site keys.
+3. Add the matching App Check SDK and initialize it once in the shared bootstrap before Firebase service requests begin; validate initialization order on every entry page and prevent duplicate initialization.
+4. Test legitimate production-domain sessions and observe valid/invalid/missing token metrics before enabling any API enforcement. Coordinate callable enforcement and Firestore enforcement separately, with staged verification and rollback.
+5. Do not enable enforcement, alter Firebase Console settings, add debug tokens, or change production code in this task. The required Console evidence is still owner-pending.
+
+### Completion boundary
+- Task No. 15 is complete as a **client integration source audit**: current SDK/bootstrap, production app ID, page coverage and absence of App Check client initialization are documented.
+- App Check implementation and provider registration are not complete; they remain gated on owner Console evidence and the coordinated No. 16 Functions abuse/enforcement audit.
+- No application source code, dependency, Firebase Console setting, production token, Rules, Functions deployment or hosting deployment was changed.
