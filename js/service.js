@@ -240,9 +240,9 @@ function renderTables(){
           <td>${esc(j.customer)}</td>
           <td>${esc(j.phone)}</td>
           <td>${esc(j.item)}</td>
-          <td>₹${j.invest}</td>
-          <td>₹${j.paid}</td>
-          <td>₹${j.profit}</td>
+          <td>₹${num(j.invest)}</td>
+          <td>₹${num(j.paid)}</td>
+          <td>₹${num(j.profit)}</td>
           <td>
             ${
               j.status==="credit"
