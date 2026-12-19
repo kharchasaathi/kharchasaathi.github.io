@@ -102,6 +102,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
   font-weight:600;
   text-decoration:none;
 }
+[hidden]{display:none!important}
+.verification-choice:has(.verification-option[hidden]){grid-template-columns:1fr}
 </style>
 <link rel="stylesheet" href="/css/compact-app-ui.css" />
 <link rel="stylesheet" href="/css/saas-ui-refresh.css" />
@@ -117,7 +119,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
 
   <div class="verification-choice" role="group" aria-label="Choose signup verification method">
     <label class="verification-option">
-      <input type="radio" name="verificationChannel" value="whatsapp">
+      <input type="radio" name="verificationChannel" value="whatsapp" disabled>
       <span><strong>WhatsApp OTP</strong><small>Verify your mobile number</small></span>
     </label>
     <label class="verification-option">
@@ -126,7 +128,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
     </label>
   </div>
 
-  <section id="phonePanel">
+  <section id="phonePanel" hidden>
     <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number (India)">
     <button id="sendOtpBtn" type="button">Send WhatsApp OTP</button>
     <input id="phoneOtp" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" placeholder="6-digit WhatsApp code" aria-label="Six-digit WhatsApp OTP" disabled>
@@ -171,8 +173,24 @@ const functions = firebase.app().functions("asia-south1");
 let claimProof = "";
 let phoneVerified = false, otpPhone = "", emailVerified = false, verifiedEmail = "", fallbackTimer = null, emailResendTimer = null;
 const channelInputs=[...document.querySelectorAll('input[name="verificationChannel"]')];
+let generation=0;
+const whatsAppReady=window.KS_WHATSAPP_OTP_ENABLED===true;
+const emailReady=Boolean(window.ksEmailEndpoint());
+const phoneChoice=channelInputs.find(i=>i.value==="whatsapp");
+const emailChoice=channelInputs.find(i=>i.value==="email");
+phoneChoice.disabled=!whatsAppReady;
+phoneChoice.closest("label").hidden=!whatsAppReady;
+emailChoice.disabled=!emailReady;
+qs("#sendEmailOtpBtn").disabled=!emailReady;
+qs("#sendOtpBtn").disabled=!whatsAppReady;
+if(!emailReady && whatsAppReady){phoneChoice.checked=true;emailChoice.checked=false;}
+if(!emailReady && !whatsAppReady){
+ qs("#signupBtn").disabled=true;
+ qs("#msg").textContent="Signup is unavailable. Existing users can still sign in.";
+}
 function selectedChannel(){return channelInputs.find(x=>x.checked)?.value||"email";}
 channelInputs.forEach(x=>x.addEventListener("change",()=>{
+ generation++;
  const emailMode=selectedChannel()==="email";
  if(fallbackTimer)clearTimeout(fallbackTimer);if(emailResendTimer)clearTimeout(emailResendTimer);
  qs("#emailOtpPanel").hidden=!emailMode;qs("#phonePanel").hidden=emailMode;
@@ -180,24 +198,36 @@ channelInputs.forEach(x=>x.addEventListener("change",()=>{
  qs("#phoneOtp").value="";qs("#phoneOtp").disabled=true;qs("#verifyOtpBtn").disabled=true;
  qs("#emailOtp").value="";qs("#emailOtp").disabled=true;qs("#verifyEmailOtpBtn").disabled=true;
  qs("#phoneMsg").textContent="";qs("#emailMsg").textContent="";
- qs("#sendOtpBtn").disabled=false;qs("#sendOtpBtn").textContent="Send WhatsApp OTP";
- qs("#sendEmailOtpBtn").disabled=false;qs("#sendEmailOtpBtn").textContent="Send Email OTP";
+ qs("#sendOtpBtn").disabled=!whatsAppReady;qs("#sendOtpBtn").textContent="Send WhatsApp OTP";
+ qs("#sendEmailOtpBtn").disabled=!emailReady;qs("#sendEmailOtpBtn").textContent="Send Email OTP";
 }));
 if(selectedChannel()==="email"){
  qs("#emailOtpPanel").hidden=false;
  qs("#phonePanel").hidden=true;
-}
+}else{qs("#phonePanel").hidden=false;}
+qs("#email").addEventListener("input",()=>{
+ generation++;claimProof="";verifiedEmail="";emailVerified=false;
+ clearTimeout(emailResendTimer);
+ qs("#emailOtp").value="";qs("#emailOtp").disabled=true;qs("#verifyEmailOtpBtn").disabled=true;
+ qs("#verifyEmailOtpBtn").textContent="Verify email address";
+ qs("#sendEmailOtpBtn").disabled=!emailReady;qs("#sendEmailOtpBtn").textContent="Send Email OTP";
+ qs("#emailMsg").textContent="";
+});
 qs("#emailOtp").addEventListener("input",()=>{qs("#emailOtp").value=qs("#emailOtp").value.replace(/[^0-9]/g,"").slice(0,6);});
 function emailMessage(t,color="#475569"){qs("#emailMsg").textContent=t;qs("#emailMsg").style.color=color;}
 qs("#sendEmailOtpBtn").addEventListener("click",async()=>{
  const email=qs("#email").value.trim().toLowerCase();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){emailMessage("Enter a valid email address.","red");return;}
+ if(!emailReady||selectedChannel()!=="email")return;
+ const pending=++generation;
+ claimProof="";verifiedEmail="";emailVerified=false;qs("#verifyEmailOtpBtn").disabled=true;
  const b=qs("#sendEmailOtpBtn");b.disabled=true;emailMessage("Sending numeric code…");
  try{
-  const endpoint=window.KS_EMAIL_OTP_WORKER_URL;
+  const endpoint=window.ksEmailEndpoint();
   if(!endpoint) throw new Error("Email OTP service is being connected. Please try again shortly.");
-  const response=await fetch(endpoint.replace(/\/$/,"")+"/send",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email})});
+  const response=await fetch(endpoint.replace(/\/$/,"")+"/send",{method:"POST",redirect:"error",cache:"no-store",credentials:"omit",headers:{"content-type":"application/json"},body:JSON.stringify({email})});
   const result=await response.json().catch(()=>({}));
+  if(pending!==generation)return;
   if(!response.ok) throw new Error(result.error||"Could not send email code.");
   claimProof="";verifiedEmail=email;emailVerified=false;qs("#emailOtp").value="";qs("#emailOtp").disabled=false;
   qs("#verifyEmailOtpBtn").disabled=false;b.textContent="Code sent";
@@ -205,22 +235,25 @@ qs("#sendEmailOtpBtn").addEventListener("click",async()=>{
   if(emailResendTimer)clearTimeout(emailResendTimer);
   emailResendTimer=setTimeout(()=>{b.disabled=false;b.textContent="Resend Email OTP";},60000);
  }
- catch(e){emailMessage(e.message||"Could not send email code.","red");b.disabled=false;}
+ catch(e){if(pending!==generation)return;emailMessage(e.message||"Could not send email code.","red");b.disabled=false;}
 });
 qs("#verifyEmailOtpBtn").addEventListener("click",async()=>{
  const email=qs("#email").value.trim().toLowerCase(),otp=qs("#emailOtp").value.trim();
  if(!verifiedEmail||email!==verifiedEmail){emailMessage("Email changed. Request a new code.","red");return;}
  if(!/^\d{6}$/.test(otp)){emailMessage("Enter the six-digit code.","red");return;}
+ if(!emailReady||selectedChannel()!=="email")return;
+ const pending=generation;
  const b=qs("#verifyEmailOtpBtn");b.disabled=true;emailMessage("Verifying email…");
  try{
-  const endpoint=window.KS_EMAIL_OTP_WORKER_URL;
+  const endpoint=window.ksEmailEndpoint();
   if(!endpoint) throw new Error("Email OTP service is being connected. Please try again shortly.");
-  const response=await fetch(endpoint.replace(/\/$/,"")+"/verify",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email,otp})});
+  const response=await fetch(endpoint.replace(/\/$/,"")+"/verify",{method:"POST",redirect:"error",cache:"no-store",credentials:"omit",headers:{"content-type":"application/json"},body:JSON.stringify({email,otp})});
   const result=await response.json().catch(()=>({}));
+  if(pending!==generation)return;
   if(!response.ok||!result.verified||!result.claimProof) throw new Error(result.error||"Email verification failed.");
-  claimProof=result.claimProof;emailVerified=true;emailMessage("Email verified. You can now create your account.","#15803d");b.textContent="Email verified";
+  claimProof=result.claimProof;emailVerified=true;qs("#emailOtp").value="";clearTimeout(emailResendTimer);qs("#sendEmailOtpBtn").disabled=true;emailMessage("Email verified. You can now create your account.","#15803d");b.textContent="Email verified";
  }
- catch(e){emailMessage(e.message||"Email verification failed.","red");b.disabled=false;}
+ catch(e){if(pending!==generation)return;emailMessage(e.message||"Email verification failed.","red");b.disabled=false;}
 });
 
 qs("#pwEye").addEventListener("click", () => { const p=qs("#password"); p.type=p.type==="password"?"text":"password"; });
@@ -228,6 +261,7 @@ function normalizePhone(v){const d=String(v||"").replace(/\D/g,"");const n=d.sta
 qs("#phoneOtp").addEventListener("input",()=>{qs("#phoneOtp").value=qs("#phoneOtp").value.replace(/[^0-9]/g,"").slice(0,6);});
 function phoneMessage(t,color="#475569"){qs("#phoneMsg").textContent=t;qs("#phoneMsg").style.color=color;}
 qs("#sendOtpBtn").addEventListener("click",async()=>{
+ if(!whatsAppReady||selectedChannel()!=="whatsapp")return;
  const phone=normalizePhone(qs("#phone").value);
  if(!/^91[6-9]\d{9}$/.test(phone)){phoneMessage("Enter a valid Indian mobile number.","red");return;}
  const b=qs("#sendOtpBtn");b.disabled=true;phoneMessage("Sending WhatsApp OTP…");
@@ -241,6 +275,7 @@ qs("#sendOtpBtn").addEventListener("click",async()=>{
  }catch(e){phoneMessage(e.message||"Could not send OTP.","red");b.disabled=false;}
 });
 qs("#verifyOtpBtn").addEventListener("click",async()=>{
+ if(!whatsAppReady||selectedChannel()!=="whatsapp")return;
  const otp=qs("#phoneOtp").value.trim();if(!otpPhone||!/^\d{6}$/.test(otp)){phoneMessage("Enter the six-digit OTP.","red");return;}
  const b=qs("#verifyOtpBtn");b.disabled=true;phoneMessage("Verifying OTP…");
  try{await functions.httpsCallable("verifyPhoneOtp")({phone:otpPhone,otp});phoneVerified=true;if(fallbackTimer)clearTimeout(fallbackTimer);phoneMessage("Mobile number verified.","#15803d");b.textContent="Mobile verified";qs("#sendOtpBtn").disabled=true;qs("#phone").readOnly=true;}
@@ -248,6 +283,7 @@ qs("#verifyOtpBtn").addEventListener("click",async()=>{
 });
 qs("#signupBtn").addEventListener("click",async()=>{
  const email=qs("#email").value.trim(),pass=qs("#password").value,msg=qs("#msg"),b=qs("#signupBtn");msg.textContent="";
+ if((selectedChannel()==="whatsapp"&&!whatsAppReady)||(selectedChannel()==="email"&&(!emailReady||!claimProof))){msg.textContent="Complete an available verification method first.";return;}
  if(!email||!pass){msg.style.color="red";msg.textContent="Enter email and password.";return;}
  if(pass.length<6){msg.style.color="red";msg.textContent="Password must be at least 6 characters.";return;}
  if(selectedChannel()==="whatsapp"&&(!phoneVerified||!otpPhone)){msg.style.color="red";msg.textContent="Verify your mobile number before creating the account.";return;}
@@ -258,7 +294,7 @@ qs("#signupBtn").addEventListener("click",async()=>{
   claimProof="";
   await window.KSLanguage?.save(document.getElementById("ksSignupLanguage")?.value||"en");
   msg.style.color="green";msg.textContent=selectedChannel()==="email"?"Account created. Email verified with numeric OTP.":"Account created. Mobile number verified with WhatsApp OTP.";b.textContent="Account Created";setTimeout(()=>location.replace("/tools/business-dashboard.html"),1200);
- }catch(e){msg.style.color="red";msg.textContent=e.message||"Account creation failed.";b.disabled=false;b.textContent="Create Account";}
+ }catch(e){msg.style.color="red";msg.textContent="Could not finish signup. Try signing in or resetting your password before retrying.";b.disabled=false;b.textContent="Create Account";}
 });</script>
 
 </body>

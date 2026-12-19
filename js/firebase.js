@@ -368,6 +368,9 @@ window.fsLogin = (email,password)=>
   auth.signInWithEmailAndPassword(email,password);
 
 window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail,claimProof)=>{
+  if(Boolean(verifiedEmail) === Boolean(verifiedPhone)) throw new Error("Choose one verification method.");
+  if(verifiedPhone && window.KS_WHATSAPP_OTP_ENABLED!==true) throw new Error("WhatsApp is unavailable.");
+  if(verifiedEmail && (!claimProof || !window.ksEmailEndpoint?.() || verifiedEmail!==email.trim().toLowerCase())) throw new Error("Verify your email first.");
 
   window.__ksSignupInProgress = true;
   try{
@@ -381,11 +384,11 @@ window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail,claimProof)=>
           .httpsCallable("claimVerifiedPhone")({phone:verifiedPhone});
         if(!claim.data?.phoneVerified) throw new Error("Mobile verification could not be linked to this account.");
       }else if(verifiedEmail){
-        const endpoint = window.KS_EMAIL_OTP_WORKER_URL;
+        const endpoint = window.ksEmailEndpoint();
         if(!endpoint) throw new Error("Email OTP service is not configured.");
         const idToken = await user.getIdToken(true);
         const response = await fetch(endpoint.replace(/\/$/,"") + "/claim", {
-          method: "POST",
+          method: "POST",redirect:"error",cache:"no-store",credentials:"omit",
           headers: { "content-type": "application/json", "authorization": "Bearer " + idToken },
           body: JSON.stringify({claimProof})
         });

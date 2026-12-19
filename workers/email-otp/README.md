@@ -2,18 +2,17 @@
 
 This Worker provides numeric email OTP without Firebase Cloud Functions, so the Firebase project can remain on the Spark plan. This pull request prepares the Worker; it does not deploy it or change live signup behavior.
 
-## Current deployment boundary
+## Launch-first deployment boundary
 
-- Deploy and test in an isolated **Staging** environment first.
-- The existing D1 resource is named `kharchasaathi-email-otp-prod` and has ID `95bb478f-458a-42d8-b7b5-4cd7405fa444`. The historical name does **not** authorize production use. Treat this database as staging/test-only until a separate production database is provisioned and explicitly approved.
-- The staging Worker must use a dedicated staging Firebase project and service account. Never point this Worker at `kharchasaathi-main` or use its service-account credentials during staging.
-- Do not deploy to production, change production signup, create/upgrade paid resources, or change Firebase settings as part of this PR.
+Local tests use in-memory SQLite and mocked provider calls. No separate cloud staging project is required for these tests. Keep the public URL blank and both unconfigured signup channels unavailable. Existing login remains separate. WhatsApp requires a later provider and backend review. Never enable SMS as a fallback.
+
+The historical database named `kharchasaathi-email-otp-prod` (ID `95bb478f-458a-42d8-b7b5-4cd7405fa444`) has unverified integrity, data and schema. Its identifier was removed from executable configuration to prevent accidental writes or scheduled cleanup. Keep the ID in this historical record only. No deployment, migration, reset, binding, cron activation or real email dispatch is authorized by this draft.
 
 ## Routes
 
 - `POST /send` JSON: `{"email":"user@example.com"}`
 - `POST /verify` JSON: `{"email":"user@example.com","otp":"012345"}`
-- `POST /claim` with `Authorization: Bearer <Firebase ID token>`
+- `POST /claim` with a fresh Firebase ID token and the in-memory claimProof returned by /verify
 
 ## Security behavior
 
@@ -38,17 +37,11 @@ Non-secret variables:
 - `FIREBASE_PROJECT_ID`: dedicated staging Firebase project ID, not `kharchasaathi-main`.
 - `ALLOWED_ORIGIN`: staging web origin. Do not use the production origin during staging.
 
-## Staging setup and deployment
+## Remote testing decision
 
-1. Confirm the existing D1 database ID above in Cloudflare. Do not create a second database in this task and do not connect this database to production.
-2. Confirm that the existing D1 database contains only the OTP tables and staging/test records. Do not reset or delete any rows.
-3. Apply the idempotent schema to the existing database:
-   `npx wrangler d1 execute kharchasaathi-email-otp-prod --remote --file=workers/email-otp/schema.sql`
-4. Configure the Staging Worker secrets and variables listed above. Do not place secret values in GitHub Actions or repository files.
-5. Deploy only with the explicit staging environment after reviewing the target account, D1 binding, Firebase project and allowed origin:
-   `npx wrangler deploy --env staging`
-6. Set the resulting staging Worker URL in the staging site's `js/email-otp-config.js`. Never commit a production Worker URL in this PR.
-7. Test controlled mailboxes only: send, wrong code, expiry, replay, resend cooldown, per-email/IP limits, concurrent verification, Firebase claim, and the complete staging signup flow. Verify Brevo delivery events and Cloudflare logs without exposing PII.
+Run local tests first. If provider delivery needs an isolated target, review the project, lowest available permissions, sender, exact origin, billing and empty database inventory. Obtain approval before provisioning or configuring anything. Never use JioMart. Independently confirm the D1 schema and retention behavior on a safe copy. The schedule in the template is inert until a deployment is approved and configured.
+
+Test provider delivery, expiration, cooldown, leading zeros, retry, replay, changed address, Firebase UID and the full signup journey. Keep the proof in memory only. Test on the combined #124 and #103 code, preserving account recovery on ambiguous failures. Never log codes, signup proofs, addresses or secrets.
 
 ## Challenge lifecycle
 
@@ -56,7 +49,7 @@ A scheduled Worker cleanup runs every 15 minutes. It deletes only challenges who
 
 ## Production gate
 
-Production requires a separate production D1 database, production Worker environment, dedicated least-privilege production service account, verified sender/origin, secret configuration, passing behavioral tests, and explicit owner approval. This PR must not deploy or alter production resources.
+Production requires an explicitly approved and independently checked D1 target, production Worker environment, dedicated least-privilege production service account, verified sender/origin, secret configuration, passing behavioral tests, and explicit owner approval. This PR must not deploy or alter production resources.
 
 ## 2026-12-19 isolated verification update
 

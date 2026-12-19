@@ -47,3 +47,6 @@ assert.match(controller,/claimProof=result\.claimProof/);
 assert.match(firebaseAuth,/JSON\.stringify\(\{claimProof\}\)/);
 assert.doesNotMatch(firebaseAuth,/await user\.delete\(|await user\.sendEmailVerification\(/);
 console.log("Signup Cloudflare Email OTP / WhatsApp OTP UI validation passed.");
+assert.match(firebaseAuth, /Boolean\(verifiedEmail\) === Boolean\(verifiedPhone\)/);
+assert.ok(firebaseAuth.lastIndexOf("await ensureUserDoc(user)") > firebaseAuth.lastIndexOf("await user.getIdToken(true)"));
+assert.match(emailOtpConfig,/KS_WHATSAPP_OTP_ENABLED = false/);
