@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'css/saas-ui-refresh.css'
       - 'manifest.json'
       - 'icons/*'
       - 'service-worker.js'
