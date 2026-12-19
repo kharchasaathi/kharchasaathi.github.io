@@ -344,6 +344,16 @@ body{
 
 <link rel="stylesheet" href="/css/compact-app-ui.css" />
 <link rel="stylesheet" href="/css/saas-ui-refresh.css" />
+<style>
+#ksTaxPreview{font-size:14px;line-height:1.5;margin-top:10px;overflow-wrap:anywhere}
+#ksTaxPreview summary{cursor:pointer;color:#1155aa;font-weight:650;padding:12px 0}
+#ksTaxPreview .preview-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px}
+#ksTaxPreview label{display:block;min-width:0}
+#ksTaxPreview :is(input,select){display:block;width:100%;min-width:0;box-sizing:border-box;margin:4px 0 0;min-height:44px;padding:8px;font-size:16px}
+#previewResult{display:block;margin:.8rem 0;padding:.7rem;background:#f1f6fc;color:#173656;border-radius:.5rem}
+#previewResult div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;padding:.25rem}
+#previewResult div:last-child{border-top:1px solid #cad9eb;font-weight:bold}
+</style>
 </head>
 <body>
 
@@ -918,6 +928,27 @@ if(data.plan === "free_trial"){
         <button id="gstToggleButton" class="gst-toggle-btn is-off" type="button" aria-label="Turn GST on" aria-pressed="false"><span class="gst-toggle-label">OFF</span><span class="gst-toggle-thumb" aria-hidden="true"></span></button>
       </div>
     </div>
+    <details id="ksTaxPreview">
+      <summary>Preview a price in another currency</summary>
+      <p>Use a sample amount to compare tax calculations. This preview leaves your sales, stock and GST settings unchanged.</p>
+      <div class="preview-fields">
+        <label>Currency<select id="previewCurrency"></select></label>
+        <label>Number format<select id="previewLocale">
+          <option value="en-IN">India</option><option value="en-US">United States</option>
+          <option value="en-GB">United Kingdom</option><option value="de-DE">Germany</option>
+          <option value="ja-JP">Japan</option><option value="en-AE">United Arab Emirates</option>
+        </select></label>
+        <label>Sample price<input type="text" id="previewPrice" inputmode="decimal" value="118" maxlength="20"></label>
+        <label>Price basis<select id="previewMode"><option value="inclusive">Includes tax</option><option value="exclusive">Excludes tax</option></select></label>
+        <label>Tax name<input id="previewName" value="Tax" maxlength="30"></label>
+        <label>Rate A (%)<input id="previewRate1" inputmode="decimal" value="9" maxlength="6"></label>
+        <label>Rate B (%)<input id="previewRate2" inputmode="decimal" value="9" maxlength="6"></label>
+      </div>
+      <p id="previewPrecision"></p>
+      <small>Use a decimal point. Both rates apply to the same base. Enter zero for an unused rate. Confirm applicable rates and rounding rules for your business.</small>
+      <output id="previewResult" aria-live="polite"></output>
+    </details>
+    <script type="module" src="/js/tax-preview-ui.mjs"></script>
     <div id="gstConfigFields" hidden style="margin-top:12px;border-top:1px solid var(--ks-border-soft);padding-top:12px;">
       <div class="row-inline" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <label style="min-width:180px;flex:1;font-size:13px;">Registration type
