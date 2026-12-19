@@ -14,6 +14,7 @@ const FIREBASE_ISSUER = `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`;
 const FIREBASE_CERTS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 const ALLOWED_ORIGIN = "https://kharchasaathi.in";
 
+let nextRefresh = 0;
 let cachedKeys = null;
 let cachedKeysUntil = 0;
 
@@ -71,10 +72,10 @@ function decodeJsonPart(value) {
   return JSON.parse(new TextDecoder().decode(decodeBase64Url(value)));
 }
 
-async function getSigningKeys() {
+async function getSigningKeys(refresh = false) {
   const now = Date.now();
-  if (cachedKeys && now < cachedKeysUntil) return cachedKeys;
-  const response = await fetch(FIREBASE_CERTS_URL, { cf: { cacheTtl: 300, cacheEverything: true } });
+  if (!refresh && cachedKeys && now < cachedKeysUntil) return cachedKeys;
+  const response = await fetch(FIREBASE_CERTS_URL, { signal: AbortSignal.timeout(5000), redirect: "error" });
   if (!response.ok) throw new Error("Firebase signing keys unavailable");
   const data = await response.json();
   cachedKeys = data.keys || [];
@@ -83,18 +84,30 @@ async function getSigningKeys() {
 }
 
 async function verifyFirebaseIdToken(token) {
-  const parts = String(token || "").split(".");
+  if (typeof token !== "string" || token.length > 16384) throw new Error("Invalid token");
+  const parts = token.split(".");
   if (parts.length !== 3) throw new Error("Invalid Firebase ID token");
   const header = decodeJsonPart(parts[0]);
   const claims = decodeJsonPart(parts[1]);
-  if (header.alg !== "RS256" || !header.kid) throw new Error("Unsupported token signature");
+  if (header.alg !== "RS256" || typeof header.kid !== "string" || !header.kid || header.kid.length > 128) throw new Error("Unsupported token signature");
   const now = Math.floor(Date.now() / 1000);
   if (claims.aud !== FIREBASE_PROJECT_ID || claims.iss !== FIREBASE_ISSUER ||
-      !claims.sub || claims.sub.length > 128 || !claims.exp || claims.exp <= now ||
-      !claims.iat || claims.iat > now + 60 || !claims.email_verified) {
+      typeof claims.sub !== "string" || !claims.sub || claims.sub.length > 128 ||
+      (claims.user_id !== undefined && claims.user_id !== claims.sub) ||
+      !Number.isSafeInteger(claims.exp) || claims.exp <= now ||
+      !Number.isSafeInteger(claims.iat) || claims.iat > now ||
+      !Number.isSafeInteger(claims.auth_time) || claims.auth_time > now ||
+      (claims.nbf !== undefined && (!Number.isSafeInteger(claims.nbf) || claims.nbf > now)) ||
+      claims.email_verified !== true || typeof claims.email !== "string") {
     throw new Error("Invalid or expired Firebase identity");
   }
-  const key = (await getSigningKeys()).find(item => item.kid === header.kid);
+  const findKey = keys => keys.find(item => item.kid === header.kid);
+  let key = findKey(await getSigningKeys());
+  // At most one refresh per isolate per interval when the current key set changes.
+  if (!key && Date.now() >= nextRefresh) {
+    nextRefresh = Date.now() + 30000;
+    key = findKey(await getSigningKeys(true));
+  }
   if (!key) throw new Error("Unknown Firebase signing key");
   const publicKey = await crypto.subtle.importKey(
     "jwk", key, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
@@ -118,10 +131,45 @@ function hasVerifiedGoogleIdentity(claims) {
     Array.isArray(passwordEmails) && passwordEmails.map(normalizeEmail).includes(email);
 }
 
+// A signed ID token can outlive the Google link, disabled account or session.
+async function activeAccount(env, token, claims) {
+  if (!env.FIREBASE_WEB_API_KEY) throw new Error("Account lookup unavailable");
+  const url = new URL("https://identitytoolkit.googleapis.com/v1/accounts:lookup");
+  url.searchParams.set("key", env.FIREBASE_WEB_API_KEY);
+  const response = await fetch(url.href, {
+    method: "POST", redirect: "error", signal: AbortSignal.timeout(5000),
+    headers: {"Content-Type":"application/json"}, body: JSON.stringify({idToken:token})
+  });
+  if (response.status === 400 || response.status === 401) return false;
+  if (!response.ok) throw new Error("Account lookup unavailable");
+  const {users} = await response.json();
+  const user = users?.length === 1 ? users[0] : null;
+  if (!user || user.localId !== claims.sub || user.disabled || user.emailVerified !== true ||
+      normalizeEmail(user.email) !== normalizeEmail(claims.email) ||
+      !/^\d+$/.test(String(user.validSince)) || claims.auth_time < Number(user.validSince)) return false;
+  const providers = user.providerUserInfo;
+  return Array.isArray(providers) &&
+    providers.some(p => p.providerId === "password" && normalizeEmail(p.email) === normalizeEmail(claims.email)) &&
+    providers.some(p => p.providerId === "google.com" && normalizeEmail(p.email) === normalizeEmail(claims.email) &&
+      claims.firebase.identities["google.com"].includes(p.rawId));
+}
+
 async function readJson(request) {
-  const length = Number(request.headers.get("content-length") || 0);
-  if (length > 4096) throw new Error("Request too large");
-  return request.json();
+  const reader = request.body?.getReader();
+  if (!reader) throw new Error("Missing body");
+  const bytes = new Uint8Array(4096);
+  let size = 0;
+  while (true) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    if (size + value.length > bytes.length) {
+      await reader.cancel();
+      throw new Error("Request too large");
+    }
+    bytes.set(value, size);
+    size += value.length;
+  }
+  return JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(bytes.subarray(0,size)));
 }
 
 async function handle(request, env) {
@@ -129,14 +177,15 @@ async function handle(request, env) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204 });
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
-  let body;
-  try { body = await readJson(request); }
-  catch (_) { return json({ error: "Invalid request." }, 400); }
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return json({ error: "Invalid request." }, 400);
-  }
-
   if (url.pathname === "/api/admin-auth/invitation") {
+    const ip = request.headers.get("CF-Connecting-IP");
+    if (!ip || !env.INVITATION_LIMIT) return json({error:"Invitation check unavailable."}, 503);
+    const limit = await env.INVITATION_LIMIT.limit({key:ip});
+    if (limit.success !== true) return json({error:"Please try again later."}, 429);
+    let body;
+    try { body = await readJson(request); }
+    catch (_) { return json({error:"Invalid request."}, 400); }
+    if (typeof body?.email !== "string" || body.email.length > 254) return json({error:"Invalid email."},400);
     const email = normalizeEmail(body.email);
     if (!validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
     const eligible = await isAllowedAdmin(env, email);
@@ -161,7 +210,11 @@ async function handle(request, env) {
     if (!(await isAllowedAdmin(env, email))) {
       return json({ error: "Your email is no longer on the Admin allowlist. Admin access has been revoked." }, 403);
     }
+    if (!(await activeAccount(env, token, claims))) {
+      return json({error:"Please verify your account and sign in again."},403);
+    }
     return json({
+      uid: claims.sub,
       admin: true,
       lifetimeFree: true,
       entitlementSource: "live-admin-allowlist"
@@ -173,8 +226,11 @@ async function handle(request, env) {
 
 export default {
   async fetch(request, env) {
-    const response = await handle(request, env);
-    return withCors(response, request);
+    try {
+      return withCors(await handle(request, env), request);
+    } catch {
+      return withCors(json({error:"Authorization unavailable."},503),request);
+    }
   }
 };
 

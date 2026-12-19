@@ -9,3 +9,10 @@ id = "REPLACE_WITH_PRODUCTION_KV_NAMESPACE_ID"
 # Deploy this Worker to the kharchasaathi.in zone with route:
 # kharchasaathi.in/api/admin-auth/*
 # Do not configure any Firebase service-account secret or Firebase Admin SDK.
+
+# Configure FIREBASE_WEB_API_KEY privately for project-scoped account lookup.
+# Reserve a unique rate limiter namespace in the target account before deploy.
+[[ratelimits]]
+name = "INVITATION_LIMIT"
+namespace_id = "1001"
+simple = { limit = 8, period = 60 }
