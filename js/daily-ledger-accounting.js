@@ -25,13 +25,18 @@
         const paymentId=String(payment.paymentId||payment.id||"");
         if(paymentId&&seenPayments.has(paymentId))return;
         if(paymentId)seenPayments.add(paymentId);
-        payment.allocations.forEach(allocation=>{
+        payment.allocations.forEach((allocation,index)=>{
           const sale=saleById.get(String(allocation.saleId||""));
           const amount=round(allocation.amount);
           const total=round(sale&&sale.total);
           if(!sale||amount<=0||total<=0)return;
-          const investment=round(amount*num(sale.cost)/total);
-          const gst=round(amount*num(sale.gstAmount)/total);
+          const line=payment.ledgerComponents?.[index];
+          const saved=line && line.saleId===allocation.saleId && line.amount===amount &&
+            [line.investment,line.gst,line.profit].every(Number.isFinite) &&
+            round(line.investment+line.gst+line.profit)===amount;
+          // Preserve the original calculation for historical unsnapshotted payments.
+          const investment=saved?line.investment:round(amount*num(sale.cost)/total);
+          const gst=saved?line.gst:round(amount*num(sale.gstAmount)/total);
           const profit=round(amount-investment-gst);
           creditCollections.push({
             paymentId,paymentDate:dateKey(payment.ledgerPostedDate||payment.date),
