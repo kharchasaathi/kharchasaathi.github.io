@@ -577,3 +577,13 @@ Every callable currently declares `enforceAppCheck: false`:
 - Keep PR #124 OPEN and DRAFT. Do not merge, deploy, or mark Phase 01 complete.
 - Required before merge: solve trusted root entitlement field protection with emulator tests; migrate or safely retire custom-claim-only privileged endpoints and test; rate-limit public Worker invitation checks; expand Worker JWT/route tests; deploy/test Worker/KV only after owner-controlled setup and approval; verify production Environment reviewer/branch protection; resolve/triage Gitleaks CI policy without hiding findings; complete runtime and rollback checks.
 - No source code, Firestore Rules, production data, Cloudflare resources, API keys, secrets, Firebase Console, billing, PR state, merge or deployment was changed during this review.
+
+
+## Deployment & rollback plan — No. 24 (2026-12-19)
+
+- Created `docs/PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md` on the PR #124 branch.
+- Plan covers hard release gates, Spark-only constraints, preservation of existing UIDs/data/business modules, Worker-before-frontend ordering, pre-deployment evidence, staged rollout, Hosting/Firestore Rules/Worker rollback playbooks, stop conditions, and explicit approval boundaries.
+- Explicitly excludes Firebase Blaze upgrade/Functions deployment, production data migration, unapproved secret rotation, and multi-cloud expansion.
+- **No. 24 — DONE as a documented deployment/rollback plan only.** This does not mean Phase 01 is release-ready or that a deployment occurred.
+- PR #124 remains OPEN/DRAFT and NOT READY TO MERGE. No production approval was given; no Hosting, Firestore Rules, Cloudflare Worker/KV/route, Firebase billing, secrets, or production data were changed.
+- Remaining blockers: No.10/11 protected entitlement Rules + tests; No.12 Admin custom-claim compatibility; No.13 privileged endpoint authorization; owner Console items 29–32; unresolved workflow hardening and Gitleaks CI classification; dynamic/live regression evidence. Deployment must remain on HOLD until all required gates and explicit approvals pass.
