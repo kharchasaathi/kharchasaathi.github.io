@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:rules": "firebase emulators:exec --only firestore \"node tests/firestore.rules.test.mjs\""
+    "test:rules": "firebase emulators:exec --only firestore \"node tests/firestore.rules.test.mjs\"",
+    "test:admin-auth": "node --test cloudflare/admin-auth/test/*.test.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",

@@ -35,8 +35,8 @@ test("unauthenticated clients cannot read or write user data", async () => {
 });
 
 test("a user can access their own profile and module snapshots", async () => {
-  const db = env.authenticatedContext("accountA").firestore();
-  await assertSucceeds(setDoc(doc(db, "users/accountA"), { email: "a@example.test" }));
+  const db = signedIn("accountA");
+  await assertSucceeds(setDoc(doc(db, "users/accountA"), initial("accountA")));
   await assertSucceeds(setDoc(doc(db, "users/accountA/data/stock"), { value: [] }));
   await assertSucceeds(getDoc(doc(db, "users/accountA/data/stock")));
 });
@@ -53,13 +53,13 @@ test("one user cannot read or write another user's documents", async () => {
 });
 
 test("unapproved top-level collections are denied", async () => {
-  const db = env.authenticatedContext("accountA").firestore();
+  const db = signedIn("accountA");
   await assertFails(getDoc(doc(db, "admin/config")));
   await assertFails(setDoc(doc(db, "referrals/reward-1"), { amount: 100 }));
 });
 
 test("storage object metadata is readable by its owner but server-write-only", async () => {
-  const db = env.authenticatedContext("accountA").firestore();
+  const db = signedIn("accountA");
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), "users/accountA/storageObjects/object-1"), {
       ownerUid: "accountA", provider: "r2", objectKey: "users/accountA/object-1/file.pdf"
@@ -79,4 +79,98 @@ test("a user cannot read another account's storage metadata", async () => {
     });
   });
   await assertFails(getDoc(doc(dbA, "users/accountB/storageObjects/object-2")));
+});
+
+// Use the same identity/field shape as the v2 browser bootstrap. The initial
+// profile used by the original six tests is provisioned with verified claims.
+import { updateDoc, deleteDoc, deleteField, serverTimestamp, Timestamp, writeBatch,
+  collection, getDocs, runTransaction } from "firebase/firestore";
+
+function signedIn(uid, extra={}) {
+  return env.authenticatedContext(uid,{email:uid+"@example.test",email_verified:true,...extra}).firestore();
+}
+function initial(uid) {
+  return {email:uid+"@example.test",createdAt:serverTimestamp(),businessSetupRequired:true,trialStartedAt:serverTimestamp()};
+}
+const protectedFields = {
+  plan:"paid",subscriptionActive:true,subscriptionEndsAt:Date.now()+86400000,
+  accountType:"admin",subscriptionExempt:true,adminActivatedAt:1,adminAccessSource:"browser",
+  adminAccessVerifiedAt:1,emailVerified:true,emailVerifiedAt:1,emailVerificationChannel:"email",
+  phone:"555",phoneVerified:true,phoneVerifiedAt:1,role:"admin",admin:true,entitlement:true,
+  billingStatus:"active",trialEndsAt:Date.now()+86400000,unknown:"value"
+};
+
+test("verified initialization is time-bound, independent of browser clocks and immutable",async()=>{
+  const id="trial",db=signedIn(id),ref=doc(db,"users/"+id);
+  await assertFails(setDoc(doc(signedIn(id,{email_verified:false}),"users/"+id),initial(id)));
+  for(const extra of [{email:"other@example.test"},{businessSetupRequired:false},{createdAt:null},
+      {trialStartedAt:Date.now()},{trialStartedAt:Timestamp.fromMillis(4102444800000)},...Object.entries(protectedFields).map(([k,v])=>({[k]:v}))]){
+    await assertFails(setDoc(ref,{...initial(id),...extra}));
+  }
+  await assertSucceeds(setDoc(ref,initial(id)));
+  const original=(await getDoc(ref)).data();
+  assert.ok(original.trialStartedAt.isEqual(original.createdAt));
+  for(const [k,v] of Object.entries({...protectedFields,createdAt:serverTimestamp(),email:"new@example.test",trialStartedAt:serverTimestamp()})){
+    await assertFails(updateDoc(ref,{[k]:v}));
+    await assertFails(setDoc(ref,{[k]:v},{merge:true}));
+  }
+  await assertFails(updateDoc(ref,{trialStartedAt:deleteField()}));
+  await assertFails(deleteDoc(ref));
+  await assertFails(setDoc(ref,initial(id)));
+  assert.deepEqual((await getDoc(ref)).data(),original);
+});
+
+test("legitimate onboarding, provider linking and retry cannot reset a trial",async()=>{
+  const id="onboard",db=signedIn(id),ref=doc(db,"users/"+id);
+  const init=()=>runTransaction(db,async tx=>{if(!(await tx.get(ref)).exists())tx.set(ref,initial(id));});
+  await Promise.all([init(),init()]);
+  const before=(await getDoc(ref)).data();
+  assert.ok(before.trialStartedAt.isEqual(before.createdAt));
+  await assertFails(updateDoc(ref,{businessSetupRequired:"false"}));
+  await assertFails(updateDoc(ref,{businessSetupCompletedAt:null}));
+  await assertSucceeds(setDoc(doc(db,"users/"+id+"/settings/businessProfile"),{businessName:"Test"}));
+  await assertSucceeds(setDoc(ref,{businessSetupRequired:false,businessSetupCompletedAt:serverTimestamp()},{merge:true}));
+  await assertFails(updateDoc(ref,{businessSetupRequired:true}));
+  await init();
+  assert.ok((await getDoc(ref)).data().trialStartedAt.isEqual(before.trialStartedAt));
+  const phone=signedIn("phone",{email_verified:false,phoneVerified:true});
+  await assertSucceeds(setDoc(doc(phone,"users/phone"),initial("phone")));
+  const restricted=initial("enrolled"); delete restricted.trialStartedAt;
+  const admin=doc(signedIn("enrolled"),"users/enrolled");
+  await assertSucceeds(setDoc(admin,restricted));
+  await assertFails(updateDoc(admin,{trialStartedAt:serverTimestamp()}));
+  await assertFails(updateDoc(admin,{subscriptionExempt:true}));
+});
+
+test("legacy numeric dates and trusted fields survive onboarding and partial updates",async()=>{
+  const old={trialStartedAt:10,trialEndsAt:42,plan:"free_trial",emailVerified:true,subscriptionActive:false,createdAt:9};
+  await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),"users/legacy"),old));
+  const ref=doc(signedIn("legacy"),"users/legacy");
+  await assertSucceeds(updateDoc(ref,{businessSetupRequired:false,businessSetupCompletedAt:serverTimestamp()}));
+  for(const k of Object.keys(old))await assertFails(updateDoc(ref,{[k]:deleteField()}));
+  await assertFails(setDoc(ref,{...old,subscriptionActive:true}));
+  assert.equal((await getDoc(ref)).data().trialEndsAt,42);
+});
+
+test("cross-UID queries, deletes and batch writes fail across every active namespace",async()=>{
+  const a=signedIn("owner"),b=signedIn("other");
+  await setDoc(doc(a,"users/owner"),initial("owner"));
+  for(const path of ["data/creditBookEntries","settings/businessProfile","ledger/current","ledgerPostings/p1","resetArchives/r1/ledger/today"]){
+    const relative="users/owner/"+path;
+    const own=doc(a,relative),other=doc(b,relative);
+    await assertSucceeds(setDoc(own,{n:1}));
+    await assertSucceeds(updateDoc(own,{n:2}));
+    await assertFails(getDoc(other));await assertFails(updateDoc(other,{n:3}));
+    await assertFails(getDocs(other.parent));await assertFails(deleteDoc(other));
+    const batch=writeBatch(a);batch.set(own,{n:3});batch.set(doc(a,"users/other/"+path),{n:5});
+    await assertFails(batch.commit());
+    assert.equal((await getDoc(own)).data().n,2);
+    await assertSucceeds(deleteDoc(own));
+  }
+  await assertFails(getDocs(collection(a,"users")));
+  await assertFails(deleteDoc(doc(b,"users/owner")));
+  await assertFails(setDoc(doc(a,"users/owner/storageObjects/id/extra/field"),{x:1}));
+  for(const key of ["_adminEnrollmentThrottle","_verifiedPhoneRegistry","_emailOtpChallenges","_phoneOtpChallenges","_accessGrants"]){
+    await assertFails(getDoc(doc(a,key+"/owner")));await assertFails(setDoc(doc(a,key+"/owner"),{x:true}));
+  }
 });

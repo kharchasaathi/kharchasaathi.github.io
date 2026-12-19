@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.js";
+
+const uid = "local-fixture";
+const email = "manager@example.test";
+const now = Math.floor(Date.now() / 1000);
+const accounts = () => ({localId: uid, email, emailVerified: true, validSince: String(now - 300),
+  providerUserInfo: [{providerId:"google.com", rawId:"google-test", email}, {providerId:"password", email}]});
+const pair = await crypto.subtle.generateKey({name:"RSASSA-PKCS1-v1_5",modulusLength:2048,
+  publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},false,["sign","verify"]);
+const publicKey = await crypto.subtle.exportKey("jwk",pair.publicKey);
+const enc = data => Buffer.from(JSON.stringify(data)).toString("base64url");
+async function token(fields={}, header={}) {
+  const project = "kharchasaathi-main";
+  const claims = {sub:uid, user_id:uid, aud:project, iss:"https://securetoken.google.com/"+project,
+    iat:now-5,auth_time:now-10,exp:now+3600,email,email_verified:true,
+    firebase:{identities:{email:[email],"google.com":["google-test"]}}, ...fields};
+  const input = enc({alg:"RS256",kid:"key1",...header})+"."+enc(claims);
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5",pair.privateKey,Buffer.from(input));
+  return input+"."+Buffer.from(signature).toString("base64url");
+}
+const env = {FIREBASE_WEB_API_KEY:"test",ADMIN_ALLOWLIST:{get:async key=>key===email?"enabled":null},
+  INVITATION_LIMIT:{limit:async()=>({success:true})}};
+function request(route, t, body, bindings=env, method="POST"){
+  const headers={"CF-Connecting-IP":"192.0.2.1"};
+  if(t)headers.Authorization="Bearer "+t;
+  return worker.fetch(new Request("https://unit.invalid/api/admin-auth/"+route,{method,headers,body}),bindings);
+}
+test("real bodyless Admin and dashboard requests reach authorization",async t=>{
+  let user=accounts(), key="key1";
+  t.mock.method(globalThis,"fetch",async url=>{
+    if(String(url).startsWith("https://www.googleapis.com/service_accounts/")) return Response.json({keys:[...new Set(["key1",key])].map(kid=>({...publicKey,kid}))});
+    assert.equal(new URL(url).pathname,"/v1/accounts:lookup");
+    return Response.json({users:[user]});
+  });
+  const valid=await token();
+  const auth=(value,bindings=env)=>request("authorize",value,undefined,bindings);
+  assert.equal((await auth()).status,401);
+  const response=await auth(valid);
+  assert.equal(response.status,200);
+  const result=await response.json();
+  assert.deepEqual([result.admin,result.lifetimeFree,result.uid],[true,true,uid]);
+  key="key2";
+  assert.equal((await auth(await token({}, {kid:key}))).status,200);
+  for(const invalid of ["malformed",valid.slice(0,-8)+"garbage",await token({}, {alg:"none"}),await token({}, {kid:"unknown"}),
+      await token({}, {kid:""}), ...await Promise.all([{iss:"wrong"},{aud:"wrong"},{sub:""},{user_id:"other"},
+      {email_verified:false},{exp:now-2},{iat:now+300},{auth_time:now+80},{nbf:now+100},{exp:"unknown"}].map(c=>token(c)))]){
+    assert.equal((await auth(invalid)).status,401);
+  }
+  assert.equal((await auth(await token({firebase:{identities:{email:[email]}}}))).status,403);
+  for(const changed of [{disabled:true},{emailVerified:false},{validSince:String(now)},{localId:"other"},
+      {email:"other@example.test"},{providerUserInfo:[]},{validSince:"invalid"}]){
+    user={...accounts(),...changed};
+    assert.equal((await auth(valid)).status,403);
+  }
+  user=accounts();
+  assert.equal((await auth(valid,{...env,ADMIN_ALLOWLIST:{get:async()=>null}})).status,403);
+  assert.equal((await auth(valid)).status,200);
+  assert.equal((await auth(valid,{...env,ADMIN_ALLOWLIST:{get:async()=>{throw Error("offline")}}})).status,503);
+  assert.equal((await auth(valid,{...env,FIREBASE_WEB_API_KEY:""})).status,503);
+});
+test("only invitations consume JSON and require the edge limit",async()=>{
+  const body=JSON.stringify({email});
+  for(const bad of ["", "[]", "null", "{", JSON.stringify({email:1})," ".repeat(4200)+body])
+    assert.equal((await request("invitation",null,bad)).status,400);
+  assert.equal((await request("invitation",null,body)).status,200);
+  assert.equal((await request("invitation",null,body,{...env,INVITATION_LIMIT:null})).status,503);
+  assert.equal((await request("invitation",null,body,{...env,INVITATION_LIMIT:{limit:async()=>({success:false})}})).status,429);
+  assert.equal((await request("other")).status,404);
+  assert.equal((await request("authorize",null,undefined,env,"GET")).status,405);
+});

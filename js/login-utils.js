@@ -39,31 +39,16 @@ async function loginUser(email, password) {
 window.loginUser = loginUser;
 
 /* ---------------- SIGNUP ---------------- */
-async function signupUser(email, password) {
+async function signupUser(email, password, verifiedPhone, verifiedEmail, claimProof) {
+  // Keep this legacy entry point on the same verified path as the signup form.
+  if(!window.fsSignUp || Boolean(verifiedPhone) === Boolean(verifiedEmail)) {
+    return {success:false,error:"Complete signup verification first."};
+  }
   try {
-    if (!email || !password)
-      throw new Error("Missing email or password");
-
-    const a = _getAuth();
-    if (!a)
-      throw new Error("Auth not ready. Reload page.");
-
-    const r =
-      await a.createUserWithEmailAndPassword(
-        email,
-        password
-      );
-
-    // 🔐 Send email verification
-    await r.user.sendEmailVerification();
-
-    return { success: true };
-
-  } catch (err) {
-    return {
-      success: false,
-      error: err?.message || String(err)
-    };
+    await window.fsSignUp(email,password,verifiedPhone,verifiedEmail,claimProof);
+    return {success:true};
+  } catch {
+    return {success:false,error:"Could not finish signup. Check verification and try signing in."};
   }
 }
 window.signupUser = signupUser;
@@ -83,10 +68,8 @@ async function resetPassword(email) {
     return { success: true };
 
   } catch (err) {
-    return {
-      success: false,
-      error: err?.message || String(err)
-    };
+    if(err?.code==="auth/user-not-found" || err?.code==="auth/user-disabled")return {success:true};
+    return {success:false,error:"Unable to request a reset. Check your connection and try again later."};
   }
 }
 window.resetPassword = resetPassword;

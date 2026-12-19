@@ -1,5 +1,23 @@
 # KHARCHASAATHI — NEW CHAT CONTINUATION PROMPT
 
+## Active handoff · 19 December 2026 · launch-first v4.2
+
+Start with **PHASE 01 — SECURITY & BACKEND FOUNDATION — CONTINUATION**. The owner wants GitHub work across the roadmap batched safely before manual requests. Keep Phase 00 closed. Protect the production environment and follow the [current tracker](KHARCHASAATHI_MASTER_PHASE_TRACKER.md) and [numbered evidence](PHASE01_EXECUTION_CHECKLIST.md).
+
+1. Refresh main, branch protection, open and merged PRs, actual head checks, conflicts, release workflows and deployment history. Verify #103, #123–131 and newer work. Main at this review was `eba9b7f2284316efd7f2a31b3533806bf16a2afe`. #128 and #130 depend on #124. The #131 fixture composes code snapshots for testing only.
+2. Read the current register before the older handoff. Preserve reviewed #95, #96, #97, #103 and #123 material. Do not merge a docs branch as a shortcut. Even a main docs push triggers hosting. Changes to Rules, firebase.json or the rules test file can trigger production Rules deployment.
+3. Resolve No. 10 by reviewing legacy entitlement provenance, the #128 issuer and the expected Spark usage. Prepare alternatives and rollback before owner approval. Never mint a production credential, change a plan or enable a provider on your own. Keep GitHub-only work moving while waiting.
+4. Keep No. 29–32 as the console and release queue. Ask for one current redacted screen at a time only if existing evidence is insufficient. Do not ask for keys, tokens, passwords, verification codes or personal identifiers. Separate console observations, operating approvals, deployment and controlled live tests.
+5. Retain 14-day customer trials. Keep customer accounts and UIDs, Firebase Spark, separate Daily Ledger and Customer Khata modules, and existing GST snapshots. Email verification comes first. WhatsApp needs separate readiness. SMS stays off. No JioMart changes, no #111, no paid infrastructure or data reset.
+6. Give the owner a Telugu update and the same 32 numbered items with counts, links, remaining work and next exact action. Keep UI strings in English. GitHub tests cannot substitute for real delivery, device checks or deployment evidence.
+
+This section supersedes the historical operating instructions below.
+
+---
+
+## Historical record retained below
+
+
 Continue the existing KharchaSaathi repository and product. Never rebuild from scratch.
 
 ## Read first
@@ -197,3 +215,12 @@ Auth audit complete; Rules/UID isolation audit complete; trusted privileged fiel
 Preserve Firebase Spark; no Blaze upgrade. No production destructive action, paid resource, migration or test-user deletion. Do not merge #103 or start OTP delivery in Phase 01. No staging/B2/AWS/advanced backup/DR/multi-cloud work now. Preserve current app, Auth, Firestore, UIDs, business modules and data. Work independently in GitHub for non-destructive audit/code/tests/docs; ask only for genuine owner approvals or required console actions.
 
 **First action: start Phase 01 live audit; inspect PR #95/#96 and current production security source. Phase 00 is closed.**
+
+
+## Latest Phase 01 continuation — 2026-12-17 Admin policy and Spark Worker
+
+Owner-approved Admin rule: Admin access and lifetime-free entitlement remain active only while the email is on the owner-managed allowlist. Removing an email revokes Admin access; adding it again restores access. Ordinary customer trial/subscription rules remain unchanged (existing 14-day trial).
+
+Implementation branch: `feat/phase01-spark-admin-lifetime-access`. It contains Worker source, Admin UI Worker wiring, dashboard live allowlist check, DEV_MODE removal, Worker tests, CI wiring and updated documentation. Worker/KV/DNS are not deployed. Do not merge/deploy frontend until the Worker route and private owner allowlist are configured and tested in Cloudflare.
+
+Important: Cloudflare KV is eventually consistent, so revocation may take a short propagation period. Other Admin-only backend operations still using Firebase custom claims are not migrated; Phase 01 remains incomplete. Firebase Spark remains selected; do not upgrade to Blaze. No production Rules/Auth/App Check/data/secret/billing changes have been made.

@@ -1,29 +1,47 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // User root profile remains owned by the signed-in UID.
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    function own(uid) {
+      return request.auth != null && request.auth.uid == uid;
     }
-
-    // Object metadata is written only by trusted Cloud Functions (Admin SDK).
-    // The owner may read their own metadata but cannot forge provider, bucket,
-    // object key, status, backup replica or file-size fields from the browser.
+    function verified() {
+      return request.auth.token.get("email_verified", false) == true
+          || request.auth.token.get("phoneVerified", false) == true;
+    }
+    function initialProfile() {
+      let d = request.resource.data;
+      // Server timestamp transforms resolve to request.time. The optional trial
+      // anchor can only be set once, on create. Omitting it grants no plan.
+      return verified()
+        && d.keys().hasAll(["email", "createdAt", "businessSetupRequired"])
+        && d.keys().hasOnly(["email", "createdAt", "businessSetupRequired", "trialStartedAt"])
+        && d.email is string && d.email == request.auth.token.email
+        && d.businessSetupRequired == true
+        && d.createdAt == request.time
+        && d.get("trialStartedAt", request.time) == request.time;
+    }
+    function finishSetup() {
+      let d = request.resource.data;
+      return verified()
+        && d.diff(resource.data).affectedKeys().hasOnly(["businessSetupRequired","businessSetupCompletedAt"])
+        && d.businessSetupRequired == false && d.businessSetupCompletedAt == request.time;
+    }
+    match /users/{userId} {
+      allow get: if own(userId);
+      allow create: if own(userId) && initialProfile();
+      allow update: if own(userId) && finishSetup();
+      allow list, delete: if false;
+    }
     match /users/{userId}/storageObjects/{objectId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if own(userId);
       allow write: if false;
     }
-
-    // Preserve existing user-owned application collections while excluding
-    // the server-managed storage metadata collection above.
+    // Keep the browser's existing data, ledger, receipt and reset transactions.
+    // New trusted collections never inherit the owner's write permissions.
     match /users/{userId}/{collection}/{document=**} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == userId
-                         && collection != "storageObjects";
+      allow read, write: if own(userId) && verified()
+          && collection in ["data","settings","ledger","ledgerPostings","resetArchives"];
     }
-
-    // Default-deny every collection outside the authenticated user's namespace.
     match /{document=**} {
       allow read, write: if false;
     }
