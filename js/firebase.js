@@ -367,13 +367,15 @@ AUTH HELPERS
 window.fsLogin = (email,password)=>
   auth.signInWithEmailAndPassword(email,password);
 
-window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
+window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail,claimProof)=>{
+  if(Boolean(verifiedEmail) === Boolean(verifiedPhone)) throw new Error("Choose one verification method.");
+  if(verifiedPhone && window.KS_WHATSAPP_OTP_ENABLED!==true) throw new Error("WhatsApp is unavailable.");
+  if(verifiedEmail && (!claimProof || !window.ksEmailEndpoint?.() || verifiedEmail!==email.trim().toLowerCase())) throw new Error("Verify your email first.");
 
   window.__ksSignupInProgress = true;
   try{
     const result = await auth.createUserWithEmailAndPassword(email,password);
     const user   = result.user;
-    await ensureUserDoc(user);
 
     // Bind exactly the channel verified before account creation to this Firebase UID.
     try{
@@ -382,22 +384,26 @@ window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
           .httpsCallable("claimVerifiedPhone")({phone:verifiedPhone});
         if(!claim.data?.phoneVerified) throw new Error("Mobile verification could not be linked to this account.");
       }else if(verifiedEmail){
-        const claim = await firebase.app().functions("asia-south1")
-          .httpsCallable("claimVerifiedEmail")({email:verifiedEmail});
-        if(!claim.data?.emailVerified) throw new Error("Email verification could not be linked to this account.");
+        const endpoint = window.ksEmailEndpoint();
+        if(!endpoint) throw new Error("Email OTP service is not configured.");
+        const idToken = await user.getIdToken(true);
+        const response = await fetch(endpoint.replace(/\/$/,"") + "/claim", {
+          method: "POST",redirect:"error",cache:"no-store",credentials:"omit",
+          headers: { "content-type": "application/json", "authorization": "Bearer " + idToken },
+          body: JSON.stringify({claimProof})
+        });
+        const claim = await response.json().catch(() => ({}));
+        if(!response.ok || !claim.emailVerified) throw new Error(claim.error || "Email verification could not be linked to this account.");
       }else{
         throw new Error("Complete one verification method before creating the account.");
       }
       await user.reload();
       await user.getIdToken(true);
     }catch(error){
-      // A just-created UID has no business data yet; remove its empty profile and Auth user.
-      try{ await db.collection("users").doc(user.uid).delete(); }catch(_){}
-      try{ await user.delete(); }catch(_){}
+      if(auth.currentUser?.uid===user.uid) await auth.signOut();
       throw error;
     }
-
-    if(!verifiedEmail && !verifiedPhone) await user.sendEmailVerification();
+    await ensureUserDoc(user);
     return result;
   }finally{
     window.__ksSignupInProgress = false;
