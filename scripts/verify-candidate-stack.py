@@ -25,11 +25,14 @@ REFS=json.loads(r'''{
     ]
   ],
   "124": [
-    "9a38baa5abc4f1d320c3611b85633eac62631c67",
+    "050ecba06aaf47833992a058ca7cd6868b57971e",
     [
       "admin.html",
       "js/firestore-listeners.js",
       "tests/session-safety.test.mjs",
+      "tests/auth-pages.test.mjs",
+      "js/login-utils.js",
+      "reset-password.html",
       "tools/daily-ledger.html",
       "cloudflare/admin-auth/src/index.js",
       "cloudflare/admin-auth/test/index.test.js",
@@ -114,11 +117,16 @@ REFS=json.loads(r'''{
     ]
   ],
   "130": [
-    "f64674a6fa4ba5690ac85524abbd717b0a637643",
+    "d0b4ba1f0324fcc02bab30e9a71b65948fab4c72",
     [
       "cloudflare/admin-auth/src/index.js",
       "cloudflare/private-files/src/worker.mjs",
       "cloudflare/private-files/test/owner-files.test.mjs",
+      "cloudflare/private-files/test/legacy.test.mjs",
+      "functions/index.js",
+      "functions/storage-identity.js",
+      "functions/test/storage-identity.test.js",
+      "js/object-storage.js",
       "js/private-files.mjs"
     ]
   ]

@@ -5,6 +5,7 @@ on:
       - '.github/workflows/phase-integration.yml'
       - 'scripts/verify-candidate-stack.py'
       - 'scripts/check-combined-auth.mjs'
+      - 'scripts/check-candidate-forms.py'
 permissions:
   contents: read
 jobs:
@@ -28,7 +29,7 @@ jobs:
           node scripts/validate-admin-auth.mjs
           node scripts/validate-otp-signup.mjs
           node scripts/validate-business-modules.mjs
-          node --test tests/{account-export,financial-integrity,pwa,tax-preview,session-safety}.test.mjs \
+          node --test tests/{account-export,financial-integrity,pwa,tax-preview,session-safety,auth-pages}.test.mjs \
             cloudflare/admin-auth/test/*.js cloudflare/private-files/test/*.mjs \
             workers/email-otp/test/*.mjs functions/test/*.js "$GITHUB_WORKSPACE/scripts/check-combined-auth.mjs"
       - name: Run combined rules in the emulator
@@ -37,7 +38,7 @@ jobs:
           npm install -g firebase-tools@16.0.1 --no-audit --no-fund
           npm install --ignore-scripts --no-audit --no-fund
           firebase emulators:exec --project demo-kharchasaathi-rules --only firestore "node tests/firestore.rules.test.mjs"
-      - name: Exercise both browser journeys without real network requests
+      - name: Exercise isolated Chrome on the launcher, data, auth and tax pages
         run: |
           cd "$RUNNER_TEMP/review"
           python3 -m venv "$RUNNER_TEMP/ks-browser"
@@ -45,3 +46,4 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome)"
           "$RUNNER_TEMP/ks-browser/bin/python" scripts/check-launcher.py
           "$RUNNER_TEMP/ks-browser/bin/python" scripts/check-account-page.py
+          "$RUNNER_TEMP/ks-browser/bin/python" "$GITHUB_WORKSPACE/scripts/check-candidate-forms.py"
