@@ -47,7 +47,7 @@ window.saveSales=function(){
 =========================================================== */
 function deductStockFIFO(type,product,qty){
 
-  qty=Number(qty);
+
 
   const batches=(window.stock||[])
   .filter(p=>p.type===type && p.name===product)
@@ -56,11 +56,15 @@ function deductStockFIFO(type,product,qty){
     Number((b.batch||"B0").replace("B",""))
   );
 
+  qty=Number(qty);
+  if(!Number.isFinite(qty)||qty<=0)return {error:"Enter a positive quantity."};
+  if(batches.some(b=>![b.qty,b.sold??0,b.cost].every(n=>Number.isFinite(Number(n))&&Number(n)>=0)||Number(b.sold??0)>Number(b.qty)))
+    return {error:"Check the purchase batch quantities and costs."};
   if(!batches.length)
     return {error:"Product not found in stock."};
 
   const totalRemain=batches.reduce(
-    (sum,p)=>sum+(Number(p.qty)-Number(p.sold)),0
+    (sum,p)=>sum+(Number(p.qty)-Number(p.sold??0)),0
   );
 
   if(totalRemain<qty)
@@ -71,12 +75,12 @@ let breakdown = [];
 
 for(let p of batches){
 
-  const available = Number(p.qty) - Number(p.sold);
+  const available = Number(p.qty) - Number(p.sold??0);
   if(available <= 0) continue;
 
   const deduct = Math.min(available, remainingQty);
 
-  p.sold += deduct;
+  p.sold = Number(p.sold??0) + deduct;
 
   totalCostUsed += deduct * Number(p.cost);
 
