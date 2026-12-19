@@ -533,3 +533,18 @@ Every callable currently declares `enforceAppCheck: false`:
 - **No. 21 — DONE as a source-level audit of all 6 workflow files.** Findings are documented; this does not certify that production Environment approval or branch protection is enabled.
 - No workflow permissions, triggers, action versions, environment settings, branch protection, secrets, deployment credentials, Firebase resources, production data, merge or deployment were changed. This is deliberate: changes to production deployment gates require owner review and should be bundled with final workflow remediation / No. 22 regression checks.
 - Carry-forward to No. 22/23: pin Actions and Gitleaks image by immutable digest; pin Firebase CLI; use npm ci where lockfiles support it; add job timeouts; verify environment reviewers and branch protection; retain manual approval before production deploy.
+
+
+## Final regression tests & CI — No. 22 (2026-12-19)
+
+### Latest PR head verification
+- PR #124 head: 49b9039567f973136f531f6bb9e5eee55fc37cef.
+- Firestore Security Rules workflow run 50430804856 — SUCCESS. Steps: checkout, Node setup, Firebase CLI install, dependency install, Firestore Rules Emulator tests; all passed.
+- KharchaSaathi Business Modules Validation workflow run 50430804949 — SUCCESS. All steps passed: JavaScript syntax checks, Firebase CLI install, root dependency install, Firestore Rules Emulator tests, Spark-compatible Admin Worker tests, Admin source safeguards, Admin authorization policy tests, Functions dependency install, phone OTP security primitives, OTP signup UI validation, onboarding/service integration.
+- Gitleaks history scan run 50430804901 — scanner executed successfully and again reported 20 previously triaged historical detections (18 Firebase Web API configuration occurrences and 2 generated test-key fixtures); workflow exits non-zero by design until findings are allowlisted/classified or remediated. No new finding category or untriaged detection appeared in the redacted report. Do not hide or suppress the detections simply to make CI green.
+- This validates the repository's automated regression suites at the current PR head. It does not replace real browser/device testing, Firebase Console App Check validation, Cloudflare Worker deployment tests, live Admin lifecycle testing, or production financial-data reconciliation.
+
+### No. 22 decision
+- **No. 22 — DONE for available automated regression suites and CI.** Both required code-validation workflows are green on the current PR head. The Gitleaks job remains intentionally red due to the 20 already-triaged historical detections and is tracked separately; no new unclassified secrets were reported.
+- No source code, Firebase Rules, production data, secrets, Console settings, Cloudflare resources, merge or deployment were changed during this verification. No live user account or production transaction was used.
+- Carry-forward to No. 23: review the full PR diff and branch protection/environment approval evidence; resolve Admin custom-claim compatibility and protected entitlement fields before merge. PR remains Draft and must not be merged yet.
