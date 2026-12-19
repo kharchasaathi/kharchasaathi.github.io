@@ -548,3 +548,32 @@ Every callable currently declares `enforceAppCheck: false`:
 - **No. 22 — DONE for available automated regression suites and CI.** Both required code-validation workflows are green on the current PR head. The Gitleaks job remains intentionally red due to the 20 already-triaged historical detections and is tracked separately; no new unclassified secrets were reported.
 - No source code, Firebase Rules, production data, secrets, Console settings, Cloudflare resources, merge or deployment were changed during this verification. No live user account or production transaction was used.
 - Carry-forward to No. 23: review the full PR diff and branch protection/environment approval evidence; resolve Admin custom-claim compatibility and protected entitlement fields before merge. PR remains Draft and must not be merged yet.
+
+
+## Final PR review & merge readiness — No. 23 (2026-12-19)
+
+### PR snapshot reviewed
+- PR #124 remains OPEN and DRAFT; current head `4759b25244d4360de9f41926bbeea922e4a6ba04`; 21 changed files; 78 commits; GitHub reports mergeable=true at review time.
+- Current-head CI: Business Modules Validation run 50431010439 SUCCESS; Firestore Security Rules run 50431010535 SUCCESS; Gitleaks run 50431010505 FAILURE because the 20 already-triaged historical detections remain. No new unclassified detection was reported in the redacted scan summary.
+- No submitted PR reviews or inline review threads were returned by GitHub.
+
+### Security / compatibility blockers confirmed
+1. **Admin custom-claim compatibility remains unresolved.** `functions/index.js` still gates `getStorageProviderStatus`, `backupStorageObject`, and `restoreStorageObjectFromBackup` on `request.auth.token.admin === true`. New Worker authorization does not mint this claim. PR description itself acknowledges this blocker. No safe migration or test evidence is present.
+2. **Trusted entitlement fields remain client-writable.** Current `firestore.rules` grants owner UID `allow read, write` on the entire `/users/{userId}` root document. A user can therefore modify `accountType`, `subscriptionExempt`, `plan`, `trialEndsAt`, `subscriptionActive`, and verification metadata. No protected-field diff/tests are included in this PR. Task 10/11 are not satisfied by the Admin UI Worker check.
+3. **Admin Worker invitation endpoint has no visible rate limit.** `/api/admin-auth/invitation` accepts unauthenticated email checks and performs a KV read for each valid request. Existing Functions throttle is not used by the new Worker path. Add edge rate limiting / abuse controls before production.
+4. **Cloudflare KV is eventually consistent.** Allowlist removal is not immediate revocation globally; Worker README acknowledges propagation delay. This is a policy/security acceptance point, not a proven immediate-revocation guarantee.
+5. **Worker token verification tests are incomplete.** Current unit tests cover email normalization, KV allowlist behavior and linked Google identity helper, but do not exercise signature/JWK rotation, wrong issuer/audience, expired/future tokens, malformed JWT, missing/unknown `kid`, or end-to-end Worker request routing against signed test tokens.
+6. **Production rollout is not ready.** Worker/KV/route are not deployed or live-tested. Production Environment approval / branch protection remains unverified. Do not deploy frontend ahead of Worker route.
+7. **Customer profile entitlement safety remains unproven.** Existing 14-day trial duration is preserved in source, but client-writable root fields mean an ordinary user can potentially extend/alter trial and subscription flags. Live trial-expiry test not performed.
+
+### Additional review notes
+- `firestore.rules` currently allows user-owned root profile writes and explicitly denies client writes to `storageObjects`; preserve existing UID-scoped subcollections if rules are later tightened.
+- PR contains XSS escaping/delegated action fixes and current CI passes; no dynamic browser/device testing was supplied. This review does not certify all runtime behavior.
+- GitHub Actions findings from No.21 remain open hardening items (immutable SHA pins, pinned Firebase CLI, npm ci where lockfiles support it, timeouts, production environment reviewer verification). Do not silently treat the source audit as remediation.
+- The Gitleaks workflow is red by design with triaged detections; do not suppress findings merely to turn the check green. A documented, narrowly scoped allowlist with expiry/owner and verified fingerprints may be considered only after independently confirming each finding.
+
+### No. 23 decision
+- **No. 23 — DONE as a final review decision: NOT READY TO MERGE.** The review has enumerated the remaining blocking conditions; this is not an approval.
+- Keep PR #124 OPEN and DRAFT. Do not merge, deploy, or mark Phase 01 complete.
+- Required before merge: solve trusted root entitlement field protection with emulator tests; migrate or safely retire custom-claim-only privileged endpoints and test; rate-limit public Worker invitation checks; expand Worker JWT/route tests; deploy/test Worker/KV only after owner-controlled setup and approval; verify production Environment reviewer/branch protection; resolve/triage Gitleaks CI policy without hiding findings; complete runtime and rollback checks.
+- No source code, Firestore Rules, production data, Cloudflare resources, API keys, secrets, Firebase Console, billing, PR state, merge or deployment was changed during this review.
