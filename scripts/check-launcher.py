@@ -11,6 +11,11 @@ class Handler(BaseHTTPRequestHandler):
         pass
     def do_GET(self):
         path = self.path.split("?")[0]
+        if self.server.disconnected:
+            # A page-level offline flag does not disconnect Chrome's worker target.
+            # Break the connection at the origin for both network contexts.
+            self.close_connection = True
+            return
         if path == "/js/firebase.js":
             body = b"window.auth={currentUser:null}"
         elif path in {"/index.html","/manifest.json","/service-worker.js","/js/language.js","/favicon.ico",
@@ -24,6 +29,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright() as p:
+    server.disconnected = False
     Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}"
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME_BIN"))
@@ -39,11 +45,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright()
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), width
         box = page.locator("#businessTool").bounding_box()
         assert box and box["height"]>=44 and box["x"]+box["width"]<=width
-    context.set_offline(True)
+    server.disconnected = True
     response = page.goto(url + "/admin.html?oobCode=dummy")
+    assert response.from_service_worker, response.status
     assert response.status == 503 and page.locator("h1").inner_text()=="You are offline"
     assert "dummy" not in page.content()
-    context.set_offline(False)
+    server.disconnected = False
     page.get_by_text("Return home").click()
     page.locator("#businessTool").wait_for()
     assert not errors,errors
