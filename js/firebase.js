@@ -39,9 +39,10 @@ if (!firebase.apps.length){
 }
 
 const auth = firebase.auth();
-const db   = firebase.firestore();
-
 window.auth = auth;
+// The recovery form loads only the Firebase App and Auth SDKs.
+if(location.pathname==="/reset-password.html")return;
+const db   = firebase.firestore();
 window.db   = db;
 
 // One-time retirement of legacy browser-side application data.
