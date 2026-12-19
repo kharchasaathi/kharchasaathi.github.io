@@ -70,3 +70,43 @@ test("only invitations consume JSON and require the edge limit",async()=>{
   assert.equal((await request("other")).status,404);
   assert.equal((await request("authorize",null,undefined,env,"GET")).status,405);
 });
+
+test("grant writes require a fresh allowlist decision, dedicated identity and one narrow server timestamp",async t=>{
+  const original=await token();
+  let writes=0, revoke=false, fail=false;
+  t.mock.method(globalThis,"fetch",async (url,opts)=>{
+    const u=new URL(url);
+    if(u.host==="www.googleapis.com")return Response.json({keys:[{...publicKey,kid:"key1"}]});
+    if(u.host==="identitytoolkit.googleapis.com")return Response.json({users:[accounts()]});
+    if(u.host==="securetoken.googleapis.com"){
+      assert.equal(opts.redirect,"error");
+      return Response.json({user_id:"writer",id_token:"writer-session"});
+    }
+    assert.equal(u.host,"firestore.googleapis.com");
+    assert.equal(opts.headers.authorization,"Bearer writer-session");
+    assert.equal(opts.redirect,"error");
+    const {writes:rows}=JSON.parse(opts.body);
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].update.name,"projects/kharchasaathi-main/databases/(default)/documents/_accessGrants/"+uid);
+    assert.deepEqual(rows[0].update.fields,{email:{stringValue:email},authTime:{integerValue:String(now-10)}});
+    assert.deepEqual(rows[0].updateTransforms,[{fieldPath:"checkedAt",setToServerValue:"REQUEST_TIME"}]);
+    writes++;
+    return fail?new Response(null,{status:403}):Response.json({writeResults:[{updateTime:"ok"}]});
+  });
+  const bindings={...env,ADMIN_ALLOWLIST:{get:async()=>revoke?null:"enabled"},
+    LEASE_WRITER_UID:"writer",LEASE_WRITER_REFRESH:"test",LEASE_LIMIT:{limit:async()=>({success:true})}};
+  const call=extra=>worker.fetch(new Request("https://unit.invalid/api/admin-auth/authorize",{
+    method:"POST",headers:{Authorization:"Bearer "+original,"X-KS-Write-Lease":"1"}
+  }),{...bindings,...extra});
+  assert.equal((await call({LEASE_WRITER_REFRESH:""})).status,503);
+  assert.equal((await call({LEASE_WRITER_UID:"unexpected"})).status,503);
+  assert.equal((await call({LEASE_LIMIT:{limit:async()=>({success:false})}})).status,429);
+  assert.equal(writes,0);
+  assert.equal((await (await call()).json()).writeLease,true);
+  assert.equal(writes,1);
+  revoke=true;
+  assert.equal((await call()).status,403);
+  assert.equal(writes,1);
+  revoke=false;fail=true;
+  assert.equal((await call()).status,503);
+});

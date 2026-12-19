@@ -16,3 +16,9 @@ id = "REPLACE_WITH_PRODUCTION_KV_NAMESPACE_ID"
 name = "INVITATION_LIMIT"
 namespace_id = "1001"
 simple = { limit = 8, period = 60 }
+
+# Proposal only. Reserve a distinct namespace after owner review.
+[[ratelimits]]
+name = "LEASE_LIMIT"
+namespace_id = "1002"
+simple = { limit = 12, period = 60 }
