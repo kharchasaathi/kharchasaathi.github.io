@@ -504,3 +504,32 @@ Every callable currently declares `enforceAppCheck: false`:
 - Full-history Gitleaks run scanned 2,409 commits across fetched remote branches/tags and produced 20 redacted findings; all 20 are now classified. No confirmed live production credential was identified in this scanner result.
 - **No. 20 — DONE (full-history scan and detection triage).** The Browser key's Application restrictions=None is recorded as a separate hardening follow-up for No. 21 / Firebase configuration review. Do not change production restrictions blindly: Firebase's official documentation advises testing restriction changes with a test app/key before applying them to a production key. If a web-referrer restriction is later approved, first inventory all legitimate origins and test Auth, Firestore, Storage and other Firebase flows.
 - No API key restrictions were changed; no keys rotated/revoked; no Firebase Rules/Auth/App Check, Cloudflare, billing, production data, Git history, merge or deployment changes were made.
+
+
+## GitHub Actions / workflow security audit — No. 21 (2026-12-19)
+
+### Scope inspected
+- Reviewed all 6 workflow files present under .github/workflows on PR #124 branch feat/phase01-spark-admin-lifetime-access: business-modules-validation.yml, firebase-firestore-rules.yml, firebase-hosting-staging.yml, firebase-hosting.yml, firestore-rules.yml, gitleaks-history-scan.yml.
+- Reviewed triggers, job permissions, environments, concurrency, checkout behavior, third-party action references, secret usage, deployment commands, and shell/install steps.
+
+### Positive controls
+- business-modules-validation.yml, firestore-rules.yml and gitleaks-history-scan.yml declare contents: read and do not request deployment credentials or id-token permissions.
+- Production/staging deployment workflows use GitHub Environments and Google Workload Identity Federation (OIDC), rather than a long-lived Firebase service-account JSON key in workflow source.
+- Staging deployment is workflow_dispatch-only and checks the expected staging project and Hosting target before deploy.
+- No pull_request_target trigger, write-all permissions, repository checkout of untrusted PR code followed by privileged deployment, or explicit secret echo was found in the six inspected workflows.
+- Production Firestore workflow is restricted by paths to Firestore Rules/config/test changes and runs emulator tests before deployment.
+
+### Findings / hardening required
+1. **Third-party Actions are tag-pinned, not immutable-SHA-pinned.** actions/checkout@v7, actions/setup-node@v7 and google-github-actions/auth@v3 can move if upstream tags are changed. Gitleaks checkout@v6 is also tag-pinned. Before merging workflow hardening, resolve each action to a verified full commit SHA, retain a version comment, and update Dependabot policy for Actions.
+2. **Production deployment is push-triggered.** firebase-hosting.yml deploys Hosting on every push to main. firebase-firestore-rules.yml deploys Firestore Rules on matching main pushes. Both target environment: production, but the GitHub integration could not read repository environment protection rules or branch protection (branch protection endpoint returned 403). Therefore required reviewers / wait timer / branch restrictions are unverified. Confirm the production environment requires an authorized human reviewer before any job receives OIDC credentials. Do not assume the environment name itself enforces approval.
+3. **Production Rules deploy workflow has OIDC write permission.** id-token: write is job-wide although only the authentication/deploy steps need it. Scope permissions at job level (already job-level) and, where feasible, isolate OIDC into the minimal deploy job after validation. Preserve emulator test gate.
+4. **Install supply-chain exposure.** Several workflows execute curl -fsSL https://firebase.tools | bash, and dependency installation uses npm install. This is a mutable remote installer executed in CI. Prefer a pinned Firebase CLI version (and verify checksum/source) plus npm ci with committed lockfiles. Do not change Node/runtime or CLI version without compatibility tests.
+5. **Gitleaks scanner image uses a version tag, not digest.** ghcr.io/gitleaks/gitleaks:v8.30.1 should be pinned to a verified image digest for immutable supply-chain provenance. Docker daemon access is limited to the hosted runner; no repository write permissions are granted.
+6. **Concurrency / deployment serialization.** Production Hosting and Firestore Rules use separate concurrency groups, so the two deployment workflows can run simultaneously. They deploy different Firebase resources, but ensure environment approval and WIF scope are independent and documented.
+7. **No explicit timeout-minutes** on the five existing workflows other than Gitleaks; add reasonable timeouts to avoid stuck runner consumption.
+8. **Environment and branch protection status not verifiable through current GitHub integration.** The API denied branch-protection access and did not expose environment reviewers. Owner must inspect Settings > Environments > production and Settings > Branches / Rulesets screenshots before any production deployment workflow can be considered gated.
+
+### No. 21 decision
+- **No. 21 — DONE as a source-level audit of all 6 workflow files.** Findings are documented; this does not certify that production Environment approval or branch protection is enabled.
+- No workflow permissions, triggers, action versions, environment settings, branch protection, secrets, deployment credentials, Firebase resources, production data, merge or deployment were changed. This is deliberate: changes to production deployment gates require owner review and should be bundled with final workflow remediation / No. 22 regression checks.
+- Carry-forward to No. 22/23: pin Actions and Gitleaks image by immutable digest; pin Firebase CLI; use npm ci where lockfiles support it; add job timeouts; verify environment reviewers and branch protection; retain manual approval before production deploy.
