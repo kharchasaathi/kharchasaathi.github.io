@@ -1,5 +1,23 @@
 # KHARCHASAATHI — NEW CHAT CONTINUATION PROMPT
 
+## Active handoff · 19 December 2026 · launch-first v4.2
+
+Start with **PHASE 01 — SECURITY & BACKEND FOUNDATION — CONTINUATION**. The owner wants GitHub work across the roadmap batched safely before manual requests. Keep Phase 00 closed. Protect the production environment and follow the [current tracker](KHARCHASAATHI_MASTER_PHASE_TRACKER.md) and [numbered evidence](PHASE01_EXECUTION_CHECKLIST.md).
+
+1. Refresh main, branch protection, open and merged PRs, actual head checks, conflicts, release workflows and deployment history. Verify #103, #123–131 and newer work. Main at this review was `eba9b7f2284316efd7f2a31b3533806bf16a2afe`. #128 and #130 depend on #124. The #131 fixture composes code snapshots for testing only.
+2. Read the current register before the older handoff. Preserve reviewed #95, #96, #97, #103 and #123 material. Do not merge a docs branch as a shortcut. Even a main docs push triggers hosting. Changes to Rules, firebase.json or the rules test file can trigger production Rules deployment.
+3. Resolve No. 10 by reviewing legacy entitlement provenance, the #128 issuer and the expected Spark usage. Prepare alternatives and rollback before owner approval. Never mint a production credential, change a plan or enable a provider on your own. Keep GitHub-only work moving while waiting.
+4. Keep No. 29–32 as the console and release queue. Ask for one current redacted screen at a time only if existing evidence is insufficient. Do not ask for keys, tokens, passwords, verification codes or personal identifiers. Separate console observations, operating approvals, deployment and controlled live tests.
+5. Retain 14-day customer trials. Keep customer accounts and UIDs, Firebase Spark, separate Daily Ledger and Customer Khata modules, and existing GST snapshots. Email verification comes first. WhatsApp needs separate readiness. SMS stays off. No JioMart changes, no #111, no paid infrastructure or data reset.
+6. Give the owner a Telugu update and the same 32 numbered items with counts, links, remaining work and next exact action. Keep UI strings in English. GitHub tests cannot substitute for real delivery, device checks or deployment evidence.
+
+This section supersedes the historical operating instructions below.
+
+---
+
+## Historical record retained below
+
+
 Continue the existing KharchaSaathi repository and product. Never rebuild from scratch.
 
 ## Read first

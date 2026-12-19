@@ -1,5 +1,16 @@
 # KHARCHASAATHI — Email OTP + WhatsApp OTP Authentication
 
+## Active OTP order · 19 December 2026
+
+Email OTP first. WhatsApp comes second if separately approved and ready. Exactly one verified channel is sufficient. Firebase Phone OTP, SMS and automatic fallback stay disabled. Preserve prior implementations. The [#103 draft](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/103) binds the claim proof to the signup challenge, then the authenticated Firebase UID. It keeps missing providers inactive and removes the historic D1 ID from executable configuration. The original database has not been changed. Integrity remains unverified.
+
+Local memory-only SQLite, Worker doubles and the combined signup tests cover code behavior. Before activation verify D1 schema, origin, provider authorization, real delivery, UID continuity, signup failure recovery, sender identity, quota and cleanup on an approved isolated target. Never enable the UI before an approved working backend. Keep service-account material and OTPs out of logs. Keep the production URL blank while unconfigured.
+
+---
+
+## Historical record retained below
+
+
 Last updated: 2026-12-07
 
 ## Approved signup choices

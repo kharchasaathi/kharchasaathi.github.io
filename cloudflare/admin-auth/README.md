@@ -1,5 +1,13 @@
 # KharchaSaathi Admin Auth Worker (Firebase Spark compatible)
 
+## Before any deployment
+
+Source review only. No route, KV namespace, credentials or live changes are included. Keep the app on Spark. The UI and all privileged callers must receive a current authorization response for the same UID. The Worker checks Firebase signature and project, verified email, live linked providers, disabled status, validSince and the current KV value. A provider outage denies admin access. Observe revocation after KV propagation, including background tabs. The 60-second foreground loop is not a guaranteed global deadline.
+
+Required configuration pending review includes ADMIN_ALLOWLIST, the INVITATION_LIMIT edge binding and a private FIREBASE_WEB_API_KEY for the correct Firebase project. Verify API restrictions and permitted server calls without revealing values. The invitation limit uses eight checks per 60 seconds by connecting IP at the edge. Reserve a unique rate-limit namespace in the actual account. A missing binding must deny the request. Do not enable App Check enforcement during setup.
+
+The optional business-write lease in #128 adds a separate trust decision. Its issuer, scope, cost and expiration need explicit approval. Use the [rollout plan](../../docs/PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md). Treat older steps below as conditional on approval.
+
 ## Purpose
 Firebase Authentication remains the identity provider. This Cloudflare Worker validates Firebase ID-token signatures and checks the live Admin allowlist on every protected dashboard authorization. Admin lifetime-free access exists only while the normalized email key remains present and set to `enabled` in the bound Cloudflare KV namespace.
 
@@ -10,7 +18,7 @@ In Cloudflare Dashboard → Workers & Pages → KV, manage one key per Admin:
 - Key: normalized lowercase email, e.g. `owner@example.com`
 - Value: `enabled`
 
-To revoke an Admin, delete that key or change its value. The Worker checks KV on each authorization request; do not rely on an old Firebase custom claim. The dashboard also re-checks an active Admin session every 60 seconds and when the tab returns to the foreground. KV propagation is eventually consistent, so removal may take a short time to reach every edge location; allow up to a couple of minutes for a foreground session to be blocked. For a strict immediate-revocation requirement, replace KV with a strongly consistent control-plane store before production rollout.
+To revoke an Admin, delete that key or change its value. The Worker checks KV on each authorization request; do not rely on an old Firebase custom claim. The dashboard also re-checks an active Admin session every 60 seconds and when the tab returns to the foreground. KV propagation is eventually consistent, so removal may take a short time to reach every edge location; measure the actual delay during controlled testing. For a strict immediate-revocation requirement, replace KV with a strongly consistent control-plane store before production rollout.
 
 Do not place email addresses, private keys or credentials in GitHub source.
 
