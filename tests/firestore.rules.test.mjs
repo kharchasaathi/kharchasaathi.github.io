@@ -174,3 +174,61 @@ test("cross-UID queries, deletes and batch writes fail across every active names
     await assertFails(getDoc(doc(a,key+"/owner")));await assertFails(setDoc(doc(a,key+"/owner"),{x:true}));
   }
 });
+
+test("server time gates business writes, with owner export retained after expiry",async()=>{
+  const now=Date.now();
+  const profileCases=[
+    [{plan:"free_trial",trialEndsAt:now+3600000},true],
+    [{plan:"free_trial",trialEndsAt:now-1},false],
+    [{plan:"free_trial",trialEndsAt:"2099"},false],
+    [{subscriptionActive:true,subscriptionEndsAt:now+3600000,plan:"paid"},true],
+    [{subscriptionActive:true,subscriptionEndsAt:now-1000},false],
+    [{subscriptionActive:false,subscriptionEndsAt:now+3600000},false],
+    [{trialStartedAt:Timestamp.fromMillis(now-14*86400000)},false],
+    [{trialStartedAt:Timestamp.fromMillis(now+3600000)},false],
+    [{trialStartedAt:Timestamp.fromMillis(now-1)},true],
+    [{accountType:"admin",subscriptionExempt:true,subscriptionActive:true,subscriptionEndsAt:now+3600000},false],
+    [{},false]
+  ];
+  for(const [index,[fields,allowed]] of profileCases.entries()){
+    const uid="expiry"+index;
+    await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),"users/"+uid),fields));
+    const db=signedIn(uid,{admin:true,adminEmail:uid+"@example.test"});
+    const ref=doc(db,"users/"+uid+"/data/sales");
+    await assertSucceeds(getDoc(ref));
+    await (allowed?assertSucceeds:assertFails)(setDoc(ref,{value:[]}));
+    if(!allowed)await assertFails(deleteDoc(ref));
+  }
+  await assertFails(setDoc(doc(signedIn("missing"),"users/missing/data/sales"),{value:[]}));
+});
+
+test("only the isolated writer can issue short session-bound grants for owner business writes",async()=>{
+  const uid="restricted", email=uid+"@example.test", auth_time=12345;
+  const who=extra=>signedIn(uid,{auth_time,...extra});
+  const writer=signedIn("writer",{ksLeaseWriter:true});
+  const path="_accessGrants/"+uid, business="users/"+uid+"/ledger/test";
+  const fields={email,authTime:auth_time,checkedAt:serverTimestamp()};
+  await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),"users/"+uid),{accountType:"admin"}));
+  await assertFails(setDoc(doc(who(),path),fields));
+  await assertFails(setDoc(doc(who({admin:true}),path),fields));
+  await assertFails(setDoc(doc(writer,"users/writer"),initial("writer")));
+  await assertFails(setDoc(doc(writer,business),{v:1}));
+  await assertFails(setDoc(doc(writer,path),{...fields,role:"admin"}));
+  await assertFails(setDoc(doc(writer,path),{...fields,checkedAt:Timestamp.fromMillis(4102444800000)}));
+  await assertFails(setDoc(doc(who(),business),{v:1}));
+  await assertSucceeds(setDoc(doc(writer,path),fields));
+  await assertSucceeds(setDoc(doc(writer,path),fields));
+  await assertFails(getDoc(doc(writer,path)));
+  await assertFails(getDoc(doc(who(),path)));
+  await assertSucceeds(setDoc(doc(who(),business),{v:1}));
+  for(const changed of [{auth_time:12346},{email:"different@example.test"},{email_verified:false}]){
+    await assertFails(updateDoc(doc(who(changed),business),{v:2}));
+  }
+  await assertFails(setDoc(doc(who(),"users/someone/ledger/test"),{v:1}));
+  await assertFails(updateDoc(doc(who(),"users/"+uid),{subscriptionExempt:true}));
+  await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),path),{
+    ...fields,checkedAt:Timestamp.fromMillis(Date.now()-76000)
+  }));
+  await assertFails(updateDoc(doc(who(),business),{v:2}));
+  await assertSucceeds(getDoc(doc(who(),business)));
+});

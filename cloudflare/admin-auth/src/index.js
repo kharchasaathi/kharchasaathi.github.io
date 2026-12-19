@@ -1,3 +1,4 @@
+import { recordWriteLease } from "./write-lease.js";
 /**
  * KharchaSaathi Admin Authorization Worker
  *
@@ -44,7 +45,7 @@ function corsHeaders(request) {
   return {
     "access-control-allow-origin": allowed ? origin : ALLOWED_ORIGIN,
     "access-control-allow-methods": "POST, OPTIONS",
-    "access-control-allow-headers": "Authorization, Content-Type",
+    "access-control-allow-headers": "Authorization, Content-Type, X-KS-Write-Lease",
     "access-control-max-age": "600"
   };
 }
@@ -213,7 +214,14 @@ async function handle(request, env) {
     if (!(await activeAccount(env, token, claims))) {
       return json({error:"Please verify your account and sign in again."},403);
     }
+    const writeLease = request.headers.get("X-KS-Write-Lease") === "1";
+    if (writeLease) {
+      if (!env.LEASE_LIMIT) throw Error("Write limit unavailable");
+      if (!(await env.LEASE_LIMIT.limit({key:claims.sub})).success) return json({error:"Try again later."},429);
+      await recordWriteLease(env,claims,FIREBASE_PROJECT_ID);
+    }
     return json({
+      writeLease,
       uid: claims.sub,
       admin: true,
       lifetimeFree: true,

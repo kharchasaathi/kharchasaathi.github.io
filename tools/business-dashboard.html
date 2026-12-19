@@ -444,10 +444,11 @@ body{
           const idToken = await user.getIdToken(true);
           const response = await fetch("/api/admin-auth/authorize", {
             method: "POST",
-            headers: { Authorization: "Bearer " + idToken }
+            headers: { Authorization: "Bearer " + idToken, "X-KS-Write-Lease":"1" },
+            redirect:"error", cache:"no-store", signal:AbortSignal.timeout(12000)
           });
           const result = await response.json().catch(() => ({}));
-          liveAdmin = response.ok && result.uid === user.uid && result.admin === true && result.lifetimeFree === true;
+          liveAdmin = response.ok && result.writeLease === true && result.uid === user.uid && result.admin === true && result.lifetimeFree === true;
         } catch (adminCheckError) {
           console.warn("Live Admin authorization check unavailable:", adminCheckError);
         }
@@ -472,10 +473,11 @@ body{
               const token = await activeUser.getIdToken();
               const response = await fetch("/api/admin-auth/authorize", {
                 method: "POST",
-                headers: { Authorization: "Bearer " + token }
+                headers: { Authorization: "Bearer " + token, "X-KS-Write-Lease":"1" },
+                redirect:"error", cache:"no-store", signal:AbortSignal.timeout(12000)
               });
               const result = await response.json().catch(() => ({}));
-              if (!response.ok || result.uid !== user.uid || result.admin !== true || result.lifetimeFree !== true) {
+              if (!response.ok || result.writeLease !== true || result.uid !== user.uid || result.admin !== true || result.lifetimeFree !== true) {
                 blockAccess(
                   result.error || "Admin access has been revoked. Contact the owner.",
                   LOGIN_PAGE

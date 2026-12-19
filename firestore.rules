@@ -2,7 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function own(uid) {
-      return request.auth != null && request.auth.uid == uid;
+      return request.auth != null && request.auth.uid == uid
+          && request.auth.token.get("ksLeaseWriter", false) != true;
     }
     function verified() {
       return request.auth.token.get("email_verified", false) == true
@@ -26,6 +27,43 @@ service cloud.firestore {
         && d.diff(resource.data).affectedKeys().hasOnly(["businessSetupRequired","businessSetupCompletedAt"])
         && d.businessSetupRequired == false && d.businessSetupCompletedAt == request.time;
     }
+    function currentCustomer(d) {
+      let plan = d.get("plan", null);
+      let start = d.get("trialStartedAt", null);
+      let end = d.get("trialEndsAt", null);
+      let renewal = d.get("subscriptionEndsAt", null);
+      let paid = d.get("subscriptionActive", false);
+      return d.get("accountType", "") != "admin" && (
+        (plan == "free_trial" && end is int && request.time.toMillis() < end)
+        || (plan == null && paid == false && start is timestamp && start <= request.time
+            && request.time < start + duration.value(14, "d"))
+        || (plan != "free_trial" && paid == true && renewal is int && request.time.toMillis() < renewal)
+      );
+    }
+    function currentGrant(uid) {
+      let grant = get(/databases/$(database)/documents/_accessGrants/$(uid)).data;
+      return request.auth.token.email_verified == true
+          && grant.email == request.auth.token.email
+          && grant.authTime == request.auth.token.auth_time
+          && grant.checkedAt <= request.time
+          && request.time < grant.checkedAt + duration.value(75,"s");
+    }
+    function writable(uid) {
+      let profile = /databases/$(database)/documents/users/$(uid);
+      return exists(profile) && (currentCustomer(get(profile).data) || currentGrant(uid));
+    }
+    // This service identity may write only a short business-write grant.
+    // No grant permits privileged API access or access to another user's records.
+    match /_accessGrants/{uid} {
+      allow create, update: if request.auth != null
+          && request.auth.token.get("ksLeaseWriter", false) == true
+          && request.auth.uid != uid
+          && request.resource.data.keys().hasOnly(["email","authTime","checkedAt"])
+          && request.resource.data.email is string
+          && request.resource.data.authTime is int
+          && request.resource.data.checkedAt == request.time;
+      allow read, delete: if false;
+    }
     match /users/{userId} {
       allow get: if own(userId);
       allow create: if own(userId) && initialProfile();
@@ -39,7 +77,11 @@ service cloud.firestore {
     // Keep the browser's existing data, ledger, receipt and reset transactions.
     // New trusted collections never inherit the owner's write permissions.
     match /users/{userId}/{collection}/{document=**} {
-      allow read, write: if own(userId) && verified()
+      allow write: if own(userId) && verified()
+          && collection in ["data","settings","ledger","ledgerPostings","resetArchives"]
+          && writable(userId);
+      // Keep export access when a plan expires.
+      allow read: if own(userId) && verified()
           && collection in ["data","settings","ledger","ledgerPostings","resetArchives"];
     }
     match /{document=**} {
