@@ -1,0 +1,30 @@
+name: Account data portability
+on:
+  pull_request:
+    paths:
+      - 'js/account-*.mjs'
+      - 'js/firebase.js'
+      - 'subscribe.html'
+      - 'tests/account-export.test.mjs'
+      - 'scripts/check-account-page.py'
+      - '.github/workflows/account-export.yml'
+permissions:
+  contents: read
+jobs:
+  account-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: node --test tests/account-export.test.mjs
+      - name: Exercise the account export and account switch in isolated Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ks-pwa"
+          "$RUNNER_TEMP/ks-pwa/bin/python" -m pip install playwright==1.55.0
+          CHROME_BIN="$(command -v google-chrome)" "$RUNNER_TEMP/ks-pwa/bin/python" scripts/check-account-page.py
