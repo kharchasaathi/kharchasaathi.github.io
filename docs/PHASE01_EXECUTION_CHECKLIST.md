@@ -587,3 +587,36 @@ Every callable currently declares `enforceAppCheck: false`:
 - **No. 24 — DONE as a documented deployment/rollback plan only.** This does not mean Phase 01 is release-ready or that a deployment occurred.
 - PR #124 remains OPEN/DRAFT and NOT READY TO MERGE. No production approval was given; no Hosting, Firestore Rules, Cloudflare Worker/KV/route, Firebase billing, secrets, or production data were changed.
 - Remaining blockers: No.10/11 protected entitlement Rules + tests; No.12 Admin custom-claim compatibility; No.13 privileged endpoint authorization; owner Console items 29–32; unresolved workflow hardening and Gitleaks CI classification; dynamic/live regression evidence. Deployment must remain on HOLD until all required gates and explicit approvals pass.
+
+
+## No. 10 — Subscription / Trial Fields Protection: dependency audit (2026-12-19)
+
+### Verified current source state
+- `firestore.rules` still grants the authenticated owner unrestricted read/write access to `users/{userId}` root. This permits the owner to modify entitlement fields including `plan`, `trialStartedAt`, `trialEndsAt`, `subscriptionActive`, `subscriptionEndsAt`, `accountType`, `subscriptionExempt`, and Admin metadata.
+- `js/firebase.js::ensureUserDoc` client-creates the root profile. Customer creation writes `plan=free_trial`, `trialStartedAt`, `trialEndsAt` (14 days), `subscriptionActive=false`; a legacy custom-claim path writes `accountType=admin` and `subscriptionExempt=true`.
+- `admin.html` client-writes `accountType=admin`, `subscriptionExempt=true`, `adminAccessSource`, and `adminAccessVerifiedAt`. This is not trusted Admin proof and must be removed from client authority; the Worker/verified server policy must remain the source of Admin authorization.
+- `js/business-setup.js` client-updates only `businessSetupRequired` and `businessSetupCompletedAt` on root; the actual business profile is stored under `users/{uid}/settings/businessProfile`.
+- `functions/index.js` Admin SDK writes Admin metadata and verified email/phone metadata. Admin SDK bypasses Firestore Rules, so these trusted writes can remain server-side after the client paths are corrected.
+- Signup rollback in `js/firebase.js` may delete the root profile. Its compatibility with stricter rules must be tested; do not assume it remains permitted.
+
+### Safe protection design decision
+1. Split root fields into trusted server-owned entitlement/identity metadata and explicitly allowed client-owned profile lifecycle fields.
+2. Client may create only a constrained initial customer profile. Do not accept client-supplied Admin fields, subscription activation/exemption, arbitrary plan, or arbitrary trial expiry. Initial 14-day trial must be derived from a trusted source; client-supplied `Date.now()+14 days` is not a secure source of entitlement truth.
+3. Client updates must be restricted by `diff().affectedKeys()` to explicitly approved non-entitlement fields. Preserve Business Setup completion fields only after checking all root writers and required field types.
+4. Admin activation and verification metadata must be written only by trusted Admin SDK/server paths. Remove the client-side Admin metadata write in `admin.html` as part of the implementation, not by granting it through Rules.
+5. Preserve existing UID-scoped subcollections (`data`, `settings`, `ledger`, `ledgerPostings`, `resetArchives`) and server-only `storageObjects` behavior.
+6. Do not introduce a speculative entitlement backend or depend on a new Firebase Function deployment: current deployment is Spark-only and Blaze upgrade is not approved. Before implementation, choose and test a Spark-compatible trusted trial source that does not make the browser authoritative. If no such source can be established, keep paid/subscription entitlement fields server-only and explicitly defer trial enforcement until an approved trusted service exists.
+7. Existing user documents need a compatibility strategy. Never bulk-rewrite live profiles or revoke existing customer access as part of the Rules change. Test existing documents and new signup separately.
+
+### Required test matrix before No.10 can be marked complete
+- New customer signup creates exactly one 14-day trial through the approved trusted flow; client cannot choose a longer expiry.
+- Customer cannot create/update/delete `accountType`, `subscriptionExempt`, `plan`, `trialStartedAt`, `trialEndsAt`, `subscriptionActive`, `subscriptionEndsAt`, `adminActivatedAt`, Admin source/verified metadata, or verification claims.
+- Customer can update only approved business setup lifecycle fields and own `settings/businessProfile`.
+- Admin SDK can set Admin and verification metadata; browser clients cannot forge these fields.
+- Signup rollback, existing account login, account switching, and profile initialization remain functional.
+- Existing user-owned module/ledger/settings subcollections remain UID-isolated; storageObjects remain server-write-only.
+- Negative tests include extra unknown fields, null/type confusion, merge writes, update writes, deletes, and cross-UID attempts.
+
+### No. 10 status
+- **Audit and safe design completed; enforcement is NOT implemented. No.10 remains PENDING.** The critical dependency is choosing a trusted Spark-compatible trial initialization/entitlement source and removing client Admin metadata writes without breaking signup or existing accounts.
+- No Firestore Rules, application source, live user data, Firebase Console, billing, Cloudflare, secrets, merge or deployment were changed. No.11 implementation/tests have not started, respecting the dependency order.
