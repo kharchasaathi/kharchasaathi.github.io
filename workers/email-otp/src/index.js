@@ -31,7 +31,14 @@ async function secureEqual(a, b) {
   let diff = 0; for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
   return diff === 0;
 }
-function otpCode() { return crypto.getRandomValues(new Uint32Array(1))[0] % 1000000; }
+function otpCode() {
+  let sample;
+  do { sample = crypto.getRandomValues(new Uint32Array(1))[0]; } while (sample >= 4294000000);
+  return sample % 1000000;
+}
+function signupProof(row, secret) {
+  return hmac(JSON.stringify(["signup",row.email,row.created_at,row.otp_hash,row.verified_at]),secret);
+}
 async function verifyFirebaseIdToken(token, env) {
   const parts = String(token || "").split(".");
   if (parts.length !== 3) throw new Error("UNAUTHENTICATED");
@@ -78,9 +85,22 @@ async function googleAccessToken(env) {
   if (!tokenResponse.ok) throw new Error("GOOGLE_TOKEN_FAILED");
   return (await tokenResponse.json()).access_token;
 }
-async function markFirebaseEmailVerified(uid, env) {
+async function markFirebaseEmailVerified(uid, email, claims, env) {
   const accessToken = await googleAccessToken(env);
+  const lookup = await fetch("https://identitytoolkit.googleapis.com/v1/projects/" +
+    encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/accounts:lookup", {
+      method:"POST", redirect:"error", signal:AbortSignal.timeout(5000),
+      headers:{authorization:"Bearer "+accessToken,"content-type":"application/json"},
+      body:JSON.stringify({localId:[uid]})
+    });
+  if (!lookup.ok) throw new Error("FIREBASE_LOOKUP_FAILED");
+  const account = (await lookup.json()).users?.[0];
+  if (!account || account.localId !== uid || account.disabled || normalizeEmail(account.email) !== email ||
+      !Number.isSafeInteger(Number(account.validSince)) || claims.auth_time < Number(account.validSince)) {
+    throw new Error("UNAUTHENTICATED");
+  }
   const result = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:update", {
+    redirect:"error",signal:AbortSignal.timeout(5000),
     method: "POST",
     headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
     // Never copy custom claims from an ID token: they may be stale and can
@@ -104,17 +124,18 @@ async function sendOtp(request, env) {
   if (!await incrementLimit(env.DB, "ip:" + await hmac(ip, env.OTP_HASH_SECRET), 20, 3600000)) return [429, { error: "RATE_LIMITED" }];
   if (!await incrementLimit(env.DB, "email:" + await hmac(email, env.OTP_HASH_SECRET), 3, 3600000)) return [429, { error: "RATE_LIMITED" }];
   const code = String(otpCode()).padStart(6, "0");
-  const digest = await hmac(email + ":" + code, env.OTP_HASH_SECRET);
   const now = Date.now();
+  const digest = await hmac(JSON.stringify(["signup",email,now,code]), env.OTP_HASH_SECRET);
   // Conditional UPSERT enforces the resend cooldown atomically under concurrency.
   const challenge = await env.DB.prepare("INSERT INTO email_otp_challenges (email, otp_hash, created_at, expires_at, attempts, delivery, verified_at, claimed_uid) " +
     "VALUES (?, ?, ?, ?, 0, 'pending', NULL, NULL) " +
     "ON CONFLICT(email) DO UPDATE SET otp_hash=excluded.otp_hash, created_at=excluded.created_at, " +
     "expires_at=excluded.expires_at, attempts=0, delivery='pending', verified_at=NULL, claimed_uid=NULL " +
-    "WHERE email_otp_challenges.created_at <= ? RETURNING email, created_at")
+    "WHERE email_otp_challenges.created_at <= ? AND (email_otp_challenges.delivery <> 'claiming' OR email_otp_challenges.expires_at <= excluded.created_at) RETURNING email, created_at")
     .bind(email, digest, now, now + 300000, now - 60000).first();
   if (!challenge) return [429, { error: "RESEND_WAIT" }];
   const mail = await fetch("https://api.brevo.com/v3/smtp/email", {
+    redirect:"error",signal:AbortSignal.timeout(10000),
     method: "POST",
     headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json", "accept": "application/json" },
     body: JSON.stringify({
@@ -123,14 +144,15 @@ async function sendOtp(request, env) {
       subject: "Your KharchaSaathi verification code",
       textContent: "Your KharchaSaathi verification code is " + code + ". It expires in 5 minutes. Do not share this code with anyone."
     })
-  });
-  if (!mail.ok) {
+  }).catch(() => null);
+  if (!mail?.ok) {
     await env.DB.prepare("UPDATE email_otp_challenges SET delivery='failed' WHERE email=? AND created_at=? AND otp_hash=?")
       .bind(email, challenge.created_at, digest).run();
     return [503, { error: "DELIVERY_UNAVAILABLE" }];
   }
-  await env.DB.prepare("UPDATE email_otp_challenges SET delivery='accepted' WHERE email=? AND created_at=? AND otp_hash=?")
+  const accepted = await env.DB.prepare("UPDATE email_otp_challenges SET delivery='accepted' WHERE email=? AND created_at=? AND otp_hash=?")
     .bind(email, challenge.created_at, digest).run();
+  if (accepted.meta?.changes === 0) return [409, {error:"CHALLENGE_REPLACED"}];
   return [200, { success: true, expiresInSeconds: 300, resendAfterSeconds: 60 }];
 }
 async function verifyOtp(request, env) {
@@ -141,36 +163,46 @@ async function verifyOtp(request, env) {
   if (Number(row.expires_at) <= Date.now()) return [400, { error: "CODE_EXPIRED" }];
   if (row.verified_at) return [409, { error: "CODE_ALREADY_USED" }];
   if (Number(row.attempts) >= 5) return [429, { error: "TOO_MANY_ATTEMPTS" }];
-  const match = await secureEqual(row.otp_hash, await hmac(email + ":" + code, env.OTP_HASH_SECRET));
+  const match = await secureEqual(row.otp_hash, await hmac(JSON.stringify(["signup",email,row.created_at,code]), env.OTP_HASH_SECRET));
   if (!match) {
-    await env.DB.prepare("UPDATE email_otp_challenges SET attempts=attempts+1 WHERE email=? AND verified_at IS NULL AND attempts<5").bind(email).run();
-    return [400, { error: "INCORRECT_CODE" }];
+    await env.DB.prepare("UPDATE email_otp_challenges SET attempts=attempts+1 WHERE email=? AND verified_at IS NULL AND attempts<5 AND created_at=? AND otp_hash=? AND delivery='accepted' AND expires_at>?")
+      .bind(email,row.created_at,row.otp_hash,Date.now()).run();
+    return [400, { error:"INCORRECT_CODE" }];
   }
-  const updated = await env.DB.prepare("UPDATE email_otp_challenges SET verified_at=? WHERE email=? AND verified_at IS NULL AND expires_at>? AND attempts<5 RETURNING email")
-    .bind(Date.now(), email, Date.now()).first();
-  if (!updated) return [409, { error: "CODE_ALREADY_USED" }];
-  return [200, { success: true, verified: true }];
+  const verifiedAt = Date.now();
+  const updated = await env.DB.prepare("UPDATE email_otp_challenges SET verified_at=? WHERE email=? AND verified_at IS NULL AND expires_at>? AND attempts<5 AND created_at=? AND otp_hash=? AND delivery='accepted' RETURNING email")
+    .bind(verifiedAt,email,verifiedAt,row.created_at,row.otp_hash).first();
+  if (!updated) return [409, {error:"CODE_ALREADY_USED"}];
+  const claimProof = await signupProof({...row,verified_at:verifiedAt},env.OTP_HASH_SECRET);
+  return [200, {success:true,verified:true,claimProof}];
 }
 async function claimOtp(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  const claims = await verifyFirebaseIdToken(token, env);
+  const authorization = request.headers.get("authorization") || "";
+  if (!/^Bearer [^ ]+$/.test(authorization)) throw new Error("UNAUTHENTICATED");
+  const claims = await verifyFirebaseIdToken(authorization.slice(7),env);
   const email = normalizeEmail(claims.email);
-  const now = Date.now();
-  // Reserve the verified challenge atomically for this Firebase UID before
-  // making the external Firebase update; another UID cannot win a race.
-  const claimed = await env.DB.prepare(
-    "UPDATE email_otp_challenges SET claimed_uid=? WHERE email=? AND verified_at IS NOT NULL AND expires_at>? AND (claimed_uid IS NULL OR claimed_uid=?) RETURNING email"
-  ).bind(claims.sub, email, now, claims.sub).first();
-  if (!claimed) return [409, { error: "CODE_NOT_AVAILABLE_OR_CLAIMED" }];
+  const {claimProof} = await request.json().catch(()=>({})) || {};
+  const denied=[409,{error:"CODE_NOT_AVAILABLE_OR_CLAIMED"}];
+  if (typeof claimProof !== "string" || claimProof.length !== 43) return denied;
+  const row=await env.DB.prepare("SELECT * FROM email_otp_challenges WHERE email=?").bind(email).first();
+  if (!row?.verified_at || row.expires_at<=Date.now() ||
+      !await secureEqual(claimProof,await signupProof(row,env.OTP_HASH_SECRET))) return denied;
+  // Compare the exact generation. Only the same UID can retry a failed provider call.
+  const reserved=await env.DB.prepare(
+    "UPDATE email_otp_challenges SET claimed_uid=?, delivery='claiming' WHERE email=? AND expires_at>? AND ((claimed_uid IS NULL AND delivery='accepted') OR (claimed_uid=? AND delivery='retry')) AND created_at=? AND otp_hash=? AND verified_at=? RETURNING email"
+  ).bind(claims.sub,email,Date.now(),claims.sub,row.created_at,row.otp_hash,row.verified_at).first();
+  if(!reserved) return denied;
+  const finish = status=>env.DB.prepare(
+    "UPDATE email_otp_challenges SET delivery=? WHERE email=? AND claimed_uid=? AND created_at=? AND otp_hash=? AND delivery='claiming'"
+  ).bind(status,email,claims.sub,row.created_at,row.otp_hash).run();
   try {
-    await markFirebaseEmailVerified(claims.sub, env);
-  } catch (error) {
-    // Allow the same verified account to retry if Firebase is temporarily down.
-    await env.DB.prepare("UPDATE email_otp_challenges SET claimed_uid=NULL WHERE email=? AND claimed_uid=?")
-      .bind(email, claims.sub).run();
+    await markFirebaseEmailVerified(claims.sub,email,claims,env);
+  } catch(error) {
+    await finish("retry");
     throw error;
   }
-  return [200, { success: true, emailVerified: true }];
+  await finish("claimed");
+  return [200,{success:true,emailVerified:true}];
 }
 export default {
   async scheduled(_controller, env, ctx) {

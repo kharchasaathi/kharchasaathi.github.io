@@ -35,7 +35,7 @@ class MemoryD1 {
         }
         if (sql.includes("SET claimed_uid=?")) {
           const row = db.challenges.get(v[1]);
-          if (!row || row.verified_at === null || row.expires_at <= v[2] || (row.claimed_uid !== null && row.claimed_uid !== v[3])) return null;
+          if (!row || row.verified_at !== v[6] || row.expires_at <= v[2] || row.created_at !== v[4] || row.otp_hash !== v[5] || row.claimed_uid !== null) return null;
           row.claimed_uid = v[0];
           return { email: row.email };
         }
@@ -181,15 +181,18 @@ test("claim validates Firebase token and never restores caller custom claims", a
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(unsigned));
   const token = unsigned + "." + Buffer.from(signature).toString("base64url");
   const DB = new MemoryD1();
-  DB.challenges.set("claim@example.com", {
-    email: "claim@example.com", verified_at: now * 1000, expires_at: (now + 300) * 1000, claimed_uid: null
-  });
+
   const env = { ...envFor(DB), FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
     client_email: "staging-worker@example.iam.gserviceaccount.com", private_key: privatePem
   }) };
   const originalFetch = globalThis.fetch;
-  let updateBody;
+  let updateBody,code;
   globalThis.fetch = async (url, options = {}) => {
+    if (String(url).includes("brevo.com")) {
+      code=JSON.parse(options.body).textContent.match(/code is (\d{6})/)[1];
+      return Response.json({});
+    }
+    if (String(url).includes("accounts:lookup")) return Response.json({users:[{localId:claims.sub,email:claims.email,validSince:"1"}]});
     if (String(url).includes("/jwk/")) return Response.json({ keys: [jwk] });
     if (String(url).includes("oauth2.googleapis.com/token")) return Response.json({ access_token: "test-access-token" });
     if (String(url).includes("accounts:update")) {
@@ -199,9 +202,17 @@ test("claim validates Firebase token and never restores caller custom claims", a
     throw new Error("Unexpected external request");
   };
   try {
-    const response = await worker.fetch(new Request("https://worker.test/claim", {
-      method: "POST", headers: { Origin: env.ALLOWED_ORIGIN, Authorization: "Bearer " + token }
-    }), env);
+    await worker.fetch(req("/send",{email:claims.email}),env);
+    const verified=await worker.fetch(req("/verify",{email:claims.email,otp:code}),env);
+    const {claimProof}=await verified.json();
+    const claim=proof=>worker.fetch(new Request("https://worker.test/claim",{
+      method:"POST",headers:{Origin:env.ALLOWED_ORIGIN,Authorization:"Bearer "+token},
+      body:JSON.stringify({claimProof:proof})
+    }),env);
+    assert.equal((await claim("A".repeat(43))).status,409);
+    assert.equal(updateBody,undefined);
+    const response=await claim(claimProof);
+    assert.equal((await claim(claimProof)).status,409);
     assert.equal(response.status, 200);
     assert.deepEqual(updateBody, { localId: "test-uid", emailVerified: true });
     assert.equal("customAttributes" in updateBody, false);

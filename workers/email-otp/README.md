@@ -57,3 +57,18 @@ A scheduled Worker cleanup runs every 15 minutes. It deletes only challenges who
 ## Production gate
 
 Production requires a separate production D1 database, production Worker environment, dedicated least-privilege production service account, verified sender/origin, secret configuration, passing behavioral tests, and explicit owner approval. This PR must not deploy or alter production resources.
+
+## 2026-12-19 isolated verification update
+
+The browser keeps a one-time signup proof in memory after verification and supplies it
+with the authenticated claim. A replacement challenge invalidates the previous proof.
+A conditional database write reserves the exact generation before the Auth update.
+A transient provider failure permits another attempt only by the same UID. A successful
+claim cannot be replayed. The Worker checks current Firebase account status and email
+before updating verification. Never log or persist the proof in browser storage.
+
+Run the tests with Node 22.13+ or 24. The SQLite tests use an in-memory database and the
+checked-in schema. Existing D1 tables and cloud accounts have not been modified. Keep
+the endpoint unconfigured pending review of identity, sender, rate limits, database,
+and recovery for a network interruption after account creation. Resolve the shared
+firebase.js changes against the protected bootstrap in PR #124 before integration.

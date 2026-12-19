@@ -367,13 +367,12 @@ AUTH HELPERS
 window.fsLogin = (email,password)=>
   auth.signInWithEmailAndPassword(email,password);
 
-window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
+window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail,claimProof)=>{
 
   window.__ksSignupInProgress = true;
   try{
     const result = await auth.createUserWithEmailAndPassword(email,password);
     const user   = result.user;
-    await ensureUserDoc(user);
 
     // Bind exactly the channel verified before account creation to this Firebase UID.
     try{
@@ -388,7 +387,7 @@ window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
         const response = await fetch(endpoint.replace(/\/$/,"") + "/claim", {
           method: "POST",
           headers: { "content-type": "application/json", "authorization": "Bearer " + idToken },
-          body: JSON.stringify({})
+          body: JSON.stringify({claimProof})
         });
         const claim = await response.json().catch(() => ({}));
         if(!response.ok || !claim.emailVerified) throw new Error(claim.error || "Email verification could not be linked to this account.");
@@ -398,13 +397,10 @@ window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
       await user.reload();
       await user.getIdToken(true);
     }catch(error){
-      // A just-created UID has no business data yet; remove its empty profile and Auth user.
-      try{ await db.collection("users").doc(user.uid).delete(); }catch(_){}
-      try{ await user.delete(); }catch(_){}
+      if(auth.currentUser?.uid===user.uid) await auth.signOut();
       throw error;
     }
-
-    if(!verifiedEmail && !verifiedPhone) await user.sendEmailVerification();
+    await ensureUserDoc(user);
     return result;
   }finally{
     window.__ksSignupInProgress = false;

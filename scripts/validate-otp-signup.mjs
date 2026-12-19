@@ -43,5 +43,7 @@ assert.match(firebaseAuth, /claim\.emailVerified/,
 assert.match(controller, /httpsCallable\(["']sendPhoneOtp["']\)/);
 assert.match(controller, /httpsCallable\(["']verifyPhoneOtp["']\)/);
 assert.match(firebaseAuth, /claims\?\.phoneVerified === true/);
-assert.match(firebaseAuth, /if\(!verifiedEmail && !verifiedPhone\) await user\.sendEmailVerification\(\)/);
+assert.match(controller,/claimProof=result\.claimProof/);
+assert.match(firebaseAuth,/JSON\.stringify\(\{claimProof\}\)/);
+assert.doesNotMatch(firebaseAuth,/await user\.delete\(|await user\.sendEmailVerification\(/);
 console.log("Signup Cloudflare Email OTP / WhatsApp OTP UI validation passed.");
