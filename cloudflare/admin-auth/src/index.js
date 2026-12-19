@@ -132,7 +132,7 @@ function hasVerifiedGoogleIdentity(claims) {
 }
 
 // A signed ID token can outlive the Google link, disabled account or session.
-async function activeAccount(env, token, claims) {
+export async function lookupActiveAccount(env, token, claims) {
   if (!env.FIREBASE_WEB_API_KEY) throw new Error("Account lookup unavailable");
   const url = new URL("https://identitytoolkit.googleapis.com/v1/accounts:lookup");
   url.searchParams.set("key", env.FIREBASE_WEB_API_KEY);
@@ -147,6 +147,12 @@ async function activeAccount(env, token, claims) {
   if (!user || user.localId !== claims.sub || user.disabled || user.emailVerified !== true ||
       normalizeEmail(user.email) !== normalizeEmail(claims.email) ||
       !/^\d+$/.test(String(user.validSince)) || claims.auth_time < Number(user.validSince)) return false;
+  return user;
+}
+
+async function activeAccount(env, token, claims) {
+  const user=await lookupActiveAccount(env,token,claims);
+  if (!user) return false;
   const providers = user.providerUserInfo;
   return Array.isArray(providers) &&
     providers.some(p => p.providerId === "password" && normalizeEmail(p.email) === normalizeEmail(claims.email)) &&
