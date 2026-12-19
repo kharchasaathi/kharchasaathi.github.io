@@ -5,6 +5,8 @@ on:
       - 'cloudflare/private-files/**'
       - 'cloudflare/admin-auth/**'
       - 'js/private-files.mjs'
+      - 'js/object-storage.js'
+      - 'functions/**'
       - '.github/workflows/private-files.yml'
 permissions:
   contents: read
@@ -20,4 +22,4 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - run: node --test cloudflare/private-files/test/*.mjs cloudflare/admin-auth/test/*.js
+      - run: node --test cloudflare/private-files/test/*.mjs cloudflare/admin-auth/test/*.js functions/test/storage-identity.test.js
