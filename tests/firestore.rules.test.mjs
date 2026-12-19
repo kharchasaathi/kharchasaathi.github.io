@@ -122,9 +122,10 @@ test("verified initialization is time-bound, independent of browser clocks and i
 
 test("legitimate onboarding, provider linking and retry cannot reset a trial",async()=>{
   const id="onboard",db=signedIn(id),ref=doc(db,"users/"+id);
-  const init=()=>runTransaction(db,async tx=>{if(!(await tx.get(ref)).exists)tx.set(ref,initial(id));});
+  const init=()=>runTransaction(db,async tx=>{if(!(await tx.get(ref)).exists())tx.set(ref,initial(id));});
   await Promise.all([init(),init()]);
   const before=(await getDoc(ref)).data();
+  assert.ok(before.trialStartedAt.isEqual(before.createdAt));
   await assertFails(updateDoc(ref,{businessSetupRequired:"false"}));
   await assertFails(updateDoc(ref,{businessSetupCompletedAt:null}));
   await assertSucceeds(setDoc(doc(db,"users/"+id+"/settings/businessProfile"),{businessName:"Test"}));

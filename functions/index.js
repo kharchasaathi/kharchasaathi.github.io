@@ -6,6 +6,13 @@ const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const crypto = require("node:crypto");
 
 initializeApp();
+const {authorizeOperation} = require("./admin-authorization");
+async function requireLiveAdmin(request, action) {
+  if (!await authorizeOperation(request, action)) {
+    throw new HttpsError("permission-denied", "Current Admin authorization required.");
+  }
+}
+
 const adminEmailAllowlist = defineSecret("ADMIN_EMAIL_ALLOWLIST");
 
 const { normalizeEmail, parseAllowlist, isGoogleVerified, hasRequiredProviders, buildAdminClaims } = require("./admin-policy");
@@ -51,6 +58,7 @@ exports.activateAdminAccount = onCall(
   { region: "asia-south1", secrets: [adminEmailAllowlist], enforceAppCheck: false },
   async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Sign in with the approved Google account first.");
+    await requireLiveAdmin(request, "activateAdminAccount");
     const email = normalizeEmail(request.auth.token.email);
     if (!allowedEmails().includes(email)) throw new HttpsError("permission-denied", "Your email is not registered as an admin.");
     if (!isGoogleVerified(request.auth, email)) {
@@ -433,7 +441,7 @@ function storageObjectRef(uid, objectId) {
 exports.getStorageProviderStatus = onCall(
   { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
   async request => {
-    if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
+    await requireLiveAdmin(request, "getStorageProviderStatus");
     const values = storageValues();
     const configured = {};
     for (const provider of storageAdapters.PROVIDERS) {
@@ -541,14 +549,15 @@ exports.deleteStoredObject = onCall(
 exports.backupStorageObject = onCall(
   { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
   async request => {
-    if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
-    const uid = String(request.data?.uid || "");
+    await requireLiveAdmin(request, "backupStorageObject");
+    const uid = request.auth.uid;
     const targetProvider = String(request.data?.targetProvider || "").toLowerCase();
     if (!["b2", "s3"].includes(targetProvider)) throw new HttpsError("invalid-argument", "Backup target must be B2 or S3.");
     const ref = storageObjectRef(uid, request.data?.objectId);
     const snap = await ref.get();
     if (!snap.exists || snap.data().status !== "ready") throw new HttpsError("not-found", "Ready source file not found.");
     const data = snap.data();
+    if (data.ownerUid !== uid) throw new HttpsError("permission-denied", "File owner mismatch.");
     if (data.provider === targetProvider) throw new HttpsError("invalid-argument", "Choose a different provider for the backup copy.");
     const sourceConfig = getStorageProvider(data.provider);
     const targetConfig = getStorageProvider(targetProvider);
@@ -574,8 +583,8 @@ exports.backupStorageObject = onCall(
 exports.restoreStorageObjectFromBackup = onCall(
   { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
   async request => {
-    if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
-    const uid = String(request.data?.uid || "");
+    await requireLiveAdmin(request, "restoreStorageObjectFromBackup");
+    const uid = request.auth.uid;
     const objectId = request.data?.objectId;
     const sourceProvider = String(request.data?.sourceProvider || "").toLowerCase();
     if (!["b2", "s3"].includes(sourceProvider)) throw new HttpsError("invalid-argument", "Restore source must be B2 or S3.");
@@ -583,6 +592,7 @@ exports.restoreStorageObjectFromBackup = onCall(
     const snap = await ref.get();
     if (!snap.exists) throw new HttpsError("not-found", "File metadata not found.");
     const data = snap.data();
+    if (data.ownerUid !== uid) throw new HttpsError("permission-denied", "File owner mismatch.");
     const replica = data.backupReplicas?.[sourceProvider];
     if (!replica?.objectKey || replica.provider !== sourceProvider) throw new HttpsError("not-found", "The selected backup copy is not recorded.");
     const targetConfig = getStorageProvider(data.provider);
