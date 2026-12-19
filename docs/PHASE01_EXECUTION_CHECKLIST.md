@@ -464,3 +464,24 @@ Every callable currently declares `enforceAppCheck: false`:
 - No credential was copied into this report. No token/key was rotated, revoked, exposed further, or tested against a live service.
 - No repository history was rewritten; no production data, Firebase Console/Rules, Cloudflare, billing, secrets, merge or deployment was changed.
 - This entry records the partial current-index/source search only. It does not mark No. 20 complete.
+
+
+## Git history secrets scan — Gitleaks full-history execution (2026-12-19)
+
+### Scanner workflow added
+- Added `.github/workflows/gitleaks-history-scan.yml` on PR #124 branch `feat/phase01-spark-admin-lifetime-access`.
+- Workflow uses GitHub-hosted Ubuntu runner, `actions/checkout@v6` with `fetch-depth: 0` and tags, explicitly fetches all remote branches and tags, then runs `ghcr.io/gitleaks/gitleaks:v8.30.1` with `gitleaks git --redact --log-opts="--all"`.
+- Triggers on pushes to branches, pull requests targeting `main`, and manual `workflow_dispatch`. It is read-only (`contents: read`); no repository secrets or deployment credentials are used.
+- The repository owner is a personal GitHub account, so the official Gitleaks Action documentation says an organization license is not required. This workflow uses the open-source CLI container and does not require a paid Gitleaks subscription.
+
+### First full-history run — findings require triage
+- Workflow run: [Git History Secret Scan #1](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50429038311).
+- Checkout and explicit fetch of all remote branches and tags succeeded.
+- Gitleaks scanned **2,407 commits** and approximately **5.87 MB** of Git patch content across all refs reachable from the fetched branches/tags at the time of this run.
+- Gitleaks reported **20 findings** and returned exit code 1. This is a detection result, not proof that all 20 are live credentials; each must be classified as a true secret, test fixture, placeholder, public config value or false positive.
+- The initial workflow did not save a structured report, so the finding-level paths/rules/commit IDs are not yet available from the run summary. A follow-up workflow revision now writes a local redacted JSON report and prints only finding count plus rule/file/commit/line metadata (never the secret value). That revision needs a fresh workflow run before it can provide the triage list.
+- Do not publish raw scanner output or secret values in PR comments, workflow artifacts or this checklist. If a real credential is confirmed, coordinate provider-side revoke/rotation before any history rewrite.
+
+### Current status / boundary
+- Full-history scanning is now operational and has proven that historical findings exist. **Task No. 20 remains Pending** until the 20 detections are triaged and the redacted metadata report is verified on a follow-up run.
+- No credentials were exposed in this checklist. No secret was rotated/revoked, no history rewritten, no production data/Rules/Auth/App Check/Cloudflare/billing changed, and no merge/deployment performed.
