@@ -208,7 +208,7 @@ async function allocatePayment(cid,amount,date,mode,note){
    paymentEntry.ledgerPosted=ledgerPosted;paymentEntry.ledgerPostingPending=!ledgerPosted;save();
   }else if(allocations.length){ledgerPosted=false;paymentEntry.ledgerPostingPending=true;save();}
   window.dispatchEvent(new Event("ledger-updated"));closeAction();showCustomer(cid);render();
-  if(!ledgerPosted)alert("Payment Khataలో నమోదు అయింది; Daily Ledger posting ఇంకా పూర్తికాలేదు. Paymentను మళ్లీ collect చేయవద్దు. Sync retry చేయాలి.");
+  if(!ledgerPosted)alert("Customer Khata recorded the payment. Retry the pending Daily Ledger sync. Do not collect this payment again.");
   else if(collectionLogged)alert("Payment recorded.");
   else alert("Payment was saved in Khata, but the Collection mirror failed. Do not collect this amount again; review Collection sync.");
   notifyPendingCustomerBalances(cid);

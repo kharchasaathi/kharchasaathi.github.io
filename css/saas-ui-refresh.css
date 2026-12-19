@@ -885,3 +885,22 @@ body:has(.pw-wrapper) button:hover,body:has(.login-link) button:hover{background
 @media(prefers-reduced-motion:reduce){
   #profitWithdraw .wd-export,#reset #resetAllDataBtn{transition:none!important}
 }
+
+/* Keep the existing account cards within the viewport. Padding used to be
+   added on top of each 92% card and the 100% form-control widths. */
+body > .card:has(:is(#loginForm,#signupBtn,#resetBtn,#inviteEmail)),
+body > .card:has(:is(#loginForm,#signupBtn,#resetBtn,#inviteEmail)) * {
+  box-sizing:border-box;
+  min-inline-size:0;
+}
+body > .card:has(:is(#loginForm,#signupBtn,#resetBtn,#inviteEmail)) {
+  padding-inline:clamp(16px,5vw,28px);
+  overflow-wrap:anywhere;
+}
+body > .card :is(#loginForm,.language-choice,.pw-wrapper,.pass-wrap,.verification-choice,#msg),
+body > .card:has(#msg) :is(input,select,button) {max-inline-size:100%}
+body > .card:has(#msg) :is(input:not([type=radio]),button,select) {min-block-size:44px}
+@media(max-width:420px){
+  body > .card .verification-choice{grid-template-columns:minmax(0,1fr)}
+  body > .card:has(#msg) :is(input:not([type=radio]),select){font-size:16px!important}
+}

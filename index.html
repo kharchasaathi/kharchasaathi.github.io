@@ -4,6 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>KharchaSaathi</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0A66C2">
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap">
 
@@ -168,6 +170,11 @@ body{
 <script src="/js/language.js"></script>
 
 <script>
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register("/service-worker.js", {updateViaCache:"none"})
+    .catch(() => console.warn("Offline navigation unavailable."));
+}
+
 (function waitAuth(){
 
   if(!window.auth){

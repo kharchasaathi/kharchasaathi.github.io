@@ -126,7 +126,7 @@ const isPaid =
 
   if(!type||!product||qty<=0||price<=0)
     return;
-  if(!isPaid){let creditPhone=String(phone||"").replace(/\D/g,"");if(creditPhone.length>10&&creditPhone.startsWith("91"))creditPhone=creditPhone.slice(-10);if(creditPhone.length===11&&creditPhone.startsWith("0"))creditPhone=creditPhone.slice(1);if(!String(customer||"").trim()||creditPhone.length!==10){alert("Credit sale కోసం కస్టమర్ పేరు మరియు సరైన 10 అంకెల మొబైల్ నంబర్ తప్పనిసరి.");return;}}
+  if(!isPaid){let creditPhone=String(phone||"").replace(/\D/g,"");if(creditPhone.length>10&&creditPhone.startsWith("91"))creditPhone=creditPhone.slice(-10);if(creditPhone.length===11&&creditPhone.startsWith("0"))creditPhone=creditPhone.slice(1);if(!String(customer||"").trim()||creditPhone.length!==10){alert("Enter a customer name and a valid 10-digit mobile number for a credit sale.");return;}}
 
   const deductResult=
     deductStockFIFO(type,product,qty);
@@ -285,11 +285,11 @@ async function collectCreditSale(id){
   if(!payMode)return;
   const normalizedMode=String(payMode).trim().toLowerCase();
   if(!["cash","upi"].includes(normalizedMode)){
-    alert("Cash లేదా UPI మాత్రమే ఎంచుకోండి.");
+    alert("Choose Cash or UPI.");
     return;
   }
   const mode=normalizedMode==="upi"?"UPI":"Cash";
-  if(!confirm(`Outstanding ₹${outstanding.toFixed(2)} మాత్రమే ${mode} ద్వారా స్వీకరించాలా?\nమొత్తం Sale: ₹${total.toFixed(2)}\nఇప్పటికే చెల్లించినది: ₹${paidBefore.toFixed(2)}`))
+  if(!confirm(`Collect the remaining ₹${outstanding.toFixed(2)} by ${mode}?\nSale total ₹${total.toFixed(2)}\nAlready paid ₹${paidBefore.toFixed(2)}`))
     return;
 
   const paymentId=window.uid?.("creditpay")||("creditpay_"+Date.now()+"_"+Math.random().toString(36).slice(2,9));
@@ -298,7 +298,7 @@ async function collectCreditSale(id){
   s.creditPaymentInProgress=true;
   if(!window.creditBookMarkSalePaid(s.id,mode,outstanding,paymentId)){
     s.creditPaymentInProgress=false;
-    alert("Customer Khataలో Payment నమోదు కాలేదు. Sales లేదా Collectionలో మార్పు చేయలేదు.");
+    alert("Payment was not recorded in Customer Khata. Sales and Collections are unchanged.");
     return;
   }
 
@@ -322,7 +322,7 @@ async function collectCreditSale(id){
   }catch(err){
     // The Khata payment is already saved; do not pretend the collection mirror succeeded.
     console.error("Credit payment collection mirror failed",err);
-    alert("Khata Payment నమోదు అయింది, కానీ Daily Collection mirror విఫలమైంది. ఈ Paymentను మళ్లీ collect చేయవద్దు. Sync పరిశీలించాలి.");
+    alert("Customer Khata recorded the payment. Daily Collection did not sync. Check sync before continuing. Do not collect this payment again.");
     s.creditPaymentInProgress=false;
     window.saveSales?.();
     return;
@@ -330,14 +330,14 @@ async function collectCreditSale(id){
 
   const ledgerPosted=typeof window.postCreditPaymentToLedger==="function"&&await window.postCreditPaymentToLedger({paymentId,paymentDate:s.lastCreditPaymentDate,allocations:[{saleId:s.id,amount:outstanding,priorPaid:paidBefore}]});
   s.lastCreditLedgerPosted=Boolean(ledgerPosted);
-  if(!ledgerPosted)alert("Payment Khataలో నమోదు అయింది; Daily Ledger posting pending. Paymentను మళ్లీ collect చేయవద్దు.");
+  if(!ledgerPosted)alert("Customer Khata recorded the payment. Daily Ledger posting is pending. Do not collect this payment again.");
 
   s.creditPaymentInProgress=false;
   window.saveSales?.();
   window.dispatchEvent(new Event("ledger-updated"));
   alert(settled
-    ?"Credit Sale పూర్తిగా చెల్లించబడింది."
-    :`Partial Payment నమోదు అయింది. ఇంకా ₹${Math.max(0,total-nextPaid).toFixed(2)} బాకీ ఉంది.`);
+    ?"Credit sale paid in full."
+    :`Partial payment recorded. ₹${Math.max(0,total-nextPaid).toFixed(2)} remains due.`);
   window.creditBookNotifyPendingBalances?.(s.creditCustomerId||s.customerId||null);
 }
 window.collectCreditSale=collectCreditSale;

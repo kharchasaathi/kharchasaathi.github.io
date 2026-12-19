@@ -302,7 +302,7 @@ const available=getFifoBatches(item.productId).reduce((sum,p)=>sum+num(p.qty)-nu
 if(!Number.isInteger(qty)||qty<=0||qty>available)return alert("Enter a valid quantity (available: "+available+").");
 if(!Number.isFinite(price)||price<=0)return alert("Enter a valid selling price.");
 if(activeStockSale.mode==="Paid"&&!activeStockSale.paymentMode)return alert("Please tap Cash or UPI.");
-if(activeStockSale.mode==="Credit"&&(!document.getElementById("stockSaleCustomer").value.trim()||normCreditPhone(document.getElementById("stockSalePhone").value).length!==10))return alert("Credit sale కోసం కస్టమర్ పేరు మరియు సరైన 10 అంకెల మొబైల్ నంబర్ తప్పనిసరి.");
+if(activeStockSale.mode==="Credit"&&(!document.getElementById("stockSaleCustomer").value.trim()||normCreditPhone(document.getElementById("stockSalePhone").value).length!==10))return alert("Enter a customer name and a valid 10-digit mobile number for a credit sale.");
 const estimate=estimateFifoCost(item.productId,qty);if(estimate.error)return alert(estimate.error);
 const supply=document.getElementById("stockSaleSupplyType")?.value||window.gstSettings?.supplyType||"intra";
 const rate=window.gstEngine?.rateForProduct(item)||0;
