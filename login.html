@@ -167,7 +167,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const cred = await auth.signInWithEmailAndPassword(
         emailEl.value.trim(),
-        pwEl.value.trim()
+        pwEl.value
       );
 
       const user = cred.user;

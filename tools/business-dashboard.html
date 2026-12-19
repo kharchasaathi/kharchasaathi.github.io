@@ -447,11 +447,12 @@ body{
             headers: { Authorization: "Bearer " + idToken }
           });
           const result = await response.json().catch(() => ({}));
-          liveAdmin = response.ok && result.admin === true && result.lifetimeFree === true;
+          liveAdmin = response.ok && result.uid === user.uid && result.admin === true && result.lifetimeFree === true;
         } catch (adminCheckError) {
           console.warn("Live Admin authorization check unavailable:", adminCheckError);
         }
 
+        if (window.auth?.currentUser?.uid !== user.uid) return;
         if (liveAdmin) {
           allowAccess(user);
 
@@ -474,7 +475,7 @@ body{
                 headers: { Authorization: "Bearer " + token }
               });
               const result = await response.json().catch(() => ({}));
-              if (!response.ok || result.admin !== true || result.lifetimeFree !== true) {
+              if (!response.ok || result.uid !== user.uid || result.admin !== true || result.lifetimeFree !== true) {
                 blockAccess(
                   result.error || "Admin access has been revoked. Contact the owner.",
                   LOGIN_PAGE
@@ -508,8 +509,9 @@ body{
            CUSTOMER FREE TRIAL
         ====================== */
 
-        if(data.plan === "free_trial"){
-          const expired = (!data.trialEndsAt || now > data.trialEndsAt);
+        const trialEnd = window.ksTrialEnd(data);
+        if(trialEnd !== null){
+          const expired = (!trialEnd || now >= trialEnd);
           if(expired){
             blockAccess(
               "Free trial expired. Please subscribe.",
@@ -525,10 +527,10 @@ body{
            PAID SUBSCRIPTION
         ====================== */
 
-        if(data.subscriptionActive){
+        if(data.subscriptionActive === true){
 
-          if(!data.subscriptionEndsAt ||
-             now > data.subscriptionEndsAt){
+          if(!Number.isSafeInteger(data.subscriptionEndsAt) ||
+             now >= data.subscriptionEndsAt){
 
             blockAccess(
               "Subscription expired. Please renew.",

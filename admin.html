@@ -62,13 +62,8 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   const response=await fetch(adminApi+"/authorize",{method:"POST",headers:{Authorization:"Bearer "+token}});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||data.admin!==true||data.lifetimeFree!==true)throw new Error(data.error||"Your email is not on the Admin allowlist.");
-  await firebase.firestore().collection("users").doc(user.uid).set({
-   email: user.email,
-   accountType: "admin",
-   subscriptionExempt: true,
-   adminAccessSource: "live-cloudflare-allowlist",
-   adminAccessVerifiedAt: Date.now()
-  },{merge:true});
+  if(data.uid!==user.uid || auth.currentUser?.uid!==user.uid)throw new Error("Account changed. Sign in again.");
+  await window.ksEnsureRestrictedProfile(user);
   return data;
  };
  let approvedEmail="",googleUser=null;
@@ -103,6 +98,7 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   $("createBtn").disabled=true;message("Creating your secure Admin account…");
   try{
    const credential=firebase.auth.EmailAuthProvider.credential(approvedEmail,p);
+   if(auth.currentUser?.uid!==googleUser.uid) throw new Error("Account changed. Verify again.");
    await googleUser.linkWithCredential(credential);
    await googleUser.getIdToken(true);
    await authorizeAdmin(googleUser);

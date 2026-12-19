@@ -211,6 +211,19 @@ exports.verifyPhoneOtp = onCall(
   }
 );
 
+// Callable verification may be first to create the profile. Never reissue a
+// trial when retrying verification or linking to an existing customer.
+async function storeVerification(user, fields) {
+  const db = getFirestore();
+  const ref = db.collection("users").doc(user.uid);
+  await db.runTransaction(async tx => {
+    const current = await tx.get(ref);
+    if (current.exists) tx.update(ref, fields);
+    else tx.create(ref, {email:user.email, createdAt:FieldValue.serverTimestamp(),
+      businessSetupRequired:true,trialStartedAt:FieldValue.serverTimestamp(), ...fields});
+  });
+}
+
 exports.claimVerifiedPhone = onCall(
   { region: "asia-south1", secrets: [otpHashSecret], enforceAppCheck: false },
   async (request) => {
@@ -234,7 +247,7 @@ exports.claimVerifiedPhone = onCall(
     const auth = getAuth();
     const user = await auth.getUser(request.auth.uid);
     await auth.setCustomUserClaims(user.uid, { ...(user.customClaims || {}), phoneVerified: true, verifiedPhone: phone });
-    await db.collection("users").doc(user.uid).set({ phone, phoneVerified: true, phoneVerifiedAt: FieldValue.serverTimestamp() }, { merge: true });
+    await storeVerification(user, { phone, phoneVerified: true, phoneVerifiedAt: FieldValue.serverTimestamp() });
     return { success: true, phoneVerified: true };
   }
 );
@@ -363,10 +376,10 @@ exports.claimVerifiedEmail = onCall(
     });
     await auth.updateUser(user.uid, { emailVerified: true });
     await auth.setCustomUserClaims(user.uid, { ...(user.customClaims || {}), emailOtpVerified: true, emailVerificationChannel: "numeric_email_otp" });
-    await getFirestore().collection("users").doc(user.uid).set({
+    await storeVerification(user, {
       email, emailVerified: true, emailVerificationChannel: "numeric_email_otp",
       emailVerifiedAt: FieldValue.serverTimestamp()
-    }, { merge: true });
+    });
     return { success: true, emailVerified: true, phoneVerified: user.customClaims?.phoneVerified === true };
   }
 );
