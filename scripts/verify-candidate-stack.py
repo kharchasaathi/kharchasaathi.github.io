@@ -25,7 +25,7 @@ REFS=json.loads(r'''{
     ]
   ],
   "124": [
-    "050ecba06aaf47833992a058ca7cd6868b57971e",
+    "f682dda9524008a0a8f4d77c03473067f303187a",
     [
       "admin.html",
       "js/firestore-listeners.js",
@@ -97,8 +97,12 @@ REFS=json.loads(r'''{
     ]
   ],
   "128": [
-    "77f4be1b57e84663a9ced3e87b29c65adfa4c3b7",
+    "55b196a1cf4a34873cdb7b375c3eb1c9b8a71d48",
     [
+      "functions/index.js",
+      "js/firebase.js",
+      "scripts/entitlement-inventory.mjs",
+      "tests/customer-proof.test.mjs",
       "cloudflare/admin-auth/src/index.js",
       "cloudflare/admin-auth/src/write-lease.js",
       "cloudflare/admin-auth/test/routes.test.js",
@@ -177,7 +181,7 @@ def build(target):
         out.write_bytes(read(MAIN,name))
     for number in ["124","128","130","125","126","127","129","103"]:
         revision,names=REFS[number]
-        parent=STACK_BASE if number in {"128","130"} else MAIN
+        parent={"128":REFS["124"][0],"130":STACK_BASE}.get(number,MAIN)
         existing=paths(parent)
         print("Integrating",number,revision,flush=True)
         for name in names:

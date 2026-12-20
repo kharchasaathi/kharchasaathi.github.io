@@ -42,14 +42,17 @@ test("only one verified UID receives a protected 14-day anchor after claim",asyn
   const {create,w,writes,calls,user}=fixture(()=>Response.json({emailVerified:true}));
   assert.equal((await create()).user.uid,user.uid);
   assert.deepEqual(calls,["create","token","claim","reload","token"]);
-  assert.equal(writes.length,1);
-  assert.equal(writes[0].ref.uid,user.uid);
+  assert.equal(writes.length,2);
+  assert.equal(writes.filter(w=>w.ref.name==="users").length,1);
+  assert.deepEqual(writes[0].ref,{name:"users",uid:user.uid});
+  assert.deepEqual(writes[1].ref,{name:"_customerAccess",uid:user.uid});
+  assert.deepEqual({...writes[1].fields},{kind:"trial",start:"server-time"});
   assert.deepEqual({...writes[0].fields},{email:user.email,businessSetupRequired:true,createdAt:"server-time",trialStartedAt:"server-time"});
   assert.equal(w.ksTrialEnd({trialStartedAt:{toMillis:()=>1000}}),1000+14*86400000);
   assert.equal(w.ksTrialEnd({plan:"free_trial",trialEndsAt:42}),42);
   assert.equal(w.ksTrialEnd({subscriptionActive:true,trialStartedAt:{toMillis:()=>1}}),null);
   await w.ksEnsureRestrictedProfile(user);
-  assert.equal(writes.length,1);
+  assert.equal(writes.length,2);
 });
 test("a rejected proof or lost response leaves no speculative profile and deletes no identity",async()=>{
   for(const result of [()=>Response.json({},{status:403}),()=>{throw Error("offline");}]){

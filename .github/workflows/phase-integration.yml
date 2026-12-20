@@ -29,7 +29,7 @@ jobs:
           node scripts/validate-admin-auth.mjs
           node scripts/validate-otp-signup.mjs
           node scripts/validate-business-modules.mjs
-          node --test tests/{account-export,financial-integrity,pwa,tax-preview,session-safety,auth-pages}.test.mjs \
+          node --test tests/{account-export,financial-integrity,pwa,tax-preview,session-safety,auth-pages,customer-proof}.test.mjs \
             cloudflare/admin-auth/test/*.js cloudflare/private-files/test/*.mjs \
             workers/email-otp/test/*.mjs functions/test/*.js "$GITHUB_WORKSPACE/scripts/check-combined-auth.mjs"
       - name: Run combined rules in the emulator
