@@ -92,6 +92,8 @@ jobs:
         run: npm run test:rules
       - name: Test Spark-compatible Admin Worker
         run: npm run test:admin-auth
+      - name: Verify session changes and failed cloud reads
+        run: node --test tests/session-safety.test.mjs tests/auth-pages.test.mjs tests/customer-proof.test.mjs
       - name: Validate Admin authentication safeguards
         run: node scripts/validate-admin-auth.mjs
       - name: Test Admin authorization policy

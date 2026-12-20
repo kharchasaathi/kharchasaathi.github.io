@@ -2,7 +2,28 @@
 
 This is an isolated review above #124. Production remains on hold. The candidate changes the trust boundary. No identity, secret, binding, custom claim, account or permission has been provisioned.
 
-## Required decision
+## No. 10 · 20 December 2026 · APPROVAL_REQUIRED
+
+This draft reconciles the earlier #128 proposal with #124 at f682dda. The main source allowed the owner to write root profile fields. A future deadline on its own cannot establish who authorized it. Live rule history and legacy record provenance remain unverified.
+
+### Customer decision
+
+* New customer signup writes the profile and a minimal top-level `_customerAccess/{uid}` record in one atomic transaction. Both require matching server timestamps. The sole client creation case is `kind=trial` with `start` during that UID's first profile creation. No client can edit, delete, backfill, extend or grant paid access. Restricted enrollment creates no trial. The existing callable source uses create-only transactions for the same pair, with no assumption it runs on Spark.
+* For existing accounts, review independent signup or purchase history privately. Before rollout, each entitled customer needs an approved matching access record. Timestamp trials retain the exact original Timestamp as `start` and 14 days. Numeric legacy trials use `kind=legacyTrial` and the exact approved integer `trialEndsAt` in `end`. Active paid accounts use `kind=paid` and the independently verified `subscriptionEndsAt` in `end`. All numeric deadlines use epoch milliseconds. No plan renewal, data reset or date changes are part of this review.
+* An existing profile without a matching proof will lose business writes under this draft. Do not deploy until every valid account is covered. Keep verified owner read access for export. The UI routes an unconfirmed customer to the subscription page, which depends on the separate #127 work. The Rules gate new writes, including deletes, independently of the browser clock. Active admin grants remain separate. This is not a lock on local UI, downloaded copies or reads.
+* The new top-level collection must be absent or proven trusted before initial use. Confirm the actual deployed Rules deny untrusted access to it and to grants. Reconcile Auth UIDs without root profiles and any orphan records. Do not provision or infer a fresh trial for them during rollout. A missing root and missing proof look like a new account to the application. Do not enable until that inventory is reconciled.
+
+### Private review before any change
+
+No production records were accessed. Use a read-only, authorized projection locally outside the repository. Do not export business data, credentials, UIDs or emails. Keep one JSON object per line with only the present fields among `accountType, subscriptionExempt, subscriptionActive, plan, trialStartedAt, trialEndsAt, subscriptionEndsAt`. Represent timestamp anchors as objects with integer seconds and nanoseconds. Preserve numeric values unchanged. Run `node scripts/entitlement-inventory.mjs < /private/path/redacted.ndjson` locally. The offline helper prints counts only. It cannot prove provenance, match identities or authorize writes. Invalid, missing, inconsistent and unverified cases require review. Never approve a batch from a count. No backfill or production credentials in this PR.
+
+### Usage and operational limits
+
+* One extra access write per new trial and one proof read for an eligible customer dashboard entry. A business write can consult the profile, proof and an admin grant. Budget dependent reads even on denials. Check access-call limits for multi-write transactions and large resets. Review actual [usage and quotas](https://firebase.google.com/docs/firestore/quotas) and [Rules billing](https://firebase.google.com/docs/firestore/pricing) before deciding.
+* One active admin tab for 8 hours with an initial grant and one renewal every minute uses about 480 writes before foreground events or retries. A 24-hour tab is about 1,440. Multiply by concurrent tabs. These are estimates against the Firestore free allowance of 20,000 writes and 50,000 reads per day, shared with normal application traffic. Worker, KV and Auth limits also apply. No actual headroom or charges were measured.
+* Keep #128 draft. Before approval verify freeze and recovery procedures, locked signup and legacy write paths, read-only reconciliation, issuer isolation and complete consumer support. No unreviewed privilege changes, no live writes. If the writer is declined, keep rollout on hold and evaluate a trusted backend separately.
+
+## Admin writer decision
 
 The owner must approve or decline the proposed writer and the additional Firestore read and write usage. The alternative is to hold release pending an approved trusted server that can issue equivalent short grants. Do not enable direct customer ownership of grant records. Do not give a service account unrestricted database rights for this purpose.
 

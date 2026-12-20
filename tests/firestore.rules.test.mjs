@@ -36,7 +36,7 @@ test("unauthenticated clients cannot read or write user data", async () => {
 
 test("a user can access their own profile and module snapshots", async () => {
   const db = signedIn("accountA");
-  await assertSucceeds(setDoc(doc(db, "users/accountA"), initial("accountA")));
+  await assertSucceeds(signup(db,"accountA"));
   await assertSucceeds(setDoc(doc(db, "users/accountA/data/stock"), { value: [] }));
   await assertSucceeds(getDoc(doc(db, "users/accountA/data/stock")));
 });
@@ -92,6 +92,14 @@ function signedIn(uid, extra={}) {
 function initial(uid) {
   return {email:uid+"@example.test",createdAt:serverTimestamp(),businessSetupRequired:true,trialStartedAt:serverTimestamp()};
 }
+function addTrial(batch,db,id,profile=initial(id),proof={kind:"trial",start:serverTimestamp()}) {
+  batch.set(doc(db,"users/"+id),profile);
+  batch.set(doc(db,"_customerAccess/"+id),proof);
+  return batch;
+}
+function signup(db,id,profile,proof) {
+  return addTrial(writeBatch(db),db,id,profile,proof).commit();
+}
 const protectedFields = {
   plan:"paid",subscriptionActive:true,subscriptionEndsAt:Date.now()+86400000,
   accountType:"admin",subscriptionExempt:true,adminActivatedAt:1,adminAccessSource:"browser",
@@ -102,12 +110,12 @@ const protectedFields = {
 
 test("verified initialization is time-bound, independent of browser clocks and immutable",async()=>{
   const id="trial",db=signedIn(id),ref=doc(db,"users/"+id);
-  await assertFails(setDoc(doc(signedIn(id,{email_verified:false}),"users/"+id),initial(id)));
+  await assertFails(signup(signedIn(id,{email_verified:false}),id));
   for(const extra of [{email:"other@example.test"},{businessSetupRequired:false},{createdAt:null},
       {trialStartedAt:Date.now()},{trialStartedAt:Timestamp.fromMillis(4102444800000)},...Object.entries(protectedFields).map(([k,v])=>({[k]:v}))]){
-    await assertFails(setDoc(ref,{...initial(id),...extra}));
+    await assertFails(signup(db,id,{...initial(id),...extra}));
   }
-  await assertSucceeds(setDoc(ref,initial(id)));
+  await assertSucceeds(signup(db,id));
   const original=(await getDoc(ref)).data();
   assert.ok(original.trialStartedAt.isEqual(original.createdAt));
   for(const [k,v] of Object.entries({...protectedFields,createdAt:serverTimestamp(),email:"new@example.test",trialStartedAt:serverTimestamp()})){
@@ -122,7 +130,7 @@ test("verified initialization is time-bound, independent of browser clocks and i
 
 test("legitimate onboarding, provider linking and retry cannot reset a trial",async()=>{
   const id="onboard",db=signedIn(id),ref=doc(db,"users/"+id);
-  const init=()=>runTransaction(db,async tx=>{if(!(await tx.get(ref)).exists())tx.set(ref,initial(id));});
+  const init=()=>runTransaction(db,async tx=>{if(!(await tx.get(ref)).exists())addTrial(tx,db,id);});
   await Promise.all([init(),init()]);
   const before=(await getDoc(ref)).data();
   assert.ok(before.trialStartedAt.isEqual(before.createdAt));
@@ -134,7 +142,7 @@ test("legitimate onboarding, provider linking and retry cannot reset a trial",as
   await init();
   assert.ok((await getDoc(ref)).data().trialStartedAt.isEqual(before.trialStartedAt));
   const phone=signedIn("phone",{email_verified:false,phoneVerified:true});
-  await assertSucceeds(setDoc(doc(phone,"users/phone"),initial("phone")));
+  await assertSucceeds(signup(phone,"phone"));
   const restricted=initial("enrolled"); delete restricted.trialStartedAt;
   const admin=doc(signedIn("enrolled"),"users/enrolled");
   await assertSucceeds(setDoc(admin,restricted));
@@ -154,7 +162,7 @@ test("legacy numeric dates and trusted fields survive onboarding and partial upd
 
 test("cross-UID queries, deletes and batch writes fail across every active namespace",async()=>{
   const a=signedIn("owner"),b=signedIn("other");
-  await setDoc(doc(a,"users/owner"),initial("owner"));
+  await signup(a,"owner");
   for(const path of ["data/creditBookEntries","settings/businessProfile","ledger/current","ledgerPostings/p1","resetArchives/r1/ledger/today"]){
     const relative="users/owner/"+path;
     const own=doc(a,relative),other=doc(b,relative);
@@ -193,7 +201,14 @@ test("server time gates business writes, with owner export retained after expiry
   for(const [index,[fields,allowed]] of profileCases.entries()){
     const uid="expiry"+index;
     await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),"users/"+uid),fields));
+    // Root fields alone never authorize access, even with stale admin claims.
     const db=signedIn(uid,{admin:true,adminEmail:uid+"@example.test"});
+    const testWrite=doc(db,"users/"+uid+"/data/sales");
+    await assertFails(setDoc(testWrite,{value:[]}));
+    const review = fields.plan==="free_trial" ? {kind:"legacyTrial",end:fields.trialEndsAt}
+      : fields.trialStartedAt ? {kind:"trial",start:fields.trialStartedAt}
+      : {kind:"paid",end:fields.subscriptionEndsAt??0};
+    await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),"_customerAccess/"+uid),review));
     const ref=doc(db,"users/"+uid+"/data/sales");
     await assertSucceeds(getDoc(ref));
     await (allowed?assertSucceeds:assertFails)(setDoc(ref,{value:[]}));
@@ -211,7 +226,7 @@ test("only the isolated writer can issue short session-bound grants for owner bu
   await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),"users/"+uid),{accountType:"admin"}));
   await assertFails(setDoc(doc(who(),path),fields));
   await assertFails(setDoc(doc(who({admin:true}),path),fields));
-  await assertFails(setDoc(doc(writer,"users/writer"),initial("writer")));
+  await assertFails(signup(writer,"writer"));
   await assertFails(setDoc(doc(writer,business),{v:1}));
   await assertFails(setDoc(doc(writer,path),{...fields,role:"admin"}));
   await assertFails(setDoc(doc(writer,path),{...fields,checkedAt:Timestamp.fromMillis(4102444800000)}));
@@ -231,4 +246,53 @@ test("only the isolated writer can issue short session-bound grants for owner bu
   }));
   await assertFails(updateDoc(doc(who(),business),{v:2}));
   await assertSucceeds(getDoc(doc(who(),business)));
+});
+
+test("only atomic first signup creates trial access, with immutable server time and no paid flags",async()=>{
+  const uid="newProof", db=signedIn(uid), root=doc(db,"users/"+uid);
+  const access=doc(db,"_customerAccess/"+uid);
+  const proof={kind:"trial",start:serverTimestamp()};
+  await assertFails(setDoc(root,initial(uid)));
+  await assertFails(setDoc(access,proof));
+  for (const extra of [{kind:"paid"},{end:4102444800000},{start:Timestamp.fromMillis(1)},{kind:"legacyTrial"}]){
+    await assertFails(signup(db,uid,initial(uid),{...proof,...extra}));
+  }
+  assert.equal((await getDoc(root)).exists(),false);
+  await assertSucceeds(signup(db,uid));
+  const start=(await getDoc(access)).data().start;
+  assert.ok(start.isEqual((await getDoc(root)).data().trialStartedAt));
+  await assertFails(updateDoc(access,{start:serverTimestamp()}));
+  await assertFails(deleteDoc(access));
+  await assertFails(getDocs(collection(db,"_customerAccess")));
+  for(const other of [signedIn("different"),signedIn(uid,{email_verified:false}),signedIn("writer",{ksLeaseWriter:true})]){
+    await assertFails(getDoc(doc(other,access.path)));
+    await assertFails(setDoc(doc(other,access.path),proof));
+  }
+});
+
+test("a previously writable profile cannot self-approve or borrow a review, including in a batch",async()=>{
+  const uid="oldPaid", db=signedIn(uid), end=Date.now()+86400000;
+  const proof=doc(db,"_customerAccess/"+uid), sale=doc(db,"users/"+uid+"/data/sales");
+  const seed=(key,value)=>env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),key),value));
+  const paid={kind:"paid",end};
+  await seed("users/"+uid,{plan:"paid",subscriptionActive:true,subscriptionEndsAt:end});
+  await seed("_customerAccess/different",paid);
+  await assertSucceeds(getDoc(sale));
+  await assertFails(setDoc(sale,{value:1}));
+  for(const record of [paid,{kind:"trial",start:serverTimestamp()}]){
+    await assertFails(setDoc(proof,record));
+    const batch=writeBatch(db);
+    batch.set(proof,record); batch.set(sale,{value:1});
+    await assertFails(batch.commit());
+  }
+  for(const bad of [{...paid,end:end+1},{kind:"legacyTrial",end},{kind:"paid",end:String(end)}]){
+    await seed(proof.path,bad);
+    await assertFails(setDoc(sale,{value:2}));
+  }
+  await seed(proof.path,paid);
+  await assertSucceeds(setDoc(sale,{value:3}));
+  await env.withSecurityRulesDisabled(ctx=>deleteDoc(doc(ctx.firestore(),proof.path)));
+  await assertFails(updateDoc(sale,{value:4}));
+  await assertFails(deleteDoc(sale));
+  assert.equal((await getDoc(sale)).data().value,3);
 });

@@ -511,6 +511,16 @@ body{
            CUSTOMER FREE TRIAL
         ====================== */
 
+        async function openCustomerDashboard(){
+          const proof = await window.db.collection("_customerAccess").doc(user.uid).get({source:"server"});
+          if (window.auth?.currentUser !== user) return;
+          if (!proof.exists || proof.metadata?.fromCache || proof.metadata?.hasPendingWrites ||
+              !window.ksCustomerWriteReady(data, proof.data(), Date.now())) {
+            blockAccess("Account access needs verification. Please contact support.", SUBSCRIBE_PAGE);
+            return;
+          }
+          allowAccess(user);
+        }
         const trialEnd = window.ksTrialEnd(data);
         if(trialEnd !== null){
           const expired = (!trialEnd || now >= trialEnd);
@@ -521,7 +531,7 @@ body{
             );
             return;
           }
-          allowAccess(user);
+          await openCustomerDashboard();
           return;
         }
 
@@ -542,7 +552,7 @@ body{
             return;
           }
 
-          allowAccess(user);
+          await openCustomerDashboard();
           return;
         }
 
@@ -556,7 +566,7 @@ body{
         );
 
       }catch(err){
-
+        if (window.auth?.currentUser !== user) return;
         console.error(
           "Access validation failed:",
           err

@@ -1,5 +1,21 @@
 # KharchaSaathi — Phase 01 Deployment & Rollback Plan
 
+## Current release hold · 19 December 2026
+
+Main hosting at the last refresh used `eba9b7f2284316efd7f2a31b3533806bf16a2afe`. Check live Rules release ID, source, application location, DNS and deployed service versions before any change. The #124 draft protects root fields and the #128 proposal gates direct business writes. Do not deploy either alone. Missing legacy provenance and an unapproved writer remain blockers.
+
+1. Review active profiles by field shape, including admin, trial, expired, verified phone and paid records. Preserve original UIDs, dates and recovery evidence. No migration or edits without separate approval.
+2. Inspect the [grant proposal](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/128), project permissions and extra read and write usage. Rehearse removal, outage, old clients, pending offline writes and rollback. Keep privileged actions on a new live decision.
+3. Prepare the final compatible branch and test that exact head with branch protection. #131 uses pinned component snapshots and cannot authorize release. Check main triggers for both Firebase Hosting and Firestore Rules. Avoid releasing the client and Rules in incompatible order. Require a coordinated owner-approved cutover with a tested rollback and controlled accounts.
+4. Verify the active Rules release, Worker version, allowed route, KV binding, hosting SHA, service worker and user journeys separately. If the transition fails, pause incompatible writes and restore the last approved protected version. Do not reinstate owner-editable entitlement fields. No destructive recovery, secret rotation or JioMart work without separate authorization.
+
+No approval or deployment is recorded here. Earlier unchecked steps below describe the original plan. Use the [checklist](PHASE01_EXECUTION_CHECKLIST.md) to find current implementation evidence.
+
+---
+
+## Historical record retained below
+
+
 Updated: 2026-12-19
 Branch: feat/phase01-spark-admin-lifetime-access
 Related PR: #124 (OPEN, DRAFT; NOT READY TO MERGE)

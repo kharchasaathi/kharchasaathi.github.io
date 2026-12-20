@@ -39,9 +39,10 @@ if (!firebase.apps.length){
 }
 
 const auth = firebase.auth();
-const db   = firebase.firestore();
-
 window.auth = auth;
+// The recovery form loads only the Firebase App and Auth SDKs.
+if(location.pathname==="/reset-password.html")return;
+const db   = firebase.firestore();
 window.db   = db;
 
 // One-time retirement of legacy browser-side application data.
@@ -95,6 +96,22 @@ window.ksTrialEnd = function(data) {
   return Number.isFinite(start) ? start + TRIAL_MS : null;
 };
 
+// Display guard only. Firestore Rules enforce the independent record and time.
+window.ksCustomerWriteReady = function(data, proof, now) {
+  if (!proof || data.accountType === "admin" ||
+      ("subscriptionExempt" in data && data.subscriptionExempt !== false)) return false;
+  const paid = "subscriptionActive" in data ? data.subscriptionActive : false;
+  if (proof.kind === "trial") {
+    const start = data.trialStartedAt;
+    return data.plan == null && paid === false && start?.isEqual?.(proof.start) === true &&
+      start.toMillis() <= now && now < start.toMillis() + TRIAL_MS;
+  }
+  if (!Number.isSafeInteger(proof.end) || now >= proof.end) return false;
+  return proof.kind === "paid"
+    ? paid === true && data.plan !== "free_trial" && data.subscriptionEndsAt === proof.end
+    : proof.kind === "legacyTrial" && paid === false && data.plan === "free_trial" && data.trialEndsAt === proof.end;
+};
+
 async function ensureUserDoc(user, restricted = false){
   if(!user?.uid || auth.currentUser?.uid !== user.uid) throw new Error("Account changed.");
   const ref = db.collection("users").doc(user.uid);
@@ -109,6 +126,11 @@ async function ensureUserDoc(user, restricted = false){
     };
     if(!restricted) accountData.trialStartedAt = firebase.firestore.FieldValue.serverTimestamp();
     tx.set(ref,accountData);
+    if (!restricted) {
+      tx.set(db.collection("_customerAccess").doc(user.uid), {
+        kind:"trial", start:accountData.trialStartedAt
+      });
+    }
   });
 }
 // An enrolled Admin gets no trial and no client assertion of authority.
@@ -118,23 +140,20 @@ window.ksEnsureRestrictedProfile = user => ensureUserDoc(user, true);
 CLOUD LOAD
 =========================================================== */
 
+let sessionEpoch=0;
 async function cloudLoad(key){
+  const epoch=sessionEpoch;
   const user = auth.currentUser;
   if(!user) return null;
 
-  try{
-    const snap = await db
-      .collection("users")
-      .doc(user.uid)
-      .collection("data")
-      .doc(key)
-      .get();
-
-    return snap.exists ? snap.data().value : null;
-  }catch(e){
-    console.warn("Cloud load failed:",key,e);
-    return null;
-  }
+  const snap=await db.collection("users").doc(user.uid)
+    .collection("data").doc(key).get({source:"server"});
+  if(epoch!==sessionEpoch || auth.currentUser?.uid!==user.uid) throw Error("Account changed.");
+  if(snap.metadata?.fromCache || snap.metadata?.hasPendingWrites) throw Error("Sync incomplete.");
+  if(!snap.exists) return null;
+  const data=snap.data();
+  if(!data || !Object.prototype.hasOwnProperty.call(data,"value")) throw Error("Unreadable record.");
+  return data.value;
 }
 window.cloudLoad = cloudLoad;
 
@@ -162,6 +181,7 @@ function cloudSaveDebounced(key,value){
     try{
       // Re-check the lock when the debounce fires, not only when scheduled.
       if(window.__cloudResetInProgress) return;
+      if(!window.__cloudReady) return;
       // A debounce created under one session must never write after the
       // browser has authenticated a different UID.
       if(auth.currentUser?.uid !== user.uid) return;
@@ -211,6 +231,7 @@ FULL CLOUD PULL
 async function cloudPullAll(){
 
   if(window.__cloudPulled) return;
+  const epoch=sessionEpoch;
   const pullUser = auth.currentUser;
   if(!pullUser) return;
 
@@ -225,7 +246,7 @@ async function cloudPullAll(){
 
   // Discard a response if the active Firebase account changed while the
   // Firestore reads were in flight.
-  if(auth.currentUser?.uid !== pullUser.uid) return;
+  if(epoch!==sessionEpoch || auth.currentUser?.uid !== pullUser.uid) return;
 
   const [
     types,stock,sales,wanting,
@@ -289,6 +310,7 @@ AUTH STATE HANDLER
 =========================================================== */
 
 auth.onAuthStateChanged(async user=>{
+  const epoch=++sessionEpoch;
 
   const p = currentPath();
   const previous = window.__currentUser;
@@ -338,8 +360,33 @@ auth.onAuthStateChanged(async user=>{
     window.__cloudPulled = false;
     window.__cloudReady  = false;
 
-    await cloudPullAll();
-    if(auth.currentUser?.uid !== user.uid) return;
+    try {
+      await cloudPullAll();
+    } catch {
+      if(epoch!==sessionEpoch || auth.currentUser?.uid!==user.uid) return;
+      window.__cloudReady=false;
+      window.__cloudPulled=false;
+      window.dispatchEvent(new Event("cloud-load-failed"));
+      if(typeof document!=="undefined" && (PROTECTED.includes(p) || AUTH_PAGES.includes(p))){
+        const main=document.createElement("main");
+        main.setAttribute("role","alert");
+        main.style.cssText="max-width:32rem;margin:12vh auto;padding:24px;font:1rem/1.5 system-ui";
+        const title=document.createElement("h1");
+        title.textContent="Records unavailable";
+        const text=document.createElement("p");
+        text.textContent="Some records could not be verified. Reconnect and retry before entering new transactions.";
+        const retry=document.createElement("button");
+        retry.textContent="Retry sync";
+        retry.onclick=()=>location.reload();
+        const exit=document.createElement("button");
+        exit.textContent="Sign out";
+        exit.onclick=()=>window.fsLogout();
+        main.append(title,text,retry,exit);
+        document.body.replaceChildren(main);
+      }
+      return;
+    }
+    if(epoch!==sessionEpoch || auth.currentUser?.uid !== user.uid) return;
 
     window.dispatchEvent(new Event("firebase-auth-ready"));
 

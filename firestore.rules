@@ -9,7 +9,7 @@ service cloud.firestore {
       return request.auth.token.get("email_verified", false) == true
           || request.auth.token.get("phoneVerified", false) == true;
     }
-    function initialProfile() {
+    function initialProfile(uid) {
       let d = request.resource.data;
       // Server timestamp transforms resolve to request.time. The optional trial
       // anchor can only be set once, on create. Omitting it grants no plan.
@@ -19,7 +19,9 @@ service cloud.firestore {
         && d.email is string && d.email == request.auth.token.email
         && d.businessSetupRequired == true
         && d.createdAt == request.time
-        && d.get("trialStartedAt", request.time) == request.time;
+        && (!("trialStartedAt" in d) || (d.trialStartedAt == request.time
+            && !exists(/databases/$(database)/documents/_customerAccess/$(uid))
+            && getAfter(/databases/$(database)/documents/_customerAccess/$(uid)).data.start == request.time));
     }
     function finishSetup() {
       let d = request.resource.data;
@@ -27,18 +29,35 @@ service cloud.firestore {
         && d.diff(resource.data).affectedKeys().hasOnly(["businessSetupRequired","businessSetupCompletedAt"])
         && d.businessSetupRequired == false && d.businessSetupCompletedAt == request.time;
     }
-    function currentCustomer(d) {
+    // Legacy profile fields were owner-writable. Only independently reviewed
+    // deadlines or an atomic first signup can authorize customer writes.
+    function currentCustomer(d, proof) {
       let plan = d.get("plan", null);
       let start = d.get("trialStartedAt", null);
-      let end = d.get("trialEndsAt", null);
-      let renewal = d.get("subscriptionEndsAt", null);
       let paid = d.get("subscriptionActive", false);
-      return d.get("accountType", "") != "admin" && (
-        (plan == "free_trial" && end is int && request.time.toMillis() < end)
-        || (plan == null && paid == false && start is timestamp && start <= request.time
-            && request.time < start + duration.value(14, "d"))
-        || (plan != "free_trial" && paid == true && renewal is int && request.time.toMillis() < renewal)
+      let end = proof.get("end", null);
+      return d.get("accountType", "") != "admin" && d.get("subscriptionExempt", false) == false && (
+        (proof.kind == "trial" && plan == null && paid == false
+          && start is timestamp && start == proof.start && start <= request.time
+          && request.time < start + duration.value(14, "d"))
+        || (end is int && end <= 9007199254740991 && request.time.toMillis() < end && (
+          (proof.kind == "legacyTrial" && plan == "free_trial" && paid == false
+            && d.trialEndsAt is int && end == d.trialEndsAt)
+          || (proof.kind == "paid" && plan != "free_trial" && paid == true
+            && d.subscriptionEndsAt is int && end == d.subscriptionEndsAt)
+        ))
       );
+    }
+    match /_customerAccess/{uid} {
+      allow get: if own(uid) && verified();
+      // Never attach a new trial to an existing profile, even on a retry.
+      allow create: if own(uid) && verified()
+          && request.resource.data.keys().hasOnly(["kind","start"])
+          && request.resource.data.kind == "trial"
+          && request.resource.data.start == request.time
+          && !exists(/databases/$(database)/documents/users/$(uid))
+          && getAfter(/databases/$(database)/documents/users/$(uid)).data.trialStartedAt == request.time;
+      allow update, delete, list: if false;
     }
     function currentGrant(uid) {
       let grant = get(/databases/$(database)/documents/_accessGrants/$(uid)).data;
@@ -50,7 +69,11 @@ service cloud.firestore {
     }
     function writable(uid) {
       let profile = /databases/$(database)/documents/users/$(uid);
-      return exists(profile) && (currentCustomer(get(profile).data) || currentGrant(uid));
+      let access = /databases/$(database)/documents/_customerAccess/$(uid);
+      return exists(profile) && (
+        (exists(access) && currentCustomer(get(profile).data, get(access).data))
+        || currentGrant(uid)
+      );
     }
     // This service identity may write only a short business-write grant.
     // No grant permits privileged API access or access to another user's records.
@@ -66,7 +89,7 @@ service cloud.firestore {
     }
     match /users/{userId} {
       allow get: if own(userId);
-      allow create: if own(userId) && initialProfile();
+      allow create: if own(userId) && initialProfile(userId);
       allow update: if own(userId) && finishSetup();
       allow list, delete: if false;
     }

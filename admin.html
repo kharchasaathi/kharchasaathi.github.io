@@ -57,13 +57,17 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
  const message=(text,type="")=>{$("msg").textContent=text;$("msg").className=type};
  const normalize=s=>String(s||"").trim().toLowerCase();
  const adminApi="/api/admin-auth";
+ const signOutIfCurrent=async user=>{
+  if(user && auth.currentUser===user)try{await auth.signOut();}catch(_){}
+ };
  const authorizeAdmin=async user=>{
   const token=await user.getIdToken(true);
-  const response=await fetch(adminApi+"/authorize",{method:"POST",headers:{Authorization:"Bearer "+token}});
+  const response=await fetch(adminApi+"/authorize",{method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(12000),headers:{Authorization:"Bearer "+token}});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok||data.admin!==true||data.lifetimeFree!==true)throw new Error(data.error||"Your email is not on the Admin allowlist.");
+  if(!response.ok||data.admin!==true||data.lifetimeFree!==true||data.entitlementSource!=="live-admin-allowlist")throw new Error(data.error||"Your email is not on the Admin allowlist.");
   if(data.uid!==user.uid || auth.currentUser?.uid!==user.uid)throw new Error("Account changed. Sign in again.");
   await window.ksEnsureRestrictedProfile(user);
+  if(auth.currentUser!==user)throw new Error("Account changed. Sign in again.");
   return data;
  };
  let approvedEmail="",googleUser=null;
@@ -72,7 +76,7 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   if(!approvedEmail){message("Enter your Admin email.","error");return}
   $("checkBtn").disabled=true;message("Checking invitation…");
   try{
-   const response=await fetch(adminApi+"/invitation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:approvedEmail})});
+   const response=await fetch(adminApi+"/invitation",{method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(12000),headers:{"Content-Type":"application/json"},body:JSON.stringify({email:approvedEmail})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok||result.eligible!==true){message(result.message||result.error||"Your email is not on the Admin allowlist. Contact the owner.","error");return}
    $("loginEmail").value=approvedEmail;show("googlePanel");message("Invitation confirmed. Verify the matching Google account.","success");
@@ -85,9 +89,9 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
    const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({login_hint:approvedEmail,prompt:"select_account"});
    const result=await auth.signInWithPopup(provider);googleUser=result.user;
    await googleUser.reload();
-   if(normalize(googleUser.email)!==approvedEmail||!googleUser.emailVerified)throw new Error("The verified Google account must exactly match the approved Admin email.");
+   if(auth.currentUser!==googleUser || normalize(googleUser.email)!==approvedEmail||!googleUser.emailVerified)throw new Error("The verified Google account must exactly match the approved Admin email.");
    $("loginEmail").value=approvedEmail;show("passwordPanel");message("Google email verified. Create your personal password.","success");
-  }catch(e){try{await auth.signOut()}catch(_){}window.__ksAdminEnrollmentPending=false;googleUser=null;message(e.message||"Google verification failed.","error")}
+  }catch(e){await signOutIfCurrent(googleUser);window.__ksAdminEnrollmentPending=false;googleUser=null;message(e.message||"Google verification failed.","error")}
   finally{$("googleBtn").disabled=false}
  };
  $("createBtn").onclick=async()=>{
@@ -104,21 +108,22 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
    await authorizeAdmin(googleUser);
    window.__ksAdminEnrollmentPending=false;
    message("Admin account created successfully. Redirecting…","success");
-   setTimeout(()=>location.href="/tools/business-dashboard.html",700);
+   setTimeout(()=>{if(auth.currentUser===googleUser)location.href="/tools/business-dashboard.html";},700);
   }catch(e){message(e.code==="auth/provider-already-linked"?"A password is already linked. Use Admin login or Forgot password.":(e.message||"Could not create Admin account."),"error")}
-  finally{$("createBtn").disabled=false}
+  finally{$("createBtn").disabled=false;$("newPassword").value="";$("confirmPassword").value="";}
  };
  $("loginBtn").onclick=async()=>{
   const email=normalize($("loginEmail").value),password=$("loginPassword").value;
   if(!email||!password){message("Enter your email and password.","error");return}
   $("loginBtn").disabled=true;window.__ksAdminEnrollmentPending=true;message("Signing in…");
+  let candidate;
   try{
    const result=await auth.signInWithEmailAndPassword(email,password);
-   try{await authorizeAdmin(result.user)}
-   catch(error){await auth.signOut();throw error}
+   candidate=result.user;
+   await authorizeAdmin(candidate);
    location.href="/tools/business-dashboard.html";
-  }catch(e){try{await auth.signOut()}catch(_){}window.__ksAdminEnrollmentPending=false;message(e.message||"Admin login failed.","error")}
-  finally{$("loginBtn").disabled=false}
+  }catch(e){await signOutIfCurrent(candidate);window.__ksAdminEnrollmentPending=false;message("Admin access could not be verified. Check your sign-in details or contact the owner.","error")}
+  finally{$("loginBtn").disabled=false;$("loginPassword").value="";}
  };
  $("showLoginBtn").onclick=()=>{
   $("loginEmail").value=normalize($("inviteEmail").value)||$("loginEmail").value;
@@ -134,8 +139,12 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
  $("forgotLink").onclick=async e=>{
   e.preventDefault();const email=normalize($("loginEmail").value);
   if(!email){message("Enter your Admin email first.","error");return}
-  try{await auth.sendPasswordResetEmail(email,{url:location.origin+"/admin.html",handleCodeInApp:false});message("If this address has an account, a password reset link has been sent.","success")}
-  catch(e){message("If this address has an account, a password reset link will be sent. Please check your inbox and spam folder.","success")}
+  const note="If this address has an account, check your inbox and spam folder for a reset link.";
+  try{await auth.sendPasswordResetEmail(email,{url:location.origin+"/admin.html",handleCodeInApp:false});message(note,"success")}
+  catch(e){
+   if(["auth/user-not-found","auth/user-disabled"].includes(e.code))message(note,"success");
+   else message("Unable to request a reset. Check your connection and try again later.","error");
+  }
  };
  $("inviteEmail").addEventListener("keydown",e=>{if(e.key==="Enter")$("checkBtn").click()});
  show("checkPanel");

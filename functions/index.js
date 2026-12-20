@@ -227,8 +227,12 @@ async function storeVerification(user, fields) {
   await db.runTransaction(async tx => {
     const current = await tx.get(ref);
     if (current.exists) tx.update(ref, fields);
-    else tx.create(ref, {email:user.email, createdAt:FieldValue.serverTimestamp(),
-      businessSetupRequired:true,trialStartedAt:FieldValue.serverTimestamp(), ...fields});
+    else {
+      const start = FieldValue.serverTimestamp();
+      tx.create(ref, {email:user.email, createdAt:start,
+        businessSetupRequired:true,trialStartedAt:start, ...fields});
+      tx.create(db.collection("_customerAccess").doc(user.uid), {kind:"trial",start});
+    }
   });
 }
 

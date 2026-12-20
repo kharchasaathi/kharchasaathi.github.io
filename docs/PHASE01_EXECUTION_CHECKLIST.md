@@ -1,5 +1,73 @@
 # PHASE 01 — EXECUTION CHECKLIST (GitHub vs Owner Console)
 
+## Current task register · 20 December 2026 · v4.2
+
+P0 release hold. The scope stays at 32 numbered items. The earlier snapshot counted 24. Items 11, 12 and 13 now have branch-level implementation and test evidence. No. 29 brings the 19 December count of 27 to **28 scoped items verified, 4 open**. No. 10 still requires a decision, No. 30 needs authorized setup, and Nos. 31–32 are blocked by prerequisites. The count includes prior audits, screenshots and the documented HOLD decision. It is not a release percentage. No. 25 is a historical capture, with exact deployed revision verification carried by No. 32.
+
+Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PHASE_TRACKER.md). No new draft in this register has been merged, deployed or verified against a production account. A completed audit does not complete its remediation. For legacy historical details see the dated sections below. All rows are P0. Owner actions are grouped last.
+
+### GitHub and isolated testing
+
+| No. | Item | Status for the stated scope | Dependencies, evidence and remaining acceptance |
+|---|---|---|---|
+| 1 | Baseline and PR #124 audit | DONE | #121 and #122 closed Phase 00. Refresh main and all heads before each release review. |
+| 2 | Firebase project configuration | DONE | No. 1. Source points to kharchasaathi-main. Preserve Spark and the manual-only staging configuration. |
+| 3 | Firestore source review | DONE | No. 2. Original owner-writable root and unrestricted subcollection access mapped. Production release ID remains with No. 32. |
+| 4 | UID isolation and default deny | DONE | No. 3. #124 and #128 emulator cases cover reads, updates, deletes, queries, cross-UID batches and protected server paths. |
+| 5 | Admin registration and linking | DONE | #124 Google invitation and credential link retain the UID in the simulated lifecycle test. Real account checks in No. 32. |
+| 6 | Returning admin and reset | DONE | No. 5. #124 tests recovery, provider errors and stale responses. Validate inbox and account recovery live in No. 32. |
+| 7 | Trial policy and development bypass | DONE | #124 removes the dashboard bypass. Existing 14-day anchors, legacy numeric dates and paid checks preserved. No. 10 controls release. |
+| 8 | Firebase Functions inventory | DONE | Source includes invitation and activation, six OTP callables and seven file operations. No deployment presumed on Spark. |
+| 9 | Profile field ownership | DONE | Nos. 3, 8. Creation checks email, request time and setup state. Updates restrict affected keys. Admin, trial extension and entitlement metadata denied. |
+| 10 | Trusted entitlement authority | APPROVAL_REQUIRED | No. 9. #124 constrains the server-time trial anchor. #128 gates direct business writes and preserves verified owner export. Validate legacy field provenance and approve or reject the separate issuer, usage and rollback design before adoption. |
+| 11 | Rules changes and emulator | TESTED | No. 10 candidate contract. #124 passed 10 tests and #128 passed 12 including those 10. Approved production Rules and compatibility are separate gates. |
+| 12 | Legacy custom-claim compatibility | TESTED | Nos. 5, 8. Current Worker decision supersedes cached role flags for elevated Functions. Historical claims do not confer access. No Functions deployment assumed. |
+| 13 | Privileged endpoint authorization | TESTED | Nos. 8, 12. Four protected paths, wrong UID, expired token, current-account state, KV removal, outage and bodyless requests covered. #130 covers the legacy file identity boundary. Live enforcement remains in No. 32. |
+| 14 | Auth lifecycle audit | DONE | #124 tests Auth-only password reset initialization, generic errors, delayed reads, account changes, failed pulls and stale ledger dates. #131 tests the combined signup claim. |
+| 15 | App Check client audit | DONE | No. 2. See No. 29 for the app match and provider status. Keep monitoring. |
+| 16 | App Check and API abuse review | DONE | Nos. 8, 15. Public invitation limit and provider configuration gates documented. Functions enforcement and real abuse protection remain unverified. |
+| 17 | Dynamic HTML audit | DONE | Historical sink inventory below. Recheck new code and generated reports before release. |
+| 18 | XSS fixes and regression | TESTED | No. 17. Business validation covers service, sales, stock, Wanting and delegated data attributes. No claim of exhaustive coverage. |
+| 19 | URL, DOM and postMessage review | DONE | No. 17. #130 checks signed storage paths, hosts, expiry and redirects. Verify actual provider links and report rendering before launch. |
+| 20 | Full history scan and triage | TESTED | #124 two-pass Gitleaks gate. 18 Web-config occurrences plus two test-generation occurrences, exactly fingerprinted. Any new or duplicate finding or scanner failure stops the check. Revisit key restrictions at release. |
+| 21 | Actions permission review | DONE | #124 test jobs use read-only access and pinned actions. Production deploy jobs need separate approved hardening. No protection bypass. |
+| 22 | Regression and CI review | TESTED | #124 and #131 tested snapshots in the matrix. Pin changes again for a new release candidate. |
+| 23 | Merge readiness review | DONE | No. 22. Decision HOLD pending No. 10 and Nos. 30–32. Keep #95, #96 and #123 as evidence. Avoid bulk merges. |
+| 24 | Rollout and rollback plan | DONE | No. 23. See [release plan](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md). This is a plan only. |
+
+### Console evidence and live gates
+
+| No. | Item | Status | Required evidence and boundaries |
+|---|---|---|---|
+| 25 | Published Rules screenshot | DONE | [Owner evidence](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/120#issuecomment-7777206512) shows the historical Dec 8 release. Verify revision ID and compare full source at No. 32. |
+| 26 | Firebase Auth providers | DONE | Historical capture showed Email/Password and Google. Preserve accounts. |
+| 27 | Authorized domains and password policy | DONE | Historical configuration review only. Review any changes against actual release domains. |
+| 28 | Email templates and account linking | DONE | Prior capture. Real reset delivery, verified Google link and UID retention still require controlled accounts. |
+| 29 | App Check app and metrics | DONE | No. 15. Owner screenshots reviewed 20 Dec 2026. Project Settings in kharchasaathi-main identifies the Hosting-linked kharchasaathi-web as the exact [source App ID](../js/firebase.js#L34) match on main and #124. KharchaSaathi Web shares the last six characters but differs earlier. [Both apps](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124#issuecomment-7873001810) show Register without a provider. [Firestore and Authentication](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124#issuecomment-7873027456) each show Monitoring, 0% verified and 100% unverified at capture. Read-only review complete. Keep monitoring. Provider setup, SDK integration and verified traffic checks remain prerequisites for any separately approved enforcement. |
+| 30 | Private KV and bindings | APPROVAL_REQUIRED | Nos. 10, 12, 13. Verify account and existing namespace first. Approve private binding, invitation limiter and current-account lookup. Never share values. |
+| 31 | Worker deployment and route | BLOCKED | Nos. 10, 30. Approve the exact candidate and route, capture version, controlled reachability, denial on missing bindings and rollback. No screenshots can replace configuration or testing. |
+| 32 | Production and live acceptance | BLOCKED | Nos. 10, 11, 22–24, 29–31. Require explicit approval, protected merge, hosting and Rules versions, controlled admin revoke and re-add, disabled session, paid, expired and normal accounts, cross-user isolation, ledger regression and owner acceptance. |
+
+### Review of elevated entry points
+
+| Entry point | Trusted decision and boundary |
+|---|---|
+| Worker invitation and authorize | Invitation parses a bounded JSON body with an edge limiter. Bodyless authorization validates signature, project, time, UID, Google linkage, verified provider account, disabled state, validSince and current KV. An invitation alone never grants a role. |
+| activateAdminAccount | Legacy path requires a live matching decision and its original provider checks. Do not enable legacy claim issuance on Spark. |
+| getStorageProviderStatus | Live decision for the caller. Expose only configuration booleans. |
+| backupStorageObject and restoreStorageObjectFromBackup | Live decision and caller UID match, followed by ownership checks. Leave external providers disabled and retain owner approval for any real restoration. |
+| createStorageUploadUrl, finalizeStorageUpload, createStorageDownloadUrl and deleteStoredObject | #130 adds revocation checks, verifies current UID and channel, and rejects the proposed grant writer. Keep the old adapter disconnected until provider testing and entitlement review. |
+| send, verify and claim for email and phone | Historical Functions are retained. #103 uses D1 and a proof for the email channel. WhatsApp remains disabled, SMS stays off. Never expose an alternate unreviewed route. |
+
+### Review scope
+
+No. 11 verifies a candidate independently of the issuer approval in No. 10. Nos. 12 and 13 cover current source and simulated failures. They do not prove a deployed endpoint list, actual KV propagation or complete live revocation. No. 32 includes those obligations. The dated checklists below record earlier states including pending findings, previous failures and their review context.
+
+---
+
+## Historical notes and superseded status snapshots
+
+
 Updated: 2026-12-17
 Working branch: `feat/phase01-spark-admin-lifetime-access`
 Related implementation PR: #124 (Draft; do not merge/deploy yet)

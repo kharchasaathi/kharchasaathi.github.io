@@ -1,5 +1,14 @@
 # KharchaSaathi Admin Authentication — Spark-compatible backend
 
+## Candidate update · 19 December 2026
+
+The [Worker README](../cloudflare/admin-auth/README.md) lists the actual bindings. Require current account lookup, exact verified Google identity, password linkage and an enabled KV email on each privileged request. Existing custom claims alone confer no authority. The optional #128 writer is a separate, unapproved policy proposal. Never configure its secrets as part of basic sign-in. Do not deploy these drafts independently.
+
+---
+
+## Historical record retained below
+
+
 ## Approved access policy
 - Admin registration is invitation-only.
 - Only an email currently present in the owner-managed Cloudflare KV allowlist can register or use Admin access.
