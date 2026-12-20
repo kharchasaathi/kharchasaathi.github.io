@@ -4,10 +4,11 @@ import os
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
 
-widths = [360, 390, 412, 768, 1366]
+widths = [390, 1366, 360, 412, 768]
 home = 'https://shop.test/'
 dashboard = home + 'tools/business-dashboard.html'
 sdk = """
+(()=>{
 const user={uid:'sample',email:'owner@example.test',emailVerified:true,getIdTokenResult:async()=>({claims:{}})};
 const data={
   sample:{plan:'free_trial',trialEndsAt:Date.now()+86400000},
@@ -27,6 +28,7 @@ const ref=(key='')=>({
 });
 const session={currentUser:location.pathname.startsWith("/tools")?user:(location.pathname==="/verify-email.html"?{...user,emailVerified:false}:null),onAuthStateChanged(fn){setTimeout(()=>fn(this.currentUser),240);return ()=>{}}};
 window.firebase={apps:[{}],auth:()=>session,firestore:ref,app:()=>({functions:()=>({httpsCallable:()=>()=>{throw Error("No dispatch")}})})};
+})();
 """
 def intercept(route):
     url = urlsplit(route.request.url)
@@ -44,9 +46,15 @@ def capture(page, name):
         target = Path(directory) / f"{name}-{page.viewport_size['width']}.jpg"
         page.screenshot(path=target, quality=86, animations='disabled')
 
+overflow=[]
 def fits(page, name):
     capture(page, name)
-    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), (name, page.viewport_size)
+    if page.evaluate('document.documentElement.scrollWidth>innerWidth'):
+        bad = page.evaluate("""[...document.body.querySelectorAll("*")].filter(el=>
+            el.getBoundingClientRect().right>innerWidth && !el.closest(".ribbon"))
+            .slice(0,8).map(el=>[el.tagName,el.id,el.className,Math.round(el.getBoundingClientRect().right)])""")
+        overflow.append((name,page.viewport_size['width']))
+        print('Overflow',overflow[-1],bad,flush=True)
 
 if __name__=='__main__':
     with sync_playwright() as p:
@@ -106,5 +114,6 @@ if __name__=='__main__':
         page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
         expect(page.locator('.section.active')).to_have_id('financialOverview')
         assert not errors,errors
+        assert not overflow,overflow
         browser.close()
     print('Shop UI passed at five widths with synthetic data.')

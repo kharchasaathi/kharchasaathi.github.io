@@ -340,3 +340,5 @@
   .ks-desk #stock #stockTable button,.ks-desk #sales #salesTable button{min-height:44px!important;flex:auto}
   .ks-desk #stock #stockTable .stock-batch-table{min-width:650px!important}
 }
+
+body.ks-desk .tabs button.tab[hidden],body.ks-desk .ks-bottom-nav button[hidden]{display:none!important}

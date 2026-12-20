@@ -45,10 +45,10 @@ h1 em::after{
   width:min(100%,1660px);height:clamp(190px,min(24vw,37svh),405px);position:relative;
 }
 .tool-object{
-  display:grid;align-content:center;justify-items:center;position:relative;min-width:0;height:100%;
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;position:relative;min-width:0;height:100%;
   border-radius:24px;flex:1 1 0;transition:flex-grow .48s var(--ease),opacity .35s;
 }
-.tool-object img{display:block;max-width:100%;width:100%;height:auto;transform:scale(.92);transition:transform .48s var(--ease);pointer-events:none}
+.tool-object img{display:block;min-width:0;max-width:100%;width:100%;height:auto;transform:scale(.92);transition:transform .48s var(--ease);pointer-events:none}
 .tool-object::before{
   content:"";position:absolute;bottom:calc(50% - min(6.2vw,105px));left:9%;width:82%;height:7%;
   background:radial-gradient(ellipse,#1d26383d,transparent 68%);filter:blur(4px);
@@ -73,7 +73,7 @@ h1 em::after{
 .round{justify-content:center;width:46px;aspect-ratio:1;background:transparent;border:1px solid #bfc9c4;border-radius:50%;color:var(--ink);font-size:17px;transition:.2s}
 #toolkit:not(.detail) .tool-switch{position:absolute;bottom:clamp(34px,7vh,102px);inset-inline-end:5vw}
 .ribbon{
-  background:var(--lime);padding:0 clamp(15px,4vw,88px) env(safe-area-inset-bottom);display:flex;align-items:center;
+  background:var(--lime);width:100%;padding:0 clamp(15px,4vw,88px) env(safe-area-inset-bottom);display:flex;align-items:center;
   justify-content:space-between;gap:18px;overflow-x:auto;scrollbar-width:none;
 }
 .ribbon::-webkit-scrollbar{display:none}
@@ -112,7 +112,7 @@ h1 em::after{
   #createShop{display:none}
   #toolkit{gap:14px;padding:18px 0 30px}
   h1{font-size:clamp(38px,9.7vw,58px);line-height:1.01;max-width:10em}
-  .shelf{height:clamp(185px,min(60vw,33svh),325px);overflow:clip;overflow-clip-margin:6px}
+  .shelf{height:clamp(185px,min(60vw,33svh),325px);overflow:hidden}
   .tool-object{
     position:absolute;left:50%;width:clamp(185px,min(60vw,33svh),325px);
     transform:translateX(calc(-50% + var(--offset) * min(48vw,290px))) scale(.54);
@@ -134,7 +134,7 @@ h1 em::after{
   #toolkit.detail{flex-direction:column;gap:18px;padding:46px 20px 24px}
   .back-tools{top:0}
   .detail .shelf{width:min(59vw,29svh);min-width:158px;overflow:visible}
-  .detail .tool-object:not(.picked){visibility:hidden}
+  .detail .tool-object:not(.picked){display:none}
   .detail .tool-object.picked{width:100%}
   .detail .info{width:100%;max-width:390px;gap:12px;margin:0;align-items:center;text-align:center}
   .detail .tool-caption h2{font-size:36px}

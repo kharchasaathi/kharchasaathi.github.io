@@ -64,5 +64,25 @@
 <script src="/js/firebase.js"></script>
 <script src="/js/language.js"></script>
 
+<script>
+(function waitAuth(){
+
+  if(!window.auth){
+    return setTimeout(waitAuth,100);
+  }
+
+  const tool = document.getElementById("businessTool");
+
+  tool.addEventListener("click", function(e){
+    const user = auth.currentUser;
+    if(!user){
+      e.preventDefault();
+      window.location.href = "/login.html";
+    }
+  });
+
+})();
+</script>
+
 </body>
 </html>
