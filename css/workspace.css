@@ -49,7 +49,7 @@
     min-height:44px!important;font-size:14px!important;min-width:0!important;max-width:100%!important;
     background:#fff!important;border-radius:10px!important;color:var(--ink)!important;
   }
-  body.ks-desk .section[id] :is(#filterSalesBtn,#addExpenseBtn,#addServiceBtn,#addStockBtn,#addWantBtn,#addTypeBtn,#collExportBtn,#wdExportBtn),
+  body.ks-desk :is(#sales,#stock,#types,#expenses,#service,#collection,#wanting,#profitWithdraw) :is(#filterSalesBtn,#addExpenseBtn,#addServiceBtn,#addStockBtn,#addWantBtn,#addTypeBtn,#collExportBtn,#wdExportBtn),
   .ks-ledger .ledger-actions button:first-of-type{
     background:var(--ink)!important;border:1px solid var(--ink)!important;color:white!important;
     border-radius:11px!important;min-height:44px!important;font-size:14px!important;padding:9px 16px!important;

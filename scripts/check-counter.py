@@ -56,6 +56,64 @@ def fits(page, name):
         overflow.append((name,page.viewport_size['width']))
         print('Overflow',overflow[-1],bad,flush=True)
 
+def touch_navigation(browser):
+    """Exercise real touch input, including swiping without opening a detail page."""
+    directory = os.environ.get('KS_TEST_OUTPUT')
+    size = {'width':390, 'height':820}
+    recording = {'record_video_dir':directory,'record_video_size':size} if directory else {}
+    context = browser.new_context(viewport=size, is_mobile=True, has_touch=True,
+                                  service_workers='block', **recording)
+    page = context.new_page()
+    page.set_default_timeout(5000)
+    errors = []
+    page.on('pageerror', lambda e:errors.append(str(e)))
+    page.route('**/*',intercept)
+    page.goto(home)
+    expect(page.locator('#toolName')).to_have_text('Sales')
+    session = context.new_cdp_session(page)
+    def frame():
+        # Make the optional motion review legible. All test synchronization uses locators.
+        if directory:
+            page.wait_for_timeout(1300)
+    frame()
+    rect = page.locator('#shelf').bounding_box()
+    for i in range(12):
+        session.send('Input.dispatchTouchEvent',{
+            'type':'touchStart' if i==0 else 'touchMove',
+            'touchPoints':[{'x':300-i*18,'y':rect['y']+rect['height']/2}]})
+    session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    expect(page.locator('#toolName')).to_have_text('Khata Book')
+    expect(page.locator('#toolDetails')).to_be_hidden()
+    frame()
+    page.tap('.tool-object.picked')
+    expect(page.locator('#toolDetails')).to_be_visible()
+    frame()
+    page.tap('#nextTool')
+    expect(page.locator('#toolName')).to_have_text('Daily Ledger')
+    frame()
+    page.tap('#backTools')
+    frame()
+    page.goto(dashboard)
+    expect(page.locator('#shopLabel')).to_have_text('Corner Shop')
+    frame()
+    for name in ('stock','sales','creditBook','more'):
+        page.tap(f'[data-ks-bottom="{name}"]')
+        if name=='more':
+            expect(page.locator('#ksMoreSheet')).to_be_visible()
+        else:
+            expect(page.locator('.section.active')).to_have_id(name)
+        frame()
+    page.tap('[data-module="expenses"]')
+    expect(page.locator('.section.active')).to_have_id('expenses')
+    expect(page.locator('#ksMoreSheet')).to_be_hidden()
+    frame()
+    page.tap('[data-ks-bottom="financialOverview"]')
+    page.tap('.desk-actions a[href="/tools/daily-ledger.html"]')
+    expect(page.locator('#ldOpening')).to_be_visible()
+    frame()
+    assert not errors,errors
+    context.close()
+
 if __name__=='__main__':
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'))
@@ -96,6 +154,7 @@ if __name__=='__main__':
             page.goto(home+name+'.html')
             if name=='signup':
                 expect(page.locator('#emailOtpPanel')).to_be_visible()
+                expect(page.locator('#verifyEmailOtpBtn')).to_have_css('background-color','rgb(235, 239, 237)')
                 expect(page.locator('#phonePanel')).to_be_hidden()
                 option=page.locator('[name="verificationChannel"][value="whatsapp"]')
                 if option.is_enabled() and option.is_visible():
@@ -140,5 +199,6 @@ if __name__=='__main__':
         expect(page.locator('.section.active')).to_have_id('financialOverview')
         assert not errors,errors
         assert not overflow,overflow
+        touch_navigation(browser)
         browser.close()
     print('Shop UI passed at five widths with synthetic data.')
