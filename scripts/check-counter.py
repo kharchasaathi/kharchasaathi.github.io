@@ -1,0 +1,110 @@
+"""Local UI checks with a synthetic shop. No network, credentials or real writes."""
+from pathlib import Path
+import os
+from urllib.parse import urlsplit
+from playwright.sync_api import sync_playwright, expect
+
+widths = [360, 390, 412, 768, 1366]
+home = 'https://shop.test/'
+dashboard = home + 'tools/business-dashboard.html'
+sdk = """
+const user={uid:'sample',email:'owner@example.test',emailVerified:true,getIdTokenResult:async()=>({claims:{}})};
+const data={
+  sample:{plan:'free_trial',trialEndsAt:Date.now()+86400000},
+  businessProfile:{onboardingCompleted:true,businessName:'Corner Shop',
+    enabledModules:['stock','sales','expenses','wanting','service','types','collection','profitWithdraw']},
+  preferences:{language:'en'},
+  types:{value:[{id:'first',name:'Accessories',subcategories:[]}]},
+  stock:{value:[{id:'demo',productId:'P1',batch:'B01',type:'Accessories',name:'USB-C charging cable',
+    subcategory:'Cables',date:'2026-12-19',qty:10,cost:100,sold:2,limit:3}]},
+  sales:{value:[{id:'sale',date:'2026-12-19',time:'11:30',type:'Accessories',subcategory:'Cables',
+    product:'USB-C charging cable',qty:2,price:180,total:360,profit:160,status:'Paid',paymentMode:'UPI'}]}
+};
+const ref=(key='')=>({
+  id:key,collection:ref,doc:ref,orderBy(){return this},where(){return this},limit(){return this},
+  get:async()=>({exists:key in data,data:()=>data[key],empty:true,docs:[],forEach(){}}),
+  set:async()=>{},update:async()=>{},onSnapshot(){return ()=>{}}
+});
+const session={currentUser:location.pathname.startsWith("/tools")?user:(location.pathname==="/verify-email.html"?{...user,emailVerified:false}:null),onAuthStateChanged(fn){setTimeout(()=>fn(this.currentUser),240);return ()=>{}}};
+window.firebase={apps:[{}],auth:()=>session,firestore:ref,app:()=>({functions:()=>({httpsCallable:()=>()=>{throw Error("No dispatch")}})})};
+"""
+def intercept(route):
+    url = urlsplit(route.request.url)
+    if url.netloc == 'www.gstatic.com' and url.path.endswith('firebase-app-compat.js'):
+        return route.fulfill(body=sdk, content_type='text/javascript')
+    name = url.path.lstrip('/') or 'index.html'
+    if url.netloc == 'shop.test' and '..' not in name and name.startswith(('icons/', 'css/', 'js/', 'fonts/', 'tools/', 'index.html', 'admin.html', 'signup.html', 'reset-password.html', 'verify-email.html','login.html','favicon')):
+        return route.fulfill(path=name)
+    return route.abort()
+
+def capture(page, name):
+    directory = os.environ.get('KS_TEST_OUTPUT')
+    if directory and page.viewport_size['width'] in (390,1366):
+        page.evaluate('document.fonts.ready.then(()=>true)')
+        target = Path(directory) / f"{name}-{page.viewport_size['width']}.jpg"
+        page.screenshot(path=target, quality=86, animations='disabled')
+
+def fits(page, name):
+    capture(page, name)
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), (name, page.viewport_size)
+
+if __name__=='__main__':
+    with sync_playwright() as p:
+        browser=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'))
+        page=browser.new_page(reduced_motion='reduce',service_workers='block')
+        page.set_default_timeout(3500)
+        page.route('**/*',intercept)
+        errors=[]
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.goto(home)
+        assert page.locator('.tool-object').count()==7
+        expect(page.locator('#businessTool')).to_have_attribute('href','/login.html')
+        assert page.evaluate('Array.from(document.querySelectorAll(".tool-object img")).every(el=>el.naturalWidth>0)')
+        for width in widths:
+            page.set_viewport_size({'width':width,'height':800})
+            fits(page, 'home')
+            expect(page.locator('#toolName')).to_have_text('Sales')
+            page.click('#nextTool')
+            page.click('#inspectTool')
+            expect(page.locator('#toolDetails')).to_be_visible()
+            fits(page, 'details')
+            page.keyboard.press('Escape')
+            expect(page.locator('#toolDetails')).to_be_hidden()
+            page.click('#previousTool')
+            expect(page.locator('#toolName')).to_have_text('Sales')
+        for name in ['login','signup','reset-password','verify-email','admin','tools/daily-ledger']:
+            page.goto(home+name+'.html')
+            for width in widths:
+                page.set_viewport_size({'width':width,'height':800})
+                fits(page, name.split('/')[-1])
+        page.goto(dashboard)
+        page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
+        for width in widths:
+            page.set_viewport_size({'width':width,'height':800})
+            for name in ['financialOverview','stock','sales','creditBook','types','wanting','service','expenses','collection','profitWithdraw','reset']:
+                page.evaluate('name=>ksNavigateModule(name)', name)
+                expect(page.locator('.section.active')).to_have_id(name)
+                fits(page, name)
+        page.set_viewport_size({'width':390,'height':820})
+        page.click('[data-ks-bottom="more"]')
+        expect(page.locator('#ksMoreSheet')).to_be_visible()
+        capture(page, 'menu')
+        page.keyboard.press('Escape')
+        expect(page.locator('#ksMoreSheet')).to_be_hidden()
+        page.click('[data-ks-bottom="sales"]')
+        page.fill('#saleDate','')
+        page.evaluate('renderSales()')
+        expect(page.locator('#salesTotal')).to_have_text('360.00')
+        expect(page.locator('#pendingCreditTotal')).to_be_visible()
+        page.click('[data-ks-bottom="stock"]')
+        page.click('[data-stock-toggle]')
+        expect(page.locator('[data-stock-details]')).to_be_visible()
+        page.goto(dashboard+'?tool=creditBook')
+        page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
+        expect(page.locator('.section.active')).to_have_id('creditBook')
+        page.goto(dashboard+'?tool=reset')
+        page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
+        expect(page.locator('.section.active')).to_have_id('financialOverview')
+        assert not errors,errors
+        browser.close()
+    print('Shop UI passed at five widths with synthetic data.')

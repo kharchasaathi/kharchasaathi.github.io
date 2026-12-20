@@ -1,0 +1,60 @@
+/* Shared sign-in, registration, recovery and verification frame. */
+.ks-auth *{box-sizing:border-box}
+body.ks-auth:has(.access-art){
+  margin:0;min-height:100vh;min-height:100svh;height:auto;
+  background:white!important;color:var(--ink)!important;
+  display:grid;place-items:center;grid-template-columns:1fr 1fr;gap:24px;
+  padding:24px;overflow:auto;
+}
+.access-art{
+  background:radial-gradient(#15201d1a .8px,transparent 1px) 0 0/18px 18px,#f1f5f1;
+  border-radius:28px;display:flex;flex-direction:column;align-items:center;
+  justify-content:space-between;padding:clamp(26px,4vw,68px);min-height:calc(100svh - 48px);
+  width:100%;gap:36px;align-self:stretch;
+}
+.access-art .ks-wordmark{align-self:flex-start;color:var(--ink)}
+.access-art img{width:min(80%,48vh,418px);height:auto;filter:drop-shadow(0 20px 18px #182f4826)}
+.access-art p{font-size:clamp(29px,3.5vw,60px);letter-spacing:-.06em;line-height:1.15;font-weight:700;margin:0 auto 5%;text-align:center}
+body.ks-auth .card.card{
+  width:min(100%,430px)!important;max-width:100%!important;box-shadow:none!important;
+  border:0!important;padding:18px 14px!important;margin:0!important;border-radius:0!important;
+  background:white!important;overflow-wrap:anywhere;min-width:0;
+}
+.ks-auth .card h2{color:var(--ink)!important;font-size:32px!important;letter-spacing:-.05em!important;margin:0 0 24px;line-height:1.17;text-align:start}
+.ks-auth .brand{border-bottom:1px solid var(--line);padding-bottom:16px}
+.ks-auth .brand p{color:#445553}
+.ks-auth .card .language-choice{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;color:var(--muted)}
+.ks-auth .language-choice label{margin:0}
+.ks-auth .language-choice select{padding:9px 10px;width:auto;max-width:70%;min-height:44px}
+.ks-auth .card input:not([type=radio]){width:100%;padding:13px 15px;min-height:50px;background:#fafbf9!important;box-shadow:none;font-size:16px;border-radius:12px}
+.ks-auth .card .field-name,.pass-label a{display:block;font-size:14px;font-weight:700;text-align:start;margin-bottom:7px}
+.ks-auth .card .pass-label{margin-top:10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ks-auth .card a{color:#244cbc}
+.ks-auth .card a:hover{text-decoration:underline}
+.ks-auth .card :is(.pass-wrap,.pw-wrapper){display:flex;align-items:center;margin-bottom:16px}
+.ks-auth .card #password{padding-inline-end:50px;margin:0}
+body.ks-auth .card button:not(.eye,.pw-eye){
+  font-size:15px;min-height:48px;font-weight:700;line-height:1.3;padding:12px 16px;
+  border-radius:12px!important;background:var(--ink)!important;color:white!important;box-shadow:none!important;
+}
+body.ks-auth .card button:disabled{opacity:1;background:#ebefed!important;color:var(--muted)!important;cursor:not-allowed}
+body.ks-auth .card button:not(.eye,.pw-eye):hover:not(:disabled){background:#30403c!important}
+body.ks-auth .card button:is(.eye,.pw-eye){
+  display:grid;place-items:center;position:absolute;inset-inline-end:2px;top:50%;transform:translateY(-50%);
+  padding:0;width:44px;height:44px;margin:0;color:var(--muted)!important;border:none;
+  background:transparent!important;box-shadow:none!important;font-size:16px;
+}
+.ks-auth .card .verification-option{min-width:0;line-height:1.4}
+.ks-auth .card .verification-option:has(input:checked){background:#f3ffdd;border-color:#84ad48;color:#193821}
+.ks-auth .card input[type=radio]{accent-color:var(--ink)}
+.ks-auth .card #msg{line-height:1.6}
+@media(max-width:760px){
+  body.ks-auth:has(.access-art){display:flex;flex-direction:column;justify-content:flex-start;padding:0 18px 30px;gap:18px}
+  .access-art{min-height:0;padding:24px 0;flex-direction:row;background:none;align-self:center;max-width:410px;gap:0;border-bottom:1px solid var(--line);border-radius:0}
+  .access-art .ks-wordmark{font-size:21px;align-self:center}
+  .access-art img{width:63px;filter:none}
+  .access-art p{display:none}
+  body.ks-auth .card.card{padding:6px 0!important;max-width:410px!important}
+  .ks-auth .card .language-choice{margin-bottom:20px}
+  .ks-auth .card h2{font-size:28px!important}
+}
