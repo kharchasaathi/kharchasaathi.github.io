@@ -1,0 +1,37 @@
+/* The Counter theme is screen-only so bill and ledger printing keep their own layout. */
+@font-face{font-family:Manrope;src:url(/fonts/manrope-400.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:Manrope;src:url(/fonts/manrope-700.woff) format("woff");font-weight:700;font-display:swap}
+:root {
+  --ink:#15201d;
+  --muted:#55615f;
+  --line:#dce3df;
+  --lime:#c1ff41;
+  --mist:#f5f7f6;
+  --paper:white;
+  --blue-ink:#234cb9;
+  --sans:Manrope,system-ui,sans-serif;
+  --mono:ui-monospace,Consolas,monospace;
+  --ease:cubic-bezier(.22,.75,.2,1);
+}
+@media screen {
+  .ks-wordmark {
+    display:inline-flex;align-items:center;gap:.4em;text-decoration:none;
+    font:700 22px/1.1 var(--sans);letter-spacing:-.055em;color:var(--ink);
+    white-space:nowrap;direction:ltr;
+  }
+  .ks-wordmark::before {
+    content:"";width:1.66em;height:1.66em;background:url(/icons/counter/mark.svg) center/contain no-repeat;
+  }
+  .ks-symbol {width:1.32em;height:1.32em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle;flex:none}
+  .ks-public,.ks-auth,.ks-desk,.ks-ledger {
+    --ks-saas-ink:var(--ink);--ks-saas-primary:var(--ink);--ks-saas-line:var(--line);
+    --ks-saas-primary-soft:#efffd0;--ks-saas-bg:var(--mist);
+    --ks-saas-shadow:none;--ks-saas-muted:var(--muted);--ks-text-soft:var(--muted);
+    font-family:var(--sans)!important;-webkit-font-smoothing:antialiased;
+  }
+  body[class*="ks-"] :is(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #375ed8!important;outline-offset:2px}
+  body[class*="ks-"] [hidden]{display:none!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  body[class*="ks-"] *,body[class*="ks-"] *::before,body[class*="ks-"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

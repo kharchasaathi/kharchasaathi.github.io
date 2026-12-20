@@ -5,160 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>KharchaSaathi</title>
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap">
-
-<style>
-:root{
-  --blue:#0A66C2;
-  --bg:#f4f6f9;
-  --text:#111;
-  --shadow-hover:0 12px 28px rgba(10,102,194,0.45);
-}
-
-body{
-  margin:0;
-  background:var(--bg);
-  font-family:'Poppins',sans-serif;
-  color:var(--text);
-}
-
-/* HEADER */
-.header{
-  padding:22px 24px;
-  display:flex;
-  justify-content:center;
-  background:#fff;
-  box-shadow:0 2px 10px rgba(0,0,0,0.06);
-  position:sticky;
-  top:0;
-  z-index:100;
-}
-
-.header{align-items:center;gap:14px;flex-wrap:wrap}.header-title{
-  font-size:26px;
-  font-weight:700;
-  color:var(--blue);
-}
-
-/* SECTION */
-.section-title{
-  font-size:20px;
-  margin:32px 20px 18px;
-  font-weight:700;
-  color:var(--blue);
-}
-
-/* GRID */
-.tools-grid{
-  padding:0 20px;
-}
-
-/* STRONG CTA BUTTON */
-.tool-card{
-  display:block;
-  background:linear-gradient(135deg,#2563eb,#0A66C2);
-  padding:28px;
-  border-radius:20px;
-  text-decoration:none;
-  color:#fff;
-  box-shadow:0 8px 22px rgba(10,102,194,0.35);
-  transition:all .18s ease;
-  cursor:pointer;
-  position:relative;
-  overflow:hidden;
-}
-
-/* Hover */
-.tool-card:hover{
-  transform:translateY(-5px);
-  box-shadow:var(--shadow-hover);
-  filter:brightness(1.05);
-}
-
-/* Click press animation */
-.tool-card:active{
-  transform:scale(0.96);
-  box-shadow:0 4px 12px rgba(0,0,0,0.25);
-}
-
-/* Shine animation */
-.tool-card::after{
-  content:"";
-  position:absolute;
-  top:0;
-  left:-100%;
-  width:100%;
-  height:100%;
-  background:linear-gradient(
-    120deg,
-    rgba(255,255,255,0.15) 0%,
-    rgba(255,255,255,0.35) 50%,
-    rgba(255,255,255,0.15) 100%
-  );
-  transition:.5s;
-}
-
-.tool-card:hover::after{
-  left:100%;
-}
-
-.tool-title{
-  font-size:23px;
-  font-weight:700;
-}
-
-.tool-desc{
-  margin-top:8px;
-  font-size:14px;
-  opacity:.95;
-}
-
-/* Coming line */
-.coming-line{
-  margin:36px 20px;
-  text-align:center;
-  font-size:14px;
-  color:#555;
-}
-
-/* FOOTER */
-.footer{
-  text-align:center;
-  padding:36px 0;
-  margin-top:40px;
-  font-size:13px;
-  color:#777;
-}
-</style>
-<link rel="stylesheet" href="/css/compact-app-ui.css" />
-<link rel="stylesheet" href="/css/saas-ui-refresh.css" />
+<meta name="description" content="Manage stock, sales, customer credit, expenses, services and your daily ledger with KharchaSaathi.">
+<link rel="icon" href="/icons/counter/mark.svg">
+<link rel="stylesheet" href="/css/counter.css">
+<link rel="stylesheet" href="/css/toolkit.css">
+<script defer src="/js/toolkit.js"></script>
 </head>
-
-<body>
-
-<div class="header">
-  <div class="header-title">KharchaSaathi</div>
-  <select id="ksHomeLanguage" data-ks-language-select aria-label="Choose language" style="padding:8px 10px;border:1px solid #dbe3ee;border-radius:10px;background:#fff;font:inherit;font-size:13px"></select>
-</div>
-
-<div class="section-title">📦 Business Tools</div>
-
-<div class="tools-grid">
-  <a href="/tools/business-dashboard.html"
-     class="tool-card"
-     id="businessTool">
-    <div class="tool-title">Business Manager →</div>
-    <div class="tool-desc">Stock • Sales • Service • Ledger</div>
-  </a>
-</div>
-
-<div class="coming-line">
-  🚀 More Business Tools Coming Soon
-</div>
-
-<footer class="footer">
-  © 2026 KharchaSaathi
-</footer>
+<body class="ks-public">
+<header class="mast">
+  <a class="ks-wordmark" href="/index.html">KharchaSaathi</a>
+  <nav aria-label="Account">
+    <label class="locale">
+      <svg class="ks-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></svg>
+      <span id="languageCode" aria-hidden="true">EN</span>
+      <select id="ksHomeLanguage" data-ks-language-select aria-label="Choose language"></select>
+    </label>
+    <a id="createShop" href="/signup.html">Sign up</a>
+    <a class="pill" href="/login.html" id="businessTool"><span>Log in</span>
+      <svg class="ks-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+    </a>
+  </nav>
+</header>
+<main id="toolkit" aria-label="Business Manager" aria-roledescription="carousel">
+  <h1 id="collectionTitle">Your business <em>toolkit<span>.</span></em></h1>
+  <button class="back-tools" id="backTools" hidden>
+    <svg class="ks-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>
+    All tools
+  </button>
+  <div class="shelf" id="shelf" dir="ltr" role="group" aria-label="Choose a tool"></div>
+  <div class="info">
+    <div class="tool-switch" dir="ltr">
+      <button class="round" id="previousTool" aria-label="Previous tool"><svg class="ks-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button>
+      <span id="position">01 / 07</span>
+      <button class="round" id="nextTool" aria-label="Next tool"><svg class="ks-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+    </div>
+    <div aria-live="polite" aria-atomic="true" class="tool-caption">
+      <h2 id="toolName">Sales</h2>
+      <p id="toolIntro">Review sales, print bills and check unpaid balances.</p>
+    </div>
+    <button class="pill" id="inspectTool" aria-controls="toolDetails" aria-expanded="false">Explore tool
+      <svg viewBox="0 0 24 24" class="ks-symbol" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>
+    </button>
+    <div id="toolDetails" hidden>
+      <ul id="toolUses"></ul>
+      <a id="openTool" href="/login.html" class="pill"><span>Log in to dashboard</span>
+        <svg class="ks-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+      </a>
+    </div>
+  </div>
+  <noscript>Use the Log in link to open your business dashboard.</noscript>
+</main>
+<nav class="ribbon" id="ribbon" aria-label="Tool shortcuts"></nav>
 
 <!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>

@@ -66,6 +66,7 @@
     });
     const active = document.querySelector(".tab[data-tab]:not([hidden])");
     if (active && !document.querySelector(".section.active")) window.switchTab?.(active.dataset.tab);
+    window.dispatchEvent(new Event("ks-modules-applied"));
   }
   function renderShell() {
     if ($("#ksSetupOverlay")) return;

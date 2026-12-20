@@ -1,0 +1,345 @@
+/* The existing modules include inline and mobile overrides. Limit this theme to
+   the workspace and ledger on screen. Never change display for hidden controls. */
+@media screen {
+  body.ks-desk{--rail:218px;--bar:76px;--pad:clamp(18px,2.7vw,48px);margin:0;background:var(--mist)!important}
+  .ks-desk *,.ks-ledger *{box-sizing:border-box}
+  .ks-desk :is(button,input,select,textarea),.ks-ledger :is(button,input,select){font-family:inherit}
+  .ks-desk :is(button,a,summary){cursor:pointer;touch-action:manipulation}
+  .ks-desk button:disabled{cursor:not-allowed}
+  .ks-desk :is(.section,.tab,.ks-bottom-nav button,.desk-actions button,.ks-more-grid button)[hidden]{display:none!important}
+  .ks-desk .section{scroll-margin-top:calc(var(--bar) + 16px)}
+  body.ks-desk div.topbar{
+    position:sticky!important;top:0;z-index:100!important;display:flex;align-items:center;
+    min-height:var(--bar);padding:12px var(--pad)!important;gap:24px!important;flex-wrap:nowrap;
+    background:white!important;box-shadow:none!important;backdrop-filter:none;
+  }
+  body.ks-desk .topbar h1{margin:0;text-transform:none;line-height:1}
+  .ks-desk .topbar .ks-wordmark{font-size:20px}
+  .ks-desk #dashboardTopbarContent{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px!important;min-width:0}
+  .ks-desk #emailTag{flex:1;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted);margin-inline-end:auto;background:none;border:0}
+  .ks-desk #ksDashboardLanguage{width:105px;font-size:12px;min-height:40px}
+  .ks-desk .simple-clock{font-size:12px;color:var(--muted);line-height:1.4;padding:0 8px}
+  .ks-desk .topbar-right .small-btn,.ks-desk #logoutBtn{
+    width:auto;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    font-weight:700!important;color:var(--ink)!important;border:1px solid var(--line)!important;
+    background:white!important;text-decoration:none;padding:8px 11px!important;white-space:nowrap;
+  }
+  .ks-desk .topbar-right .small-btn:is(:hover,[aria-current]){background:var(--lime)!important}
+  .ks-desk #logoutBtn{color:#ac2540!important}
+  .ks-desk .tabs .group-label,.ks-desk #financialOverview .fo-eyebrow{
+    font:700 11px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;overflow-wrap:anywhere;
+  }
+  .ks-desk .tabs .group-label{margin:16px 14px 7px;color:#abbbb6}
+  .ks-desk .tabs .group-label:first-child{margin-top:6px}
+  .ks-desk .tabs .tab[data-tab=reset]{margin-top:auto;color:#ffbfb0!important}
+  .ks-desk .tabs .tab .ks-symbol{width:19px;height:19px}
+  .ks-desk #ksAdminEntry{background:var(--ink);color:var(--lime);width:44px;height:44px;border:1px solid #46534f;box-shadow:none;z-index:101;font-size:15px}
+  body.ks-desk section.section{padding:26px var(--pad) 40px!important;max-width:none!important;min-width:0}
+  body.ks-desk .section.active{animation:appear .25s var(--ease)}
+  @keyframes appear{from{opacity:.55;transform:translateY(3px)}}
+  .ks-desk .section .module-title,.ks-ledger .ledger-container>div:first-child h2,.ks-desk #financialOverview .fo-hero h2{
+    font-size:clamp(26px,2.6vw,40px)!important;line-height:1.18!important;letter-spacing:-.05em!important;
+    margin:0 0 18px!important;display:flex;align-items:center;gap:12px;color:var(--ink)!important;font-weight:700!important;
+  }
+  .ks-desk .module-title .ks-symbol{background:var(--lime);border-radius:14px;padding:10px;width:46px;height:46px}
+  .ks-desk .section :is(p,small,label){line-height:1.5}
+  .ks-desk .section :is(.small-btn,.cb-btn,.stock-group-toggle,.invoice-row-btn,.category-suggestion):not(.ub-btn),
+  .ks-ledger .ledger-actions :is(button,input){min-height:42px!important;font-size:13px!important}
+  .ks-desk .section :is(input:not([type=checkbox],[type=radio]),select,textarea):not([hidden]){
+    min-height:44px!important;font-size:14px!important;min-width:0!important;max-width:100%!important;
+    background:#fff!important;border-radius:10px!important;color:var(--ink)!important;
+  }
+  body.ks-desk :is(#sales,#stock,#types,#expenses,#service,#collection,#wanting,#profitWithdraw) :is(#filterSalesBtn,#addExpenseBtn,#addServiceBtn,#addStockBtn,#addWantBtn,#addTypeBtn,#collExportBtn,#wdExportBtn),
+  .ks-ledger .ledger-actions button:first-of-type{
+    background:var(--ink)!important;border:1px solid var(--ink)!important;color:white!important;
+    border-radius:11px!important;min-height:44px!important;font-size:14px!important;padding:9px 16px!important;
+    font-weight:700!important;box-shadow:none!important;
+  }
+  body.ks-desk .section :is(button,.small-btn):not([disabled],.gst-toggle-btn):hover{filter:brightness(.94)}
+  .ks-desk .section :is(.row-inline,.want-form,.flex-row){max-width:100%;gap:10px!important;flex-wrap:wrap}
+  .ks-desk .section .card,.ks-desk #profitWithdraw .wd-shell,.ks-desk #collection .coll-shell,
+  .ks-desk #types .category-page,.ks-desk #reset .reset-shell{
+    max-width:none!important;box-shadow:none!important;
+  }
+  .ks-desk #profitWithdraw .wd-shell,.ks-desk #collection .coll-shell,.ks-desk #types .category-page,.ks-desk #reset .reset-shell{
+    background:transparent!important;padding:0!important;margin:0!important;border:0!important;
+  }
+  .ks-desk #stock #stockInvBox{
+    max-width:none!important;width:100%!important;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    background:#e9edff!important;border:0!important;padding:12px 16px!important;box-shadow:none!important;
+  }
+  .ks-desk #stock #stockInvBox>div{margin:0!important;margin-inline-start:auto!important}
+  .ks-desk #stock #stockInvValue{font-size:22px!important;color:#193d96!important;overflow-wrap:anywhere}
+  .ks-desk #sales .sales-empty{font-size:14px;padding:18px 14px;background:#fff;border-radius:14px;color:var(--muted)}
+  .ks-desk #sales:has(#salesTable tbody tr) .sales-empty{display:none}
+  .ks-desk #sales #salesTable #pendingCreditTotal{color:#b12d3f!important}
+  .ks-desk .section :is(.wd-stat,.coll-stat,.cb-kpi,.card,.category-card){border:1px solid var(--line)!important;border-radius:16px!important;background:white!important;box-shadow:none!important}
+  .ks-desk #collection .coll-stat:first-child,.ks-desk #profitWithdraw .wd-stat:first-child,.ks-desk #creditBook .cb-kpi:first-child{
+    background:#eaffbf!important;border-color:#cfe9a2!important;
+  }
+  .ks-desk .section :is(.wd-stat,.coll-stat,.cb-kpi) :is(strong,b){overflow-wrap:anywhere;font-size:clamp(18px,1.8vw,30px)!important;color:var(--ink)!important}
+  .ks-desk #creditBook .cb-wrap{padding-top:0}
+  .ks-desk #creditBook .cb-hero{padding:24px;border-radius:22px;background:var(--ink);display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:6px}
+  .ks-desk #creditBook .cb-hero::after{content:"";width:100%;height:100%;position:static;border:0;grid-column:2;grid-row:1/3;background:url(/icons/counter/khata.webp) center/contain no-repeat;box-shadow:none}
+  .ks-desk #creditBook .cb-hero h2{font-size:clamp(24px,2.3vw,36px)!important;color:white!important;letter-spacing:-.04em!important}
+  .ks-desk #creditBook .cb-hero p{color:#d2dfd9!important;max-width:60ch;font-size:14px}
+  .ks-desk #creditBook #cbAddCustomer{background:var(--lime)!important;color:var(--ink)!important;border-color:transparent}
+  .ks-desk #creditBook #cbResetKhata{color:#ab2944!important;background:#fff0ef!important}
+  .ks-desk #creditBook .cb-kicker{color:var(--lime)!important}
+  .ks-desk #creditBook .cb-hero-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .ks-desk #creditBook .cb-hero-actions button{width:auto;flex:0 1 auto}
+  .ks-desk .section :is(.cb-btn,.category-suggestion,.category-card button,.wd-actions button,.coll-filter button){min-height:44px}
+  .ks-desk #types .category-guide,.ks-desk #types .category-add-panel{background:#f0f3ff!important;color:#263f76!important;border-color:#dce4f6!important}
+  .ks-desk #types .category-suggestion{background:#fff!important;color:var(--ink)!important;border-color:var(--line)!important}
+  .ks-desk #types .category-suggestion:is(:focus,:hover,[aria-pressed=true]){background:var(--lime)!important}
+  .ks-desk #ksSetupOverlay{background:rgba(15,31,23,.6);backdrop-filter:blur(6px);align-items:safe center}
+  .ks-desk .ks-setup-brand>span{background:var(--ink);color:var(--lime)}
+  .ks-desk .ks-setup-progress span{background:#67982b}
+  .ks-desk .ks-setup-eyebrow{color:#45671d}
+  .ks-desk #ksSetupOverlay :is(.ks-choice,.ks-chip).selected{background:#dbeafe;color:#173678;border-color:#5280bb;box-shadow:none}
+  .ks-desk #ksSetupOverlay .ks-choice.selected i{background:var(--ink);color:var(--lime)}
+  .ks-desk #ksSetupOverlay :is(input,button){min-height:44px}
+  .ks-desk #ksSetupOverlay input{font-size:16px}
+  .ks-desk :is(.stock-sale-card,.invoice-modal-card,.cb-modal-card,.cb-action-card){border-radius:22px;max-height:90dvh;overflow-y:auto}
+  .ks-desk :is(.stock-sale-primary,.invoice-primary){background:var(--ink);color:white}
+  .ks-desk #reset .reset-action{border-radius:18px;background:#fff4f3}
+}
+@media screen and (min-width:901px){
+  body.ks-desk div.topbar{padding-inline-start:22px!important}
+  body.ks-desk .topbar .topbar-toggle{display:none!important}
+  body.ks-desk nav.tabs{
+    position:fixed!important;inset:var(--header-bottom,var(--bar)) auto 0 0!important;width:var(--rail)!important;
+    overflow:auto!important;display:flex!important;flex-direction:column;flex-wrap:nowrap;align-items:stretch;
+    gap:5px!important;padding:16px 13px 18px!important;border:0!important;background:var(--ink)!important;
+    overscroll-behavior:contain;
+  }
+  body.ks-desk nav.tabs button.tab{
+    display:flex!important;align-items:center;justify-content:flex-start;
+    font:700 14px/1.35 var(--sans)!important;flex:none!important;gap:13px;color:#e6eee9!important;
+    background:none!important;border:0!important;text-align:start;border-radius:11px!important;
+    min-height:44px!important;width:100%;box-shadow:none!important;white-space:normal!important;overflow-wrap:anywhere;
+  }
+  body.ks-desk nav.tabs button.tab:hover{background:#2f403a!important;transform:none!important}
+  body.ks-desk nav.tabs button.tab.active{background:var(--lime)!important;color:var(--ink)!important;box-shadow:none!important}
+  body.ks-desk section.section{margin:0!important;margin-inline-start:var(--rail)!important}
+  [dir=rtl] body.ks-desk nav.tabs{left:auto!important;right:0!important}
+  .ks-desk #ksAdminEntry{position:static;display:flex;margin:0 20px 18px auto}
+}
+@media screen {
+  /* Move the existing totals up visually. All amounts and commands still use
+     the one Universal Bar and its established IDs. */
+  body.ks-desk #financialOverview{padding:20px var(--pad) 36px!important;max-width:none}
+  .ks-desk #financialOverview .fo-shell{display:grid;gap:20px;max-width:1400px;margin:auto}
+  .ks-desk #financialOverview .fo-hero{background:none;box-shadow:none;border:0;padding:0;min-height:0;color:var(--ink);display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .ks-desk #financialOverview .fo-hero h2{margin:4px 0!important}
+  .ks-desk #financialOverview .fo-hero p{font-size:14px;line-height:1.45;color:var(--muted);margin:6px 0 0}
+  .ks-desk #financialOverview .fo-eyebrow{color:var(--muted);margin:0}
+  .overview-art{flex:none;width:clamp(94px,10vw,136px);height:auto;filter:drop-shadow(0 7px 6px #28375616)}
+  .desk-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:10px}
+  .ks-desk #financialOverview .desk-actions :is(a,button){
+    display:flex;align-items:center;justify-content:center;gap:10px;line-height:1.35;
+    border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);box-shadow:none;
+    padding:13px 8px;text-decoration:none;font-size:14px;font-weight:700;min-height:52px;
+  }
+  .ks-desk #financialOverview .desk-actions :is(a,button):hover{background:#edfbd1}
+  .ks-desk #financialOverview .desk-actions button:first-child{color:var(--ink);background:var(--lime);border-color:#b7ec45}
+  .ks-desk #financialOverview #universalBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%;margin:0!important;padding:0;border:0;box-shadow:none;background:none}
+  .ks-desk #financialOverview #universalBar .ub-bottom-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px!important;order:-1;margin:0!important}
+  .ks-desk #financialOverview #universalBar :is(.ub-profit,.ub-counter){
+    flex-direction:column;align-items:flex-start!important;justify-content:flex-start;gap:5px;padding:20px!important;
+    text-align:start;border:0!important;border-radius:18px;line-height:1.3;font-size:14px!important;
+    background:#e5edfe!important;color:#203c70!important;min-width:0;overflow-wrap:anywhere;
+  }
+  .ks-desk #financialOverview #universalBar .ub-counter:not(.ub-netflow-bar){background:var(--ink)!important;color:var(--lime)!important}
+  .ks-desk #financialOverview #universalBar .ub-profit:not(.ub-withdraw-bar){background:#def4d8!important;color:#154b2b!important}
+  .ks-desk #financialOverview #universalBar .ub-withdraw-bar{background:#ffebdd!important;color:#893b13!important}
+  .ks-desk #financialOverview #universalBar .ub-bottom-bar span[id]{
+    order:1;margin:3px 0 0!important;color:inherit!important;letter-spacing:-.04em;
+    font:700 clamp(21px,2.2vw,38px)/1.15 var(--sans)!important;font-variant-numeric:tabular-nums!important;max-width:100%;
+  }
+  .ks-desk #financialOverview #universalBar .ub-bottom-bar span:not([id]){
+    order:2;margin:2px 0 0!important;opacity:.9!important;font:400 12px/1.4 var(--sans)!important;text-wrap:balance;
+  }
+  .ks-desk #financialOverview #universalBar .ub-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(189px,100%),1fr))!important;gap:14px!important}
+  .ks-desk #financialOverview #universalBar .ub-card{
+    min-width:0;min-height:112px!important;display:flex;flex-direction:column;align-items:flex-start;
+    justify-content:flex-start;text-align:start;padding:16px!important;gap:8px;box-shadow:none!important;
+    border:1px solid var(--line)!important;border-radius:16px!important;background:white!important;
+  }
+  .ks-desk #financialOverview #universalBar .ub-card .ub-title{font-size:13px!important;text-transform:none;letter-spacing:0!important;line-height:1.35;color:var(--muted)!important}
+  .ks-desk #financialOverview #universalBar .ub-card .ub-amount{font-size:clamp(20px,1.8vw,32px)!important;line-height:1.2;color:var(--ink)!important;white-space:normal;max-width:100%}
+  .ks-desk #financialOverview #universalBar .ub-card.expense .ub-amount{color:#aa3241!important}
+  .ks-desk #financialOverview #universalBar .ub-card .ub-btn{align-self:stretch!important;margin-top:auto!important;min-height:40px!important;color:var(--ink)!important;background:var(--mist)!important;border-color:var(--line)!important;font-size:13px!important}
+  .ks-desk #financialOverview #universalBar .ub-card .ub-btn:hover{background:var(--lime)!important}
+  .ks-desk :is(#service,#wanting,#expenses) table{display:block;max-width:100%;overflow:auto!important}
+  .ks-desk :is(#service,#wanting,#expenses) table>:is(thead,tbody,tfoot){display:table;width:100%;table-layout:fixed}
+  .ks-desk :is(#service,#wanting,#expenses) table :is(th,td){white-space:normal;overflow-wrap:anywhere}
+  .ks-desk #service table>:is(thead,tbody,tfoot){min-width:820px}
+  .ks-desk #wanting table>:is(thead,tbody,tfoot){min-width:560px}
+  .ks-desk .section :is(#stockTable,#salesTable) :is(td,th){overflow-wrap:anywhere}
+  .ks-desk #sales #salesTable tfoot td[id]{font-variant-numeric:tabular-nums}
+  .ks-desk .section :is(#salesTable,#stockTable) :is(.invoice-row-btn,.stock-group-toggle){white-space:normal}
+  .ks-ledger .daily-mast{display:flex;justify-content:space-between;align-items:center;padding:14px max(4%,calc((100% - 1190px)/2));background:white;border-bottom:1px solid var(--line)}
+  .ks-ledger .daily-mast a:last-child{font-weight:700;font-size:14px;text-decoration:none;padding:12px 16px;border-radius:14px;background:var(--lime)}
+  body.ks-ledger .ledger-container>div:first-child{padding:15px 0 22px}
+  body.ks-ledger .ledger-container>div:first-child h2{display:flex;align-items:center;margin:0!important}
+  .ks-ledger .ledger-container>div:first-child h2::before{content:"";width:1.8em;height:1.8em;background:url(/icons/counter/ledger.webp) center/contain no-repeat}
+  .ks-ledger .ledger-actions{display:flex;gap:12px;flex-wrap:wrap}
+  .ks-ledger .ledger-actions button,.ks-ledger .ledger-language{min-height:44px}
+  .ks-ledger .ledger-card h3{font-size:19px;letter-spacing:-.035em;margin:0 0 12px}
+  .ks-ledger .ledger-grid{grid-template-columns:repeat(auto-fit,minmax(min(156px,100%),1fr))}
+  .ks-ledger .ledger-container .ledger-box{padding:16px!important;background:var(--mist)!important;overflow-wrap:anywhere}
+  .ks-ledger .ledger-container .ledger-box:has(#ldOpening){background:var(--ink)!important}
+  .ks-ledger .ledger-container .ledger-box:has(#ldOpening) h4{color:white!important}
+  .ks-ledger .ledger-container .ledger-box #ldOpening{color:var(--lime)!important}
+  .ks-ledger .ledger-container .ledger-box:has(#ldClosing){background:#dcf7cf!important}
+  .ks-ledger .ledger-container .ledger-box h4{color:var(--muted)!important;font-size:13px}
+  .ks-ledger .ledger-container .ledger-box h2{font-size:clamp(20px,2.2vw,29px)!important;letter-spacing:-.03em}
+}
+@media screen and (max-width:1160px){
+  body.ks-desk{--rail:185px;--pad:16px}
+  body.ks-desk div.topbar{gap:12px!important}
+  .ks-desk #financialOverview #universalBar .ub-bottom-bar{grid-column:1/-1}
+}
+@media screen and (max-width:900px){
+  body.ks-desk{--pad:16px;padding-bottom:calc(80px + env(safe-area-inset-bottom))!important}
+  body.ks-desk nav.tabs{display:none!important}
+  body.ks-desk div.topbar{
+    display:grid!important;grid-template-columns:minmax(0,1fr) 44px!important;align-items:center;
+    position:relative!important;min-height:66px;padding:10px var(--pad)!important;
+  }
+  body.ks-desk .topbar h1{justify-content:flex-start!important}
+  .ks-desk .topbar #topbarToggle{display:grid!important;place-items:center;width:44px!important;height:44px!important;background:var(--mist);border:1px solid var(--line);color:var(--ink);border-radius:14px;font-size:24px}
+  .ks-desk .topbar #dashboardTopbarContent{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1/-1;width:100%}
+  .ks-desk .topbar.topbar-collapsed #dashboardTopbarContent{display:none!important}
+  .ks-desk .topbar #dashboardTopbarContent :is(#emailTag,#ksDashboardLanguage,.simple-clock){max-width:100%;width:100%;grid-column:1/-1}
+  .ks-desk #dashboardTopbarContent .small-btn{font-size:12px!important;white-space:normal;min-height:44px}
+  .ks-desk #logoutBtn{grid-column:1/-1}
+  .ks-desk #ksAdminEntry{position:static;display:flex;margin:12px auto;background:#e5eae6;color:var(--ink);border:none}
+  body.ks-desk section.section{padding:18px var(--pad) 20px!important;margin:0!important;width:100%!important}
+  body.ks-desk .ks-bottom-nav{
+    display:grid!important;grid-template-columns:repeat(var(--dock-count,5),minmax(0,1fr));
+    position:fixed;inset:auto 0 0;z-index:1100;background:#fff;gap:3px;
+    border-top:1px solid var(--line);padding:7px 7px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -4px 35px #172a2410;
+  }
+  body.ks-desk .ks-bottom-nav button{
+    display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:54px;min-width:0;
+    font-weight:700!important;font-size:11px!important;padding:4px 1px;gap:5px;line-height:1.2;
+    color:#4a5c53!important;background:transparent!important;border:0!important;border-radius:14px!important;overflow-wrap:anywhere;
+  }
+  .ks-desk .ks-bottom-nav button .ks-symbol{width:21px;height:21px}
+  body.ks-desk .ks-bottom-nav button[aria-current=page]{color:var(--ink)!important;background:var(--lime)!important}
+  .ks-desk #ksMoreSheet:not([hidden]){display:flex!important;align-items:flex-end;position:fixed;inset:0;z-index:1300;background:#101d1877;backdrop-filter:blur(4px)}
+  .ks-desk .ks-more-panel{max-height:85dvh;overflow:auto;width:100%;border-radius:24px 24px 0 0;background:#fff;padding:14px 16px calc(22px + env(safe-area-inset-bottom))}
+  .ks-desk .more-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .ks-desk #ksMoreTitle{font-size:22px!important;letter-spacing:-.045em;margin:0}
+  .ks-desk #dismissMore{border:0;border-radius:50%;background:var(--mist);color:var(--ink);width:44px;height:44px}
+  .ks-desk .ks-more-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .ks-desk .ks-more-grid :is(a,button){
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    color:var(--ink)!important;background:var(--mist)!important;border:0!important;
+    font:700 12px/1.3 var(--sans)!important;text-decoration:none;border-radius:13px;
+    padding:10px 4px;min-height:74px;text-align:center;overflow-wrap:anywhere;
+  }
+  .ks-desk .ks-more-grid :is(a,button)[aria-current]{background:var(--lime)!important}
+  .ks-desk .ks-more-grid .ks-symbol{width:21px;height:21px}
+  .ks-desk .ks-more-grid [data-module=reset]{color:#a22b30!important;background:#fff1ee!important}
+}
+@media screen and (max-width:620px){
+  body.ks-desk{--pad:13px}
+  .ks-desk .topbar .ks-wordmark,.ks-ledger .daily-mast .ks-wordmark{font-size:18px}
+  .ks-ledger .daily-mast a:last-child{font-size:12px;padding:12px}
+  .ks-ledger .ledger-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ks-ledger .ledger-box:only-child{grid-column:1/-1}
+  .ks-ledger .ledger-container .ledger-box{padding:12px!important}
+  .ks-ledger .ledger-actions>*{flex:1 1 120px}
+  .ks-desk #financialOverview .fo-shell{gap:14px}
+  .ks-desk #financialOverview .fo-hero h2{font-size:25px!important}
+  .ks-desk #financialOverview .fo-hero p{font-size:13px}
+  .ks-desk #financialOverview .fo-hero img{width:23vw}
+  .ks-desk #financialOverview .desk-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ks-desk #financialOverview .desk-actions :is(a,button){font-size:13px;min-height:47px;padding:9px 4px;gap:6px}
+  .ks-desk #financialOverview #universalBar,.ks-desk #financialOverview #universalBar .ub-bottom-bar{gap:9px!important}
+  .ks-desk #financialOverview #universalBar :is(.ub-profit,.ub-counter){padding:13px!important;font-size:13px!important;border-radius:14px;flex-wrap:nowrap}
+  .ks-desk #financialOverview #universalBar .ub-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+  .ks-desk #financialOverview #universalBar .ub-card{padding:12px!important}
+  .ks-desk #financialOverview #universalBar .ub-card .ub-btn{min-height:44px!important}
+  .ks-desk .section .module-title{gap:10px;font-size:25px!important}
+  .ks-desk #creditBook .cb-hero{display:block;padding:16px}
+  .ks-desk #creditBook .cb-hero::after{display:none}
+  .ks-desk #creditBook .cb-hero-actions button{flex:1 1 120px}
+  .ks-desk #creditBook .cb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ks-desk #creditBook .cb-kpi:first-child{grid-column:1/-1}
+  .ks-desk #stock #stockInvBox{gap:8px}
+  .ks-desk #stock #stockInvBox>div{margin-inline-start:0!important}
+  .ks-desk #sales>.row-inline{display:grid!important;grid-template-columns:auto minmax(0,1fr);padding:12px!important}
+  .ks-desk #sales>.row-inline :is(select,input){width:100%!important}
+  .ks-desk #sales #filterSalesBtn{grid-column:1/-1;margin:0!important}
+  .ks-desk .section :is(.want-form,.row-inline) :is(input,select,textarea){font-size:16px!important}
+  .ks-desk .section .want-form>*{flex:1 1 140px}
+  .ks-desk #types .category-add-row{display:grid;grid-template-columns:minmax(0,1fr)}
+}
+@media print{.daily-mast,.desk-actions,.overview-art,.sales-empty{display:none!important}}
+/* Reflow the existing rows on narrow screens. Keep the real column headers
+   accessible, and leave the nested FIFO table inside its own scroll region. */
+@media screen and (max-width:760px) {
+  .ks-desk :is(#sales,#stock) :is(#salesTable,#stockTable){
+    display:flex!important;flex-direction:column;overflow:visible!important;border:none!important;
+    background:transparent!important;min-width:0!important;width:100%!important;gap:12px;
+  }
+  .ks-desk :is(#sales,#stock) :is(#salesTable,#stockTable)>thead{
+    position:absolute!important;clip-path:inset(50%);width:1px!important;height:1px!important;
+    overflow:hidden!important;min-width:0!important;
+  }
+  .ks-desk :is(#sales,#stock) :is(#salesTable,#stockTable)>:is(tbody,tfoot){
+    display:grid!important;grid-template-columns:minmax(0,1fr);min-width:0!important;width:100%;gap:12px;
+  }
+  .ks-desk :is(#sales,#stock) :is(#salesTable,#stockTable)>tbody>tr:not([hidden]){
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:10px 14px;
+    border-radius:16px;background:white;border:1px solid var(--line);
+  }
+  .ks-desk :is(#sales,#stock) :is(#salesTable,#stockTable)>tbody>tr>td{
+    width:auto!important;min-width:0!important;display:block;text-align:start!important;line-height:1.4;
+    white-space:normal!important;padding:0!important;background:transparent!important;
+    font-size:14px!important;font-weight:700;border:0!important;overflow-wrap:anywhere!important;
+  }
+  .ks-desk :is(#sales,#stock) :is(#salesTable,#stockTable)>tbody>tr>td::before{
+    display:block;font-size:12px;font-weight:400;color:#50605a;margin-bottom:3px;
+  }
+  #sales #salesTable>tbody>tr>td:nth-child(1)::before{content:"Date"}
+  #sales #salesTable>tbody>tr>td:nth-child(2)::before{content:"Category"}
+  #sales #salesTable>tbody>tr>td:nth-child(3)::before{content:"Subcategory"}
+  #sales #salesTable>tbody>tr>td:nth-child(4),#stock #stockTable>tbody>.stock-summary-row>td:nth-child(2){
+    grid-column:1/-1;order:-1;font-size:19px!important;
+  }
+  #sales #salesTable>tbody>tr>td:nth-child(5)::before{content:"Quantity"}
+  #sales #salesTable>tbody>tr>td:nth-child(6)::before{content:"Price"}
+  #sales #salesTable>tbody>tr>td:nth-child(7)::before{content:"Total"}
+  #sales #salesTable>tbody>tr>td:nth-child(8)::before{content:"GST"}
+  #sales #salesTable>tbody>tr>td:nth-child(9)::before{content:"Profit"}
+  #sales #salesTable>tbody>tr>td:nth-child(10)::before{content:"Payment"}
+  #sales #salesTable>tbody>tr>td:last-child{align-self:end}
+  .ks-desk #sales #salesTable>tfoot{order:-1;background:#e4ebff;border-radius:15px;padding:13px;gap:6px}
+  .ks-desk #sales #salesTable>tfoot>tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+  .ks-desk #sales #salesTable>tfoot>tr>td{
+    border:0!important;background:transparent!important;text-align:start!important;
+    padding:1px 0!important;font-size:14px!important;white-space:normal!important;width:100%!important;
+  }
+  .ks-desk #sales #salesTable>tfoot>tr>td[id]{display:block!important;text-align:end!important}
+  .ks-desk #sales #salesTable>tfoot>tr>td[id]::before{content:"₹"}
+  .ks-desk #sales #salesTable>tfoot>tr>td:empty{display:none}
+  .ks-desk #sales #salesTable>tfoot>tr>#gstTotal{grid-column:1/-1;display:flex!important;justify-content:space-between}
+  .ks-desk #sales #salesTable>tfoot>tr>#gstTotal::before{content:"GST";margin-inline-end:auto}
+  .ks-desk #sales #salesTable>tfoot>tr>#gstTotal::after{content:" INR";margin-inline-start:4px}
+  #stock #stockTable>tbody>.stock-summary-row>td:first-child::before{content:"Category"}
+  #stock #stockTable>tbody>.stock-summary-row>td:nth-child(3)::before{content:"Subcategory"}
+  #stock #stockTable>tbody>.stock-summary-row>td:nth-child(4)::before{content:"Total quantity"}
+  #stock #stockTable>tbody>.stock-summary-row>td:nth-child(5)::before{content:"Sold"}
+  #stock #stockTable>tbody>.stock-summary-row>td:nth-child(6)::before{content:"Remaining"}
+  #stock #stockTable>tbody>tr>td:last-child{grid-column:1/-1}
+  .ks-desk #stock #stockTable>tbody>.stock-summary-row>td:last-child{display:flex;flex-wrap:wrap;gap:6px}
+  .ks-desk #stock #stockTable button,.ks-desk #sales #salesTable button{min-height:44px!important;flex:auto}
+  .ks-desk #stock #stockTable .stock-batch-table{min-width:650px!important}
+}
+
+body.ks-desk nav.tabs button.tab[hidden],body.ks-desk .ks-bottom-nav button[hidden]{display:none!important}

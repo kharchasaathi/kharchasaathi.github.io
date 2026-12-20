@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Create Account — KharchaSaathi</title>
 
-<link rel="stylesheet"
-  href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+
 
 <style>
 body{
@@ -105,15 +104,24 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
 </style>
 <link rel="stylesheet" href="/css/compact-app-ui.css" />
 <link rel="stylesheet" href="/css/saas-ui-refresh.css" />
+<link rel="stylesheet" href="/css/counter.css">
+<link rel="stylesheet" href="/css/access.css">
 </head>
 
-<body>
+<body class="ks-auth">
+<aside class="access-art">
+  <a class="ks-wordmark" href="/index.html">KharchaSaathi</a>
+  <img src="/icons/counter/stock.webp" alt="" width="600" height="600">
+  <p>Set up your shop.</p>
+</aside>
+
 
 <div class="card">
   <div class="language-choice"><label for="ksSignupLanguage">Language</label><select id="ksSignupLanguage" data-ks-language-select aria-label="Choose your language"></select></div>
   <h2>Create Account</h2>
 
-  <input id="email" type="email" autocomplete="email" placeholder="Email" required>
+  <label class="field-name" for="email">Email address</label>
+    <input id="email" type="email" autocomplete="email" placeholder="Email" required>
 
   <div class="verification-choice" role="group" aria-label="Choose signup verification method">
     <label class="verification-option">
@@ -126,7 +134,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
     </label>
   </div>
 
-  <section id="phonePanel">
+  <section id="phonePanel" hidden>
     <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number (India)">
     <button id="sendOtpBtn" type="button">Send WhatsApp OTP</button>
     <input id="phoneOtp" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" placeholder="6-digit WhatsApp code" aria-label="Six-digit WhatsApp OTP" disabled>
@@ -142,8 +150,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
   </section>
 
   <div class="pass-wrap">
-    <input id="password" type="password" placeholder="Password (min 6 chars)">
-    <span class="eye" id="pwEye">👁️</span>
+    <input id="password" aria-label="Password" autocomplete="new-password" type="password" placeholder="Password (min 6 chars)">
+    <button type="button" class="eye" id="pwEye" aria-label="Show or hide password"><svg class="ks-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
 
   <button id="signupBtn">Create Account</button>
@@ -243,5 +251,13 @@ qs("#signupBtn").addEventListener("click",async()=>{
  }catch(e){msg.style.color="red";msg.textContent=e.message||"Account creation failed.";b.disabled=false;b.textContent="Create Account";}
 });</script>
 
+<script>
+// Match the selected option on initial load and after browser form restoration.
+window.addEventListener("pageshow", () => {
+  const email = document.querySelector('input[name="verificationChannel"]:checked')?.value === "email";
+  document.getElementById("emailOtpPanel").hidden = !email;
+  document.getElementById("phonePanel").hidden = email;
+});
+</script>
 </body>
 </html>
