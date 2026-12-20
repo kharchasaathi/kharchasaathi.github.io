@@ -30,3 +30,18 @@ test("requires a verified linked Google identity", () => {
   assert.equal(hasVerifiedGoogleIdentity({ email: "x", email_verified: true, firebase: { identities: { "google.com": ["id"], email: ["x"] } } }), false);
   assert.equal(hasVerifiedGoogleIdentity({ ...valid, firebase: { identities: { "google.com": ["google-user-id"] } } }), false);
 });
+
+test("only the configured ADMIN_ALLOWLIST binding can authorize an exact enabled entry", async () => {
+  const email = "admin@example.test";
+  const example = { get: async () => "enabled" };
+  assert.equal(await isAllowedAdmin({}, email), false);
+  assert.equal(await isAllowedAdmin({ KV: example }, email), false);
+  for (const value of [null, "Enabled", "enabled ", "true", "1"]) {
+    const env = { KV: example, ADMIN_ALLOWLIST: { get: async () => value } };
+    assert.equal(await isAllowedAdmin(env, email), false);
+  }
+  const seen = [];
+  const env = { ADMIN_ALLOWLIST: { get: async key => { seen.push(key); return "enabled"; } } };
+  assert.equal(await isAllowedAdmin(env, " ADMIN@EXAMPLE.TEST "), true);
+  assert.deepEqual(seen, [email]);
+});

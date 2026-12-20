@@ -4,7 +4,7 @@ compatibility_date = "2026-12-17"
 
 [[kv_namespaces]]
 binding = "ADMIN_ALLOWLIST"
-id = "REPLACE_WITH_PRODUCTION_KV_NAMESPACE_ID"
+id = "87e48ffbfe154b36b3eee4cf3c618452"
 
 # Deploy this Worker to the kharchasaathi.in zone with route:
 # kharchasaathi.in/api/admin-auth/*
