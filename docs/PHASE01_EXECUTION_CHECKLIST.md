@@ -1,8 +1,8 @@
 # PHASE 01 — EXECUTION CHECKLIST (GitHub vs Owner Console)
 
-## Current task register · 19 December 2026 · v4.2
+## Current task register · 20 December 2026 · v4.2
 
-P0 release hold. The scope stays at 32 numbered items. The earlier snapshot counted 24. Items 11, 12 and 13 now have branch-level implementation and test evidence. The new count is **27 scoped items verified, 5 open**. No. 10 still requires a decision, No. 29 needs current console evidence, No. 30 needs authorized setup, and Nos. 31–32 are blocked by prerequisites. The count includes prior audits, screenshots and the documented HOLD decision. It is not a release percentage. No. 25 is a historical capture, with exact deployed revision verification carried by No. 32.
+P0 release hold. The scope stays at 32 numbered items. The earlier snapshot counted 24. Items 11, 12 and 13 now have branch-level implementation and test evidence. No. 29 brings the 19 December count of 27 to **28 scoped items verified, 4 open**. No. 10 still requires a decision, No. 30 needs authorized setup, and Nos. 31–32 are blocked by prerequisites. The count includes prior audits, screenshots and the documented HOLD decision. It is not a release percentage. No. 25 is a historical capture, with exact deployed revision verification carried by No. 32.
 
 Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PHASE_TRACKER.md). No new draft in this register has been merged, deployed or verified against a production account. A completed audit does not complete its remediation. For legacy historical details see the dated sections below. All rows are P0. Owner actions are grouped last.
 
@@ -24,7 +24,7 @@ Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PH
 | 12 | Legacy custom-claim compatibility | TESTED | Nos. 5, 8. Current Worker decision supersedes cached role flags for elevated Functions. Historical claims do not confer access. No Functions deployment assumed. |
 | 13 | Privileged endpoint authorization | TESTED | Nos. 8, 12. Four protected paths, wrong UID, expired token, current-account state, KV removal, outage and bodyless requests covered. #130 covers the legacy file identity boundary. Live enforcement remains in No. 32. |
 | 14 | Auth lifecycle audit | DONE | #124 tests Auth-only password reset initialization, generic errors, delayed reads, account changes, failed pulls and stale ledger dates. #131 tests the combined signup claim. |
-| 15 | App Check client audit | DONE | No. 2. Match actual Web App ID and provider in No. 29. Keep monitoring. |
+| 15 | App Check client audit | DONE | No. 2. See No. 29 for the app match and provider status. Keep monitoring. |
 | 16 | App Check and API abuse review | DONE | Nos. 8, 15. Public invitation limit and provider configuration gates documented. Functions enforcement and real abuse protection remain unverified. |
 | 17 | Dynamic HTML audit | DONE | Historical sink inventory below. Recheck new code and generated reports before release. |
 | 18 | XSS fixes and regression | TESTED | No. 17. Business validation covers service, sales, stock, Wanting and delegated data attributes. No claim of exhaustive coverage. |
@@ -32,7 +32,7 @@ Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PH
 | 20 | Full history scan and triage | TESTED | #124 two-pass Gitleaks gate. 18 Web-config occurrences plus two test-generation occurrences, exactly fingerprinted. Any new or duplicate finding or scanner failure stops the check. Revisit key restrictions at release. |
 | 21 | Actions permission review | DONE | #124 test jobs use read-only access and pinned actions. Production deploy jobs need separate approved hardening. No protection bypass. |
 | 22 | Regression and CI review | TESTED | #124 and #131 tested snapshots in the matrix. Pin changes again for a new release candidate. |
-| 23 | Merge readiness review | DONE | No. 22. Decision HOLD pending No. 10 and Nos. 29–32. Keep #95, #96 and #123 as evidence. Avoid bulk merges. |
+| 23 | Merge readiness review | DONE | No. 22. Decision HOLD pending No. 10 and Nos. 30–32. Keep #95, #96 and #123 as evidence. Avoid bulk merges. |
 | 24 | Rollout and rollback plan | DONE | No. 23. See [release plan](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md). This is a plan only. |
 
 ### Console evidence and live gates
@@ -43,7 +43,7 @@ Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PH
 | 26 | Firebase Auth providers | DONE | Historical capture showed Email/Password and Google. Preserve accounts. |
 | 27 | Authorized domains and password policy | DONE | Historical configuration review only. Review any changes against actual release domains. |
 | 28 | Email templates and account linking | DONE | Prior capture. Real reset delivery, verified Google link and UID retention still require controlled accounts. |
-| 29 | App Check app and metrics | PENDING | No. 15. Read-only [App Check](https://console.firebase.google.com/project/kharchasaathi-main/appcheck) app, attestation provider and metrics. Keep enforcement off. Redact identifiers unrelated to the app. |
+| 29 | App Check app and metrics | DONE | No. 15. Owner screenshots reviewed 20 Dec 2026. Project Settings in kharchasaathi-main identifies the Hosting-linked kharchasaathi-web as the exact [source App ID](../js/firebase.js#L34) match on main and #124. KharchaSaathi Web shares the last six characters but differs earlier. [Both apps](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124#issuecomment-7873001810) show Register without a provider. [Firestore and Authentication](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124#issuecomment-7873027456) each show Monitoring, 0% verified and 100% unverified at capture. Read-only review complete. Keep monitoring. Provider setup, SDK integration and verified traffic checks remain prerequisites for any separately approved enforcement. |
 | 30 | Private KV and bindings | APPROVAL_REQUIRED | Nos. 10, 12, 13. Verify account and existing namespace first. Approve private binding, invitation limiter and current-account lookup. Never share values. |
 | 31 | Worker deployment and route | BLOCKED | Nos. 10, 30. Approve the exact candidate and route, capture version, controlled reachability, denial on missing bindings and rollback. No screenshots can replace configuration or testing. |
 | 32 | Production and live acceptance | BLOCKED | Nos. 10, 11, 22–24, 29–31. Require explicit approval, protected merge, hosting and Rules versions, controlled admin revoke and re-add, disabled session, paid, expired and normal accounts, cross-user isolation, ledger regression and owner acceptance. |

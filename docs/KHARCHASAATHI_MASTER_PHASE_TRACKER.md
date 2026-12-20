@@ -1,8 +1,8 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
-## Current launch-first register · v4.2 · 19 December 2026
+## Current launch-first register · v4.2 · 20 December 2026
 
-**Phase 00 completed on 16 December. Phase 01 is in progress. Release HOLD.** The owner requested independent GitHub work across phases before manual console steps. The detailed [numbered checklist](PHASE01_EXECUTION_CHECKLIST.md) retains IDs 1–32. Its count is 27 verified for their specific scope, including four prior console observations. Five remain open. This is not a release percentage. Do not compute a pre-launch percentage before the complete task denominator is approved.
+**Phase 00 completed on 16 December. Phase 01 is in progress. Release HOLD.** The owner requested independent GitHub work across phases before manual console steps. The detailed [numbered checklist](PHASE01_EXECUTION_CHECKLIST.md) retains IDs 1–32. Its count is 28 verified for their specific scope, including the No. 29 App Check review. Four remain open. This is not a release percentage. Do not compute a pre-launch percentage before the complete task denominator is approved.
 
 Main at refresh was [eba9b7f](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/eba9b7f2284316efd7f2a31b3533806bf16a2afe). The branch metadata reports protection and required `validate-business-modules`. The connector did not expose the full protection settings. GitHub shows [Firebase Hosting 49854435970](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49854435970) and [Pages 49854432406](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49854432406) successful for that baseline. No draft results below imply deployment, live UI or a published Rules revision.
 
@@ -11,7 +11,7 @@ Main at refresh was [eba9b7f](https://github.com/kharchasaathi/kharchasaathi.git
 | Phase | Status | Verified scope and work required to exit |
 |---|---|---|
 | 00 | COMPLETED | #121 and #122 merged. [Closeout log](PHASE_00_LIVE_AUDIT_LOG.md) records the baseline, screenshots, #119 footer and deferrals. Do not repeat it. |
-| 01 | IN_PROGRESS | #123 audit preserved. #124 candidate identity, access, storage permissions, Rules, session and scanner work. #128 adds protected write deadlines. No. 10 and 29–32, protected merge, deployment and controlled live acceptance remain. |
+| 01 | IN_PROGRESS | #123 audit preserved. #124 candidate identity, access, storage permissions, Rules, session and scanner work. #128 adds protected write deadlines. No. 10 and 30–32, protected merge, deployment and controlled live acceptance remain. |
 | 02 | TESTED subset | #125 covers paise allocation, retries, unmatched identifiers, posting failure, unavailable ledgers and stock shortfalls. Complete simultaneous-device and historical reconciliation, full cash/credit/collection/return journeys and recovery. Keep Khata and Daily Ledger separate. |
 | 03 | TESTED subset | #103 includes 13 simulated Worker, D1-compatible SQLite and form tests. No deployed Worker, D1 integrity result, approved origin or real delivery. Keep provider settings blank. Preserve the original database and UIDs. |
 | 04 | DEFERRED for delivery | Historical #98, #100 and #102 retained. #103 disables unconfigured methods. After email readiness verify Meta authorization, template, opt-in, phone ownership, duplicate protection and real delivery. No SMS or MSG91. |
@@ -50,7 +50,7 @@ The integration job reconstructs code using immutable commits. It combines #124,
 
 - #95 and #96 remain older security references. #97, #98, #100 and #102 merged. #101 and #104 closed unmerged. #103 is open and behind main. #111 is closed unmerged and must remain out of production. #113 is a manual staging path only. #119–122 merged. #123 is preserved in [the dated audit](PHASE01_FIREBASE_SECURITY_AUDIT.md). Do not close evidence PRs before review.
 - Next decision is No. 10. The [#128 write policy](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/77f4be1b57e84663a9ced3e87b29c65adfa4c3b7/docs/PHASE01_WRITE_GRANT_REVIEW.md) proposes a dedicated restricted writer, one token exchange and Firestore write per authorized dashboard renewal, plus Rules reads. The grant lasts 75 seconds and checks occur every 60 seconds and on foreground. KV propagation and request latency add delay. No approved implementation, paid resources or real credentials exist for this issuer. Never use these grants for elevated APIs. Inventory legacy untrusted trial and plan records by field shape without exposing user information before adoption.
-- External evidence queue stays last. First capture No. 29 App Check registration, provider and metrics with enforcement unchanged. Then review the existing Cloudflare account for No. 30. No. 31 and No. 32 require explicit deployment decisions with actual recovery and live behavior evidence.
+- External evidence queue stays last. No. 29 verified the kharchasaathi-web match and documented monitoring with no provider. Keep enforcement off. Review the existing Cloudflare account for No. 30. No. 31 and No. 32 require explicit deployment decisions with actual recovery and live behavior evidence.
 - The Firebase Hosting workflow runs on a main push, even for documentation. The Rules deployment watches `firestore.rules`, `firebase.json` and `tests/firestore.rules.test.mjs`. No merge, live migration, destructive operation, paid resource, OTP dispatch or permission change was performed for these drafts.
 
 ---
