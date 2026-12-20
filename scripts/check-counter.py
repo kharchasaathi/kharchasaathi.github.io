@@ -63,7 +63,7 @@ if __name__=='__main__':
         page.set_default_timeout(3500)
         page.route('**/*',intercept)
         errors=[]
-        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('pageerror',lambda e:(errors.append(str(e)),print("Page error",e,flush=True)))
         page.goto(home)
         assert page.locator('.tool-object').count()==7
         expect(page.locator('#businessTool')).to_have_attribute('href','/login.html')

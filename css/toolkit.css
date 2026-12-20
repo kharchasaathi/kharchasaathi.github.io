@@ -34,8 +34,8 @@ button{padding:0;background:none;border:0}
   background-size:19px 19px;mask-image:linear-gradient(transparent,#0008 42%,transparent 78%);
 }
 h1,h2,p{margin:0}
-h1{font-size:clamp(42px,5.05vw,87px);line-height:1.14;letter-spacing:-.064em;padding:0 16px}
-h1 em{font-family:Georgia,"Times New Roman",serif;display:inline-block;font-weight:normal;position:relative;letter-spacing:-.063em;font-size:1.12em}
+h1{font-size:clamp(42px,5.05vw,87px);line-height:1.14;letter-spacing:-.055em;padding:0 16px}
+h1 em{font-family:Georgia,"Times New Roman",serif;display:inline-block;font-weight:normal;position:relative;letter-spacing:-.052em;margin-inline-start:.04em;font-size:1.12em}
 h1 em::after{
   content:"";position:absolute;z-index:-1;inset:67% -4% 9%;
   transform:rotate(-3deg);background:var(--lime);clip-path:polygon(0 11%,99% 0,96% 45%,100% 75%,0 100%,4% 74%);
@@ -127,7 +127,7 @@ h1 em::after{
   .info{gap:19px;width:90%;margin-top:0}
   .tool-caption p{font-size:15px;max-width:23em;min-height:3.1em}
   .tool-caption h2{font-size:36px}
-  #toolkit:not(.detail) .tool-switch{position:relative;gap:20px}
+  #toolkit:not(.detail) .tool-switch{position:static;gap:20px}
   .round{width:44px}
   .ribbon{padding-inline:20px;gap:18px}
   .ribbon button{font-size:12px;min-height:50px;gap:18px}
