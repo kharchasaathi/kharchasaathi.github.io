@@ -37,11 +37,12 @@ permissions:
 jobs:
   validate-business-modules:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           package-manager-cache: false
@@ -54,6 +55,7 @@ jobs:
           node --check functions/email-otp.js
           node --check functions/storage-adapters.js
           node --check functions/admin-policy.js
+          node --check cloudflare/admin-auth/src/index.js
           node --check js/core.js
           node --check js/login-utils.js
           node --check js/accounting-audit.js
@@ -81,12 +83,20 @@ jobs:
           node --check js/khata-reset.js
       - name: Install Firebase CLI
         run: |
-          curl -fsSL https://firebase.tools | bash
+          npm install -g firebase-tools@16.0.1 --no-fund --no-audit
           firebase --version
       - name: Install root test dependencies
         run: npm install --no-audit --no-fund
       - name: Run Firestore Rules Emulator tests
         run: npm run test:rules
+      - name: Test Spark-compatible Admin Worker
+        run: npm run test:admin-auth
+      - name: Verify session changes and failed cloud reads
+        run: node --test tests/session-safety.test.mjs tests/auth-pages.test.mjs
+      - name: Validate Admin authentication safeguards
+        run: node scripts/validate-admin-auth.mjs
+      - name: Test Admin authorization policy
+        run: node --test functions/test/*.test.js
       - name: Install Cloud Functions dependencies
         run: npm install --prefix functions --no-audit --no-fund
       - name: Test phone OTP security primitives
@@ -98,7 +108,3 @@ jobs:
         run: node scripts/validate-otp-signup.mjs
       - name: Validate onboarding and service integration
         run: node scripts/validate-business-modules.mjs
-      - name: Validate Admin authentication safeguards
-        run: node scripts/validate-admin-auth.mjs
-      - name: Test Admin authorization policy
-        run: node --test functions/test/admin-policy.test.js

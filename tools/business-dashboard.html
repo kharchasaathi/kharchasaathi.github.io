@@ -437,54 +437,100 @@ body{
 
         const data = snap.data() || {};
         const now  = Date.now();
-        const tokenResult = await user.getIdTokenResult(true);
+        // Admin authorization is checked against the live owner-managed allowlist.
+        // Removing the email revokes Admin/lifetime-free access at the next check.
+        let liveAdmin = false;
+        try {
+          const idToken = await user.getIdToken(true);
+          const response = await fetch("/api/admin-auth/authorize", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + idToken }
+          });
+          const result = await response.json().catch(() => ({}));
+          liveAdmin = response.ok && result.uid === user.uid && result.admin === true && result.lifetimeFree === true;
+        } catch (adminCheckError) {
+          console.warn("Live Admin authorization check unavailable:", adminCheckError);
+        }
 
-        // Admin authorization is based only on a server-issued custom claim.
-        // Admin accounts remain UID-scoped and receive no customer paywall.
-        if(tokenResult?.claims?.admin === true &&
-           String(tokenResult?.claims?.adminEmail || "").toLowerCase() === String(user.email || "").toLowerCase()){
+        if (window.auth?.currentUser?.uid !== user.uid) return;
+        if (liveAdmin) {
+          allowAccess(user);
+
+          // Re-check active Admin sessions periodically and whenever the tab
+          // returns to the foreground so allowlist removal takes effect without
+          // requiring the Admin to sign out manually.
+          let adminRecheckInFlight = false;
+          const recheckLiveAdmin = async () => {
+            if (adminRecheckInFlight) return;
+            adminRecheckInFlight = true;
+            try {
+              const activeUser = window.auth?.currentUser;
+              if (!activeUser || activeUser.uid !== user.uid) {
+                blockAccess("Admin session changed. Please sign in again.", LOGIN_PAGE);
+                return;
+              }
+              const token = await activeUser.getIdToken();
+              const response = await fetch("/api/admin-auth/authorize", {
+                method: "POST",
+                headers: { Authorization: "Bearer " + token }
+              });
+              const result = await response.json().catch(() => ({}));
+              if (!response.ok || result.uid !== user.uid || result.admin !== true || result.lifetimeFree !== true) {
+                blockAccess(
+                  result.error || "Admin access has been revoked. Contact the owner.",
+                  LOGIN_PAGE
+                );
+              }
+            } catch (error) {
+              console.error("Admin session revalidation failed:", error);
+              blockAccess("Admin authorization is unavailable. Please sign in again.", LOGIN_PAGE);
+            } finally {
+              adminRecheckInFlight = false;
+            }
+          };
+          window.setInterval(recheckLiveAdmin, 60 * 1000);
+          document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) recheckLiveAdmin();
+          });
+          return;
+        }
+
+        // A previously enrolled Admin must not fall back to a customer trial
+        // after removal from the live allowlist or during an authorization outage.
+        if (data.accountType === "admin") {
+          blockAccess(
+            "Admin access is unavailable or has been revoked. Contact the owner.",
+            LOGIN_PAGE
+          );
+          return;
+        }
+
+        /* ======================
+           CUSTOMER FREE TRIAL
+        ====================== */
+
+        const trialEnd = window.ksTrialEnd(data);
+        if(trialEnd !== null){
+          const expired = (!trialEnd || now >= trialEnd);
+          if(expired){
+            blockAccess(
+              "Free trial expired. Please subscribe.",
+              SUBSCRIBE_PAGE
+            );
+            return;
+          }
           allowAccess(user);
           return;
         }
 
         /* ======================
-   FREE TRIAL (DEV MODE SAFE)
-====================== */
-
-const DEV_MODE = true;
-
-if(data.plan === "free_trial"){
-
-  const expired = (!data.trialEndsAt || now > data.trialEndsAt);
-
-  if(expired){
-
-    console.warn("⚠ Trial expired - DEV MODE (access allowed)");
-
-    if(!DEV_MODE){
-
-      blockAccess(
-        "Free trial expired. Please subscribe.",
-        SUBSCRIBE_PAGE
-      );
-
-      return;
-    }
-
-  }
-
-  allowAccess(user);
-  return;
-}
-
-        /* ======================
            PAID SUBSCRIPTION
         ====================== */
 
-        if(data.subscriptionActive){
+        if(data.subscriptionActive === true){
 
-          if(!data.subscriptionEndsAt ||
-             now > data.subscriptionEndsAt){
+          if(!Number.isSafeInteger(data.subscriptionEndsAt) ||
+             now >= data.subscriptionEndsAt){
 
             blockAccess(
               "Subscription expired. Please renew.",

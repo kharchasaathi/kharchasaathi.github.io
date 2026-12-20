@@ -45,7 +45,7 @@ function renderWanting() {
   tbody.innerHTML = list
     .map((w, i) => `
       <tr>
-        <td data-label="Date">${wToDisp(w.date)}</td>
+        <td data-label="Date">${esc(wToDisp(w.date))}</td>
         <td data-label="Type">${esc(w.type)}</td>
         <td data-label="Subcategory">${esc(w.subcategory || "-")}</td>
         <td data-label="Product">${esc(w.name)}</td>
