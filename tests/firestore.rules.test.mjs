@@ -1,3 +1,4 @@
+import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { strict as assert } from "node:assert";
@@ -130,9 +131,30 @@ test("verified initialization is time-bound, independent of browser clocks and i
 
 test("legitimate onboarding, provider linking and retry cannot reset a trial",async()=>{
   const id="onboard",db=signedIn(id),ref=doc(db,"users/"+id);
-  const init=()=>runTransaction(db,async tx=>{if(!(await tx.get(ref)).exists())addTrial(tx,db,id);});
+  // Exercise the real browser initialization and conflict recovery against
+  // the emulator, adapting only compat's document/snapshot interfaces.
+  const user={uid:id,email:id+"@example.test"};
+  const auth={currentUser:user,onAuthStateChanged(){}};
+  const firestore=()=>({
+    collection:name=>({doc:key=>doc(db,name,key)}),
+    runTransaction:fn=>runTransaction(db,tx=>fn({
+      set:(key,value)=>tx.set(key,{...value}),
+      get:async key=>{
+        const snap=await tx.get(key);
+        return {exists:snap.exists(),data:()=>snap.data()};
+      }
+    }))
+  });
+  firestore.FieldValue={serverTimestamp};
+  const w={firebase:{apps:[{}],auth:()=>auth,firestore},localStorage:{removeItem(){}},console};
+  w.window=w;
+  const src=readFileSync(new URL("../js/firebase.js",import.meta.url),"utf8");
+  vm.runInNewContext(src.replace("async function ensureUserDoc(", "window.testInit=ensureUserDoc; async function ensureUserDoc("),w);
+  const init=()=>w.testInit(user);
   await Promise.all([init(),init()]);
   const before=(await getDoc(ref)).data();
+  const proof=doc(db,"_customerAccess/"+id);
+  assert.ok((await getDoc(proof)).data().start.isEqual(before.trialStartedAt));
   assert.ok(before.trialStartedAt.isEqual(before.createdAt));
   await assertFails(updateDoc(ref,{businessSetupRequired:"false"}));
   await assertFails(updateDoc(ref,{businessSetupCompletedAt:null}));
@@ -141,6 +163,7 @@ test("legitimate onboarding, provider linking and retry cannot reset a trial",as
   await assertFails(updateDoc(ref,{businessSetupRequired:true}));
   await init();
   assert.ok((await getDoc(ref)).data().trialStartedAt.isEqual(before.trialStartedAt));
+  assert.ok((await getDoc(proof)).data().start.isEqual(before.trialStartedAt));
   const phone=signedIn("phone",{email_verified:false,phoneVerified:true});
   await assertSucceeds(signup(phone,"phone"));
   const restricted=initial("enrolled"); delete restricted.trialStartedAt;

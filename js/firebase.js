@@ -115,23 +115,39 @@ window.ksCustomerWriteReady = function(data, proof, now) {
 async function ensureUserDoc(user, restricted = false){
   if(!user?.uid || auth.currentUser?.uid !== user.uid) throw new Error("Account changed.");
   const ref = db.collection("users").doc(user.uid);
-  await db.runTransaction(async tx => {
-    const snap = await tx.get(ref);
-    if(snap.exists) return; // Never replace a concurrent signup or reset a legacy trial.
-    if(auth.currentUser?.uid !== user.uid) throw new Error("Account changed.");
-    const accountData = {
-      email: user.email,
-      businessSetupRequired: true,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    };
-    if(!restricted) accountData.trialStartedAt = firebase.firestore.FieldValue.serverTimestamp();
-    tx.set(ref,accountData);
-    if (!restricted) {
-      tx.set(db.collection("_customerAccess").doc(user.uid), {
-        kind:"trial", start:accountData.trialStartedAt
-      });
-    }
-  });
+  const access = db.collection("_customerAccess").doc(user.uid);
+  let attemptedTrial = false;
+  try {
+    await db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if(snap.exists) return; // Never replace a concurrent signup or reset a legacy trial.
+      if(auth.currentUser?.uid !== user.uid) throw new Error("Account changed.");
+      const accountData = {
+        email: user.email,
+        businessSetupRequired: true,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      if(!restricted) accountData.trialStartedAt = firebase.firestore.FieldValue.serverTimestamp();
+      tx.set(ref,accountData);
+      if (!restricted) {
+        attemptedTrial = true;
+        tx.set(access, {
+          kind:"trial", start:accountData.trialStartedAt
+        });
+      }
+    });
+  } catch (error) {
+    // Another signup can commit between the read and the Rules evaluation.
+    // Confirm the complete pair once on the server. Never retry denied writes.
+    if (!attemptedTrial || error.code !== "permission-denied" || auth.currentUser !== user) throw error;
+    await db.runTransaction(async tx => {
+      const profile = (await tx.get(ref)).data();
+      const proof = (await tx.get(access)).data();
+      if (auth.currentUser !== user || !profile || profile.email !== user.email ||
+          proof?.kind !== "trial" || !profile.createdAt?.isEqual?.(profile.trialStartedAt) ||
+          !profile.trialStartedAt?.isEqual?.(proof.start)) throw error;
+    });
+  }
 }
 // An enrolled Admin gets no trial and no client assertion of authority.
 window.ksEnsureRestrictedProfile = user => ensureUserDoc(user, true);

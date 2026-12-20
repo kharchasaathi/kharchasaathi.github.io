@@ -78,3 +78,28 @@ test("offline summary never echoes values or treats a date as proof",async()=>{
   assert.equal(category({trialStartedAt:{seconds:now/1000,nanoseconds:0}},now),"timestampTrialCurrent");
   assert.equal(category({accountType:"admin"},now),"adminReview");
 });
+
+test("only an exact committed pair can recover a concurrent create denial without a second write",async()=>{
+  const t={isEqual:x=>x===t};
+  for (const scenario of ["ok","missing","wrongStart","wrongEmail","switched","offline"]){
+    const {w,user,init}=client();
+    const denied=Object.assign(new Error("rejected"),{code:scenario==="offline"?"unavailable":"permission-denied"});
+    let attempts=0, writes=0;
+    w.db.runTransaction=async fn=>{
+      if (++attempts===1){
+        await fn({get:async()=>({exists:false}),set:()=>writes++});
+        throw denied;
+      }
+      return fn({get:async ref=>{
+        if(scenario==="switched") w.auth.currentUser={uid:"other"};
+        return {data:()=>ref.path==="users/u"?
+          {email:scenario==="wrongEmail"?"other@example.test":user.email,createdAt:t,trialStartedAt:t}:
+          scenario==="missing"?undefined:{kind:"trial",start:scenario==="wrongStart"?1:t}};
+      }});
+    };
+    if (scenario==="ok") await init(user);
+    else await assert.rejects(init(user),e=>e===denied);
+    assert.equal(attempts,scenario==="offline"?1:2);
+    assert.equal(writes,2);
+  }
+});
