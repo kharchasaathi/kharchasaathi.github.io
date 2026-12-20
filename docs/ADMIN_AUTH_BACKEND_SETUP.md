@@ -1,8 +1,10 @@
 # KharchaSaathi Admin Authentication — Spark-compatible backend
 
-## Candidate update · 19 December 2026
+## Candidate update · 20 December 2026
 
-The [Worker README](../cloudflare/admin-auth/README.md) lists the actual bindings. Require current account lookup, exact verified Google identity, password linkage and an enabled KV email on each privileged request. Existing custom claims alone confer no authority. The optional #128 writer is a separate, unapproved policy proposal. Never configure its secrets as part of basic sign-in. Do not deploy these drafts independently.
+The [Worker README](../cloudflare/admin-auth/README.md) lists the actual bindings. Require current account lookup, exact verified Google identity, password linkage and an enabled KV email on each privileged request. Existing custom claims alone confer no authority. The owner approved the #128 design only. Live issuer configuration remains pending. Never configure its secrets as part of basic sign-in. Do not deploy these drafts independently.
+
+No. 30 update supersedes the historical creation instructions below. The owner supplied the existing namespace ID. The draft maps it to `ADMIN_ALLOWLIST`. Check the intended account, existing Worker and bindings before any approved provisioning. Do not create another namespace, reuse a live namespace for preview or copy Cloudflare’s example `KV` binding.
 
 ---
 
