@@ -8,7 +8,7 @@
   .ks-desk button:disabled{cursor:not-allowed}
   .ks-desk :is(.section,.tab,.ks-bottom-nav button,.desk-actions button,.ks-more-grid button)[hidden]{display:none!important}
   .ks-desk .section{scroll-margin-top:calc(var(--bar) + 16px)}
-  body.ks-desk .topbar{
+  body.ks-desk div.topbar{
     position:sticky!important;top:0;z-index:100!important;display:flex;align-items:center;
     min-height:var(--bar);padding:12px var(--pad)!important;gap:24px!important;flex-wrap:nowrap;
     background:white!important;box-shadow:none!important;backdrop-filter:none;
@@ -34,7 +34,7 @@
   .ks-desk .tabs .tab[data-tab=reset]{margin-top:auto;color:#ffbfb0!important}
   .ks-desk .tabs .tab .ks-symbol{width:19px;height:19px}
   .ks-desk #ksAdminEntry{background:var(--ink);color:var(--lime);width:44px;height:44px;border:1px solid #46534f;box-shadow:none;z-index:101;font-size:15px}
-  body.ks-desk .section{padding:26px var(--pad) 40px!important;max-width:none!important;min-width:0}
+  body.ks-desk section.section{padding:26px var(--pad) 40px!important;max-width:none!important;min-width:0}
   body.ks-desk .section.active{animation:appear .25s var(--ease)}
   @keyframes appear{from{opacity:.55;transform:translateY(3px)}}
   .ks-desk .section .module-title,.ks-ledger .ledger-container>div:first-child h2,.ks-desk #financialOverview .fo-hero h2{
@@ -49,7 +49,7 @@
     min-height:44px!important;font-size:14px!important;min-width:0!important;max-width:100%!important;
     background:#fff!important;border-radius:10px!important;color:var(--ink)!important;
   }
-  body.ks-desk .section :is(#filterSalesBtn,#addExpenseBtn,#addServiceBtn,#addStockBtn,#addWantBtn,#addTypeBtn,#collExportBtn,#wdExportBtn),
+  body.ks-desk .section[id] :is(#filterSalesBtn,#addExpenseBtn,#addServiceBtn,#addStockBtn,#addWantBtn,#addTypeBtn,#collExportBtn,#wdExportBtn),
   .ks-ledger .ledger-actions button:first-of-type{
     background:var(--ink)!important;border:1px solid var(--ink)!important;color:white!important;
     border-radius:11px!important;min-height:44px!important;font-size:14px!important;padding:9px 16px!important;
@@ -105,24 +105,25 @@
   .ks-desk #reset .reset-action{border-radius:18px;background:#fff4f3}
 }
 @media screen and (min-width:901px){
-  body.ks-desk .topbar{padding-inline-start:22px!important}
+  body.ks-desk div.topbar{padding-inline-start:22px!important}
   body.ks-desk .topbar .topbar-toggle{display:none!important}
-  body.ks-desk .tabs{
-    position:fixed!important;inset:var(--bar) auto 0 0!important;width:var(--rail)!important;
+  body.ks-desk nav.tabs{
+    position:fixed!important;inset:var(--header-bottom,var(--bar)) auto 0 0!important;width:var(--rail)!important;
     overflow:auto!important;display:flex!important;flex-direction:column;flex-wrap:nowrap;align-items:stretch;
     gap:5px!important;padding:16px 13px 18px!important;border:0!important;background:var(--ink)!important;
     overscroll-behavior:contain;
   }
-  body.ks-desk .tabs button.tab{
+  body.ks-desk nav.tabs button.tab{
+    display:flex!important;align-items:center;justify-content:flex-start;
     font:700 14px/1.35 var(--sans)!important;flex:none!important;gap:13px;color:#e6eee9!important;
     background:none!important;border:0!important;text-align:start;border-radius:11px!important;
     min-height:44px!important;width:100%;box-shadow:none!important;white-space:normal!important;overflow-wrap:anywhere;
   }
-  body.ks-desk .tabs button.tab:hover{background:#2f403a!important;transform:none!important}
-  body.ks-desk .tabs button.tab.active{background:var(--lime)!important;color:var(--ink)!important;box-shadow:none!important}
-  body.ks-desk .section{margin:0!important;margin-inline-start:var(--rail)!important}
-  [dir=rtl] body.ks-desk .tabs{left:auto!important;right:0!important}
-  .ks-desk #ksAdminEntry{bottom:18px;right:16px}
+  body.ks-desk nav.tabs button.tab:hover{background:#2f403a!important;transform:none!important}
+  body.ks-desk nav.tabs button.tab.active{background:var(--lime)!important;color:var(--ink)!important;box-shadow:none!important}
+  body.ks-desk section.section{margin:0!important;margin-inline-start:var(--rail)!important}
+  [dir=rtl] body.ks-desk nav.tabs{left:auto!important;right:0!important}
+  .ks-desk #ksAdminEntry{position:static;display:flex;margin:0 20px 18px auto}
 }
 @media screen {
   /* Move the existing totals up visually. All amounts and commands still use
@@ -165,11 +166,11 @@
     justify-content:flex-start;text-align:start;padding:16px!important;gap:8px;box-shadow:none!important;
     border:1px solid var(--line)!important;border-radius:16px!important;background:white!important;
   }
-  .ks-desk #financialOverview .ub-card .ub-title{font-size:13px!important;text-transform:none;letter-spacing:0!important;line-height:1.35;color:var(--muted)!important}
-  .ks-desk #financialOverview .ub-card .ub-amount{font-size:clamp(20px,1.8vw,32px)!important;line-height:1.2;color:var(--ink)!important;white-space:normal;max-width:100%}
-  .ks-desk #financialOverview .ub-card.expense .ub-amount{color:#aa3241!important}
-  .ks-desk #financialOverview .ub-card .ub-btn{align-self:stretch;margin-top:auto;min-height:40px;color:var(--ink)!important;background:var(--mist)!important;border-color:var(--line)!important;font-size:13px!important}
-  .ks-desk #financialOverview .ub-card .ub-btn:hover{background:var(--lime)!important}
+  .ks-desk #financialOverview #universalBar .ub-card .ub-title{font-size:13px!important;text-transform:none;letter-spacing:0!important;line-height:1.35;color:var(--muted)!important}
+  .ks-desk #financialOverview #universalBar .ub-card .ub-amount{font-size:clamp(20px,1.8vw,32px)!important;line-height:1.2;color:var(--ink)!important;white-space:normal;max-width:100%}
+  .ks-desk #financialOverview #universalBar .ub-card.expense .ub-amount{color:#aa3241!important}
+  .ks-desk #financialOverview #universalBar .ub-card .ub-btn{align-self:stretch!important;margin-top:auto!important;min-height:40px!important;color:var(--ink)!important;background:var(--mist)!important;border-color:var(--line)!important;font-size:13px!important}
+  .ks-desk #financialOverview #universalBar .ub-card .ub-btn:hover{background:var(--lime)!important}
   .ks-desk :is(#service,#wanting,#expenses) table{display:block;max-width:100%;overflow:auto!important}
   .ks-desk :is(#service,#wanting,#expenses) table>:is(thead,tbody,tfoot){display:table;width:100%;table-layout:fixed}
   .ks-desk :is(#service,#wanting,#expenses) table :is(th,td){white-space:normal;overflow-wrap:anywhere}
@@ -197,13 +198,13 @@
 }
 @media screen and (max-width:1160px){
   body.ks-desk{--rail:185px;--pad:16px}
-  body.ks-desk .topbar{gap:12px!important}
+  body.ks-desk div.topbar{gap:12px!important}
   .ks-desk #financialOverview #universalBar .ub-bottom-bar{grid-column:1/-1}
 }
 @media screen and (max-width:900px){
   body.ks-desk{--pad:16px;padding-bottom:calc(80px + env(safe-area-inset-bottom))!important}
-  body.ks-desk .tabs{display:none!important}
-  body.ks-desk .topbar{
+  body.ks-desk nav.tabs{display:none!important}
+  body.ks-desk div.topbar{
     display:grid!important;grid-template-columns:minmax(0,1fr) 44px!important;align-items:center;
     position:relative!important;min-height:66px;padding:10px var(--pad)!important;
   }
@@ -215,7 +216,7 @@
   .ks-desk #dashboardTopbarContent .small-btn{font-size:12px!important;white-space:normal;min-height:44px}
   .ks-desk #logoutBtn{grid-column:1/-1}
   .ks-desk #ksAdminEntry{position:static;display:flex;margin:12px auto;background:#e5eae6;color:var(--ink);border:none}
-  body.ks-desk .section{padding:18px var(--pad) 20px!important;margin:0!important;width:100%!important}
+  body.ks-desk section.section{padding:18px var(--pad) 20px!important;margin:0!important;width:100%!important}
   body.ks-desk .ks-bottom-nav{
     display:grid!important;grid-template-columns:repeat(var(--dock-count,5),minmax(0,1fr));
     position:fixed;inset:auto 0 0;z-index:1100;background:#fff;gap:3px;
@@ -262,7 +263,7 @@
   .ks-desk #financialOverview #universalBar :is(.ub-profit,.ub-counter){padding:13px!important;font-size:13px!important;border-radius:14px;flex-wrap:nowrap}
   .ks-desk #financialOverview #universalBar .ub-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
   .ks-desk #financialOverview #universalBar .ub-card{padding:12px!important}
-  .ks-desk #financialOverview .ub-card .ub-btn{min-height:44px!important}
+  .ks-desk #financialOverview #universalBar .ub-card .ub-btn{min-height:44px!important}
   .ks-desk .section .module-title{gap:10px;font-size:25px!important}
   .ks-desk #creditBook .cb-hero{display:block;padding:16px}
   .ks-desk #creditBook .cb-hero::after{display:none}
@@ -324,10 +325,10 @@
     border:0!important;background:transparent!important;text-align:start!important;
     padding:1px 0!important;font-size:14px!important;white-space:normal!important;width:100%!important;
   }
-  .ks-desk #sales #salesTable>tfoot>tr>td[id]{text-align:end!important}
+  .ks-desk #sales #salesTable>tfoot>tr>td[id]{display:block!important;text-align:end!important}
   .ks-desk #sales #salesTable>tfoot>tr>td[id]::before{content:"₹"}
   .ks-desk #sales #salesTable>tfoot>tr>td:empty{display:none}
-  .ks-desk #sales #salesTable>tfoot>tr>#gstTotal{grid-column:1/-1;display:flex;justify-content:space-between}
+  .ks-desk #sales #salesTable>tfoot>tr>#gstTotal{grid-column:1/-1;display:flex!important;justify-content:space-between}
   .ks-desk #sales #salesTable>tfoot>tr>#gstTotal::before{content:"GST";margin-inline-end:auto}
   .ks-desk #sales #salesTable>tfoot>tr>#gstTotal::after{content:" INR";margin-inline-start:4px}
   #stock #stockTable>tbody>.stock-summary-row>td:first-child::before{content:"Category"}
@@ -341,4 +342,4 @@
   .ks-desk #stock #stockTable .stock-batch-table{min-width:650px!important}
 }
 
-body.ks-desk .tabs button.tab[hidden],body.ks-desk .ks-bottom-nav button[hidden]{display:none!important}
+body.ks-desk nav.tabs button.tab[hidden],body.ks-desk .ks-bottom-nav button[hidden]{display:none!important}

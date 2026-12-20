@@ -5,6 +5,12 @@
   const more = byId("ksMoreSheet");
   const trigger = document.querySelector('[data-ks-bottom="more"]');
   const mobile = matchMedia("(max-width:900px)");
+  const header = document.querySelector(".topbar");
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      document.body.style.setProperty("--header-bottom",header.offsetHeight+"px");
+    }).observe(header);
+  }
   const dock = document.querySelector(".ks-bottom-nav");
   const buttons = [...document.querySelectorAll("[data-ks-bottom]")];
   const sidebar = [...document.querySelectorAll(".tab[data-tab]")];

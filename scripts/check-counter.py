@@ -80,8 +80,30 @@ if __name__=='__main__':
             expect(page.locator('#toolDetails')).to_be_hidden()
             page.click('#previousTool')
             expect(page.locator('#toolName')).to_have_text('Sales')
+        # The real transitions should also work with hover and keyboard navigation.
+        page.set_viewport_size({'width':1366,'height':800})
+        page.emulate_media(reduced_motion="no-preference")
+        page.hover('.tool-object[aria-label="Stock"]')
+        expect(page.locator('#toolName')).to_have_text('Stock')
+        page.click('.tool-object[aria-label="Stock"]')
+        expect(page.locator('#toolDetails')).to_be_visible()
+        page.keyboard.press('ArrowRight')
+        expect(page.locator('#toolName')).to_have_text('Sales')
+        page.click('#backTools')
+        expect(page.locator('#inspectTool')).to_be_visible()
+        page.emulate_media(reduced_motion="reduce")
         for name in ['login','signup','reset-password','verify-email','admin','tools/daily-ledger']:
             page.goto(home+name+'.html')
+            if name=='signup':
+                expect(page.locator('#emailOtpPanel')).to_be_visible()
+                expect(page.locator('#phonePanel')).to_be_hidden()
+                option=page.locator('[name="verificationChannel"][value="whatsapp"]')
+                if option.is_enabled() and option.is_visible():
+                    option.check()
+                    expect(page.locator('#phonePanel')).to_be_visible()
+                    expect(page.locator('#emailOtpPanel')).to_be_hidden()
+                    page.locator('[name="verificationChannel"][value="email"]').check()
+                    expect(page.locator('#emailOtpPanel')).to_be_visible()
             for width in widths:
                 page.set_viewport_size({'width':width,'height':800})
                 fits(page, name.split('/')[-1])
@@ -89,6 +111,9 @@ if __name__=='__main__':
         page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
         for width in widths:
             page.set_viewport_size({'width':width,'height':800})
+            if width>900:
+                expect(page.locator('nav.tabs')).to_have_css('background-color','rgb(21, 32, 29)')
+                expect(page.locator('[data-tab="stock"]')).to_be_visible()
             for name in ['financialOverview','stock','sales','creditBook','types','wanting','service','expenses','collection','profitWithdraw','reset']:
                 page.evaluate('name=>ksNavigateModule(name)', name)
                 expect(page.locator('.section.active')).to_have_id(name)
