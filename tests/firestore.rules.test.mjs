@@ -146,7 +146,7 @@ test("legitimate onboarding, provider linking and retry cannot reset a trial",as
     }))
   });
   firestore.FieldValue={serverTimestamp};
-  const w={firebase:{apps:[{}],auth:()=>auth,firestore},localStorage:{removeItem(){}},console};
+  const w={location:{pathname:"/login.html"},firebase:{apps:[{}],auth:()=>auth,firestore},localStorage:{removeItem(){}},console};
   w.window=w;
   const src=readFileSync(new URL("../js/firebase.js",import.meta.url),"utf8");
   vm.runInNewContext(src.replace("async function ensureUserDoc(", "window.testInit=ensureUserDoc; async function ensureUserDoc("),w);
