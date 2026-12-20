@@ -429,9 +429,11 @@ function defaultStorageProvider() {
   }
   return provider;
 }
-function requireStorageUser(request) {
-  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to access your files.");
-  return request.auth.uid;
+const {verifiedStorageOwner} = require("./storage-identity");
+async function requireStorageUser(request) {
+  const uid = await verifiedStorageOwner(request,getAuth());
+  if (!uid) throw new HttpsError("unauthenticated", "Verify your account and sign in again.");
+  return uid;
 }
 function storageObjectRef(uid, objectId) {
   if (!/^[a-f0-9-]{36}$/i.test(String(objectId || ""))) throw new HttpsError("invalid-argument", "Invalid file reference.");
@@ -455,7 +457,7 @@ exports.getStorageProviderStatus = onCall(
 exports.createStorageUploadUrl = onCall(
   { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
   async request => {
-    const uid = requireStorageUser(request);
+    const uid = await requireStorageUser(request);
     const provider = defaultStorageProvider();
     const config = getStorageProvider(provider);
     const fileName = String(request.data?.fileName || "file");
@@ -486,7 +488,7 @@ exports.createStorageUploadUrl = onCall(
 exports.finalizeStorageUpload = onCall(
   { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
   async request => {
-    const uid = requireStorageUser(request);
+    const uid = await requireStorageUser(request);
     const ref = storageObjectRef(uid, request.data?.objectId);
     const snap = await ref.get();
     if (!snap.exists) throw new HttpsError("not-found", "File record not found.");
@@ -507,7 +509,7 @@ exports.finalizeStorageUpload = onCall(
 exports.createStorageDownloadUrl = onCall(
   { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
   async request => {
-    const uid = requireStorageUser(request);
+    const uid = await requireStorageUser(request);
     const ref = storageObjectRef(uid, request.data?.objectId);
     const snap = await ref.get();
     if (!snap.exists || snap.data().ownerUid !== uid || snap.data().status !== "ready") {
@@ -524,7 +526,7 @@ exports.createStorageDownloadUrl = onCall(
 exports.deleteStoredObject = onCall(
   { region: "asia-south1", secrets: storageSecretBindings, enforceAppCheck: false },
   async request => {
-    const uid = requireStorageUser(request);
+    const uid = await requireStorageUser(request);
     const ref = storageObjectRef(uid, request.data?.objectId);
     const snap = await ref.get();
     if (!snap.exists || snap.data().ownerUid !== uid) throw new HttpsError("not-found", "File not found.");
