@@ -1,0 +1,105 @@
+// Local account and network doubles. All packs are read from the checkout.
+import fs from "node:fs";
+import vm from "node:vm";
+import assert from "node:assert/strict";
+
+let onUser, onReady, readPreference;
+const writes=[], requests=[];
+const body={nodeType:1, closest:()=>null, querySelectorAll:()=>[], querySelector:()=>null, prepend(){}};
+const document={
+  body, readyState:"loading", documentElement:{setAttribute(){}}, querySelectorAll:()=>[],
+  createTreeWalker:()=>({nextNode:()=>null}), createElement:()=>({setAttribute(){},remove(){}}),
+  addEventListener:(type,fn)=>{ if(type==="DOMContentLoaded") onReady=fn; }
+};
+const auth={currentUser:null,onAuthStateChanged(fn){onUser=fn;}};
+const db={collection:()=>({doc:uid=>({collection:key=>({doc:name=>({
+  set:async data=>writes.push([uid,key,name,data.language]),
+  get:()=>new Promise(resolve=>{
+    readPreference=language=>resolve({exists:true,data:()=>({language})});
+  })
+})})})})};
+const window={auth,db,dispatchEvent(){}};
+function fetch(path,options) {
+  assert.match(path,/^\/js\/locales\/(kn|ml|mr|bn|pt|id)\.json$/);
+  assert.equal(options.mode,"same-origin");
+  assert.equal(options.credentials,"omit");
+  return new Promise(resolve=>requests.push((mutate=()=>{})=>{
+    const data=JSON.parse(fs.readFileSync("."+path,"utf8"));
+    mutate(data);
+    resolve({ok:true,json:async()=>data});
+  }));
+}
+const ctx={window,document,URLSearchParams,location:{search:"?lang=es"},NodeFilter:{SHOW_TEXT:4},
+  Node:{ELEMENT_NODE:1,TEXT_NODE:3},MutationObserver:class{observe(){}},CustomEvent:class{},
+  fetch,AbortController,setTimeout:()=>0,clearTimeout(){}};
+for(const name of ["shop-copy","language"]) vm.runInNewContext(fs.readFileSync("js/"+name+".js","utf8"),ctx);
+onReady();
+const lang=window.KSLanguage;
+const login=uid=>onUser(auth.currentUser=uid?{uid}:null);
+assert.equal(lang.get(),"es");
+assert.equal(requests.length,0);
+assert.equal(await lang.prepare("../unknown"),false);
+assert.equal(requests.length,0);
+const first=login("a"), oldRead=readPreference;
+const second=login("b");
+readPreference("te");
+await second;
+oldRead("fr");
+await first;
+assert.equal(lang.get(),"te");
+assert.equal(writes.length,0);
+
+const slow=lang.set("kn"), shared=lang.prepare("kn");
+assert.equal(requests.length,1);
+await lang.set("hi");
+requests.shift()();
+assert.equal(await slow,false);
+assert.equal(await shared,true);
+assert.equal(lang.get(),"hi");
+assert.deepEqual(writes,[["b","settings","preferences","hi"]]);
+
+const pending=lang.set("bn");
+await login(null);
+requests.shift()();
+assert.equal(await pending,false);
+assert.equal(lang.get(),"en");
+const third=login("c");
+readPreference("kn");
+await third;
+assert.equal(lang.get(),"kn");
+assert.equal(lang.phrase("Log in"),"ಲಾಗಿನ್");
+assert.equal(lang.topic("stock")[0],"ಸ್ಟಾಕ್");
+for (const damage of [p=>delete p.labels.Cash,p=>delete p.topics.reset,p=>p.code="bn"]) {
+  const result=lang.set("pt");
+  requests.shift()(damage);
+  assert.equal(await result,false);
+  assert.equal(lang.get(),"kn");
+  assert.equal(lang.phrase("Cash","pt"),"Cash");
+  assert.equal(writes.length,1);
+}
+const retry=lang.set("pt");
+requests.shift()();
+assert.equal(await retry,true);
+assert.equal(lang.get(),"pt");
+assert.deepEqual(writes[1],["c","settings","preferences","pt"]);
+
+for (const [code] of lang.languages.slice(6)) {
+  const ready=lang.prepare(code);
+  if (requests.length) requests.shift()();
+  assert.equal(await ready,true);
+  const pack=JSON.parse(fs.readFileSync("js/locales/"+code+".json","utf8"));
+  for (const [key,text] of Object.entries(pack.labels)) assert.equal(lang.phrase(key,code),text,code+" "+key);
+  for (const [id,parts] of Object.entries(pack.topics)) assert.deepEqual([...lang.topic(id,code)],parts);
+  assert.equal(lang.phrase("Sales",code),pack.topics.sales[0]);
+  assert.equal(lang.phrase("Customer credit book",code),pack.topics.creditBook[0]);
+  assert.equal(lang.get(),"pt");
+}
+await login(null);
+const fourth=login("d");
+readPreference("gu");
+await fourth;
+assert.equal(lang.get(),"gu");
+assert.equal(lang.topic("sales")[0],"Sales");
+assert.equal(writes.length,2);
+console.log("Checked 3,006 loaded labels, guide isolation, stale responses, account changes, invalid packs, retry and legacy preferences.");
+

@@ -10,6 +10,29 @@ const tabs=[...dashboard.matchAll(/<section id="(\w+)" class="section(?: active)
 assert.equal(tabs.length,11);
 const ids=["start","profile","admin","ledger",...tabs].sort();
 assert.deepEqual([...codes],["en","te","hi","ta","es","fr"]);
+const packs = ["kn","ml","mr","bn","pt","id"];
+const scripts = {kn:/\p{Script=Kannada}/u,ml:/\p{Script=Malayalam}/u,mr:/\p{Script=Devanagari}/u,bn:/\p{Script=Bengali}/u};
+const expectedKeys = labels.map(row=>row[0]).sort();
+assert.equal(labels.length,501);
+for(const code of packs) {
+  const pack=JSON.parse(fs.readFileSync("js/locales/"+code+".json","utf8"));
+  assert.equal(pack.code,code);
+  assert.deepEqual(Object.keys(pack.labels).sort(),[...expectedKeys],code);
+  for(const row of labels){
+    const value=pack.labels[row[0]];
+    assert.equal(typeof value,"string");
+    assert.doesNotMatch(value,/<[^>]*>|@\d+|[\r\n]/);
+    const fixed=text=>text.replace(/six[- ]digit/i,"6").match(/\d+|₹|RESET KHATA|RESET|GSTIN|CGST|SGST|IGST|GST|HSN|FIFO|UPI|CSV|JSON|OTP|WhatsApp|Google|Gmail|KharchaSaathi/g)?.sort() || [];
+    assert.deepEqual(fixed(value),fixed(row[0]),code+" "+row[0]);
+    row.push(value);
+  }
+  if(scripts[code]) {
+    for(const part of Object.values(pack.topics).flat()) assert.match(part,scripts[code],code);
+  }
+  codes.push(code);
+  guides[code]=pack.topics;
+}
+assert.equal(codes.length,12);
 for(const code of codes) {
   assert.deepEqual(Object.keys(guides[code]).sort(),ids,code);
   for(const id of ids){

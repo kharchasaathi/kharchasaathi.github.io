@@ -9,6 +9,8 @@ on:
       - "fonts/*"
       - "js/language.js"
       - "js/shop-copy.js"
+      - "js/locales/*.json"
+      - "scripts/validate-language-switch.mjs"
       - "js/guide.js"
       - "scripts/validate-shop-copy.mjs"
       - "js/toolkit.js"
@@ -27,7 +29,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Check language coverage and guide topics
-        run: node scripts/validate-shop-copy.mjs
+        run: |
+          node scripts/validate-shop-copy.mjs
+          node scripts/validate-language-switch.mjs
       - name: Prepare browser tests
         run: |
           python3 -m venv "$RUNNER_TEMP/ks-counter"

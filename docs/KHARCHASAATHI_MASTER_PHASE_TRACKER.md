@@ -1,6 +1,17 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
-## 2026-12-21 · Launch-first language decision
+## 2026-12-21 · Additional shop languages and guides
+
+Phase 00 remains complete. Phase 01 is in progress. This owner-requested Phase 05 batch builds on [#133](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/133), merged at [772f944](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/772f944d7c344f989599500df7a4d0caabef7f1a). The earlier six-language release has separate [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50706747314) and [Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50706745875) evidence.
+
+| Work | Branch scope | Verification |
+|---|---|---|
+| P05-L10N | Kannada, Malayalam, Marathi, Bengali, Brazilian Portuguese and Indonesian join English (default), Telugu, Hindi, Tamil, Spanish and French. Each added language has 501 shared UI strings in a same-origin file loaded on selection. | Run `node scripts/validate-shop-copy.mjs` and `node scripts/validate-language-switch.mjs`. Check preference isolation, failure and retry, amounts and confirmation words. |
+| P05-GUIDE | 15 topics per language cover the 11 dashboard tabs, first use, profile, daily ledger and admin. Help can be read in another language without changing the shop. | The isolated Chrome workflow checks 180 topic selections, navigation and synthetic records. |
+
+Branch `feat/twelve-shop-languages` carries the implementation. Use its pull request for head, checks and release evidence. Production publication requires separate approval. Changing language does not convert currency, change taxation or migrate records. Some dynamic messages, third-party errors and exports retain their source wording. AI review only. Local merchant feedback and physical-device testing remain open.
+
+### Earlier six-language scope and decision
 
 Phase 00 remains complete with #121 and #122. Phase 01 remains in progress. The owner requested this independent Phase 05 application-quality change while external security work is pending. The earlier English-only direction below is historical. English remains the default, with a choice of Telugu, Hindi, Tamil, Spanish and French. No currency, country, tax, access or account migration follows a language change.
 
@@ -9,7 +20,7 @@ Phase 00 remains complete with #121 and #122. Phase 01 remains in progress. The 
 | P05-L10N · Shop copy and language preference | [#133](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/133) on `feat/plain-language-guide`, from `424fd106aada1e47f62d2f721e4e709bb99c96fb` | Use plain terms for credit, receipts, withdrawals, costs and cash balances. The six complete help languages appear by default. Existing saved Indian language codes remain readable with legacy translations where available and English help. |
 | P05-GUIDE · Contextual help | [Guide and synthetic checks](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/133/checks) | 11 dashboard modules plus getting started, Business Profile, Daily Ledger and admin access. Guide language is independent of the account. Navigation inside help performs no business operations. |
 
-**Validation and release.** Run `node scripts/validate-shop-copy.mjs` and the isolated Chrome workflow in addition to business validation. Review the checks for the PR head and the merge, hosting and live results separately. The PR records implementation and synthetic evidence only. Local merchant feedback, physical-device checks and production approval are pending. AI review covers the guide, common labels and selected messages. Some dynamic prompts, provider messages, reports and exports can still use their original wording. Keep product names, user text, identifiers, reset confirmation tokens and amounts unchanged.
+**Validation and release.** Run `node scripts/validate-shop-copy.mjs` and the isolated Chrome workflow in addition to business validation. Review the checks for the PR head and the merge, hosting and live results separately. This historical scope was released through #133. Local merchant feedback and physical-device checks remain open. AI review covers the guide, common labels and selected messages. Some dynamic prompts, provider messages, reports and exports can still use their original wording. Keep product names, user text, identifiers, reset confirmation tokens and amounts unchanged.
 
 ## Historical tracker snapshot
 

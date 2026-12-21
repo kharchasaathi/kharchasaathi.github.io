@@ -9,6 +9,10 @@ body #ksGuideOpen {
 body #ksGuideOpen svg {flex:none;width:18px;height:18px}
 body #ksGuideOpen:hover {background:#ddedda!important}
 .ks-auth .card #ksGuideOpen {margin:18px auto 0;display:flex!important}
+.ks-language-error {background:#fff4db;color:#702b12;font:600 15px/1.6 system-ui,sans-serif;padding:12px 16px;border-radius:12px;overflow-wrap:anywhere}
+body > .ks-language-error {position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;width:min(92%,420px);pointer-events:none}
+#ksGuide .ks-language-error {margin-bottom:12px}
+:is([data-ks-language-select],#ksGuideLanguage)[aria-busy=true] {cursor:progress;opacity:.75}
 body:has(#ksGuide[open]) {overflow:hidden}
 #ksGuide {
   width:min(550px,94vw);max-width:none;position:fixed;inset:0;margin:auto;padding:0;
@@ -44,7 +48,7 @@ body:has(#ksGuide[open]) {overflow:hidden}
 #ksGuide .guide-back {background:#edf3ec;color:#15201d}
 #ksGuide button:disabled {opacity:.43;cursor:default}
 #ksGuide :focus-visible,#ksGuideOpen:focus-visible {outline:3px solid #5583ea;outline-offset:2px}
-html:is(:lang(te),:lang(hi),:lang(ta)) :is(#collectionTitle,#toolName,.card h2,.module-title,.tab,.ks-bottom-nav button,.tool-object span,.pill) {line-height:1.45!important;letter-spacing:normal!important}
+html:is(:lang(te),:lang(hi),:lang(ta),:lang(kn),:lang(ml),:lang(mr),:lang(bn)) :is(#collectionTitle,#toolName,.card h2,.module-title,.tab,.ks-bottom-nav button,.tool-object span,.pill) {line-height:1.45!important;letter-spacing:normal!important}
 html:not(:lang(en)) :is(.ks-desk .tab,.ks-more-grid button,.desk-actions button,.ks-auth .card button) {white-space:normal;overflow-wrap:anywhere;height:auto}
 html:not(:lang(en)) #collectionTitle {max-width:95%;font-size:clamp(29px,6vw,86px);overflow-wrap:anywhere}
 html:not(:lang(en)) .mast {flex-wrap:wrap}
