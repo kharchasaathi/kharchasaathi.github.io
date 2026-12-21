@@ -46,7 +46,7 @@
       if (active) item.setAttribute("aria-current","page");
       else item.removeAttribute("aria-current");
     }
-    const khata=document.querySelector('[aria-label="Open Customer Khata Book"]');
+    const khata=document.querySelector('[data-khata-shortcut]');
     if (target==="creditBook") khata.setAttribute("aria-current","page");
     else khata.removeAttribute("aria-current");
   };

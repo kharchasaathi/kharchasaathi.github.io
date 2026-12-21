@@ -74,7 +74,7 @@
     overlay.id = "ksSetupOverlay";
     overlay.innerHTML = `
       <div class="ks-setup-card">
-        <div class="ks-setup-brand"><span>₹</span><div><b>KHARCHASAATHI</b><small>Business setup</small></div></div>
+        <div class="ks-setup-brand"><span>₹</span><div><b>KHARCHASAATHI</b><small>Business setup</small></div><button id="ksSetupGuide" type="button" aria-haspopup="dialog" aria-controls="ksGuide">User guide</button></div>
         <div class="ks-setup-progress"><span id="ksSetupProgress"></span></div>
         <div class="ks-setup-step" id="ksSetupStep"></div>
         <div class="ks-setup-actions"><button type="button" id="ksSetupBack" class="ks-setup-back">Back</button><button type="button" id="ksSetupNext" class="ks-setup-next">Continue →</button></div>

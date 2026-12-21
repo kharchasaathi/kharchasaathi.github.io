@@ -1,4 +1,18 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
+
+## 2026-12-21 · Launch-first language decision
+
+Phase 00 remains complete with #121 and #122. Phase 01 remains in progress. The owner requested this independent Phase 05 application-quality change while external security work is pending. The earlier English-only direction below is historical. English remains the default, with a choice of Telugu, Hindi, Tamil, Spanish and French. No currency, country, tax, access or account migration follows a language change.
+
+| Work | Evidence | Scope and decision |
+|---|---|---|
+| P05-L10N · Shop copy and language preference | [#133](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/133) on `feat/plain-language-guide`, from `424fd106aada1e47f62d2f721e4e709bb99c96fb` | Use plain terms for credit, receipts, withdrawals, costs and cash balances. The six complete help languages appear by default. Existing saved Indian language codes remain readable with legacy translations where available and English help. |
+| P05-GUIDE · Contextual help | [Guide and synthetic checks](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/133/checks) | 11 dashboard modules plus getting started, Business Profile, Daily Ledger and admin access. Guide language is independent of the account. Navigation inside help performs no business operations. |
+
+**Validation and release.** Run `node scripts/validate-shop-copy.mjs` and the isolated Chrome workflow in addition to business validation. Review the checks for the PR head and the merge, hosting and live results separately. The PR records implementation and synthetic evidence only. Local merchant feedback, physical-device checks and production approval are pending. AI review covers the guide, common labels and selected messages. Some dynamic prompts, provider messages, reports and exports can still use their original wording. Keep product names, user text, identifiers, reset confirmation tokens and amounts unchanged.
+
+## Historical tracker snapshot
+
 Last updated: 2026-12-10 (post-merge refresh)
 Current verified main baseline: `c6fb66693c45146e71cc6fd0c982ec86c64a468d` (post PR #105 merge; 2026-12-10)
 Roadmap: `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md`

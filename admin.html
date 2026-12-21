@@ -17,6 +17,7 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
 .panel[hidden]{display:none}.note{margin-top:18px;padding:12px;border-radius:12px;background:#f8fafc;color:#64748b;font-size:11px;line-height:1.5}
 </style><link rel="stylesheet" href="/css/counter.css">
 <link rel="stylesheet" href="/css/access.css">
+<link rel="stylesheet" href="/css/guide.css">
 </head>
 <body class="ks-auth">
 <aside class="access-art">
@@ -25,6 +26,8 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   <p>Admin access</p>
 </aside>
 <main class="card">
+  <div class="language-choice"><label for="ksAuthLanguage">Language</label><select id="ksAuthLanguage" data-ks-language-select aria-label="Choose your language"></select></div>
+  <button type="button" id="ksGuideOpen" aria-haspopup="dialog" aria-controls="ksGuide" data-topic="admin"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>User guide</button>
 <div class="brand"><div><h1>KharchaSaathi</h1><p>Secure Admin Access</p></div></div>
 <section id="checkPanel" class="panel">
 <h2>Admin registration</h2><p class="intro">Enter the email address approved by the owner. Only invited email addresses can continue.</p>
@@ -57,6 +60,9 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-functions-compat.js"></script>
 <script src="/js/firebase.js"></script>
+<script src="/js/shop-copy.js"></script>
+<script src="/js/language.js"></script>
+<script src="/js/guide.js"></script>
 <script>
 (function(){
  const $=id=>document.getElementById(id), panels=["checkPanel","googlePanel","passwordPanel","loginPanel"];

@@ -79,6 +79,7 @@ a{
 <link rel="stylesheet" href="/css/saas-ui-refresh.css" />
 <link rel="stylesheet" href="/css/counter.css">
 <link rel="stylesheet" href="/css/access.css">
+<link rel="stylesheet" href="/css/guide.css">
 </head>
 
 <body class="ks-auth">
@@ -90,6 +91,8 @@ a{
 
 
 <div class="card">
+  <div class="language-choice"><label for="ksAuthLanguage">Language</label><select id="ksAuthLanguage" data-ks-language-select aria-label="Choose your language"></select></div>
+  <button type="button" id="ksGuideOpen" aria-haspopup="dialog" aria-controls="ksGuide" data-topic="start"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>User guide</button>
   <h2>Email Verification Required</h2>
 
   <p id="emailText">Loading...</p>
@@ -112,6 +115,9 @@ a{
 
 <!-- Your firebase.js -->
 <script src="/js/firebase.js"></script>
+<script src="/js/shop-copy.js"></script>
+<script src="/js/language.js"></script>
+<script src="/js/guide.js"></script>
 
 <script>
 document.addEventListener("DOMContentLoaded", ()=>{

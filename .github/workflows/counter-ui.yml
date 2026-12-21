@@ -7,6 +7,10 @@ on:
       - "css/*.css"
       - "icons/counter/**"
       - "fonts/*"
+      - "js/language.js"
+      - "js/shop-copy.js"
+      - "js/guide.js"
+      - "scripts/validate-shop-copy.mjs"
       - "js/toolkit.js"
       - "js/workspace.js"
       - "js/business-setup.js"
@@ -22,6 +26,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Check language coverage and guide topics
+        run: node scripts/validate-shop-copy.mjs
       - name: Prepare browser tests
         run: |
           python3 -m venv "$RUNNER_TEMP/ks-counter"

@@ -346,6 +346,7 @@ body{
 <link rel="stylesheet" href="/css/counter.css">
 <link rel="stylesheet" href="/css/workspace.css">
 <link rel="stylesheet" href="/css/saas-ui-refresh.css" />
+<link rel="stylesheet" href="/css/guide.css">
 </head>
 <body class="ks-desk">
 
@@ -536,6 +537,7 @@ if(data.plan === "free_trial"){
 
   <h1 class="logo-title"><a class="ks-wordmark" href="/index.html">KharchaSaathi</a></h1>
 
+  <button type="button" id="ksGuideOpen" aria-haspopup="dialog" aria-controls="ksGuide" data-topic="financialOverview"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>User guide</button>
   <button class="topbar-toggle" id="topbarToggle" type="button"
           aria-controls="dashboardTopbarContent" aria-expanded="false"
           aria-label="Expand dashboard header">
@@ -555,7 +557,7 @@ if(data.plan === "free_trial"){
     <a class="small-btn" href="/index.html"><svg viewBox="0 0 24 24" class="ks-symbol" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v11h14V10M10 21v-7h4v7"/></svg> Home</a>
 
     <button class="small-btn" type="button" data-ks-open-profile><svg viewBox="0 0 24 24" class="ks-symbol" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21a8 6 0 0 1 16 0"/></svg> Business Profile</button>
-    <button class="small-btn" type="button" onclick="openCustomerKhataBook()" aria-label="Open Customer Khata Book"><svg viewBox="0 0 24 24" class="ks-symbol" aria-hidden="true"><path d="M4 6q0-3 3-3h13v18H7q-3 0-3-3zm0 12q0-3 3-3h13M9 7h6M9 10h4"/></svg> Khata Book</button>
+    <button class="small-btn" type="button" onclick="openCustomerKhataBook()" data-khata-shortcut aria-label="Open Customer Khata Book"><svg viewBox="0 0 24 24" class="ks-symbol" aria-hidden="true"><path d="M4 6q0-3 3-3h13v18H7q-3 0-3-3zm0 12q0-3 3-3h13M9 7h6M9 10h4"/></svg> Khata Book</button>
     <a class="small-btn" href="/tools/daily-ledger.html">
       <svg viewBox="0 0 24 24" class="ks-symbol" aria-hidden="true"><path d="M5 3h15v18H5z M9 3v18m3-13h5m-5 4h5m-5 4h3M2 7h4m-4 5h4m-4 5h4"/></svg> Daily Ledger
     </a>
@@ -1715,7 +1717,9 @@ if(data.plan === "free_trial"){
 
 <script defer src="/js/firebase.js"></script>
 <script defer src="/js/object-storage.js"></script>
+<script defer src="/js/shop-copy.js"></script>
 <script defer src="/js/language.js"></script>
+<script defer src="/js/guide.js"></script>
 
 
 <!-- ================= CORE SYSTEM ================= -->
@@ -2044,7 +2048,7 @@ document
       </div>
       <div id="stockSaleCreditFields" hidden><div class="stock-sale-credit-note">Credit sale — payment will be collected later.</div>
         <label class="stock-sale-field">Customer Name *<input id="stockSaleCustomer" type="text" required autocomplete="name" placeholder="Customer name"></label>
-        <label class="stock-sale-field">Phone Number *<input id="stockSalePhone" type="tel" required maxlength="15" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number"></label><small class="stock-sale-credit-note">ఫోన్ నంబర్ ఆధారంగా పాత ఖాతాను గుర్తిస్తాం. పేరు వేరుగా ఉంటే నిర్ధారణ అడుగుతాం.</small>
+        <label class="stock-sale-field">Phone Number *<input id="stockSalePhone" type="tel" required maxlength="15" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number"></label><small class="stock-sale-credit-note">We check the phone for an existing account. If the name differs, we ask you to confirm.</small>
       </div>
       <div class="stock-sale-actions"><button type="button" class="stock-sale-secondary" onclick="closeStockSale()">Cancel</button><button type="button" id="stockSaleReviewBtn" class="stock-sale-primary" onclick="reviewStockSale()" hidden>Review Credit Sale</button></div>
     </div>
