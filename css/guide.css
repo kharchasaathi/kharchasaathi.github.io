@@ -48,7 +48,15 @@ body:has(#ksGuide[open]) {overflow:hidden}
 #ksGuide .guide-back {background:#edf3ec;color:#15201d}
 #ksGuide button:disabled {opacity:.43;cursor:default}
 #ksGuide :focus-visible,#ksGuideOpen:focus-visible {outline:3px solid #5583ea;outline-offset:2px}
-html:is(:lang(te),:lang(hi),:lang(ta),:lang(kn),:lang(ml),:lang(mr),:lang(bn)) :is(#collectionTitle,#toolName,.card h2,.module-title,.tab,.ks-bottom-nav button,.tool-object span,.pill) {line-height:1.45!important;letter-spacing:normal!important}
+html:is(:lang(te),:lang(hi),:lang(ta),:lang(kn),:lang(ml),:lang(mr),:lang(bn),:lang(gu),:lang(pa),:lang(or),:lang(as),:lang(ne),:lang(ar),:lang(ur)) :is(#collectionTitle,#toolName,.card h2,.module-title,.tab,.ks-bottom-nav button,.tool-object span,.pill) {line-height:1.45!important;letter-spacing:normal!important}
+/* A guide has its own language. Numeric fields and identifiers keep their
+   internal order independently of the reading direction around them. */
+#ksGuide small,#ksGuide header span,html[dir=rtl] :is(.ub-amount,#salesTotal,#pendingCreditTotal,#emailTag,#languageCode,#position,code,input[type=number],input[type=tel],input[type=email],input[type=date],input[inputmode=numeric],input[inputmode=decimal]) {direction:ltr;unicode-bidi:isolate}
+#ksGuide small {display:inline-block}
+#ksGuide[dir=rtl] :is(h2,h3,h4,p,li,label,select,button),html[dir=rtl] :is(.pill,.tab,.ks-bottom-nav button,#ksGuideOpen,.module-title) {letter-spacing:normal!important;line-height:1.65!important}
+#ksGuide[dir=rtl] :is(.guide-back,.guide-next) {direction:rtl}
+#ksGuide[dir=ltr] :is(.guide-back,.guide-next) {direction:ltr}
+#ksGuide option,[data-ks-language-select] option {unicode-bidi:plaintext}
 html:not(:lang(en)) :is(.ks-desk .tab,.ks-more-grid button,.desk-actions button,.ks-auth .card button) {white-space:normal;overflow-wrap:anywhere;height:auto}
 html:not(:lang(en)) #collectionTitle {max-width:95%;font-size:clamp(29px,6vw,86px);overflow-wrap:anywhere}
 html:not(:lang(en)) .mast {flex-wrap:wrap}

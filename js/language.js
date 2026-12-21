@@ -27,7 +27,19 @@ const extra = {
   mr:["मराठी","भाषा लोड झाली नाही. पुन्हा निवडा."],
   bn:["বাংলা","ভাষা লোড হয়নি। আবার বাছুন।"],
   pt:["Português (Brasil)","Não foi possível carregar o idioma. Selecione de novo."],
-  id:["Bahasa Indonesia","Bahasa gagal dimuat. Silakan pilih lagi."]
+  id:["Bahasa Indonesia","Bahasa gagal dimuat. Silakan pilih lagi."],
+  gu:["ગુજરાતી","ભાષા લોડ થઈ નથી. ફરી પસંદ કરો."],
+  pa:["ਪੰਜਾਬੀ","ਭਾਸ਼ਾ ਲੋਡ ਨਹੀਂ ਹੋਈ। ਮੁੜ ਚੁਣੋ।"],
+  or:["ଓଡ଼ିଆ","ଭାଷା ଲୋଡ୍ ହେଲାନି। ପୁଣି ବାଛନ୍ତୁ।"],
+  as:["অসমীয়া","ভাষা লোড নহ’ল। আকৌ বাছক।"],
+  ne:["नेपाली","भाषा लोड भएन। फेरि रोज्नुहोस्।"],
+  ur:["اردو","زبان لوڈ نہیں ہوئی۔ دوبارہ چنیں۔"],
+  ar:["العربية","تعذر تحميل اللغة. اخترها مرة أخرى."],
+  de:["Deutsch","Sprache nicht geladen. Bitte erneut auswählen."],
+  it:["Italiano","Lingua non caricata. Selezionala di nuovo."],
+  tr:["Türkçe","Dil yüklenemedi. Yeniden seçin."],
+  ms:["Bahasa Melayu","Bahasa gagal dimuatkan. Sila pilih lagi."],
+  vi:["Tiếng Việt","Không tải được ngôn ngữ. Hãy chọn lại."]
 };
 const codes = [...bundled, ...Object.keys(extra)];
 const names = {en:"English", te:"తెలుగు", hi:"हिन्दी", ta:"தமிழ்", es:"Español", fr:"Français"};
@@ -69,6 +81,7 @@ for (const [alias, target] of Object.entries(aliases)) catalog.set(alias,catalog
 // Only load a selected pack. The guide and the app can share a request but
 // must never share their selection or write an incomplete preference.
 const requests = new Map();
+const direction = code => ["ar","ur","ks","sd"].includes(code) ? "rtl" : "ltr";
 const hasPack = code => Object.hasOwn(extra,code);
 const hasText = value => typeof value==="string" && !!value.trim() && !value.includes("�");
 async function readPack(code) {
@@ -114,6 +127,7 @@ function showError(container,code) {
   const status=document.createElement("div");
   status.className="ks-language-error";
   status.lang=code;
+  status.dir=direction(code);
   status.setAttribute("role","alert");
   status.textContent=extra[code][1];
   container.prepend(status);
@@ -285,7 +299,7 @@ async function set(code,persist=true) {
   active=code;
   document.documentElement.lang=code;
   document.documentElement.setAttribute("translate","no");
-  document.documentElement.dir=["ur","ks","sd"].includes(code)?"rtl":"ltr";
+  document.documentElement.dir=direction(code);
   for(const [link,path] of publicLinks) link.setAttribute("href",url(path));
   apply();
   selectors.forEach(el=>{
@@ -329,7 +343,7 @@ function init() {
   else load(window.auth?.currentUser);
 }
 window.KSLanguage={
-  languages,set,get:()=>active,phrase,topic,url,apply,save,prepare,showError,
+  languages,direction,set,get:()=>active,phrase,topic,url,apply,save,prepare,showError,
   async saveChoice() {
     const serial=selection;
     if (pendingChoice && !await pendingChoice) return false;

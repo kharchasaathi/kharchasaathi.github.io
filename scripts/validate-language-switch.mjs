@@ -20,7 +20,7 @@ const db={collection:()=>({doc:uid=>({collection:key=>({doc:name=>({
 })})})})};
 const window={auth,db,dispatchEvent(){}};
 function fetch(path,options) {
-  assert.match(path,/^\/js\/locales\/(kn|ml|mr|bn|pt|id)\.json$/);
+  assert.match(path,/^\/js\/locales\/(kn|ml|mr|bn|pt|id|gu|pa|or|as|ne|ur|ar|de|it|tr|ms|vi)\.json$/);
   assert.equal(options.mode,"same-origin");
   assert.equal(options.credentials,"omit");
   return new Promise(resolve=>requests.push((mutate=()=>{})=>{
@@ -37,6 +37,7 @@ onReady();
 const lang=window.KSLanguage;
 const login=uid=>onUser(auth.currentUser=uid?{uid}:null);
 assert.equal(lang.get(),"es");
+assert.equal(lang.languages.length,24);
 assert.equal(requests.length,0);
 assert.equal(await lang.prepare("../unknown"),false);
 assert.equal(requests.length,0);
@@ -99,7 +100,17 @@ const fourth=login("d");
 readPreference("gu");
 await fourth;
 assert.equal(lang.get(),"gu");
+assert.equal(lang.topic("sales")[0],"વેચાણ");
+for (const code of ["ur","ar","ne","te","en"]) {
+  await lang.set(code,false);
+  assert.equal(document.documentElement.dir,["ar","ur"].includes(code)?"rtl":"ltr");
+}
+await login(null);
+const fifth=login("e");
+readPreference("kok");
+await fifth;
+assert.equal(lang.get(),"kok");
 assert.equal(lang.topic("sales")[0],"Sales");
 assert.equal(writes.length,2);
-console.log("Checked 3,006 loaded labels, guide isolation, stale responses, account changes, invalid packs, retry and legacy preferences.");
+console.log("Checked 9,018 loaded labels, guide isolation, stale responses, account changes, invalid packs, retry and legacy preferences.");
 
