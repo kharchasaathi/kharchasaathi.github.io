@@ -167,6 +167,11 @@ Number((b.batch||"B01").replace("B",""))
 function deductFIFO(productId,qty){
 
 const fifoList=getFifoBatches(productId);
+  qty=Number(qty);
+  if(!Number.isFinite(qty)||qty<=0)return {error:"Enter a positive quantity."};
+  if(fifoList.some(b=>![b.qty,b.sold??0,b.cost].every(n=>Number.isFinite(Number(n))&&Number(n)>=0)||Number(b.sold??0)>Number(b.qty)))
+    return {error:"Check the purchase batch quantities and costs."};
+  if(fifoList.reduce((sum,b)=>sum+Number(b.qty)-Number(b.sold??0),0)<qty)return {error:"Not enough stock."};
 
 let remaining=qty;
 let totalCostUsed=0;
@@ -175,13 +180,13 @@ let breakdown=[];
 for(let batch of fifoList){
 
 const available=
-num(batch.qty)-num(batch.sold);
+num(batch.qty)-num(batch.sold??0);
 
 if(available<=0) continue;
 
 const deduct=Math.min(available,remaining);
 
-batch.sold+=deduct;
+batch.sold=num(batch.sold??0)+deduct;
 totalCostUsed+=deduct*num(batch.cost);
 breakdown.push({batch:batch.batch,qty:deduct,cost:num(batch.cost)});
 
@@ -262,7 +267,7 @@ let activeStockSale=null;
 function estimateFifoCost(productId,qty){
 let remaining=qty,totalCost=0;
 for(const batch of getFifoBatches(productId)){
-const available=num(batch.qty)-num(batch.sold);if(available<=0)continue;
+const available=num(batch.qty)-num(batch.sold??0);if(available<=0)continue;
 const take=Math.min(available,remaining);totalCost+=take*num(batch.cost);remaining-=take;if(remaining<=0)break;
 }
 return remaining>0?{error:"Not enough stock."}:{costUsed:totalCost};
