@@ -65,11 +65,15 @@
     get(".guide-paper").scrollTop = 0;
   }
 
-  trigger.onclick = () => {
+  function openGuide(id) {
     language.value = lang.isReviewed(lang.get()) ? lang.get() : "en";
-    render(document.querySelector(".section.active:not([hidden])")?.id || trigger.dataset.topic);
+    render(id);
     dialog.showModal();
-  };
+  }
+  trigger.onclick = () => openGuide(document.querySelector(".section.active:not([hidden])")?.id || trigger.dataset.topic);
+  document.addEventListener("click", event => {
+    if (event.target.closest("#ksSetupGuide")) openGuide("profile");
+  });
   close.onclick = () => dialog.close();
   topic.onchange = language.onchange = () => render(topic.value);
   back.onclick = () => render(topics[topic.selectedIndex-1]);

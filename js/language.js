@@ -34,6 +34,8 @@ const topics = {
   reset: ["Reset center","Reset"], admin: ["Admin login","Admin access","Secure Admin Access"]
 };
 const aliases = {
+  "within state — cgst + sgst":"Within State (CGST + SGST)","other state — igst":"Other State (IGST)",
+  "loading withdrawal history…":"Loading withdrawal records…",
   "choose language":"Choose your language", "log in":"Login", "email":"Email address",
   "create account":"Sign up", "verify email address":"Verify your email address",
   "email verification":"Verify your email address", "email verification required":"Verify your email address",
@@ -72,6 +74,12 @@ function phrase(value, code=active) {
 function localize(text) {
   if(active==="en" || /^RESET(?: KHATA)?$/.test(text.trim())) return text;
   const base=text.trim().replace(/\s+/g," ");
+  const saleStatus=base.match(/^(Paid|Credit) \((Cash|UPI|Credit)\)$/);
+  if(saleStatus) {
+    const [,status,method]=saleStatus;
+    const label=phrase(status);
+    return status===method ? label : label+" ("+phrase(method)+")";
+  }
   const direct=phrase(base);
   if (direct!==base) return text.replace(text.trim(),()=>direct);
   // Preserve icons, required-field marks, report numbering, unit suffixes and counts.
@@ -82,8 +90,17 @@ function localize(text) {
 
 // Snapshot only UI copy from the page template. Later data renderers may add
 // arbitrary shop, category, product and customer names, even "Sales" or "Cash".
-const skip="script,style,svg,noscript,code,pre,[contenteditable],[data-ks-language-select],#ksGuide,#shopLabel,#emailTag,#clockDate,#clockTime,#svcWorkType,#svcServiceCategory,#stockSaleMeta,.cb-customer-row,.ks-review,.ks-chip,#toolUses,#toolIntro,#toolName,#ribbon,#shelf,#businessTool span,#openTool span,#languageCode";
+const skip=[
+  "script,style,svg,noscript,code,pre,[contenteditable],[data-ks-language-select],#ksGuide",
+  "#shopLabel,#emailTag,#clockDate,#clockTime,#svcWorkType,#svcServiceCategory,#stockSaleMeta",
+  ".cb-customer-row,.ks-review,.ks-chip,#toolUses,#toolIntro,#toolName,#ribbon,#shelf",
+  "#businessTool span,#openTool span,#languageCode"
+].join(",");
 const uiControls=[
+  ".ks-setup-brand small",".ks-setup-foot","#cbCustomerForm .cb-action-head p",".cb-due small",
+  ".cb-payment-due small",".cb-profile-head .cb-kicker",".category-usage-item",".category-subcategory-heading span",
+  ".ks-auth #emailMsg",".ks-auth #phoneMsg",".ks-auth #msg","#salesTable .status-credit","#salesTable .status-paid",
+  "#stockTable tbody td[colspan='7']","#collectionHistory td[colspan='5']",
   "button:not(.ks-chip,.cb-customer-row,[data-category-suggestion])","thead th","[data-ks-copy]",
   ".cb-action-form label",".cb-action-head h3",".cb-action-head .cb-kicker",".cb-action-form option[value]",
   "#ksSetupStep h2","#ksSetupStep label","#ksSetupStep .ks-choice b","#ksSetupOverlay .ks-setup-actions button",
@@ -94,10 +111,11 @@ const uiControls=[
 const slots=new Map();
 function remember(node,initial=false) {
   const p=node.parentElement;
-  if(!p || p.closest("textarea") || !node.nodeValue.trim() || p.closest(skip)) return;
+  if(!p || !node.nodeValue.trim() || p.closest("textarea") || p.closest(skip)) return;
   if(p.matches("option:not([value])")) return; // text is its submitted value
   if(initial && p.closest("tbody") && !p.matches(uiControls)) return;
   if(!initial && !p.matches(uiControls)) return;
+  if(!initial && p.matches("button") && p.closest("#typeList") && !p.matches("[data-add-subcategory], [data-action]")) return;
   if(slots.has(node) || !node.isConnected) return;
   const original=node.nodeValue;
   const source=p.matches('#stockTable button') && original.trim()==="Credit" ? "Credit sale" :
@@ -210,7 +228,7 @@ function init() {
       if(record.target.closest(skip)) continue;
       for(const node of record.addedNodes) scan(node);
     }
-    if(records.some(r=>r.removedNodes.length)) {
+    if(records.some(r=>r.removedNodes.length && !r.target.closest(skip))) {
       for(const node of slots.keys()) if(!node.isConnected) slots.delete(node);
     }
   }).observe(document.body,{subtree:true,childList:true});

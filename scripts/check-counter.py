@@ -24,7 +24,8 @@ const data={
 const ref=(key='')=>({
   id:key,collection:ref,doc:ref,orderBy(){return this},where(){return this},limit(){return this},
   get:async()=>({exists:key in data,data:()=>data[key],empty:true,docs:[],forEach(){}}),
-  set:async()=>{},update:async()=>{},onSnapshot(){return ()=>{}}
+  set:async value=>{if(key==='preferences'){data.preferences={...data.preferences,...value};window.mockLanguage=value.language;}},
+  update:async()=>{},onSnapshot(){return ()=>{}}
 });
 const session={currentUser:location.pathname.startsWith("/tools")?user:(location.pathname==="/verify-email.html"?{...user,emailVerified:false}:null),onAuthStateChanged(fn){setTimeout(()=>fn(this.currentUser),240);return ()=>{}}};
 window.firebase={apps:[{}],auth:()=>session,firestore:ref,app:()=>({functions:()=>({httpsCallable:()=>()=>{throw Error("No dispatch")}})})};
@@ -150,12 +151,17 @@ def check_guide(page):
     expect(page.locator('#ksLoginLanguage')).to_have_value('te')
     expect(page.locator('#loginForm input[type=password]')).to_have_value('')
 
+    page.goto(home+'signup.html?lang=te')
+    expect(page.locator('#ksSignupLanguage')).to_have_value('te')
+    page.click('#sendEmailOtpBtn')
+    expect(page.locator('#emailMsg')).to_have_text('సరైన ఈమెయిల్ ఇవ్వండి.')
     page.goto(dashboard)
     page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
     page.click('#topbarToggle')
     page.select_option('#ksDashboardLanguage','te')
     page.click('#topbarToggle')
     expect(page.locator('#ksGuideOpen')).to_have_text('ఎలా వాడాలి?')
+    assert page.evaluate('window.mockLanguage')=='te'
     page.evaluate("""() => {
         document.querySelector('#shopLabel').textContent='Sales';
         document.querySelector('#cbSearch').value='Cash';
@@ -197,6 +203,21 @@ def check_guide(page):
         expect(page.locator('#cbSearch')).to_have_value('Cash')
         expect(page.locator('#nameCollision')).to_have_text('StockSalesCustomer')
     expect(page.locator('#salesTable tfoot')).to_contain_text('Pending Credit (All Dates)')
+    page.evaluate("KSLanguage.set('te')")
+    page.evaluate("ksNavigateModule('creditBook')")
+    page.click('#cbAddCustomer')
+    expect(page.locator('#cbCustomerForm h3')).to_have_text('కస్టమర్ జోడించండి')
+    page.click('#cbCustomerForm .cb-icon-close')
+    page.click('#topbarToggle')
+    page.click('#dashboardTopbarContent [data-ks-open-profile]')
+    expect(page.locator('#ksSetupStep h2')).to_have_text('మీ షాపు వివరాలు చెప్పండి')
+    page.fill('#ksBusinessName','Sales')
+    page.click('#ksSetupGuide')
+    expect(page.locator('#ksGuideTopic')).to_have_value('profile')
+    page.select_option('#ksGuideLanguage','fr')
+    page.keyboard.press('Escape')
+    expect(page.locator('#ksBusinessName')).to_have_value('Sales')
+    assert page.evaluate('window.mockLanguage')=='te'
     page.goto(home+'tools/daily-ledger.html')
     page.select_option('#ksLedgerLanguage','te')
     page.click('#ksGuideOpen')

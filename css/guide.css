@@ -70,3 +70,8 @@ html:not(:lang(en)) .ks-desk .fo-hero>div {min-width:0;overflow-wrap:anywhere}
 @media print {
   body #ksGuideOpen,body .card #ksGuideOpen,#ksGuide[open] {display:none!important}
 }
+#ksSetupOverlay .ks-setup-brand {flex-wrap:wrap}
+#ksSetupGuide {
+  margin-inline-start:auto;min-height:44px;font:650 14px/1.5 system-ui,sans-serif;
+  padding:7px 13px;background:#edf3ec;color:#163e2b;border:1px solid #cee0d1;border-radius:22px;
+}
