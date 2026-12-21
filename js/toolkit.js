@@ -58,14 +58,16 @@
     return obj;
   });
 
+  const label = text => window.KSLanguage?.phrase(text) || text;
+  const url = path => window.KSLanguage?.url(path) || path;
   function links() {
     const [id,name] = tools[index];
     const entry = el("businessTool"), open = el("openTool");
-    entry.href = signedIn ? dashboard : "/login.html";
-    entry.firstElementChild.textContent = signedIn ? "Dashboard" : "Log in";
+    entry.href = signedIn ? dashboard : url("/login.html");
+    entry.firstElementChild.textContent = label(signedIn ? "Dashboard" : "Log in");
     el("createShop").hidden = signedIn;
-    open.href = signedIn ? (id==="ledger" ? "/tools/daily-ledger.html" : dashboard+"?tool="+id) : "/login.html";
-    open.firstElementChild.textContent = signedIn ? "Open "+name : "Log in to dashboard";
+    open.href = signedIn ? (id==="ledger" ? "/tools/daily-ledger.html" : dashboard+"?tool="+id) : url("/login.html");
+    open.firstElementChild.textContent = signedIn ? label("Open")+" "+label(name) : label("Log in to dashboard");
   }
 
   function position() {
@@ -82,9 +84,12 @@
 
   function select(i) {
     index = (i+count)%count;
-    const [,name,,summary,...uses] = tools[index];
+    const [id,name,,intro,...tips] = tools[index];
+    const lang = window.KSLanguage;
+    const help = lang && lang.get()!=="en" && lang.isReviewed(lang.get()) ? lang.topic(id) : null;
+    const [,summary,...uses] = help || [name,intro,...tips];
     el("position").textContent = num(index+1)+" / "+num(count);
-    el("toolName").textContent = name;
+    el("toolName").textContent = label(name);
     el("toolIntro").textContent = summary;
     el("toolUses").replaceChildren(...uses.map(use => {
       const li = document.createElement("li");
@@ -110,7 +115,7 @@
   el("previousTool").onclick = () => select(index-1);
   el("nextTool").onclick = () => select(index+1);
   window.addEventListener("keydown",e => {
-    if (e.target.closest("select,input,textarea") || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest("select,input,textarea,dialog") || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key==="Escape" && detail) expand(false);
     if (e.key==="ArrowLeft" || e.key==="ArrowRight") {
       e.preventDefault();
@@ -136,6 +141,13 @@
   small.addEventListener("change",position);
   window.addEventListener("ks-language-changed",e => {
     el("languageCode").textContent=e.detail.language.toUpperCase();
+    tools.forEach(([,name],i) => {
+      const title=label(name);
+      objects[i].setAttribute("aria-label",title);
+      objects[i].querySelector("span").textContent=title;
+      ribbon.children[i].textContent=title;
+    });
+    select(index);
   });
   window.auth?.onAuthStateChanged(user => {
     signedIn=Boolean(user);

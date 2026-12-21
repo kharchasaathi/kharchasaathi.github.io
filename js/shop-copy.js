@@ -1,0 +1,996 @@
+/* In-app help. Each topic has a title, a benefit and three actions.
+   Identifiers match existing navigation. Reading never routes to a business action. */
+window.KSShopCopy = (() => {
+  "use strict";
+  const guides = {
+    en: {
+      start: [
+        "Getting started",
+        "Choose the language you use with customers.",
+        "Select a language on the home page and explore a tool.",
+        "Sign up if you are new. Otherwise log in to your own account.",
+        "On a phone, open More for extra tabs and the arrow at the top for account settings."
+      ],
+      profile: [
+        "Business Profile",
+        "Show the tools you need for your shop.",
+        "Enter your business name and choose your business type.",
+        "Pick activities such as sales or service. Enable stock if you keep products.",
+        "Check the summary and save. Reopen Business Profile to change the available tabs."
+      ],
+      types: [
+        "Categories",
+        "Group products so you can find them quickly.",
+        "Choose a suggestion or enter a group such as Accessories.",
+        "Add the category. Enter individual products and quantities in Stock.",
+        "Archive a used category to hide it from new entries. Restore it to use it again."
+      ],
+      stock: [
+        "Stock",
+        "See what you bought and how many are left.",
+        "Choose a category and enter the product, quantity and cost per unit. Add stock.",
+        "Open the product. Choose Sell or Credit and enter the quantity and selling price per unit.",
+        "For credit, check the customer and phone. Review the total before confirming once."
+      ],
+      sales: [
+        "Sales",
+        "Check sales, profit and unpaid bills.",
+        "Record a new sale from Stock. Use Sales to find it by date or category.",
+        "Filter for pending credit. The footer includes unpaid sales from all dates.",
+        "Use Bill to print an existing sale. Do not enter the sale again."
+      ],
+      creditBook: [
+        "Khata Book",
+        "See how much each customer still owes you.",
+        "Search by phone before adding a customer. Enter any earlier unpaid balance once.",
+        "A credit sale from Stock already appears here. Add other credit separately.",
+        "If ₹500 is due and you receive ₹200, record ₹200 once as Cash or UPI. ₹300 remains due."
+      ],
+      wanting: [
+        "Wanting list",
+        "Remember what to buy on your next order.",
+        "Choose a category and enter the product you need.",
+        "Add a note such as the model or size, then tap Add.",
+        "Print the list for your supplier. Add the goods to Stock when they arrive."
+      ],
+      service: [
+        "Service",
+        "Track jobs, costs and payments until delivery.",
+        "Select the work type. Enter the customer, item and problem, then add the job.",
+        "Enter costs and any advance under more details. Check the payment method.",
+        "Check work and payment status separately. A finished job can still be unpaid."
+      ],
+      expenses: [
+        "Expenses",
+        "Find out where your business spends money.",
+        "Choose the date and a category such as rent.",
+        "Enter the amount and a note, then add the expense once.",
+        "Check the day's total. Keep personal withdrawals separate."
+      ],
+      collection: [
+        "Collections",
+        "Check what you actually received in Cash and UPI.",
+        "Select the dates and payment method.",
+        "Check the source of each receipt, including payments for older credit sales.",
+        "Export the filtered list as CSV. Do not add receipts to profit again."
+      ],
+      profitWithdraw: [
+        "Withdrawals",
+        "Find out when and from which balance you took money.",
+        "To take money out, use Withdraw on the relevant Overview card.",
+        "Check the amount before confirming. Open Withdrawals to see the entry.",
+        "Filter by date or category and export CSV. Do not record it again as an expense."
+      ],
+      financialOverview: [
+        "Overview",
+        "See today's balances and profit together.",
+        "Check the opening balance and compare Cash and UPI receipts.",
+        "Sales profit plus service profit minus expenses gives today's profit.",
+        "Compare the counter balance with the Daily Ledger. Profit and money on hand can differ."
+      ],
+      ledger: [
+        "Daily Ledger",
+        "Check how the day's opening balance became the closing balance.",
+        "Choose the date and load the ledger.",
+        "Check income, expenses and withdrawals. Open Khata Book for one customer's dues.",
+        "Check the closing balance and print or download the day's report."
+      ],
+      reset: [
+        "Reset center",
+        "Only use this to start over. Deletion is permanent.",
+        "Keep a backup first. Clear outstanding dues only when payment is actually received.",
+        "Business reset clears stock, sales and daily records. Login, profile and customer Khata remain.",
+        "Review the full deletion list. Cancel if unsure. Khata has its own separate reset."
+      ],
+      admin: [
+        "Admin login",
+        "This area is for invited administrators only.",
+        "Use the regular login to manage your own shop.",
+        "For a new admin account, check the invitation and verify the same email with Google.",
+        "Set a personal password. Use the admin login on later visits. Never share a password or OTP."
+      ],
+    },
+    te: {
+      start: [
+        "ఎలా మొదలుపెట్టాలి?",
+        "మీకు అలవాటైన భాషలో షాపు లెక్కలు చూసుకోవచ్చు.",
+        "హోమ్ పేజీలో భాష ఎంచుకోండి. ఒక్కో టూల్ నొక్కి అది ఏం చేస్తుందో చూడండి.",
+        "మొదటిసారి అయితే ఖాతా తెరవండి. ఇప్పటికే ఖాతా ఉంటే లాగిన్ అవ్వండి.",
+        "ఫోన్‌లో మిగతా ట్యాబ్‌లకు ‘మరిన్ని’ నొక్కండి. ఖాతా సెట్టింగ్స్ కోసం పైన బాణం నొక్కండి."
+      ],
+      profile: [
+        "షాపు వివరాలు",
+        "మీ వ్యాపారానికి అవసరమైన ట్యాబ్‌లు ఎంచుకోవచ్చు.",
+        "షాపు పేరు రాసి, ఏ వ్యాపారం చేస్తారో ఎంచుకోండి.",
+        "అమ్మకాలు, సర్వీస్ వంటి పనులు ఎంచుకోండి. సరుకు ఉంచితే స్టాక్ ఆన్ చేయండి.",
+        "వివరాలు చూసి సేవ్ చేయండి. తర్వాత ట్యాబ్‌లు మార్చాలంటే మళ్లీ ‘షాపు వివరాలు’ తెరవండి."
+      ],
+      types: [
+        "కేటగిరీలు",
+        "ఒకే రకం సరుకంతా ఒకచోట ఉంటే వెతకడం సులువు.",
+        "సూచించిన పేర్లలో ఒకటి ఎంచుకోండి లేదా ‘మొబైల్ యాక్సెసరీస్’ లాంటి పేరు రాయండి.",
+        "కేటగిరీని జోడించండి. కేబుల్, ఛార్జర్ వంటి వస్తువుల పేర్లు, సంఖ్య స్టాక్‌లో నమోదు చేయండి.",
+        "పాత కేటగిరీ కొత్త ఎంట్రీల్లో కనిపించకూడదంటే ఆర్కైవ్ చేయండి. మళ్లీ కావాలంటే రీస్టోర్ చేయండి."
+      ],
+      stock: [
+        "స్టాక్",
+        "ఏ సరుకు ఎంత కొన్నారు, ఇంకా ఎంత మిగిలిందో తెలుస్తుంది.",
+        "కేటగిరీ ఎంచుకుని వస్తువు పేరు, ఎన్ని కొన్నారు, ఒక్కోటి ఎంతకు కొన్నారో రాసి స్టాక్‌లో చేర్చండి.",
+        "వస్తువు తెరిచి ‘అమ్మండి’ లేదా ‘అప్పుగా అమ్మండి’ ఎంచుకోండి. ఎన్ని అమ్ముతున్నారో, ఒక్కోటి ధర ఎంతో రాయండి.",
+        "అప్పుగా ఇస్తే కస్టమర్ పేరు, ఫోన్ నంబర్ సరిచూడండి. మొత్తం చూసి ఒక్కసారే ఖాయం చేయండి."
+      ],
+      sales: [
+        "అమ్మకాలు",
+        "ఏం అమ్మారు, ఎంత లాభం వచ్చింది, ఎంత డబ్బు ఇంకా రావాలో చూడొచ్చు.",
+        "కొత్త అమ్మకాన్ని స్టాక్‌లో నమోదు చేయండి. ఇక్కడ తేదీ లేదా కేటగిరీతో వెతకండి.",
+        "బాకీ ఉన్న అమ్మకాలు ఎంచుకోండి. కింద చూపించే మొత్తం అన్ని తేదీల అమ్మకాలపై రావాల్సిన బాకీ.",
+        "పాత బిల్లు కావాలంటే ‘బిల్లు’ నొక్కి ప్రింట్ తీసుకోండి. అదే అమ్మకం మళ్లీ నమోదు చేయొద్దు."
+      ],
+      creditBook: [
+        "కస్టమర్ ఖాతా",
+        "ఏ కస్టమర్ నుంచి ఇంకా ఎంత రావాలో తెలుస్తుంది.",
+        "ఫోన్ నంబర్‌తో వెతకండి. ఖాతా లేకపోతేనే కొత్తది తెరవండి. పాత బాకీ ఉంటే ఒక్కసారే రాయండి.",
+        "స్టాక్‌లో అప్పుగా అమ్మినవి ఇక్కడికే వస్తాయి. ఆ బాకీ మళ్లీ రాయొద్దు. వేరే బాకీ ఉంటే అదనంగా నమోదు చేయండి.",
+        "₹500 బాకీలో ₹200 ఇస్తే, అందిన ₹200 మాత్రమే నగదు లేదా UPIగా నమోదు చేయండి. ఇంకా ₹300 రావాలి."
+      ],
+      wanting: [
+        "తేవాల్సిన సరుకు",
+        "ఈసారి ఆర్డర్‌లో ఏం తెప్పించాలో మర్చిపోకుండా చూసుకోవచ్చు.",
+        "కేటగిరీ ఎంచుకుని కావాల్సిన వస్తువు పేరు రాయండి.",
+        "మోడల్, సైజు వంటివి నోట్‌లో రాసి ‘జోడించండి’ నొక్కండి.",
+        "సరఫరాదారుడికి లిస్ట్ ప్రింట్ చేసి ఇవ్వొచ్చు. సరుకు వచ్చాక స్టాక్‌లో చేర్చండి."
+      ],
+      service: [
+        "సర్వీస్",
+        "ఏ పని ఎక్కడి వరకు వచ్చింది, డబ్బు అందిందా అనేది తెలుస్తుంది.",
+        "పని రకం ఎంచుకోండి. కస్టమర్ పేరు, వస్తువు, సమస్య రాసి పని జోడించండి.",
+        "మరిన్ని వివరాల్లో ఖర్చు, తీసుకున్న అడ్వాన్స్ రాయండి. డబ్బు ఎలా అందిందో చూడండి.",
+        "పని పూర్తయినా డబ్బు రావాల్సి ఉండొచ్చు. పని స్థితి, చెల్లింపు విడిగా సరిచూడండి."
+      ],
+      expenses: [
+        "ఖర్చులు",
+        "షాపులో దేనికి ఎంత ఖర్చయిందో తెలుసుకోవచ్చు.",
+        "తేదీ, అద్దె వంటి ఖర్చు రకం ఎంచుకోండి.",
+        "ఎంత ఖర్చయిందో, ఎందుకో రాసి ఒక్కసారే నమోదు చేయండి.",
+        "ఆ రోజు మొత్తం ఖర్చు చూడండి. సొంతానికి తీసిన డబ్బు ఇక్కడ రాయొద్దు."
+      ],
+      collection: [
+        "వసూళ్లు",
+        "నగదుగా, UPIలో ఎంత డబ్బు అందిందో సరిపోల్చుకోవచ్చు.",
+        "తేదీలు ఎంచుకుని నగదు లేదా UPI ఎంచుకోండి.",
+        "అమ్మకం, సర్వీస్, పాత బాకీ వసూలు ఇలా ఏ డబ్బు ఎక్కడి నుంచి వచ్చిందో చూడండి.",
+        "ఎంచుకున్న లిస్ట్‌ను CSVగా దించుకోవచ్చు. అందిన డబ్బంతా మళ్లీ లాభంలో కలపొద్దు."
+      ],
+      profitWithdraw: [
+        "తీసిన డబ్బు",
+        "ఏ లెక్క నుంచి ఎప్పుడు ఎంత తీశారో తెలుస్తుంది.",
+        "డబ్బు తీస్తే ‘లెక్కలు’ ట్యాబ్‌లో సంబంధిత కార్డుపై ‘డబ్బు తీయండి’ నొక్కండి.",
+        "మొత్తం చూసి ఖాయం చేయండి. ‘తీసిన డబ్బు’లో ఆ ఎంట్రీ చూడండి.",
+        "తేదీ లేదా రకంతో వెతికి CSVగా దించుకోండి. ఆ డబ్బుని మళ్లీ ఖర్చుగా రాయొద్దు."
+      ],
+      financialOverview: [
+        "లెక్కలు",
+        "ఈ రోజు లాభం, చేతిలో మిగిలిన డబ్బు ఒకేచోట చూడొచ్చు.",
+        "రోజు మొదట్లో ఉన్న డబ్బు చూడండి. నగదు, UPI వసూళ్లు సరిపోల్చండి.",
+        "అమ్మకాల లాభం, సర్వీస్ లాభం కలిపి ఖర్చులు తీసేస్తే ఈ రోజు లాభం వస్తుంది.",
+        "కౌంటర్‌లో మిగిలిన డబ్బును రోజు లెక్కలతో పోల్చండి. ఆ మొత్తం, లాభం వేర్వేరుగా ఉండొచ్చు."
+      ],
+      ledger: [
+        "రోజు లెక్కలు",
+        "రోజు మొదటి నుంచి చివరి వరకు డబ్బు ఎలా మారిందో చూడొచ్చు.",
+        "తేదీ ఎంచుకుని ‘లెక్కలు చూపించండి’ నొక్కండి.",
+        "ఆదాయం, ఖర్చులు, తీసిన డబ్బు సరిచూడండి. ఒక్కరి బాకీ కోసం కస్టమర్ ఖాతా తెరవండి.",
+        "రోజు చివర మిగిలిన డబ్బు (Closing Balance) చూసి, రిపోర్ట్ ప్రింట్ తీసుకోండి లేదా డౌన్‌లోడ్ చేయండి."
+      ],
+      reset: [
+        "డేటా తొలగింపు",
+        "లెక్కలు మొదటి నుంచి పెట్టాలనుకుంటేనే వాడండి. తొలగిస్తే తిరిగి రావు.",
+        "ముందు బ్యాకప్ తీసుకోండి. నిజంగా డబ్బు అందితేనే బాకీ తీరినట్లు రాయండి.",
+        "బిజినెస్ రీసెట్ చేస్తే స్టాక్, అమ్మకాలు, రోజు లెక్కలు పోతాయి. లాగిన్, షాపు వివరాలు, కస్టమర్ ఖాతాలు ఉంటాయి.",
+        "ఏమేం పోతాయో చదవండి. సందేహం ఉంటే రద్దు చేయండి. కస్టమర్ ఖాతాలకు వేరే రీసెట్ ఉంది."
+      ],
+      admin: [
+        "అడ్మిన్ లాగిన్",
+        "ఆహ్వానం అందిన అడ్మిన్లకు మాత్రమే ఈ సదుపాయం.",
+        "మీ షాపు లెక్కలకు మామూలు లాగిన్ వాడండి.",
+        "కొత్త అడ్మిన్ అయితే ఆహ్వానం చూసి అదే ఈమెయిల్‌తో Google ద్వారా నిర్ధారించండి.",
+        "మీ సొంత పాస్‌వర్డ్ పెట్టుకోండి. తర్వాత అడ్మిన్ లాగిన్ వాడండి. పాస్‌వర్డ్, OTP ఎవరికీ చెప్పొద్దు."
+      ],
+    },
+    hi: {
+      start: [
+        "शुरुआत कैसे करें",
+        "दुकान का हिसाब अपनी भाषा में देखें।",
+        "होम पेज पर भाषा चुनें। किसी टूल को खोलकर उसका काम देखें।",
+        "पहली बार आए हैं तो खाता बनाएँ। खाता है तो लॉग इन करें।",
+        "फ़ोन पर बाकी टैब देखने के लिए ‘और’ दबाएँ। खाते की सेटिंग के लिए ऊपर का तीर दबाएँ।"
+      ],
+      profile: [
+        "दुकान की जानकारी",
+        "अपनी दुकान के काम के हिसाब से टैब चुनें।",
+        "दुकान का नाम भरें और कारोबार का प्रकार चुनें।",
+        "बिक्री या सर्विस जैसे काम चुनें। माल रखते हैं तो स्टॉक चालू करें।",
+        "जानकारी जाँचकर सेव करें। टैब बदलने के लिए दुकान की जानकारी फिर खोलें।"
+      ],
+      types: [
+        "श्रेणियाँ",
+        "एक तरह का माल साथ रखने से ढूँढना आसान होता है।",
+        "सुझाव चुनें या ‘मोबाइल एक्सेसरीज़’ जैसा नाम लिखें।",
+        "श्रेणी जोड़ें। सामान का नाम और मात्रा स्टॉक में भरें।",
+        "पुरानी श्रेणी को नई एंट्री से छिपाने के लिए आर्काइव करें। ज़रूरत पड़े तो वापस लाएँ।"
+      ],
+      stock: [
+        "स्टॉक",
+        "देखें कितना माल खरीदा और कितना बचा।",
+        "श्रेणी चुनें। सामान का नाम, मात्रा और प्रति नग खरीद भाव भरकर स्टॉक जोड़ें।",
+        "सामान खोलें। ‘बेचें’ या ‘उधार बेचें’ चुनकर मात्रा और प्रति नग बिक्री भाव भरें।",
+        "उधार पर ग्राहक का नाम और फ़ोन जाँचें। कुल रकम देखकर एक बार पुष्टि करें।"
+      ],
+      sales: [
+        "बिक्री",
+        "बिक्री, मुनाफ़ा और बकाया बिल देखें।",
+        "नई बिक्री स्टॉक से दर्ज करें। यहाँ तारीख या श्रेणी से ढूँढें।",
+        "बकाया बिक्री चुनें। नीचे सभी तारीखों की बिक्री का कुल बकाया दिखता है।",
+        "पुरानी बिक्री का बिल प्रिंट करें। उसी बिक्री को दोबारा दर्ज न करें।"
+      ],
+      creditBook: [
+        "ग्राहक का खाता",
+        "देखें किस ग्राहक से कितने पैसे लेने हैं।",
+        "नया ग्राहक जोड़ने से पहले फ़ोन नंबर से खोजें। पुराना बकाया एक बार लिखें।",
+        "स्टॉक से उधार बिक्री यहाँ आ जाती है। सिर्फ़ बाकी उधार अलग से लिखें।",
+        "₹500 में से ₹200 मिले तो नकद या UPI में सिर्फ़ ₹200 दर्ज करें। ₹300 अभी लेने हैं।"
+      ],
+      wanting: [
+        "खरीदारी की सूची",
+        "अगले ऑर्डर में ज़रूरी सामान याद रखें।",
+        "श्रेणी चुनें और सामान का नाम लिखें।",
+        "मॉडल या साइज़ नोट में लिखकर ‘जोड़ें’ दबाएँ।",
+        "सप्लायर के लिए सूची प्रिंट करें। माल मिलने पर स्टॉक में जोड़ें।"
+      ],
+      service: [
+        "सर्विस",
+        "हर काम की लागत, प्रगति और भुगतान देखें।",
+        "काम चुनकर ग्राहक, सामान और समस्या लिखें। काम जोड़ें।",
+        "अधिक जानकारी में खर्च और मिला हुआ एडवांस भरें। भुगतान का तरीका जाँचें।",
+        "काम पूरा होने पर भी पैसे बाकी हो सकते हैं। दोनों की स्थिति अलग देखें।"
+      ],
+      expenses: [
+        "खर्च",
+        "जानें दुकान में किस चीज़ पर कितना खर्च हुआ।",
+        "तारीख और किराया जैसी श्रेणी चुनें।",
+        "रकम और कारण लिखकर खर्च एक बार जोड़ें।",
+        "दिन का कुल खर्च जाँचें। अपने लिए निकाले पैसे अलग रखें।"
+      ],
+      collection: [
+        "वसूली",
+        "नकद और UPI में मिली रकम मिलाएँ।",
+        "तारीखें और भुगतान का तरीका चुनें।",
+        "देखें पैसे बिक्री, सर्विस या पुराने उधार से मिले हैं।",
+        "चुनी हुई सूची CSV में लें। मिली हुई रकम को मुनाफ़े में फिर न जोड़ें।"
+      ],
+      profitWithdraw: [
+        "निकाले गए पैसे",
+        "देखें कब और कहाँ से पैसे निकाले।",
+        "‘हिसाब’ में सही कार्ड पर ‘पैसे निकालें’ दबाएँ।",
+        "रकम जाँचकर पुष्टि करें। यहाँ उसकी एंट्री देखें।",
+        "तारीख या श्रेणी से छाँटकर CSV लें। इसे खर्च में फिर न लिखें।"
+      ],
+      financialOverview: [
+        "हिसाब",
+        "आज का मुनाफ़ा और बची रकम साथ देखें।",
+        "सुबह की रकम जाँचें और नकद व UPI से मिली रकम मिलाएँ।",
+        "बिक्री और सर्विस के मुनाफ़े को जोड़कर खर्च घटाएँ। यही आज का मुनाफ़ा है।",
+        "काउंटर की बची रकम को रोज़ के हिसाब से मिलाएँ। यह मुनाफ़े से अलग हो सकती है।"
+      ],
+      ledger: [
+        "रोज़ का हिसाब",
+        "सुबह से शाम तक पैसे का हिसाब मिलाएँ।",
+        "तारीख चुनें और ‘हिसाब देखें’ दबाएँ।",
+        "आमदनी, खर्च और निकाले पैसे देखें। किसी एक का बकाया ग्राहक के खाते में देखें।",
+        "दिन के अंत में बची रकम जाँचें और रिपोर्ट प्रिंट या डाउनलोड करें।"
+      ],
+      reset: [
+        "रिकॉर्ड मिटाएँ",
+        "सिर्फ़ नए सिरे से शुरू करने के लिए। मिटाए रिकॉर्ड वापस नहीं आएँगे।",
+        "पहले बैकअप लें। पैसे मिलने पर ही बकाया चुकाया हुआ लिखें।",
+        "दुकान के रिकॉर्ड मिटाने से स्टॉक, बिक्री और रोज़ का हिसाब मिटता है। लॉगिन, प्रोफ़ाइल और ग्राहक खाते रहते हैं।",
+        "सूची पढ़ें। शक हो तो रद्द करें। ग्राहक खाते मिटाने का विकल्प अलग है।"
+      ],
+      admin: [
+        "एडमिन लॉगिन",
+        "सिर्फ़ आमंत्रित एडमिन के लिए।",
+        "अपनी दुकान के लिए सामान्य लॉगिन इस्तेमाल करें।",
+        "नए एडमिन पहले निमंत्रण जाँचें और उसी ईमेल को Google से सत्यापित करें।",
+        "अपना पासवर्ड बनाएँ। आगे एडमिन लॉगिन से आएँ। पासवर्ड या OTP किसी को न दें।"
+      ],
+    },
+    ta: {
+      start: [
+        "எப்படித் தொடங்குவது?",
+        "உங்கள் மொழியில் கடைக் கணக்கைப் பார்க்கலாம்.",
+        "முகப்பில் மொழியைத் தேர்வு செய்யுங்கள். ஒவ்வொரு கருவியும் என்ன செய்கிறது என்று பாருங்கள்.",
+        "புதியவர் என்றால் கணக்கைத் தொடங்குங்கள். ஏற்கெனவே கணக்கு இருந்தால் உள்நுழையுங்கள்.",
+        "ஃபோனில் மற்ற பகுதிகளுக்கு ‘மேலும்’ என்பதைத் தட்டுங்கள். கணக்கு அமைப்புகளுக்கு மேலே உள்ள அம்பைத் தட்டுங்கள்."
+      ],
+      profile: [
+        "கடை விவரங்கள்",
+        "உங்கள் கடைக்குத் தேவையான பகுதிகளைத் தேர்ந்தெடுக்கலாம்.",
+        "கடையின் பெயரையும் தொழில் வகையையும் கொடுங்கள்.",
+        "விற்பனை, சர்வீஸ் போன்ற வேலைகளைத் தேர்ந்தெடுங்கள். பொருட்கள் வைத்திருந்தால் ஸ்டாக்கை இயக்குங்கள்.",
+        "சரிபார்த்துச் சேமியுங்கள். பகுதிகளை மாற்ற மீண்டும் கடை விவரங்களைத் திறக்கலாம்."
+      ],
+      types: [
+        "பொருள் வகைகள்",
+        "ஒரே வகைப் பொருட்களை எளிதாகக் கண்டுபிடிக்கலாம்.",
+        "பட்டியலில் ஒன்றைத் தேர்வு செய்யுங்கள் அல்லது ‘மொபைல் உதிரிபாகங்கள்’ போல ஒரு பெயரை எழுதுங்கள்.",
+        "வகையைச் சேருங்கள். பொருளின் பெயரையும் எண்ணிக்கையையும் ஸ்டாக்கில் பதியுங்கள்.",
+        "இனி பயன்படுத்தாத வகையை மறைத்து வையுங்கள். தேவைப்பட்டால் மீண்டும் காட்டலாம்."
+      ],
+      stock: [
+        "ஸ்டாக்",
+        "எவ்வளவு வாங்கினீர்கள், எவ்வளவு மீதம் எனப் பார்க்கலாம்.",
+        "வகையைத் தேர்வு செய்து பொருளின் பெயர், எண்ணிக்கை, ஒன்றின் கொள்முதல் விலை ஆகியவற்றைச் சேருங்கள்.",
+        "பொருளைத் திறந்து ‘விற்க’ அல்லது ‘கடனுக்கு விற்க’ தேர்வு செய்யுங்கள். எண்ணிக்கை, ஒன்றின் விற்பனை விலையைப் பதியுங்கள்.",
+        "கடன் என்றால் வாடிக்கையாளர் பெயர், ஃபோன் எண்ணைச் சரிபாருங்கள். மொத்தத்தைப் பார்த்து ஒருமுறை உறுதி செய்யுங்கள்."
+      ],
+      sales: [
+        "விற்பனை",
+        "விற்பனை, லாபம், வர வேண்டிய தொகையைப் பார்க்கலாம்.",
+        "புதிய விற்பனையை ஸ்டாக்கில் பதியுங்கள். இங்கே தேதி அல்லது வகை மூலம் தேடுங்கள்.",
+        "பாக்கி உள்ள விற்பனைகளைத் தேர்வு செய்யுங்கள். கீழே எல்லாத் தேதிகளுக்குமான மொத்த பாக்கி தெரியும்.",
+        "பழைய பில்லை அச்சிட ‘பில்’ என்பதைத் தட்டுங்கள். மீண்டும் விற்பனையாகப் பதிய வேண்டாம்."
+      ],
+      creditBook: [
+        "வாடிக்கையாளர் கணக்கு",
+        "யாரிடம் எவ்வளவு பாக்கி உள்ளது எனத் தெரியும்.",
+        "புதிய கணக்கு சேர்க்கும் முன் ஃபோன் எண்ணைத் தேடுங்கள். பழைய பாக்கியை ஒருமுறை பதியுங்கள்.",
+        "ஸ்டாக்கில் கடனுக்கு விற்றது இங்கே வந்துவிடும். மற்ற கடன்களை மட்டும் தனியாகச் சேருங்கள்.",
+        "₹500 பாக்கியில் ₹200 கிடைத்தால் ரொக்கம் அல்லது UPI என ₹200 மட்டும் பதியுங்கள். இன்னும் ₹300 வர வேண்டும்."
+      ],
+      wanting: [
+        "வாங்க வேண்டியவை",
+        "அடுத்த முறை வாங்க வேண்டிய பொருட்களை நினைவில் வைக்கலாம்.",
+        "வகையைத் தேர்ந்தெடுத்துப் பொருளின் பெயரை எழுதுங்கள்.",
+        "மாடல் அல்லது அளவை குறிப்பில் எழுதி ‘சேர்க்க’ என்பதைத் தட்டுங்கள்.",
+        "பட்டியலை அச்சிட்டு சப்ளையரிடம் கொடுங்கள். பொருள் வந்ததும் ஸ்டாக்கில் சேருங்கள்."
+      ],
+      service: [
+        "சர்வீஸ்",
+        "வேலையின் நிலை, செலவு, பணம் கிடைத்ததா எனத் தெரியும்.",
+        "வேலை வகையைத் தேர்வு செய்து வாடிக்கையாளர், பொருள், பிரச்சினை விவரங்களைப் பதியுங்கள்.",
+        "கூடுதல் விவரங்களில் செலவு, பெற்ற முன்பணம் ஆகியவற்றை எழுதுங்கள். பணம் பெற்ற முறையைச் சரிபாருங்கள்.",
+        "வேலை முடிந்தும் பணம் வராமல் இருக்கலாம். இரண்டையும் தனித்தனியாகப் பாருங்கள்."
+      ],
+      expenses: [
+        "செலவுகள்",
+        "எதற்கு எவ்வளவு செலவானது எனத் தெரியும்.",
+        "தேதியையும் வாடகை போன்ற செலவு வகையையும் தேர்ந்தெடுங்கள்.",
+        "தொகை, காரணம் எழுதி ஒருமுறை செலவைச் சேருங்கள்.",
+        "அன்றைய செலவைச் சரிபாருங்கள். சொந்தத் தேவைக்கு எடுத்த பணத்தை இங்கே சேர்க்க வேண்டாம்."
+      ],
+      collection: [
+        "வசூல்",
+        "ரொக்கமாகவும் UPI மூலமும் வந்த பணத்தைச் சரிபார்க்கலாம்.",
+        "தேதிகளையும் பணம் பெற்ற முறையையும் தேர்வு செய்யுங்கள்.",
+        "விற்பனை, சர்வீஸ், பழைய பாக்கி எனப் பணம் எங்கிருந்து வந்தது என்று பாருங்கள்.",
+        "தேர்ந்த பட்டியலை CSV ஆகப் பதிவிறக்குங்கள். வசூலை மீண்டும் லாபத்தில் சேர்க்க வேண்டாம்."
+      ],
+      profitWithdraw: [
+        "எடுத்த பணம்",
+        "எப்போது எந்தக் கணக்கிலிருந்து பணம் எடுத்தீர்கள் எனத் தெரியும்.",
+        "‘கணக்கு’ பகுதியில் சரியான அட்டையில் ‘பணம் எடுக்க’ என்பதைத் தட்டுங்கள்.",
+        "தொகையைச் சரிபார்த்து உறுதி செய்யுங்கள். பதிவை இங்கே பாருங்கள்.",
+        "தேதி அல்லது வகை மூலம் தேடி CSV ஆகப் பெறுங்கள். இதைச் செலவாக மீண்டும் பதிய வேண்டாம்."
+      ],
+      financialOverview: [
+        "கணக்கு",
+        "இன்றைய லாபத்தையும் கையிருப்பையும் ஒன்றாகப் பார்க்கலாம்.",
+        "தொடக்க இருப்பையும் ரொக்கம் மற்றும் UPI வசூலையும் சரிபாருங்கள்.",
+        "விற்பனை லாபம், சர்வீஸ் லாபம் இரண்டையும் கூட்டிச் செலவைக் கழித்தால் இன்றைய லாபம் கிடைக்கும்.",
+        "கவுண்டரில் உள்ள தொகையைத் தினக் கணக்குடன் ஒப்பிடுங்கள். இந்தத் தொகையும் லாபமும் வேறுபடலாம்."
+      ],
+      ledger: [
+        "தினக் கணக்கு",
+        "காலை முதல் மாலை வரை பணம் எப்படி மாறியது எனப் பார்க்கலாம்.",
+        "தேதியைத் தேர்வு செய்து ‘கணக்கைக் காட்டுக’ என்பதைத் தட்டுங்கள்.",
+        "வரவு, செலவு, எடுத்த பணத்தைப் பாருங்கள். ஒருவரின் பாக்கிக்கு வாடிக்கையாளர் கணக்கைத் திறக்கவும்.",
+        "நாள் முடிவில் மீதியைச் சரிபார்த்து அறிக்கையை அச்சிடலாம் அல்லது பதிவிறக்கலாம்."
+      ],
+      reset: [
+        "பதிவுகளை நீக்குதல்",
+        "புதிதாகத் தொடங்க மட்டுமே பயன்படுத்தவும். நீக்கியதை மீட்க முடியாது.",
+        "முதலில் நகல் எடுங்கள். பணம் கிடைத்தால் மட்டுமே பாக்கி தீர்ந்ததாகப் பதியுங்கள்.",
+        "கடைப் பதிவுகளை நீக்கினால் ஸ்டாக், விற்பனை, தினக் கணக்கு நீங்கும். உள்நுழைவு, கடை விவரங்கள், வாடிக்கையாளர் கணக்குகள் இருக்கும்.",
+        "பட்டியலைப் படியுங்கள். சந்தேகம் இருந்தால் ரத்து செய்யுங்கள். வாடிக்கையாளர் கணக்கை நீக்கத் தனி வசதி உண்டு."
+      ],
+      admin: [
+        "அட்மின் உள்நுழைவு",
+        "அழைப்பு பெற்ற அட்மின்களுக்கு மட்டும்.",
+        "உங்கள் கடைக்கு வழக்கமான உள்நுழைவைப் பயன்படுத்துங்கள்.",
+        "புதிய அட்மின் என்றால் அழைப்பைச் சரிபார்த்து அதே மின்னஞ்சலை Google மூலம் உறுதி செய்யுங்கள்.",
+        "சொந்தக் கடவுச்சொல்லை அமைத்து அடுத்த முறை அட்மின் வழியாக உள்நுழையுங்கள். கடவுச்சொல், OTP யாருக்கும் சொல்ல வேண்டாம்."
+      ],
+    },
+    es: {
+      start: [
+        "Primeros pasos",
+        "Lleva las cuentas en el idioma que usas en tu negocio.",
+        "Elige un idioma en la página de inicio y explora una herramienta.",
+        "Si es tu primera visita, crea una cuenta. Si ya tienes una, inicia sesión.",
+        "En el móvil, pulsa Más para ver otras secciones. La flecha superior abre los ajustes de la cuenta."
+      ],
+      profile: [
+        "Datos del negocio",
+        "Elige las secciones que necesitas para trabajar.",
+        "Escribe el nombre de tu negocio e indica a qué se dedica.",
+        "Elige las actividades, como ventas o servicios. Activa el inventario si guardas productos.",
+        "Revisa el resumen y guarda los cambios. Vuelve aquí para cambiar las secciones."
+      ],
+      types: [
+        "Categorías",
+        "Agrupa productos para encontrarlos rápido.",
+        "Elige una sugerencia o escribe un nombre como Accesorios.",
+        "Añade la categoría. Registra los productos y las cantidades en Inventario.",
+        "Archiva una categoría usada para ocultarla en las nuevas entradas. Puedes restaurarla después."
+      ],
+      stock: [
+        "Inventario",
+        "Consulta las compras y las unidades disponibles.",
+        "Elige una categoría e indica el producto, la cantidad y el coste por unidad. Añade las unidades.",
+        "Abre el producto. Elige Vender o Vender a crédito e indica la cantidad y el precio unitario.",
+        "Para ventas a crédito, revisa el cliente y su teléfono. Comprueba el total y confirma una sola vez."
+      ],
+      sales: [
+        "Ventas",
+        "Consulta las ventas, las ganancias y los cobros pendientes.",
+        "Registra cada venta desde Inventario. Búscala aquí por fecha o categoría.",
+        "Filtra las ventas pendientes de cobro. El total al pie incluye todas las fechas.",
+        "Pulsa Factura para imprimir la venta original. No la registres de nuevo."
+      ],
+      creditBook: [
+        "Cuentas de clientes",
+        "Consulta cuánto te debe cada cliente.",
+        "Busca su teléfono antes de crear la cuenta. Anota una sola vez las deudas anteriores.",
+        "Las ventas a crédito de Inventario ya aparecen aquí. Añade solo otras deudas.",
+        "Si te deben ₹500 y recibes ₹200, registra solo ₹200 en efectivo o por UPI. Quedan ₹300 por cobrar."
+      ],
+      wanting: [
+        "Lista de compras",
+        "Recuerda lo que debes pedir al proveedor.",
+        "Elige una categoría y escribe el nombre del producto.",
+        "Añade una nota con el modelo o la talla y pulsa Añadir.",
+        "Imprime la lista para el proveedor. Cuando llegue la mercancía, añádela al inventario."
+      ],
+      service: [
+        "Servicios",
+        "Sigue los trabajos, los costes y los pagos hasta la entrega.",
+        "Elige el tipo de trabajo. Indica el cliente, el artículo y el problema. Añade el trabajo.",
+        "En Más detalles, registra los costes y el anticipo recibido. Revisa la forma de pago.",
+        "Comprueba por separado el trabajo y el pago. Un trabajo terminado puede seguir sin cobrar."
+      ],
+      expenses: [
+        "Gastos",
+        "Identifica en qué gastas el dinero del negocio.",
+        "Elige la fecha y una categoría, por ejemplo, alquiler.",
+        "Indica el importe y el motivo. Añade el gasto una sola vez.",
+        "Revisa el total del día. Registra los retiros personales por separado."
+      ],
+      collection: [
+        "Cobros",
+        "Comprueba cuánto recibiste en efectivo y por UPI.",
+        "Elige las fechas y la forma de pago.",
+        "Revisa el origen de cada cobro, incluidos los pagos de ventas a crédito anteriores.",
+        "Exporta la selección en CSV. No vuelvas a sumar los cobros a las ganancias."
+      ],
+      profitWithdraw: [
+        "Retiros",
+        "Consulta cuándo retiraste dinero y de qué saldo salió.",
+        "En Resumen, pulsa Retirar en la tarjeta del saldo que corresponda.",
+        "Verifica el importe y confirma. Consulta el movimiento aquí.",
+        "Filtra por fecha o categoría y exporta en CSV. No vuelvas a registrarlo como gasto."
+      ],
+      financialOverview: [
+        "Resumen",
+        "Consulta los saldos y las ganancias de hoy.",
+        "Revisa el saldo inicial y compara los cobros en efectivo y por UPI.",
+        "Suma las ganancias de ventas y servicios y resta los gastos para obtener la ganancia del día.",
+        "Compara el saldo de caja con el libro diario. El saldo y la ganancia pueden ser distintos."
+      ],
+      ledger: [
+        "Libro diario",
+        "Comprueba cómo cambió el saldo durante el día.",
+        "Elige la fecha y pulsa Ver movimientos.",
+        "Revisa los ingresos, gastos y retiros. Para ver una deuda individual, abre Cuentas de clientes.",
+        "Comprueba el saldo final e imprime o descarga el informe del día."
+      ],
+      reset: [
+        "Borrar datos",
+        "Solo para empezar de cero. El borrado es permanente.",
+        "Guarda una copia antes de continuar. Marca una deuda como pagada solo cuando recibas el dinero.",
+        "Se borran el inventario, las ventas y el libro diario. Se conservan el acceso, el perfil y las cuentas de clientes.",
+        "Lee la lista completa. Si dudas, cancela. Las cuentas de clientes se borran por separado."
+      ],
+      admin: [
+        "Acceso de administrador",
+        "Solo para administradores con invitación.",
+        "Usa el inicio de sesión normal para gestionar tu negocio.",
+        "Si eres nuevo administrador, comprueba la invitación y verifica ese mismo correo con Google.",
+        "Crea una contraseña personal y usa el acceso de administrador la próxima vez. Nunca compartas tu contraseña ni el código OTP."
+      ],
+    },
+    fr: {
+      start: [
+        "Bien démarrer",
+        "Tenez vos comptes dans la langue de votre choix.",
+        "Choisissez une langue sur la page d’accueil et découvrez un outil.",
+        "Créez un compte à la première visite. Si vous en avez déjà un, connectez-vous.",
+        "Sur mobile, touchez Plus pour voir les autres rubriques. La flèche en haut ouvre les paramètres du compte."
+      ],
+      profile: [
+        "Fiche de l’entreprise",
+        "Choisissez les rubriques utiles à votre activité.",
+        "Indiquez le nom de l’entreprise et le type de commerce.",
+        "Choisissez les activités, comme la vente ou les services. Activez le stock si vous gardez des produits.",
+        "Vérifiez et enregistrez. Revenez sur cette fiche pour modifier les rubriques."
+      ],
+      types: [
+        "Catégories",
+        "Regroupez les produits pour les retrouver facilement.",
+        "Choisissez une suggestion ou saisissez un nom comme Accessoires.",
+        "Ajoutez la catégorie. Saisissez les produits et les quantités dans Stock.",
+        "Archivez une catégorie déjà utilisée pour la masquer lors des nouvelles saisies. Vous pourrez la rétablir."
+      ],
+      stock: [
+        "Stock",
+        "Consultez vos achats et les quantités disponibles.",
+        "Choisissez la catégorie. Saisissez le produit, la quantité et le coût unitaire, puis ajoutez le stock.",
+        "Ouvrez le produit. Choisissez Vendre ou Vendre à crédit et saisissez la quantité et le prix de vente unitaire.",
+        "Pour un crédit, vérifiez le nom et le téléphone du client. Vérifiez le total et confirmez une seule fois."
+      ],
+      sales: [
+        "Ventes",
+        "Retrouvez vos ventes, les bénéfices et les impayés.",
+        "Enregistrez la vente depuis Stock. Recherchez-la ici par date ou catégorie.",
+        "Filtrez les ventes impayées. Le total en bas couvre toutes les dates.",
+        "Utilisez Facture pour imprimer la vente initiale. Ne la saisissez pas à nouveau."
+      ],
+      creditBook: [
+        "Comptes clients",
+        "Voyez combien chaque client vous doit encore.",
+        "Recherchez son téléphone avant de créer un compte. Saisissez une seule fois le solde dû auparavant.",
+        "Les ventes à crédit du stock apparaissent ici. Ajoutez seulement les autres dettes du client.",
+        "Sur ₹500 dus, si vous recevez ₹200, notez seulement ₹200 en espèces ou par UPI. Il reste ₹300 à recevoir."
+      ],
+      wanting: [
+        "Liste d’achats",
+        "Préparez votre prochaine commande sans rien oublier.",
+        "Choisissez la catégorie et saisissez le produit à commander.",
+        "Précisez le modèle ou la taille dans la note, puis touchez Ajouter.",
+        "Imprimez la liste pour le fournisseur. Ajoutez les produits au stock à la livraison."
+      ],
+      service: [
+        "Services",
+        "Suivez les travaux, leurs coûts et les paiements jusqu’à la livraison.",
+        "Choisissez le type de travail. Indiquez le client, l’article et le problème, puis ajoutez la prestation.",
+        "Dans les détails, notez les frais et l’acompte reçu. Vérifiez le mode de paiement.",
+        "Contrôlez le travail et le paiement séparément. Une prestation terminée peut rester impayée."
+      ],
+      expenses: [
+        "Dépenses",
+        "Voyez à quoi sert l’argent de votre commerce.",
+        "Choisissez la date et une catégorie comme le loyer.",
+        "Saisissez le montant et le motif. Ajoutez la dépense une seule fois.",
+        "Vérifiez le total du jour. Gardez les retraits personnels à part."
+      ],
+      collection: [
+        "Encaissements",
+        "Vérifiez les sommes reçues en espèces et par UPI.",
+        "Choisissez les dates et le mode de paiement.",
+        "Vérifiez l’origine des encaissements, y compris les règlements d’anciennes ventes à crédit.",
+        "Exportez la sélection en CSV. N’ajoutez pas une seconde fois les encaissements au bénéfice."
+      ],
+      profitWithdraw: [
+        "Retraits",
+        "Retrouvez la date et l’origine de chaque retrait.",
+        "Dans Vue d’ensemble, touchez Retirer sur la carte du solde voulu.",
+        "Vérifiez le montant et confirmez. Retrouvez l’opération ici.",
+        "Filtrez par date ou catégorie et exportez en CSV. Ne la comptez pas à nouveau comme dépense."
+      ],
+      financialOverview: [
+        "Vue d’ensemble",
+        "Consultez les soldes et le bénéfice du jour.",
+        "Vérifiez le solde initial et comparez les encaissements en espèces et par UPI.",
+        "Additionnez les bénéfices des ventes et des services, puis déduisez les dépenses.",
+        "Comparez le solde de caisse au journal du jour. Le solde peut différer du bénéfice."
+      ],
+      ledger: [
+        "Journal du jour",
+        "Vérifiez l’évolution du solde pendant la journée.",
+        "Choisissez la date et touchez Voir le journal.",
+        "Vérifiez les recettes, les dépenses et les retraits. Pour un client précis, ouvrez Comptes clients.",
+        "Vérifiez le solde final et imprimez ou téléchargez le rapport du jour."
+      ],
+      reset: [
+        "Effacer les données",
+        "À utiliser uniquement pour repartir de zéro. La suppression est définitive.",
+        "Faites une sauvegarde. N’indiquez un paiement que si vous avez reçu l’argent.",
+        "Le stock, les ventes et le journal seront effacés. L’accès, la fiche et les comptes clients seront conservés.",
+        "Lisez toute la liste. En cas de doute, annulez. Les comptes clients ont leur propre option de suppression."
+      ],
+      admin: [
+        "Accès administrateur",
+        "Réservé aux administrateurs invités.",
+        "Utilisez la connexion habituelle pour gérer votre commerce.",
+        "Pour un nouveau compte administrateur, vérifiez l’invitation et confirmez la même adresse avec Google.",
+        "Créez un mot de passe personnel. Utilisez ensuite l’accès administrateur. Ne partagez jamais votre mot de passe ni votre code OTP."
+      ],
+    },
+  };
+  // Columns are in this order. English UI text is the source key.
+  const codes = ["en", "te", "hi", "ta", "es", "fr"];
+  const labels = [
+    ["User guide", "ఎలా వాడాలి?", "कैसे इस्तेमाल करें", "பயனர் வழிகாட்டி", "Guía de uso", "Guide pratique"],
+    ["Topic", "ఏం తెలుసుకోవాలి?", "विषय", "தலைப்பு", "Tema", "Rubrique"],
+    ["How to use it", "ఇలా చేయండి", "ऐसे करें", "செய்முறை", "Cómo usarlo", "Marche à suivre"],
+    ["Next", "తర్వాత", "आगे", "அடுத்து", "Siguiente", "Suivant"],
+    ["Back", "వెనక్కి", "पीछे", "பின்செல்", "Anterior", "Retour"],
+    ["Close", "మూసేయండి", "बंद करें", "மூடுக", "Cerrar", "Fermer"],
+    ["Language", "భాష", "भाषा", "மொழி", "Idioma", "Langue"],
+    ["Choose your language", "భాష ఎంచుకోండి", "भाषा चुनें", "மொழியைத் தேர்ந்தெடுக்கவும்", "Elige tu idioma", "Choisissez votre langue"],
+    ["Your business", "మీ షాపు", "आपकी दुकान के", "உங்கள் கடையின்", "Herramientas", "Les outils de"],
+    ["toolkit", "పనులు", "काम", "கருவிகள்", "para tu negocio", "votre commerce"],
+    ["Choose a tool", "ఒక టూల్ ఎంచుకోండి", "टूल चुनें", "கருவியைத் தேர்ந்தெடுக்கவும்", "Elige una herramienta", "Choisir un outil"],
+    ["Previous tool", "ముందు టూల్", "पिछला टूल", "முந்தைய கருவி", "Herramienta anterior", "Outil précédent"],
+    ["Next tool", "తర్వాతి టూల్", "अगला टूल", "அடுத்த கருவி", "Herramienta siguiente", "Outil suivant"],
+    ["Explore tool", "ఇది ఎలా పనిచేస్తుంది?", "कैसे काम करता है?", "எப்படி இயங்கும்?", "Ver detalles", "Découvrir"],
+    ["All tools", "అన్ని టూల్స్", "सभी टूल", "எல்லாக் கருவிகள்", "Ver todas", "Tous les outils"],
+    ["Open", "తెరవండి", "खोलें", "திறக்க", "Abrir", "Ouvrir"],
+    ["Home", "హోమ్", "होम", "முகப்பு", "Inicio", "Accueil"],
+    ["Dashboard", "డ్యాష్‌బోర్డ్", "डैशबोर्ड", "முகப்பு பலகை", "Panel", "Tableau de bord"],
+    ["Login", "లాగిన్", "लॉग इन", "உள்நுழைக", "Entrar", "Connexion"],
+    ["Log in to dashboard", "డ్యాష్‌బోర్డ్‌కి లాగిన్ అవ్వండి", "डैशबोर्ड में लॉग इन करें", "உள்நுழைந்து பார்க்கவும்", "Entrar al panel", "Accéder au tableau de bord"],
+    ["Sign up", "ఖాతా తెరవండి", "खाता बनाएँ", "கணக்கைத் தொடங்குக", "Crear cuenta", "Créer un compte"],
+    ["Logout", "లాగౌట్", "लॉग आउट", "வெளியேறு", "Salir", "Déconnexion"],
+    ["Continue", "కొనసాగించండి", "आगे बढ़ें", "தொடர்க", "Continuar", "Continuer"],
+    ["Back to business.", "మీ షాపు లెక్కలు చూడండి.", "दुकान का हिसाब देखें।", "கடைக் கணக்கைப் பாருங்கள்.", "Vuelve a tu negocio.", "Retrouvez votre commerce."],
+    ["Set up your shop.", "మీ షాపు వివరాలు ఇవ్వండి.", "दुकान की जानकारी दें।", "கடை விவரங்களைத் தரவும்.", "Configura tu negocio.", "Configurez votre commerce."],
+    ["Email address", "ఈమెయిల్", "ईमेल", "மின்னஞ்சல்", "Correo electrónico", "Adresse e-mail"],
+    ["Password", "పాస్‌వర్డ్", "पासवर्ड", "கடவுச்சொல்", "Contraseña", "Mot de passe"],
+    ["Show or hide password", "పాస్‌వర్డ్ చూపించండి లేదా దాచండి", "पासवर्ड दिखाएँ या छिपाएँ", "கடவுச்சொல்லைக் காட்டு அல்லது மறை", "Mostrar u ocultar contraseña", "Afficher ou masquer le mot de passe"],
+    ["Forgot password?", "పాస్‌వర్డ్ మర్చిపోయారా?", "पासवर्ड भूल गए?", "கடவுச்சொல் மறந்துவிட்டதா?", "¿Olvidaste la contraseña?", "Mot de passe oublié ?"],
+    ["Don't have an account?", "ఇంకా ఖాతా లేదా?", "खाता नहीं है?", "கணக்கு இல்லையா?", "¿No tienes cuenta?", "Pas encore de compte ?"],
+    ["Already have an account?", "ఇప్పటికే ఖాతా ఉందా?", "पहले से खाता है?", "ஏற்கெனவே கணக்கு உள்ளதா?", "¿Ya tienes cuenta?", "Déjà un compte ?"],
+    ["Password (min 6 chars)", "పాస్‌వర్డ్ (కనీసం 6 అక్షరాలు)", "पासवर्ड (कम से कम 6 अक्षर)", "கடவுச்சொல் (குறைந்தது 6 எழுத்துகள்)", "Contraseña (mín. 6 caracteres)", "Mot de passe (6 caractères min.)"],
+    ["Email OTP", "ఈమెయిల్ OTP", "ईमेल OTP", "மின்னஞ்சல் OTP", "Código por correo", "Code par e-mail"],
+    ["Verify your email address", "మీ ఈమెయిల్ నిర్ధారించండి", "ईमेल की पुष्टि करें", "மின்னஞ்சலை உறுதிசெய்யவும்", "Verifica tu correo", "Confirmez votre adresse e-mail"],
+    ["Send Email OTP", "ఈమెయిల్‌కి OTP పంపండి", "ईमेल पर OTP भेजें", "மின்னஞ்சலுக்கு OTP அனுப்புக", "Enviar código por correo", "Envoyer le code par e-mail"],
+    ["6-digit email code", "ఈమెయిల్‌కి వచ్చిన 6 అంకెల కోడ్", "ईमेल का 6 अंकों का कोड", "மின்னஞ்சலில் வந்த 6 இலக்கக் குறியீடு", "Código de 6 dígitos", "Code à 6 chiffres"],
+    ["Verify your mobile number", "మీ ఫోన్ నంబర్ నిర్ధారించండి", "मोबाइल नंबर जाँचें", "ஃபோன் எண்ணை உறுதிசெய்க", "Verifica tu móvil", "Confirmez votre numéro"],
+    ["Send WhatsApp OTP", "WhatsAppలో OTP పంపండి", "WhatsApp पर OTP भेजें", "WhatsApp மூலம் OTP அனுப்புக", "Enviar código por WhatsApp", "Envoyer le code par WhatsApp"],
+    ["6-digit WhatsApp code", "WhatsAppలో వచ్చిన 6 అంకెల కోడ్", "WhatsApp का 6 अंकों का कोड", "WhatsApp 6 இலக்கக் குறியீடு", "Código de WhatsApp de 6 dígitos", "Code WhatsApp à 6 chiffres"],
+    ["Mobile number (India)", "ఫోన్ నంబర్ (భారతదేశం)", "मोबाइल नंबर (भारत)", "ஃபோன் எண் (இந்தியா)", "Móvil (India)", "Mobile (Inde)"],
+    ["Account recovery", "ఖాతా తిరిగి పొందండి", "खाता वापस पाएँ", "கணக்கை மீட்க", "Recuperar cuenta", "Récupération du compte"],
+    ["Reset Password", "పాస్‌వర్డ్ మార్చండి", "पासवर्ड बदलें", "கடவுச்சொல்லை மாற்றுக", "Restablecer contraseña", "Réinitialiser le mot de passe"],
+    ["Enter your registered email", "ఖాతా తెరిచిన ఈమెయిల్ ఇవ్వండి", "खाते का ईमेल लिखें", "பதிவு செய்த மின்னஞ்சல்", "Correo de tu cuenta", "E-mail du compte"],
+    ["Send Reset Email", "లింక్ ఈమెయిల్‌కి పంపండి", "ईमेल पर लिंक भेजें", "மின்னஞ்சலில் இணைப்பை அனுப்புக", "Enviar enlace por correo", "Envoyer le lien par e-mail"],
+    ["Back to Login", "లాగిన్‌కి వెళ్లండి", "लॉग इन पर लौटें", "உள்நுழைவுக்குத் திரும்புக", "Volver al inicio de sesión", "Retour à la connexion"],
+    ["Resend Verification Email", "ఈమెయిల్ మళ్లీ పంపండి", "ईमेल फिर भेजें", "மீண்டும் மின்னஞ்சல் அனுப்புக", "Reenviar correo", "Renvoyer l’e-mail"],
+    ["I Have Verified", "నిర్ధారించాను", "पुष्टि कर दी है", "உறுதிசெய்துவிட்டேன்", "Ya lo verifiqué", "J’ai confirmé"],
+    ["Business Manager", "షాపు లెక్కలు", "दुकान का हिसाब", "கடைக் கணக்கு", "Gestión del negocio", "Gestion du commerce"],
+    ["Workspace", "షాపు పనులు", "दुकान के काम", "கடைப் பணிகள்", "Mi negocio", "Mon commerce"],
+    ["Money", "డబ్బు లెక్కలు", "पैसों का हिसाब", "பணக் கணக்கு", "Dinero", "Trésorerie"],
+    ["Khata", "ఖాతా", "खाता", "பாக்கி", "Deudas", "Clients"],
+    ["More", "మరిన్ని", "और", "மேலும்", "Más", "Plus"],
+    ["All modules", "అన్ని పనులు", "सभी काम", "எல்லாப் பகுதிகள்", "Todas las secciones", "Toutes les rubriques"],
+    ["Close menu", "మెనూ మూసేయండి", "मेन्यू बंद करें", "பட்டியலை மூடுக", "Cerrar menú", "Fermer le menu"],
+    ["Expand dashboard header", "షాపు సెట్టింగ్స్ చూపించండి", "दुकान की सेटिंग दिखाएँ", "கடை அமைப்புகளைக் காட்டுக", "Mostrar ajustes", "Afficher les paramètres"],
+    ["Collapse dashboard header", "షాపు సెట్టింగ్స్ దాచండి", "दुकान की सेटिंग छिपाएँ", "கடை அமைப்புகளை மறைக்க", "Ocultar ajustes", "Masquer les paramètres"],
+    ["Sell from stock", "స్టాక్ నుంచి అమ్మండి", "स्टॉक से बेचें", "ஸ்டாக்கிலிருந்து விற்க", "Vender del inventario", "Vendre en stock"],
+    ["Opening Balance", "మొదట్లో ఉన్న డబ్బు", "शुरुआती रकम", "தொடக்க இருப்பு", "Saldo inicial", "Solde initial"],
+    ["Closing Balance", "చివర మిగిలిన డబ్బు", "अंत में बची रकम", "இறுதி இருப்பு", "Saldo final", "Solde final"],
+    ["Counter Balance", "కౌంటర్‌లో మిగిలిన డబ్బు", "काउंटर पर बची रकम", "கவுண்டர் இருப்பு", "Saldo de caja", "Solde de caisse"],
+    ["Withdraw", "డబ్బు తీయండి", "पैसे निकालें", "பணம் எடுக்க", "Retirar", "Retirer"],
+    ["Sales Profit", "అమ్మకాల లాభం", "बिक्री का मुनाफ़ा", "விற்பனை லாபம்", "Ganancia en ventas", "Bénéfice des ventes"],
+    ["Service Profit", "సర్వీస్ లాభం", "सर्विस का मुनाफ़ा", "சர்வீஸ் லாபம்", "Ganancia en servicios", "Bénéfice des services"],
+    ["Investment", "పెట్టుబడి", "लगाई रकम", "முதலீடு", "Inversión", "Investissement"],
+    ["Stock Investment", "సరుకుపై పెట్టుబడి", "स्टॉक में लगाई रकम", "ஸ்டாக் முதலீடு", "Inversión en productos", "Capital en stock"],
+    ["Stock Investment (After Sale)", "అమ్మకం తర్వాత స్టాక్ విలువ", "बिक्री के बाद स्टॉक की कीमत", "விற்ற பின் ஸ்டாக் மதிப்பு", "Inventario tras las ventas", "Stock après vente"],
+    ["Stock Investment (Before Sale)", "అమ్మకానికి ముందు స్టాక్ విలువ", "बिक्री से पहले स्टॉक की कीमत", "விற்பனைக்கு முன் ஸ்டாக் மதிப்பு", "Inventario antes de vender", "Stock avant vente"],
+    ["Service Investment", "సర్వీస్‌పై పెట్టుబడి", "सर्विस में लगाई रकम", "சர்வீஸ் முதலீடு", "Inversión en servicios", "Capital des services"],
+    ["GST Collected", "వసూలైన GST", "मिला GST", "வசூலித்த GST", "GST cobrado", "GST encaissée"],
+    ["GST Payable", "చెల్లించాల్సిన GST", "देय GST", "செலுத்த வேண்டிய GST", "GST por pagar", "GST à payer"],
+    ["GST Paid", "చెల్లించిన GST", "चुकाया GST", "செலுத்திய GST", "GST pagado", "GST payée"],
+    ["Pay GST", "GST చెల్లించండి", "GST चुकाएँ", "GST செலுத்துக", "Pagar GST", "Payer la GST"],
+    ["Today's Balance Split", "ఈ రోజు డబ్బు వివరాలు", "आज का ब्योरा", "இன்றைய விவரம்", "Desglose de hoy", "Détail du jour"],
+    ["Cash", "నగదు", "नकद", "ரொக்கம்", "Efectivo", "Espèces"],
+    ["Today’s profit", "ఈ రోజు లాభం", "आज का मुनाफ़ा", "இன்றைய லாபம்", "Ganancia de hoy", "Bénéfice du jour"],
+    ["(Sales Profit + Service Profit - Expenses)", "(అమ్మకాల లాభం + సర్వీస్ లాభం − ఖర్చులు)", "(बिक्री का मुनाफ़ा + सर्विस का मुनाफ़ा − खर्च)", "(விற்பனை லாபம் + சர்வீஸ் லாபம் − செலவுகள்)", "(Ganancia de ventas + servicios − gastos)", "(Bénéfices des ventes + services − dépenses)"],
+    ["(All Cash In - All Cash Out)", "(వచ్చిన డబ్బు − వెళ్లిన డబ్బు)", "(आई रकम − गई रकम)", "(வரவு − செலவு)", "(Entradas − salidas)", "(Entrées − sorties)"],
+    ["Total withdrawn", "మొత్తం తీసిన డబ్బు", "कुल निकासी", "மொத்தம் எடுத்த பணம்", "Total retirado", "Total retiré"],
+    ["Net Cash Flow", "నికర నగదు ప్రవాహం", "शुद्ध नकदी प्रवाह", "நிகரப் பணப்புழக்கம்", "Flujo neto de caja", "Flux net de trésorerie"],
+    ["(Profit - Withdraw)", "(లాభం − తీసిన డబ్బు)", "(मुनाफ़ा − निकासी)", "(லாபம் − எடுத்த பணம்)", "(Ganancia − retiros)", "(Bénéfice − retraits)"],
+    ["Date", "తేదీ", "तारीख", "தேதி", "Fecha", "Date"],
+    ["Time", "సమయం", "समय", "நேரம்", "Hora", "Heure"],
+    ["Today", "ఈ రోజు", "आज", "இன்று", "Hoy", "Aujourd’hui"],
+    ["All dates", "అన్ని తేదీలు", "सभी तारीखें", "அனைத்து தேதிகள்", "Todas las fechas", "Toutes les dates"],
+    ["Last 7 days", "గత 7 రోజులు", "पिछले 7 दिन", "கடந்த 7 நாட்கள்", "Últimos 7 días", "7 derniers jours"],
+    ["This month", "ఈ నెల", "इस महीने", "இந்த மாதம்", "Este mes", "Ce mois"],
+    ["Date range", "ఏ తేదీల మధ్య", "तारीखें चुनें", "தேதி வரம்பு", "Período", "Période"],
+    ["Category", "కేటగిరీ", "श्रेणी", "வகை", "Categoría", "Catégorie"],
+    ["All categories", "అన్ని కేటగిరీలు", "सभी श्रेणियाँ", "எல்லா வகைகளும்", "Todas las categorías", "Toutes les catégories"],
+    ["Subcategory", "ఉప కేటగిరీ", "उपश्रेणी", "துணை வகை", "Subcategoría", "Sous-catégorie"],
+    ["Product", "వస్తువు", "सामान", "பொருள்", "Producto", "Produit"],
+    ["Product name", "వస్తువు పేరు", "सामान का नाम", "பொருளின் பெயர்", "Nombre del producto", "Nom du produit"],
+    ["Note", "గమనిక", "नोट", "குறிப்பு", "Nota", "Note"],
+    ["Add", "జోడించండి", "जोड़ें", "சேர்க்க", "Añadir", "Ajouter"],
+    ["Print", "ప్రింట్ తీసుకోండి", "प्रिंट करें", "அச்சிடுக", "Imprimir", "Imprimer"],
+    ["Action", "ఏం చేయాలి", "कार्रवाई", "செயல்", "Acción", "Action"],
+    ["Amount", "మొత్తం", "रकम", "தொகை", "Importe", "Montant"],
+    ["Details", "వివరాలు", "विवरण", "விவரம்", "Detalles", "Détails"],
+    ["Status", "స్థితి", "स्थिति", "நிலை", "Estado", "État"],
+    ["All", "అన్నీ", "सभी", "அனைத்தும்", "Todo", "Tout"],
+    ["Total", "మొత్తం", "कुल", "மொத்தம்", "Total", "Total"],
+    ["Type", "రకం", "प्रकार", "வகை", "Tipo", "Type"],
+    ["All Types", "అన్ని రకాలు", "सभी प्रकार", "எல்லா வகைகளும்", "Todos los tipos", "Tous les types"],
+    ["Filter", "వెతకండి", "छाँटें", "வடிகட்டு", "Filtrar", "Filtrer"],
+    ["Export CSV", "CSVగా డౌన్‌లోడ్", "CSV डाउनलोड", "CSV பதிவிறக்கம்", "Exportar CSV", "Exporter en CSV"],
+    ["Import", "దిగుమతి", "इम्पोर्ट", "இறக்குமதி", "Importar", "Importer"],
+    ["Edit", "మార్చండి", "बदलें", "திருத்துக", "Editar", "Modifier"],
+    ["Cancel", "రద్దు చేయండి", "रद्द करें", "ரத்து செய்க", "Cancelar", "Annuler"],
+    ["Delete", "తొలగించండి", "हटाएँ", "நீக்குக", "Eliminar", "Supprimer"],
+    ["Restore", "రీస్టోర్ చేయండి", "वापस लाएँ", "மீட்டெடுக்க", "Restaurar", "Rétablir"],
+    ["Archive", "ఆర్కైవ్ చేయండి", "आर्काइव करें", "மறைத்து வைக்க", "Archivar", "Archiver"],
+    ["Save Changes", "మార్పులు సేవ్ చేయండి", "बदलाव सेव करें", "மாற்றங்களைச் சேமிக்க", "Guardar cambios", "Enregistrer"],
+    ["Loading...", "తెరుస్తున్నాం…", "लोड हो रहा है…", "திறக்கிறது…", "Cargando…", "Chargement…"],
+    ["Saving…", "సేవ్ అవుతోంది…", "सेव हो रहा है…", "சேமிக்கிறது…", "Guardando…", "Enregistrement…"],
+    ["Add Category", "కేటగిరీ జోడించండి", "श्रेणी जोड़ें", "வகையைச் சேர்க்க", "Añadir categoría", "Ajouter une catégorie"],
+    ["Quick category suggestions", "కేటగిరీ ఉదాహరణలు", "श्रेणी के सुझाव", "வகைக்கான உதாரணங்கள்", "Categorías sugeridas", "Catégories suggérées"],
+    ["Tap one to fill the category name. You can also type your own below.", "ఒక పేరు నొక్కండి లేదా కింద మీకు నచ్చిన పేరు రాయండి.", "नाम चुनें या नीचे खुद लिखें।", "ஒரு பெயரைத் தேர்வு செய்க அல்லது கீழே எழுதுக.", "Elige un nombre o escribe otro abajo.", "Choisissez un nom ou saisissez-le plus bas."],
+    ["Add a category for your business", "కొత్త కేటగిరీ", "नई श्रेणी", "புதிய வகை", "Nueva categoría", "Nouvelle catégorie"],
+    ["Your categories", "మీ కేటగిరీలు", "आपकी श्रेणियाँ", "உங்கள் வகைகள்", "Tus categorías", "Vos catégories"],
+    ["Select category", "కేటగిరీ ఎంచుకోండి", "श्रेणी चुनें", "வகையைத் தேர்வுசெய்க", "Elige categoría", "Choisir la catégorie"],
+    ["Select subcategory (optional)", "ఉప కేటగిరీ (అవసరమైతే)", "उपश्रेणी (वैकल्पिक)", "துணை வகை (விருப்பம்)", "Subcategoría (opcional)", "Sous-catégorie (facultatif)"],
+    ["No categories added yet", "ఇంకా కేటగిరీలు లేవు", "कोई श्रेणी नहीं", "வகைகள் இல்லை", "Aún no hay categorías", "Aucune catégorie"],
+    ["Subcategories", "ఉప కేటగిరీలు", "उपश्रेणियाँ", "துணை வகைகள்", "Subcategorías", "Sous-catégories"],
+    ["No wanting items", "తేవాల్సిన సరుకు ఏదీ లేదు", "सूची खाली है", "பட்டியல் காலியாக உள்ளது", "Lista vacía", "Liste vide"],
+    ["Current Stock", "ప్రస్తుతం ఉన్న సరుకు", "मौजूदा स्टॉक", "இப்போதைய ஸ்டாக்", "Inventario actual", "Stock actuel"],
+    ["Low Stock", "సరుకు తగ్గితే అలర్ట్", "कम स्टॉक", "குறைந்த ஸ்டாக்", "Pocas unidades", "Stock faible"],
+    ["Low stock threshold", "ఎన్ని మిగిలితే చెప్పాలి?", "कितने बचे तो बताएँ?", "எவ்வளவு மீதம் இருந்தால் எச்சரிப்பது?", "Límite de aviso", "Seuil d’alerte"],
+    ["Set", "సెట్ చేయండి", "सेट करें", "அமைக்க", "Fijar", "Définir"],
+    ["Purchase date", "కొన్న తేదీ", "खरीद की तारीख", "வாங்கிய தேதி", "Fecha de compra", "Date d’achat"],
+    ["Quantity", "ఎన్ని", "मात्रा", "எண்ணிக்கை", "Cantidad", "Quantité"],
+    ["Cost", "కొన్న ధర", "खरीद भाव", "வாங்கிய விலை", "Coste", "Coût"],
+    ["Cost ₹", "ఒక్కోటి కొన్న ధర ₹", "खरीद भाव प्रति नग ₹", "ஒன்றின் விலை ₹", "Coste unitario ₹", "Coût unitaire ₹"],
+    ["Add stock", "స్టాక్‌లో చేర్చండి", "स्टॉक जोड़ें", "ஸ்டாக் சேர்க்க", "Añadir unidades", "Ajouter au stock"],
+    ["Filter Type", "ఏ రకం", "प्रकार चुनें", "வகை தேர்வு", "Filtrar por tipo", "Filtrer par type"],
+    ["Search product...", "వస్తువు వెతకండి…", "सामान खोजें…", "பொருளைத் தேடுக…", "Buscar producto…", "Rechercher un produit…"],
+    ["Total Qty", "మొత్తం ఎన్ని", "कुल मात्रा", "மொத்த எண்ணிக்கை", "Total de unidades", "Quantité totale"],
+    ["Sold", "అమ్మినవి", "बिके", "விற்றவை", "Vendidas", "Vendues"],
+    ["Remaining", "మిగిలినవి", "बचे", "மீதம்", "Disponibles", "Restantes"],
+    ["Batch Details / Sale", "బ్యాచ్ వివరాలు / అమ్మకం", "बैच / बिक्री", "தொகுதி / விற்பனை", "Lotes y ventas", "Lots et ventes"],
+    ["History", "పాత వివరాలు", "पुराने रिकॉर्ड", "வரலாறு", "Historial", "Historique"],
+    ["Sell", "అమ్మండి", "बेचें", "விற்க", "Vender", "Vendre"],
+    ["Credit sale", "అప్పుగా అమ్మండి", "उधार बेचें", "கடனுக்கு விற்க", "Vender a crédito", "Vendre à crédit"],
+    ["Credit", "ఇచ్చిన అప్పు", "दिया उधार", "கொடுத்த கடன்", "Crédito", "Crédit"],
+    ["Complete Stock Sale", "అమ్మకం వివరాలు", "बिक्री का विवरण", "விற்பனை விவரம்", "Completar venta", "Finaliser la vente"],
+    ["Enter quantity", "ఎన్ని అమ్ముతున్నారు?", "मात्रा भरें", "எண்ணிக்கை", "Indica la cantidad", "Saisir la quantité"],
+    ["Selling Price per Unit (₹)", "ఒక్కోటి అమ్మే ధర (₹)", "प्रति नग बिक्री भाव (₹)", "ஒன்றின் விற்பனை விலை (₹)", "Precio de venta unitario (₹)", "Prix de vente unitaire (₹)"],
+    ["Enter selling price", "అమ్మే ధర", "बिक्री भाव", "விற்பனை விலை", "Precio de venta", "Prix de vente"],
+    ["Select Payment Mode", "డబ్బు ఎలా అందింది?", "पैसे कैसे मिले?", "பணம் எப்படிக் கிடைத்தது?", "¿Cómo cobraste?", "Mode d’encaissement"],
+    ["Credit sale — payment will be collected later.", "అప్పుగా అమ్ముతున్నారు. డబ్బు తర్వాత వస్తుంది.", "उधार बिक्री का पैसा बाद में मिलेगा।", "கடன் விற்பனை. பணம் பிறகு கிடைக்கும்.", "Venta a crédito. Cobrarás después.", "Vente à crédit. Paiement ultérieur."],
+    ["Review Credit Sale", "అప్పు వివరాలు చూడండి", "उधार की जाँच करें", "கடன் விவரம் பார்க்க", "Revisar venta a crédito", "Vérifier la vente à crédit"],
+    ["Confirm Sale", "అమ్మకం ఖాయం చేయండి", "बिक्री पक्की करें", "விற்பனையை உறுதிசெய்க", "Confirmar venta", "Confirmer la vente"],
+    ["Sales & Profit", "అమ్మకాలు, లాభం", "बिक्री और मुनाफ़ा", "விற்பனையும் லாபமும்", "Ventas y ganancias", "Ventes et bénéfice"],
+    ["View", "చూడాల్సినవి", "देखें", "பார்க்க", "Ver", "Afficher"],
+    ["All sales", "అన్ని అమ్మకాలు", "सभी बिक्री", "எல்லா விற்பனைகளும்", "Todas las ventas", "Toutes les ventes"],
+    ["Cash sales", "నగదు అమ్మకాలు", "नकद बिक्री", "ரொக்க விற்பனை", "Ventas en efectivo", "Ventes au comptant"],
+    ["Credit (pending)", "బాకీ ఉన్న అమ్మకాలు", "बकाया बिक्री", "பாக்கி உள்ள விற்பனை", "Pendientes de cobro", "Ventes impayées"],
+    ["Credit paid history", "బాకీ తీరిన అమ్మకాలు", "चुकाई गई उधारी", "பாக்கி செலுத்திய விற்பனை", "Créditos cobrados", "Crédits réglés"],
+    ["No sales match this view. Record a sale from Stock or change the filters.", "అమ్మకాలు కనిపించలేదు. తేదీ మార్చండి లేదా స్టాక్ నుంచి అమ్మకం నమోదు చేయండి.", "बिक्री नहीं मिली। फ़िल्टर बदलें या स्टॉक से बिक्री दर्ज करें।", "விற்பனை இல்லை. தேர்வை மாற்றவும் அல்லது ஸ்டாக்கில் பதியவும்.", "Sin ventas. Cambia los filtros o registra una venta en Inventario.", "Aucune vente. Changez les filtres ou ajoutez une vente depuis Stock."],
+    ["Price", "ధర", "भाव", "விலை", "Precio", "Prix"],
+    ["Profit", "లాభం", "मुनाफ़ा", "லாபம்", "Ganancia", "Bénéfice"],
+    ["Bill", "బిల్లు", "बिल", "பில்", "Factura", "Facture"],
+    ["Total Sales", "మొత్తం అమ్మకాలు", "कुल बिक्री", "மொத்த விற்பனை", "Ventas totales", "Ventes totales"],
+    ["Total Profit", "మొత్తం లాభం", "कुल मुनाफ़ा", "மொத்த லாபம்", "Ganancia total", "Bénéfice total"],
+    ["Pending Credit (All Dates)", "అన్ని తేదీల అమ్మకాలపై రావాల్సిన బాకీ", "बिक्री का कुल बकाया (सभी तारीखें)", "வர வேண்டிய பாக்கி (எல்லாத் தேதிகளும்)", "Por cobrar (todas las fechas)", "Reste à encaisser (toutes dates)"],
+    ["Customer", "కస్టమర్", "ग्राहक", "வாடிக்கையாளர்", "Cliente", "Client"],
+    ["Customer name", "కస్టమర్ పేరు", "ग्राहक का नाम", "வாடிக்கையாளர் பெயர்", "Nombre del cliente", "Nom du client"],
+    ["Phone number", "ఫోన్ నంబర్", "फ़ोन नंबर", "ஃபோன் எண்", "Teléfono", "Téléphone"],
+    ["10-digit mobile number", "10 అంకెల ఫోన్ నంబర్", "10 अंकों का मोबाइल नंबर", "10 இலக்க ஃபோன் எண்", "Móvil de 10 dígitos", "Mobile à 10 chiffres"],
+    ["Add Customer", "కస్టమర్ జోడించండి", "ग्राहक जोड़ें", "வாடிக்கையாளரைச் சேர்க்க", "Añadir cliente", "Ajouter un client"],
+    ["Save Customer", "కస్టమర్ వివరాలు సేవ్ చేయండి", "ग्राहक सेव करें", "வாடிக்கையாளரைச் சேமிக்க", "Guardar cliente", "Enregistrer le client"],
+    ["Total Outstanding", "మొత్తం రావాల్సిన బాకీ", "कुल लेना बाकी", "மொத்தம் வர வேண்டியது", "Total por cobrar", "Total à encaisser"],
+    ["Outstanding", "ఇంకా రావాలి", "लेना बाकी", "வர வேண்டியது", "Por cobrar", "Reste à recevoir"],
+    ["Customer Accounts", "కస్టమర్ ఖాతాలు", "ग्राहक खाते", "வாடிக்கையாளர் கணக்குகள்", "Cuentas de clientes", "Comptes clients"],
+    ["Pending Accounts", "బాకీ ఉన్న ఖాతాలు", "बकाया खाते", "பாக்கி உள்ள கணக்குகள்", "Cuentas pendientes", "Comptes avec impayés"],
+    ["Open an account by customer name or mobile number.", "పేరు లేదా ఫోన్ నంబర్‌తో ఖాతా వెతకండి.", "नाम या फ़ोन से खाता खोजें।", "பெயர் அல்லது ஃபோன் எண் மூலம் தேடுங்கள்.", "Busca por nombre o teléfono.", "Recherchez par nom ou téléphone."],
+    ["Search name / mobile", "పేరు లేదా ఫోన్ నంబర్", "नाम या फ़ोन", "பெயர் அல்லது ஃபோன்", "Nombre o teléfono", "Nom ou téléphone"],
+    ["Backup Khata", "ఖాతా బ్యాకప్ తీసుకోండి", "खाते का बैकअप लें", "கணக்கு நகல் எடுக்க", "Copiar cuentas", "Sauvegarder les comptes"],
+    ["Reset Khata", "ఖాతా డేటా తొలగించండి", "खाते के रिकॉर्ड मिटाएँ", "கணக்குப் பதிவுகளை நீக்குக", "Borrar cuentas de clientes", "Effacer les comptes clients"],
+    ["Add Credit / Previous Balance", "కొత్త అప్పు లేదా పాత బాకీ రాయండి", "उधार या पुराना बकाया जोड़ें", "கடன் அல்லது பழைய பாக்கி சேர்க்க", "Añadir crédito o deuda anterior", "Ajouter un crédit ou un ancien solde dû"],
+    ["Entry Date", "నమోదు తేదీ", "एंट्री की तारीख", "பதிவுத் தேதி", "Fecha del registro", "Date de saisie"],
+    ["Items / Details", "వస్తువులు / వివరాలు", "सामान / विवरण", "பொருட்கள் / விவரம்", "Artículos y detalles", "Articles et détails"],
+    ["Save Credit Entry", "బాకీ నమోదు చేయండి", "उधार दर्ज करें", "கடனைச் சேமிக்க", "Guardar deuda", "Enregistrer le crédit"],
+    ["Item / Description", "వస్తువు / వివరాలు", "सामान / विवरण", "பொருள் / விவரம்", "Artículo o descripción", "Article ou description"],
+    ["Amount (₹)", "మొత్తం (₹)", "रकम (₹)", "தொகை (₹)", "Importe (₹)", "Montant (₹)"],
+    ["Record Payment", "అందిన డబ్బు రాయండి", "मिली रकम दर्ज करें", "வந்த பணத்தைப் பதிய", "Registrar cobro", "Enregistrer le règlement"],
+    ["Payment Date", "డబ్బు అందిన తేదీ", "पैसे मिलने की तारीख", "பணம் பெற்ற தேதி", "Fecha del cobro", "Date du règlement"],
+    ["Amount Received (₹)", "అందిన డబ్బు (₹)", "मिली रकम (₹)", "கிடைத்த தொகை (₹)", "Importe recibido (₹)", "Montant reçu (₹)"],
+    ["Payment method", "డబ్బు అందిన విధానం", "भुगतान का तरीका", "பணம் பெற்ற முறை", "Forma de pago", "Mode de paiement"],
+    ["Save Payment", "అందిన డబ్బు సేవ్ చేయండి", "भुगतान सेव करें", "வரவைச் சேமிக்க", "Guardar cobro", "Enregistrer le paiement"],
+    ["Payment", "అందిన డబ్బు", "मिली रकम", "பெற்ற பணம்", "Cobro", "Règlement"],
+    ["Balance", "మిగిలిన మొత్తం", "बाकी रकम", "மீதி", "Saldo", "Solde"],
+    ["Expense date", "ఖర్చు చేసిన తేదీ", "खर्च की तारीख", "செலவு தேதி", "Fecha del gasto", "Date de dépense"],
+    ["Add Expense", "ఖర్చు రాయండి", "खर्च जोड़ें", "செலவைச் சேர்க்க", "Añadir gasto", "Ajouter une dépense"],
+    ["Total Expenses", "మొత్తం ఖర్చు", "कुल खर्च", "மொத்தச் செலவு", "Gastos totales", "Total des dépenses"],
+    ["Track money received from sales, services and credit recoveries. Collections are receipts, not additional profit.", "అమ్మకాలు, సర్వీస్, పాత బాకీల నుంచి అందిన డబ్బు ఇది. దీన్ని మళ్లీ లాభంలో కలపొద్దు.", "ये बिक्री, सर्विस और उधार से मिले पैसे हैं। इन्हें मुनाफ़े में फिर न जोड़ें।", "விற்பனை, சர்வீஸ், பாக்கி மூலம் வந்த பணம். மீண்டும் லாபத்தில் சேர்க்க வேண்டாம்.", "Incluye ventas, servicios y deudas cobradas. No sumes estos cobros otra vez a la ganancia.", "Ventes, services et crédits encaissés. Ne les ajoutez pas une seconde fois au bénéfice."],
+    ["Filtered collections", "ఎంచుకున్న వసూళ్లు", "चुनी वसूली", "தேர்ந்த வசூல்", "Cobros seleccionados", "Encaissements filtrés"],
+    ["Cash received", "నగదుగా అందింది", "मिली नकदी", "பெற்ற ரொக்கம்", "Efectivo recibido", "Espèces reçues"],
+    ["UPI received", "UPIలో అందింది", "UPI से मिले", "UPI மூலம் பெற்றது", "Recibido por UPI", "Reçu par UPI"],
+    ["Credit recovered", "వసూలైన బాకీ", "वसूला उधार", "வசூலான பாக்கி", "Deudas cobradas", "Crédits encaissés"],
+    ["Receipt activity", "అందిన డబ్బు వివరాలు", "वसूली का ब्योरा", "வரவு விவரம்", "Detalle de cobros", "Détail des encaissements"],
+    ["All methods", "అన్ని విధానాలు", "सभी तरीके", "எல்லா முறைகளும்", "Todas las formas", "Tous les modes"],
+    ["Clear filters", "ఫిల్టర్లు తీసేయండి", "फ़िल्टर हटाएँ", "வடிகட்டியை நீக்க", "Quitar filtros", "Effacer les filtres"],
+    ["Cash vs UPI", "నగదు, UPI పోలిక", "नकद और UPI", "ரொக்கம் மற்றும் UPI", "Efectivo y UPI", "Espèces et UPI"],
+    ["Collections by source", "డబ్బు ఎక్కడి నుంచి వచ్చింది?", "पैसे कहाँ से आए?", "பணம் வந்த வழி", "Origen de los cobros", "Origine des encaissements"],
+    ["Daily collection trend", "రోజువారీ వసూళ్లు", "हर दिन की वसूली", "தினசரி வசூல்", "Cobros diarios", "Encaissements par jour"],
+    ["Collection history", "వసూళ్ల వివరాలు", "वसूली का इतिहास", "வசூல் விவரங்கள்", "Historial de cobros", "Historique des encaissements"],
+    ["Source", "ఎక్కడి నుంచి", "स्रोत", "எங்கிருந்து", "Origen", "Origine"],
+    ["Mode", "విధానం", "तरीका", "முறை", "Medio", "Mode"],
+    ["No collection history yet", "ఇంకా వసూళ్లు లేవు", "अभी कोई वसूली नहीं", "இன்னும் வசூல் இல்லை", "Todavía no hay cobros", "Aucun encaissement"],
+    ["Filtered withdrawals", "ఎంచుకున్న సమయంలో తీసినవి", "चुनी निकासी", "தேர்ந்த பண எடுப்புகள்", "Retiros seleccionados", "Retraits filtrés"],
+    ["Today's withdrawals", "ఈ రోజు తీసిన డబ్బు", "आज की निकासी", "இன்று எடுத்த பணம்", "Retiros de hoy", "Retraits du jour"],
+    ["Recorded entries", "ఎన్ని ఎంట్రీలు", "कुल एंट्री", "பதிவுகள்", "Registros", "Opérations"],
+    ["Search history", "పాత వివరాలు వెతకండి", "इतिहास खोजें", "பதிவுகளைத் தேடுக", "Buscar en el historial", "Rechercher dans l’historique"],
+    ["Search category, note or date", "రకం, నోట్ లేదా తేదీతో వెతకండి", "श्रेणी, नोट या तारीख खोजें", "வகை, குறிப்பு அல்லது தேதி", "Categoría, nota o fecha", "Catégorie, note ou date"],
+    ["Withdrawal records", "తీసిన డబ్బు వివరాలు", "निकासी का ब्योरा", "எடுத்த பண விவரம்", "Movimientos de retiro", "Historique des retraits"],
+    ["Add New Service / Work", "కొత్త సర్వీస్ లేదా పని", "नई सर्विस या काम", "புதிய சர்வீஸ் அல்லது வேலை", "Nuevo servicio o trabajo", "Nouvelle prestation"],
+    ["Enter only the basic details to register a job. Other details are optional.", "అవసరమైన వివరాలు మాత్రమే రాయండి. మిగతావి మీ ఇష్టం.", "ज़रूरी जानकारी ही भरें। बाकी वैकल्पिक है।", "முக்கிய விவரங்கள் மட்டும் போதும்.", "Bastan los datos básicos. El resto es opcional.", "Les informations de base suffisent. Le reste est facultatif."],
+    ["Work type", "పని రకం", "काम का प्रकार", "வேலை வகை", "Tipo de trabajo", "Type de travail"],
+    ["Device / service name", "వస్తువు లేదా సర్వీస్ పేరు", "डिवाइस या सर्विस का नाम", "சாதனம் அல்லது சர்வீஸ் பெயர்", "Equipo o servicio", "Appareil ou service"],
+    ["Problem / work details", "సమస్య లేదా చేయాల్సిన పని", "समस्या या काम का विवरण", "பிரச்சினை அல்லது வேலை", "Problema o trabajo", "Problème ou travail"],
+    ["Estimated charge", "అంచనా ఛార్జీ", "अनुमानित शुल्क", "மதிப்பிட்ட கட்டணம்", "Precio estimado", "Tarif estimé"],
+    ["Add Work", "పని జోడించండి", "काम जोड़ें", "வேலை சேர்க்க", "Añadir trabajo", "Ajouter la prestation"],
+    ["More details (optional)", "మరిన్ని వివరాలు (అవసరమైతే)", "अधिक जानकारी (वैकल्पिक)", "கூடுதல் விவரம் (விருப்பம்)", "Más detalles (opcional)", "Plus de détails (facultatif)"],
+    ["Service category", "సర్వీస్ రకం", "सर्विस की श्रेणी", "சர்வீஸ் வகை", "Categoría de servicio", "Catégorie de service"],
+    ["Select service category", "సర్వీస్ రకం ఎంచుకోండి", "सर्विस की श्रेणी चुनें", "சர்வீஸ் வகை தேர்வு", "Elige la categoría de servicio", "Choisir le type de service"],
+    ["Received date", "తీసుకున్న తేదీ", "मिलने की तारीख", "பெற்ற தேதி", "Fecha de recepción", "Date de réception"],
+    ["Customer address / location", "కస్టమర్ చిరునామా", "ग्राहक का पता", "வாடிக்கையாளர் முகவரி", "Dirección del cliente", "Adresse du client"],
+    ["Scheduled date and time", "పని చేసే తేదీ, సమయం", "तय तारीख और समय", "திட்டமிட்ட தேதி, நேரம்", "Fecha y hora previstas", "Date et heure prévues"],
+    ["Due date", "పూర్తి చేయాల్సిన తేదీ", "अंतिम तारीख", "கடைசித் தேதி", "Fecha límite", "Échéance"],
+    ["Assigned worker / staff", "పని అప్పగించిన వ్యక్తి", "कर्मचारी का नाम", "பொறுப்பாளர்", "Persona asignada", "Responsable"],
+    ["Material cost", "సామగ్రి ఖర్చు", "सामान की लागत", "பொருள் செலவு", "Coste de materiales", "Coût des pièces"],
+    ["Labour cost", "పని ఖర్చు", "मज़दूरी", "கூலி", "Mano de obra", "Main-d’œuvre"],
+    ["Other expenses", "ఇతర ఖర్చులు", "अन्य खर्च", "மற்ற செலவுகள்", "Otros gastos", "Autres frais"],
+    ["Advance received ₹ (0)", "తీసుకున్న అడ్వాన్స్ ₹ (0)", "मिला एडवांस ₹ (0)", "பெற்ற முன்பணம் ₹ (0)", "Anticipo recibido ₹ (0)", "Acompte reçu ₹ (0)"],
+    ["Advance payment method", "అడ్వాన్స్ ఎలా అందింది?", "एडवांस कैसे मिला?", "முன்பணம் பெற்ற முறை", "Medio del anticipo", "Mode de versement de l’acompte"],
+    ["Expected payment method", "మిగతా డబ్బు ఎలా ఇస్తారు?", "बाकी भुगतान का तरीका", "மீதி செலுத்தும் முறை", "Forma de pago prevista", "Mode de paiement prévu"],
+    ["Pending", "పెండింగ్", "बाकी", "நிலுவை", "Pendiente", "En attente"],
+    ["Completed", "పూర్తయింది", "पूरा हुआ", "முடிந்தது", "Terminado", "Terminé"],
+    ["Total Repair Profit", "రిపేర్లపై మొత్తం లాభం", "मरम्मत का कुल मुनाफ़ा", "மொத்தப் பழுதுபார்ப்பு லாபம்", "Ganancia en reparaciones", "Bénéfice des réparations"],
+    ["Total Jobs", "మొత్తం పనులు", "कुल काम", "மொத்த வேலைகள்", "Total de trabajos", "Total des travaux"],
+    ["Scheduled", "సమయం నిర్ణయించారు", "समय तय है", "திட்டமிட்டவை", "Programado", "Planifié"],
+    ["In Progress", "పని జరుగుతోంది", "काम चल रहा है", "நடக்கிறது", "En curso", "En cours"],
+    ["Payment Pending", "డబ్బు ఇంకా రావాలి", "पैसे मिलने बाकी", "பணம் வரவில்லை", "Pendiente de cobro", "Paiement en attente"],
+    ["Collected", "అందింది", "मिले", "பெற்றது", "Cobrado", "Encaissé"],
+    ["Active Jobs & Upcoming Work", "జరుగుతున్న, చేయాల్సిన పనులు", "चल रहे और आने वाले काम", "நடக்கும், வரவிருக்கும் வேலைகள்", "Trabajos en curso y previstos", "Travaux en cours et à venir"],
+    ["Service History & Payment Status", "పనులు, చెల్లింపుల వివరాలు", "काम और भुगतान का इतिहास", "வேலை மற்றும் பண விவரம்", "Servicios y pagos", "Prestations et paiements"],
+    ["Service Status Summary", "పనుల పరిస్థితి", "काम की स्थिति", "வேலை நிலை", "Resumen de servicios", "État des prestations"],
+    ["Description", "వివరణ", "विवरण", "விளக்கம்", "Descripción", "Description"],
+    ["Paid", "డబ్బు అందింది", "भुगतान मिला", "பணம் கிடைத்தது", "Cobrado", "Payé"],
+    ["Item", "వస్తువు", "सामान", "பொருள்", "Artículo", "Article"],
+    ["Income", "ఆదాయం", "आमदनी", "வருமானம்", "Ingresos", "Recettes"],
+    ["Ledger date", "లెక్కల తేదీ", "हिसाब की तारीख", "கணக்குத் தேதி", "Fecha del diario", "Date du journal"],
+    ["Load Ledger", "లెక్కలు చూపించండి", "हिसाब देखें", "கணக்கைக் காட்டுக", "Ver movimientos", "Voir le journal"],
+    ["Sales Investment Return", "అమ్మకాలతో తిరిగొచ్చిన పెట్టుబడి", "बिक्री से वापस आई लागत", "விற்பனையில் திரும்பிய முதலீடு", "Coste recuperado en ventas", "Capital récupéré sur les ventes"],
+    ["Service Investment Return", "సర్వీస్‌తో తిరిగొచ్చిన పెట్టుబడి", "सर्विस से वापस आई लागत", "சர்வீஸில் திரும்பிய முதலீடு", "Coste recuperado en servicios", "Capital récupéré sur les services"],
+    ["Net Flow", "వచ్చిన, వెళ్లిన డబ్బు తేడా", "आवक और खर्च का अंतर", "நிகர வரவு", "Flujo neto", "Flux net"],
+    ["Correct Profit Totals", "లాభం లెక్క సరిచేయండి", "मुनाफ़ा ठीक करें", "லாபக் கணக்கைச் சரிசெய்க", "Corregir ganancias", "Corriger les bénéfices"],
+    ["Close Day", "రోజు లెక్క ముగించండి", "दिन का हिसाब बंद करें", "நாள் கணக்கை மூடுக", "Cerrar día", "Clôturer la journée"],
+    ["Download Report", "రిపోర్ట్ డౌన్‌లోడ్", "रिपोर्ट डाउनलोड", "அறிக்கை பதிவிறக்கம்", "Descargar informe", "Télécharger le rapport"],
+    ["Download Excel", "Excel డౌన్‌లోడ్", "Excel डाउनलोड", "Excel பதிவிறக்கம்", "Descargar Excel", "Télécharger Excel"],
+    ["Share WhatsApp", "WhatsAppలో పంపండి", "WhatsApp पर भेजें", "WhatsApp இல் பகிர்க", "Enviar por WhatsApp", "Partager sur WhatsApp"],
+    ["Print Report", "రిపోర్ట్ ప్రింట్", "रिपोर्ट प्रिंट", "அறிக்கை அச்சிடுக", "Imprimir informe", "Imprimer le rapport"],
+    ["Daily Ledger Report", "రోజు లెక్కల రిపోర్ట్", "दिन की रिपोर्ट", "தினக் கணக்கு அறிக்கை", "Informe diario", "Rapport du jour"],
+    ["Select any date above. Print or download the report for that day.", "పైన తేదీ ఎంచుకుని ఆ రోజు రిపోర్ట్ ప్రింట్ లేదా డౌన్‌లోడ్ చేసుకోండి.", "तारीख चुनकर उस दिन की रिपोर्ट प्रिंट या डाउनलोड करें।", "தேதியைத் தேர்ந்து அறிக்கையை அச்சிடலாம் அல்லது பதிவிறக்கலாம்.", "Elige una fecha para imprimir o descargar el informe.", "Choisissez la date pour imprimer ou télécharger le rapport."],
+    ["No entries for this date.", "ఈ తేదీకి ఎంట్రీలు లేవు.", "इस तारीख की कोई एंट्री नहीं है।", "இந்தத் தேதியில் பதிவுகள் இல்லை.", "No hay registros para esta fecha.", "Aucune écriture à cette date."],
+    ["DAY SUMMARY", "ఆ రోజు లెక్కలు", "दिन का सार", "இன்றைய சுருக்கம்", "Resumen del día", "Résumé du jour"],
+    ["SALES DETAILS", "అమ్మకాల వివరాలు", "बिक्री का ब्योरा", "விற்பனை விவரம்", "Detalle de ventas", "Détail des ventes"],
+    ["SERVICE DETAILS", "సర్వీస్ వివరాలు", "सर्विस का ब्योरा", "சர்வீஸ் விவரம்", "Detalle de servicios", "Détail des services"],
+    ["EXPENSE DETAILS", "ఖర్చుల వివరాలు", "खर्च का ब्योरा", "செலவு விவரம்", "Detalle de gastos", "Détail des dépenses"],
+    ["FINAL DAILY CALCULATION", "రోజు చివరి లెక్క", "दिन का आखिरी हिसाब", "இறுதிக் கணக்கு", "Cierre del día", "Clôture du jour"],
+    ["FINAL CLOSING COUNTER BALANCE", "రోజు చివర కౌంటర్‌లో మిగిలింది", "दिन के अंत में काउंटर पर बची रकम", "இறுதி கவுண்டர் இருப்பு", "Saldo final de caja", "Solde de caisse final"],
+    ["CASH / UPI COLLECTIONS", "నగదు, UPI వసూళ్లు", "नकद और UPI वसूली", "ரொக்கம், UPI வசூல்", "Cobros en efectivo y UPI", "Espèces et UPI reçues"],
+    ["Investment Returned", "తిరిగొచ్చిన పెట్టుబడి", "वापस आई लागत", "திரும்பிய முதலீடு", "Capital recuperado", "Capital récupéré"],
+    ["Profit / Loss", "లాభం / నష్టం", "मुनाफ़ा / नुकसान", "லாபம் / நட்டம்", "Ganancia o pérdida", "Bénéfice ou perte"],
+    ["Amount Paid", "చెల్లించిన మొత్తం", "चुकाई रकम", "செலுத்திய தொகை", "Importe pagado", "Montant payé"],
+    ["Quantity Sold", "అమ్మిన సంఖ్య", "बिकी मात्रा", "விற்ற எண்ணிக்கை", "Unidades vendidas", "Quantité vendue"],
+    ["Paid Sales", "డబ్బు అందిన అమ్మకాలు", "भुगतान मिली बिक्री", "பணம் பெற்ற விற்பனை", "Ventas cobradas", "Ventes encaissées"],
+    ["Completed / Paid Jobs", "పూర్తయిన / డబ్బు అందిన పనులు", "पूरे / भुगतान मिले काम", "முடிந்த / பணம் பெற்ற வேலைகள்", "Trabajos terminados o cobrados", "Travaux terminés ou payés"],
+    ["Data that will be cleared", "తొలగిపోయేవి", "क्या मिटेगा", "நீங்கும் பதிவுகள்", "Datos que se borrarán", "Données supprimées"],
+    ["Data that will stay safe", "అలాగే ఉండేవి", "क्या बचेगा", "இருக்கும் பதிவுகள்", "Datos que se conservan", "Données conservées"],
+    ["Categories and stock batches", "కేటగిరీలు, స్టాక్ బ్యాచ్‌లు", "श्रेणियाँ और स्टॉक बैच", "வகைகள், ஸ்டாக் தொகுதிகள்", "Categorías y lotes", "Catégories et lots"],
+    ["Sales module records and service jobs (Customer Khata history is preserved)", "అమ్మకాలు, సర్వీస్ పనులు (కస్టమర్ ఖాతాలు ఉంటాయి)", "बिक्री और सर्विस के रिकॉर्ड (ग्राहक खाते बचेंगे)", "விற்பனை, சர்வீஸ் (வாடிக்கையாளர் கணக்குகள் இருக்கும்)", "Ventas y servicios (se conservan las cuentas de clientes)", "Ventes et services (comptes clients conservés)"],
+    ["Expenses, collections and wanting list", "ఖర్చులు, వసూళ్లు, తేవాల్సిన సరుకు లిస్ట్", "खर्च, वसूली और खरीदारी सूची", "செலவுகள், வசூல், வாங்கும் பட்டியல்", "Gastos, cobros y lista de compras", "Dépenses, encaissements et liste d’achats"],
+    ["Withdrawals, financial offsets and dashboard totals", "తీసిన డబ్బు వివరాలు, సర్దుబాట్లు, మొత్తం లెక్కలు", "निकासी, समायोजन और कुल हिसाब", "எடுத்த பணம், சரிசெய்த கணக்குகள், மொத்தங்கள்", "Retiros, ajustes y totales", "Retraits, ajustements et totaux"],
+    ["Daily Ledger records and calculated balances", "రోజు లెక్కలు, మిగులు వివరాలు", "रोज़ के हिसाब और शेष रकम", "தினக் கணக்கும் இருப்புகளும்", "Libro diario y saldos", "Journal et soldes"],
+    ["Your login account and password", "మీ లాగిన్, పాస్‌వర్డ్", "लॉगिन और पासवर्ड", "உள்நுழைவு, கடவுச்சொல்", "Tu cuenta y contraseña", "Votre accès et votre mot de passe"],
+    ["Business Profile and subscription details", "షాపు వివరాలు, సబ్‌స్క్రిప్షన్", "दुकान और सदस्यता की जानकारी", "கடை, சந்தா விவரங்கள்", "Perfil y suscripción", "Fiche et abonnement"],
+    ["GST preferences and other account settings", "GST, ఇతర ఖాతా సెట్టింగ్స్", "GST और खाते की सेटिंग", "GST, கணக்கு அமைப்புகள்", "Ajustes de GST y cuenta", "Paramètres GST et compte"],
+    ["Customer Khata Book, all customer transactions and payment history", "కస్టమర్ ఖాతాలు, వాటి లావాదేవీలు, చెల్లింపులు", "ग्राहक खाते और उनके लेनदेन व भुगतान", "வாடிக்கையாளர் கணக்கு, பரிவர்த்தனைகள், பணப் பதிவுகள்", "Cuentas, movimientos y pagos de clientes", "Comptes, opérations et paiements clients"],
+    ["Other users' records", "ఇతరుల లెక్కలు", "दूसरों के रिकॉर्ड", "மற்றவர் பதிவுகள்", "Registros de otros usuarios", "Données des autres utilisateurs"],
+    ["Reset Business Data", "షాపు లెక్కలు తొలగించండి", "दुकान के रिकॉर्ड मिटाएँ", "கடைப் பதிவுகளை நீக்குக", "Borrar datos del negocio", "Effacer les données du commerce"],
+    ["Confirm permanent reset", "శాశ్వతంగా తొలగించాలా?", "हमेशा के लिए मिटाएँ?", "நிரந்தரமாக நீக்கவா?", "¿Borrar para siempre?", "Confirmer la suppression définitive"],
+    ["This will clear the business data listed above from your account's cloud records. Your login and Business Profile will not be deleted.", "పైన రాసిన లెక్కలు క్లౌడ్ నుంచి పోతాయి. లాగిన్, షాపు వివరాలు ఉంటాయి.", "ऊपर के रिकॉर्ड क्लाउड से मिटेंगे। लॉगिन और दुकान की जानकारी रहेगी।", "மேலுள்ள பதிவுகள் மேகச் சேமிப்பில் இருந்து நீங்கும். உள்நுழைவும் கடை விவரங்களும் இருக்கும்.", "Se borrarán los registros indicados de la nube. Se conservan el acceso y el perfil.", "Les données indiquées seront effacées du cloud. L’accès et la fiche seront conservés."],
+    ["Type RESET to enable the final button", "చివరి బటన్ పనిచేయాలంటే RESET అని రాయండి", "आखिरी बटन के लिए RESET लिखें", "கடைசி பொத்தானை இயக்க RESET என எழுதுக", "Escribe RESET para activar el botón final", "Saisissez RESET pour activer le dernier bouton"],
+    ["Reset permanently", "శాశ్వతంగా తొలగించండి", "हमेशा के लिए मिटाएँ", "நிரந்தரமாக நீக்குக", "Borrar para siempre", "Effacer définitivement"],
+    ["Business setup", "షాపు సెట్టింగ్స్", "दुकान की सेटिंग", "கடை அமைப்புகள்", "Configurar negocio", "Configurer le commerce"],
+    ["Tell us about your business", "మీ షాపు వివరాలు చెప్పండి", "अपनी दुकान के बारे में बताएँ", "உங்கள் கடையைப் பற்றி சொல்லுங்கள்", "Cuéntanos sobre tu negocio", "Parlez-nous de votre commerce"],
+    ["Business name", "షాపు పేరు", "दुकान का नाम", "கடையின் பெயர்", "Nombre del negocio", "Nom du commerce"],
+    ["Owner / contact person", "యజమాని లేదా సంప్రదించాల్సిన వ్యక్తి", "मालिक या संपर्क व्यक्ति", "உரிமையாளர் அல்லது தொடர்பு நபர்", "Propietario o contacto", "Propriétaire ou contact"],
+    ["Location / Town", "ఊరు", "शहर या गाँव", "ஊர்", "Localidad", "Ville"],
+    ["Shop phone number", "షాపు ఫోన్ నంబర్", "दुकान का फ़ोन", "கடை ஃபோன் எண்", "Teléfono del negocio", "Téléphone du commerce"],
+    ["Full shop address", "షాపు పూర్తి చిరునామా", "दुकान का पूरा पता", "கடை முகவரி", "Dirección completa", "Adresse complète"],
+    ["Business email", "షాపు ఈమెయిల్", "दुकान का ईमेल", "கடை மின்னஞ்சல்", "Correo del negocio", "E-mail professionnel"],
+    ["State", "రాష్ట్రం", "राज्य", "மாநிலம்", "Estado", "État"],
+    ["PIN code", "పిన్ కోడ్", "पिन कोड", "அஞ்சல் குறியீடு", "Código postal", "Code postal"],
+    ["Which best describes your business?", "మీది ఏ వ్యాపారం?", "आपका कारोबार किस तरह का है?", "உங்கள் தொழில் வகை என்ன?", "¿Qué tipo de negocio tienes?", "Quel est votre type de commerce ?"],
+    ["What does your business do?", "మీ షాపులో ఏ పనులు చేస్తారు?", "दुकान में क्या-क्या काम करते हैं?", "உங்கள் கடையில் என்ன செய்கிறீர்கள்?", "¿Qué actividades realizas?", "Quelles sont vos activités ?"],
+    ["Do you manage physical products?", "మీ దగ్గర సరుకు ఉంచుతారా?", "क्या आप स्टॉक रखते हैं?", "பொருட்களை இருப்பில் வைக்கிறீர்களா?", "¿Guardas productos en stock?", "Gérez-vous un stock ?"],
+    ["What kind of work do you handle?", "ఏ సర్వీసులు అందిస్తారు?", "आप कौन सी सर्विस देते हैं?", "என்ன சேவைகள் வழங்குகிறீர்கள்?", "¿Qué servicios ofreces?", "Quels services proposez-vous ?"],
+    ["Your business workspace is ready", "మీ షాపు వివరాలు సిద్ధం", "दुकान का सेटअप तैयार है", "கடை அமைப்பு தயார்", "Tu negocio está listo", "Votre espace est prêt"],
+    ["Yes, I maintain stock", "అవును, సరుకు ఉంటుంది", "हाँ, स्टॉक रखता हूँ", "ஆம், ஸ்டாக் உண்டு", "Sí, tengo inventario", "Oui, j’ai du stock"],
+    ["No, services only", "లేదు, సర్వీస్ మాత్రమే", "नहीं, सिर्फ़ सर्विस", "இல்லை, சேவை மட்டும்", "No, solo servicios", "Non, services uniquement"],
+    ["Sell products / maintain stock", "అమ్మకాలు, స్టాక్", "बिक्री और स्टॉक", "விற்பனை, ஸ்டாக்", "Ventas e inventario", "Ventes et stock"],
+    ["Provide services / repair work", "సర్వీస్, రిపేర్లు", "सर्विस और मरम्मत", "சர்வீஸ், பழுதுபார்ப்பு", "Servicios y reparaciones", "Services et réparations"],
+    ["Track business expenses", "షాపు ఖర్చులు చూడటం", "दुकान का खर्च देखना", "கடைச் செலவுகள்", "Controlar gastos", "Suivre les dépenses"],
+    ["Track customer payments / dues", "వసూళ్లు, బాకీలు చూడటం", "वसूली और बकाया देखना", "வசூலும் பாக்கியும்", "Controlar cobros y deudas", "Suivre les règlements et impayés"],
+    ["Finish setup ✓", "వివరాలు సేవ్ చేయండి ✓", "सेटअप पूरा करें ✓", "சேமித்து முடிக்க ✓", "Terminar ✓", "Terminer ✓"],
+    ["View batches", "బ్యాచ్‌లు చూడండి", "बैच देखें", "தொகுதிகள் பார்க்க", "Ver lotes", "Voir les lots"],
+    ["Hide batches", "బ్యాచ్‌లు దాచండి", "बैच छिपाएँ", "தொகுதிகளை மறைக்க", "Ocultar lotes", "Masquer les lots"],
+    ["Cost / Unit", "ఒక్కోటి కొన్న ధర", "प्रति नग खरीद भाव", "ஒன்றின் விலை", "Coste unitario", "Coût unitaire"],
+    ["Customer total", "కస్టమర్ కట్టాల్సిన మొత్తం", "ग्राहक को देना है", "வாடிக்கையாளர் தர வேண்டியது", "Total del cliente", "Total à payer par le client"],
+    ["Price entered / unit", "ఒక్కోటి అమ్మే ధర", "प्रति नग बिक्री भाव", "ஒன்றின் விற்பனை விலை", "Precio unitario", "Prix unitaire"],
+    ["FIFO stock cost", "కొన్న ధర (FIFO)", "खरीद लागत (FIFO)", "கொள்முதல் செலவு (FIFO)", "Coste de compra (FIFO)", "Coût du stock (FIFO)"],
+    ["Estimated profit (before other expenses)", "ఇతర ఖర్చులకు ముందు అంచనా లాభం", "अन्य खर्च से पहले अनुमानित मुनाफ़ा", "மற்ற செலவுகளுக்கு முன் லாபம்", "Ganancia estimada antes de otros gastos", "Bénéfice estimé avant autres frais"],
+    ["Customer details for invoice", "బిల్లుకి కస్టమర్ వివరాలు", "बिल के लिए ग्राहक की जानकारी", "பில்லுக்கான வாடிக்கையாளர் விவரம்", "Cliente de la factura", "Client à facturer"],
+    ["Preview & Print Bill", "బిల్లు చూసి ప్రింట్ తీసుకోండి", "बिल देखें और प्रिंट करें", "பில் பார்த்து அச்சிடுக", "Ver e imprimir factura", "Voir et imprimer la facture"],
+    ["Customer address", "కస్టమర్ చిరునామా", "ग्राहक का पता", "வாடிக்கையாளர் முகவரி", "Dirección del cliente", "Adresse du client"],
+    ["Business Data Reset Center", "షాపు డేటా తొలగింపు", "दुकान के रिकॉर्ड मिटाएँ", "கடைப் பதிவுகளை நீக்குக", "Borrar datos del negocio", "Effacer les données du commerce"],
+    ["Customer Khata is never cleared here. Reset is blocked while any customer has an outstanding balance, to protect linked credit-sale accounting details.", "ఇక్కడ కస్టమర్ ఖాతాలు పోవు. ఎవరి దగ్గరైనా బాకీ ఉంటే రీసెట్ చేయలేరు.", "ग्राहक खाते यहाँ नहीं मिटते। कोई बकाया हो तो रीसेट नहीं होगा।", "வாடிக்கையாளர் கணக்குகள் நீங்காது. பாக்கி இருந்தால் நீக்க முடியாது.", "Se conservan las cuentas de clientes. No se permite el borrado si hay deudas pendientes.", "Les comptes clients restent. Toute dette en cours empêche la suppression."],
+    ["First download your JSON backup. Reset is blocked while any customer has an outstanding balance. Daily Ledger history and payment posting receipts will not be deleted.", "ముందు JSON బ్యాకప్ తీసుకోండి. బాకీ ఉంటే రీసెట్ ఆగుతుంది. రోజు లెక్కలు, చెల్లింపు రసీదులు ఉంటాయి.", "पहले JSON बैकअप लें। बकाया होने पर रीसेट नहीं होगा। रोज़ का हिसाब और रसीदें रहेंगी।", "முதலில் JSON நகல் எடுக்கவும். பாக்கி இருந்தால் நீக்க முடியாது. தினக் கணக்கும் ரசீதுகளும் இருக்கும்.", "Descarga primero la copia JSON. No se puede borrar con deudas pendientes. Se conservan el diario y los recibos de registro de pagos.", "Téléchargez la copie JSON. Les impayés bloquent la suppression. Le journal et les justificatifs de comptabilisation restent."],
+    ["After downloading the backup, type RESET KHATA", "బ్యాకప్ తీసుకున్నాక RESET KHATA అని రాయండి", "बैकअप के बाद RESET KHATA लिखें", "நகல் எடுத்தபின் RESET KHATA என எழுதுக", "Tras descargar la copia, escribe RESET KHATA", "Après la sauvegarde, saisissez RESET KHATA"],
+    ["Admin registration", "అడ్మిన్ ఖాతా తెరవండి", "एडमिन पंजीकरण", "அட்மின் பதிவு", "Alta de administrador", "Inscription administrateur"],
+    ["Admin email", "అడ్మిన్ ఈమెయిల్", "एडमिन ईमेल", "அட்மின் மின்னஞ்சல்", "Correo del administrador", "E-mail administrateur"],
+    ["Check invitation", "ఆహ్వానం చూడండి", "निमंत्रण जाँचें", "அழைப்பைச் சரிபார்", "Verificar invitación", "Vérifier l’invitation"],
+    ["Verify Google account", "Google ఖాతా నిర్ధారించండి", "Google खाते की पुष्टि करें", "Google கணக்கை உறுதிசெய்க", "Verificar cuenta de Google", "Vérifier le compte Google"],
+    ["Continue with Google", "Googleతో కొనసాగండి", "Google से आगे बढ़ें", "Google மூலம் தொடர்க", "Continuar con Google", "Continuer avec Google"],
+    ["Create your password", "మీ పాస్‌వర్డ్ పెట్టుకోండి", "पासवर्ड बनाएँ", "கடவுச்சொல்லை உருவாக்குக", "Crea tu contraseña", "Créez votre mot de passe"],
+    ["New password", "కొత్త పాస్‌వర్డ్", "नया पासवर्ड", "புதிய கடவுச்சொல்", "Nueva contraseña", "Nouveau mot de passe"],
+    ["Re-enter password", "పాస్‌వర్డ్ మళ్లీ ఇవ్వండి", "पासवर्ड फिर लिखें", "மீண்டும் கடவுச்சொல்", "Repite la contraseña", "Confirmez le mot de passe"],
+    ["Create Admin account", "అడ్మిన్ ఖాతా తెరవండి", "एडमिन खाता बनाएँ", "அட்மின் கணக்கு தொடங்குக", "Crear cuenta de administrador", "Créer le compte administrateur"],
+    ["Login securely", "లాగిన్ అవ్వండి", "लॉग इन करें", "உள்நுழைக", "Iniciar sesión", "Se connecter"],
+    ["Back to user login", "సాధారణ లాగిన్‌కి వెళ్లండి", "सामान्य लॉगिन पर जाएँ", "சாதாரண உள்நுழைவு", "Acceso de usuario", "Connexion utilisateur"],
+  ];
+  return { guides, codes, labels };
+})();

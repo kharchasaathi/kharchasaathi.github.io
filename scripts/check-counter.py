@@ -114,6 +114,94 @@ def touch_navigation(browser):
     assert not errors,errors
     context.close()
 
+def check_guide(page):
+    """Run against the same intercepted shop. No remote data or authentication."""
+    page.set_viewport_size({'width':360,'height':780})
+    page.goto(home)
+    codes = ('en','te','hi','ta','es','fr')
+    option = '#ksHomeLanguage'
+    expect(page.locator(option+' option')).to_have_count(len(codes))
+    for code, sale in zip(codes, ('Sales','అమ్మకాలు','बिक्री','விற்பனை','Ventas','Ventes')):
+        page.select_option(option, code)
+        expect(page.locator('#toolName')).to_have_text(sale)
+        expect(page.locator('html')).to_have_attribute('lang',code)
+        fits(page,'home-'+code)
+    page.select_option(option,'te')
+    expect(page.locator('#businessTool')).to_have_attribute('href','/login.html?lang=te')
+    page.click('#ksGuideOpen')
+    guide = page.locator('#ksGuide')
+    expect(guide).to_be_visible()
+    expect(page.locator('#ksGuideTopic')).to_have_value('start')
+    for code in codes:
+        page.select_option('#ksGuideLanguage',code)
+        page.select_option('#ksGuideTopic','creditBook')
+        expect(guide.locator('li')).to_have_count(3)
+        for amount in ('₹500','₹200','₹300'):
+            expect(guide.locator('li').last).to_contain_text(amount)
+        assert guide.evaluate("d=>d.scrollWidth<=d.clientWidth && d.querySelector('.guide-paper').scrollWidth<=d.clientWidth")
+    expect(page.locator(option)).to_have_value('te')
+    page.click('#ksGuide .guide-next')
+    expect(page.locator('#ksGuideTopic')).to_have_value('wanting')
+    page.click('#ksGuide .guide-back')
+    page.keyboard.press('Escape')
+    expect(guide).to_be_hidden()
+    expect(page.locator('#ksGuideOpen')).to_be_focused()
+    page.click('#businessTool')
+    expect(page.locator('#ksLoginLanguage')).to_have_value('te')
+    expect(page.locator('#loginForm input[type=password]')).to_have_value('')
+
+    page.goto(dashboard)
+    page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
+    page.click('#topbarToggle')
+    page.select_option('#ksDashboardLanguage','te')
+    page.click('#topbarToggle')
+    expect(page.locator('#ksGuideOpen')).to_have_text('ఎలా వాడాలి?')
+    page.evaluate("""() => {
+        document.querySelector('#shopLabel').textContent='Sales';
+        document.querySelector('#cbSearch').value='Cash';
+        const test=document.createElement('div');
+        test.id='nameCollision';
+        test.innerHTML='<span>Stock</span><button class="cb-customer-row">Sales</button><p>Customer</p>';
+        document.body.append(test);
+    }""")
+    expect(page.locator('#shopLabel')).to_have_text('Sales')
+    for tab in ('financialOverview','stock','sales','creditBook','types','wanting','service','expenses','collection','profitWithdraw','reset'):
+        page.evaluate('id=>ksNavigateModule(id)',tab)
+        page.click('#ksGuideOpen')
+        expect(page.locator('#ksGuideTopic')).to_have_value(tab)
+        expect(page.locator('#ksGuideLanguage')).to_have_value('te')
+        if tab=='creditBook':
+            expect(guide.locator('h3')).to_have_text('కస్టమర్ ఖాతా')
+            page.set_viewport_size({'width':390,'height':820})
+            capture(page,'te-guide')
+            page.set_viewport_size({'width':360,'height':780})
+        page.click('#ksGuide .guide-close')
+        expect(page.locator('.section.active')).to_have_id(tab)
+        fits(page,'te-'+tab)
+    page.evaluate("ksNavigateModule('stock')")
+    expect(page.locator('#stockTable .stock-summary-row')).to_contain_text('అప్పుగా అమ్మండి')
+    expect(page.locator('#stockTable .stock-summary-row')).to_contain_text('USB-C charging cable')
+    page.evaluate("ksNavigateModule('sales')")
+    page.fill('#saleDate','')
+    page.evaluate('renderSales()')
+    expect(page.locator('#salesTotal')).to_have_text('360.00')
+    expect(page.locator('#salesTable tfoot')).to_contain_text('రావాల్సిన బాకీ')
+    expect(page.locator('#reset strong').filter(has_text='RESET').first).to_contain_text('RESET')
+    for code in ('fr','hi','ta','es','en'):
+        page.evaluate('code=>KSLanguage.set(code)',code)
+        expect(page.locator('#salesTotal')).to_have_text('360.00')
+        expect(page.locator('#cbSearch')).to_have_value('Cash')
+        expect(page.locator('#nameCollision')).to_have_text('StockSalesCustomer')
+    expect(page.locator('#salesTable tfoot')).to_contain_text('Pending Credit (All Dates)')
+    page.goto(home+'tools/daily-ledger.html')
+    page.select_option('#ksLedgerLanguage','te')
+    page.click('#ksGuideOpen')
+    expect(page.locator('#ksGuideTopic')).to_have_value('ledger')
+    expect(guide.locator('h3')).to_have_text('రోజు లెక్కలు')
+    page.keyboard.press('Escape')
+    print('Six languages, all dashboard tabs, independent guide, account links and data isolation passed.')
+
+
 if __name__=='__main__':
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'))
@@ -197,6 +285,7 @@ if __name__=='__main__':
         page.goto(dashboard+'?tool=reset')
         page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
         expect(page.locator('.section.active')).to_have_id('financialOverview')
+        check_guide(page)
         assert not errors,errors
         assert not overflow,overflow
         touch_navigation(browser)

@@ -1,4 +1,4 @@
-/* KharchaSaathi: account-level language preference. English default + 22 scheduled Indian languages. */
+/* KharchaSaathi: account-level language preference. Preserve the original Indian locale registry and account preferences. */
 (function(){
 "use strict";
 const langs=[
@@ -18,21 +18,207 @@ const or={choose:"ଆପଣଙ୍କ ଭାଷା ବାଛନ୍ତୁ",languag
 const as={choose:"আপোনাৰ ভাষা বাছনি কৰক",language:"ভাষা",continue:"আগবাঢ়ক",login:"লগ ইন",signup:"ছাইন আপ",home:"মুখ্য পৃষ্ঠা",profile:"ব্যৱসায়ৰ বিৱৰণ",ledger:"হিচাপৰ বহী",daily:"দৈনিক হিচাপ",categories:"শ্ৰেণী",stock:"ষ্টক",sales:"বিক্ৰী",service:"সেৱা",expenses:"খৰচ",collection:"সংগ্ৰহ",withdraw:"উলিওৱা ধন",opening:"আৰম্ভণিৰ জমা",closing:"দিনৰ শেষৰ জমা",salesProfit:"বিক্ৰীৰ লাভ",serviceProfit:"সেৱাৰ লাভ",totalExpenses:"মুঠ খৰচ",investment:"বিনিয়োগ",withdrawals:"উলিওৱা ধন",gst:"দিবলগীয়া GST",paidSales:"ধন পোৱা বিক্ৰী",qty:"বিক্ৰী হোৱা পৰিমাণ",profit:"লাভ / লোকচান",cost:"ক্ৰয় খৰচ",amountPaid:"পোৱা ধন",jobs:"সম্পূৰ্ণ কাম",statement:"দৈনিক ব্যৱসায়ৰ হিচাপ",date:"তাৰিখ:",summary:"দিনটোৰ মুঠ হিচাপ",salesDetails:"বিক্ৰীৰ বিৱৰণ",serviceDetails:"সেৱাৰ বিৱৰণ",expenseDetails:"খৰচৰ বিৱৰণ",withdrawDetails:"উলিওৱা ধনৰ বিৱৰণ",gstDetails:"GST হিচাপ",final:"চূড়ান্ত হিচাপ",finalBalance:"দিনৰ শেষত বাকী থকা ধন"};
 const ne={choose:"आफ्नो भाषा छान्नुहोस्",language:"भाषा",continue:"अगाडि बढ्नुहोस्",login:"लगइन",signup:"साइन अप",home:"गृहपृष्ठ",profile:"व्यवसाय विवरण",ledger:"हिसाब किताब",daily:"दैनिक हिसाब",categories:"वर्गहरू",stock:"स्टक",sales:"बिक्री",service:"सेवा",expenses:"खर्च",collection:"सङ्कलन",withdraw:"निकासी",opening:"सुरुको मौज्दात",closing:"दिनको अन्तिम मौज्दात",salesProfit:"बिक्री नाफा",serviceProfit:"सेवा नाफा",totalExpenses:"जम्मा खर्च",investment:"लगानी",withdrawals:"निकासी रकम",gst:"तिर्नुपर्ने GST",paidSales:"भुक्तानी प्राप्त बिक्री",qty:"बिक्री भएको परिमाण",profit:"नाफा / घाटा",cost:"खरिद लागत",amountPaid:"प्राप्त रकम",jobs:"सम्पन्न काम",statement:"दैनिक व्यवसायको हिसाब",date:"मिति:",summary:"दिनको कुल हिसाब",salesDetails:"बिक्री विवरण",serviceDetails:"सेवा विवरण",expenseDetails:"खर्च विवरण",withdrawDetails:"निकासी विवरण",gstDetails:"GST हिसाब",final:"अन्तिम हिसाब",finalBalance:"दिनको अन्त्यमा बाँकी रकम"};
 const ur={choose:"اپنی زبان منتخب کریں",language:"زبان",continue:"آگے بڑھیں",login:"لاگ اِن",signup:"سائن اَپ",home:"ہوم",profile:"کاروبار کی تفصیلات",ledger:"حساب کتاب",daily:"روزانہ حساب",categories:"اقسام",stock:"اسٹاک",sales:"فروخت",service:"خدمات",expenses:"اخراجات",collection:"وصولی",withdraw:"نکلوائی گئی رقم",opening:"ابتدائی بیلنس",closing:"دن کے آخر کا بیلنس",salesProfit:"فروخت کا منافع",serviceProfit:"خدمات کا منافع",totalExpenses:"کل اخراجات",investment:"سرمایہ کاری",withdrawals:"نکلوائی گئی رقوم",gst:"قابلِ ادائیگی GST",paidSales:"رقم وصول شدہ فروخت",qty:"فروخت شدہ مقدار",profit:"منافع / نقصان",cost:"خرید لاگت",amountPaid:"وصول شدہ رقم",jobs:"مکمل کام",statement:"روزانہ کاروباری حساب",date:"تاریخ:",summary:"دن کا کل حساب",salesDetails:"فروخت کی تفصیل",serviceDetails:"خدمات کی تفصیل",expenseDetails:"اخراجات کی تفصیل",withdrawDetails:"رقم نکالنے کی تفصیل",gstDetails:"GST حساب",final:"حتمی حساب",finalBalance:"دن کے اختتام پر باقی رقم"};
-const dict={en,te,hi,ta,kn,ml,bn,mr,gu,pa,or,as,ne,ur};
-const reviewedLanguages=new Set(Object.keys(dict));
-// 8th Schedule languages without a fully reviewed term glossary currently use English fallback,
-// while their native-script choice is available. No machine-generated literal translations.
-const aliases={"తేదీ:":"date","రోజువారీ లెక్కలు":"daily","రోజు మొత్తం సారాంశం":"summary","అమ్మకాల లెక్కలు":"salesDetails","సేవల లెక్కలు":"serviceDetails","ఖర్చుల లెక్కలు":"expenseDetails","తీసుకున్న మొత్తాలు":"withdrawDetails","పన్ను లెక్కలు":"gstDetails","వసూళ్లు":"cash","KHARCHASAATHI · DAILY STATEMENT":"statement","Withdrawal Type":"withdrawals","Counter Balance":"closing","Category":"categories"};
-const keyByText=new Map(Object.entries(en).map(([k,v])=>[v,k]));
-for(const [k,v] of Object.entries(aliases))keyByText.set(k,v);
-const originals=new WeakMap(),attrOriginals=new WeakMap();let active="en",observer;
-function translated(s){const key=keyByText.get(s.trim());if(!key)return s;const val=(dict[active]||en)[key]||en[key]||s;return (s.match(/^\s*/)||[""])[0]+val+(s.match(/\s*$/)||[""])[0];}
-function visit(node){if(node.nodeType===Node.TEXT_NODE){const p=node.parentElement;if(!p||/^(SCRIPT|STYLE|TEXTAREA|CODE|PRE)$/i.test(p.tagName))return;if(!originals.has(node))originals.set(node,node.nodeValue);const n=translated(originals.get(node));if(node.nodeValue!==n)node.nodeValue=n;return;}if(node.nodeType!==Node.ELEMENT_NODE)return;const e=node;["placeholder","title","aria-label"].forEach(a=>{if(!e.hasAttribute(a))return;let m=attrOriginals.get(e)||{};if(!(a in m))m[a]=e.getAttribute(a);attrOriginals.set(e,m);const n=translated(m[a]);if(e.getAttribute(a)!==n)e.setAttribute(a,n);});Array.from(e.childNodes).forEach(visit);}
-function apply(){visit(document.documentElement);}
-async function save(code){const u=window.auth?.currentUser;if(!u||!window.db)return false;try{await db.collection("users").doc(u.uid).collection("settings").doc("preferences").set({language:code,languageUpdatedAt:Date.now()},{merge:true});return true;}catch(e){console.warn("Language preference save failed",e);return false;}}
-function set(code,persist=true){if(!langs.some(x=>x[0]===code))code="en";active=code;document.documentElement.lang=code;document.documentElement.setAttribute("translate","no");document.documentElement.dir=["ur","ks","sd"].includes(code)?"rtl":"ltr";apply();document.querySelectorAll("[data-ks-language-select]").forEach(s=>s.value=code);window.dispatchEvent(new CustomEvent("ks-language-changed",{detail:{language:code}}));if(persist)save(code);}
-async function load(){const selectedBeforeAuth=active;const u=window.auth?.currentUser;if(!u||!window.db){set(selectedBeforeAuth,false);return;}try{const snap=await db.collection("users").doc(u.uid).collection("settings").doc("preferences").get();const saved=snap.exists?snap.data().language:null;if(saved)set(saved,false);else{set(selectedBeforeAuth,false);await save(selectedBeforeAuth);}}catch(e){console.warn("Language preference load failed",e);set(selectedBeforeAuth,false);}}
-function init(){document.querySelectorAll("[data-ks-language-select]").forEach(s=>{s.innerHTML=langs.map(([c,n])=>'<option value="'+c+'">'+n+'</option>').join("");s.value=active;s.addEventListener("change",()=>set(s.value));});observer=new MutationObserver(rs=>rs.forEach(r=>{if(r.type==="childList")r.addedNodes.forEach(visit);else visit(r.target);}));observer.observe(document.body,{subtree:true,childList:true,characterData:true});load();if(window.auth?.onAuthStateChanged)window.auth.onAuthStateChanged(u=>{if(u)load();});}
-window.KSLanguage={languages:langs,set,get:()=>active,t:k=>(dict[active]||en)[k]||en[k]||k,save,apply,isReviewed:code=>reviewedLanguages.has(code),fallback:"English"};
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+
+const legacy = {en,te,hi,ta,kn,ml,bn,mr,gu,pa,or,as,ne,ur};
+const registry = new Map([...langs,["es","Español"],["fr","Français"]]);
+const {codes, guides, labels} = window.KSShopCopy;
+const names = {en:"English", te:"తెలుగు", hi:"हिन्दी", ta:"தமிழ்", es:"Español", fr:"Français"};
+const languages = codes.map(code => [code, names[code]]);
+const topics = {
+  profile: ["Business Profile"], financialOverview: ["Overview","Financial Overview","Finance"],
+  types: ["Categories","Manage Categories"], stock: ["Stock"], sales: ["Sales"],
+  creditBook: ["Customer Credit Khata Book","Khata Book","Customer ledger","Customer Khata"],
+  wanting: ["Wanting","Wanting list"], service: ["Service","Services & Work Manager"],
+  expenses: ["Expenses"], collection: ["Collection","Collections","Collections Centre"],
+  profitWithdraw: ["Withdrawals","Withdraw History"], ledger: ["Daily Ledger","Ledger"],
+  reset: ["Reset center","Reset"], admin: ["Admin login","Admin access","Secure Admin Access"]
+};
+const aliases = {
+  "choose language":"Choose your language", "log in":"Login", "email":"Email address",
+  "create account":"Sign up", "verify email address":"Verify your email address",
+  "email verification":"Verify your email address", "email verification required":"Verify your email address",
+  "verify mobile number":"Verify your mobile number", "six-digit email otp":"6-digit email code",
+  "six-digit whatsapp otp":"6-digit WhatsApp code", "qty":"Quantity", "mobile number":"Phone number",
+  "phone":"Phone number","customer phone":"Phone number","select type":"Select category",
+  "product category":"Category", "product subcategory":"Subcategory", "device or service name":"Device / service name",
+  "problem or work details":"Problem / work details", "collection date range":"Date range",
+  "customer credit book":"Customer Credit Khata Book","current outstanding":"Outstanding",
+  "receive payment":"Record Payment","reset customer khata book":"Reset Khata","remain":"Remaining",
+  "daily business statement":"Daily Ledger Report","kharchasaathi · daily statement":"Daily Ledger",
+  "operating expenses":"Total Expenses","sales investment / cost return":"Sales Investment Return",
+  "paid cash sales":"Cash sales","payment (−)":"Payment","credit (+)":"Credit"
+};
+const catalog = new Map(labels.map(row => [row[0].toLowerCase(),row]));
+for (const [id, keys] of Object.entries(topics)) {
+  for (const key of keys) catalog.set(key.toLowerCase(), codes.map(code=>guides[code][id][0]));
+}
+for (const [alias, target] of Object.entries(aliases)) catalog.set(alias,catalog.get(target.toLowerCase()));
+const oldKeys = new Map(Object.entries(en).map(([key,value])=>[value.toLowerCase(),key]));
+let active = "en";
+function topic(id,code=active) {
+  return guides[code]?.[id] || guides.en[id];
+}
+function phrase(value, code=active) {
+  if (code==="en") return value;
+  const key=value.toLowerCase();
+  const row=catalog.get(key);
+  const match=row?.[codes.indexOf(code)];
+  if (match) return match;
+  const oldKey=oldKeys.get(key);
+  return (oldKey && legacy[code]?.[oldKey]) || value;
+}
+function localize(text) {
+  if(active==="en" || /^RESET(?: KHATA)?$/.test(text.trim())) return text;
+  const base=text.trim().replace(/\s+/g," ");
+  const direct=phrase(base);
+  if (direct!==base) return text.replace(text.trim(),()=>direct);
+  // Preserve icons, required-field marks, report numbering, unit suffixes and counts.
+  const [,before,word,after]=base.match(/^((?:\d+\.\s+|[^\p{L}\p{N}(]+\s*)?)(.*?)(\s*(?::|\*|₹|→|\(\d+\))?)$/u);
+  const result=phrase(word);
+  return result===word ? text : text.replace(text.trim(),()=>before+result+after);
+}
+
+// Snapshot only UI copy from the page template. Later data renderers may add
+// arbitrary shop, category, product and customer names, even "Sales" or "Cash".
+const skip="script,style,svg,noscript,code,pre,textarea,[contenteditable],[data-ks-language-select],#ksGuide,#shopLabel,#emailTag,#clockDate,#clockTime,#svcWorkType,#svcServiceCategory,#stockSaleMeta,.cb-customer-row,.ks-review,.ks-chip,#toolUses,#toolIntro,#toolName,#ribbon,#shelf,#businessTool span,#openTool span,#languageCode";
+const uiControls=[
+  "button:not(.ks-chip,.cb-customer-row,[data-category-suggestion])","thead th","[data-ks-copy]",
+  ".cb-action-form label",".cb-action-head h3",".cb-action-head .cb-kicker",".cb-action-form option[value]",
+  "#ksSetupStep h2","#ksSetupStep label","#ksSetupStep .ks-choice b","#ksSetupOverlay .ks-setup-actions button",
+  ".ks-setup-desc","#stockSaleReviewDetails strong",".ledger-section-title h4",".ledger-empty",
+  ".ledger-report-head h3",".ledger-report-head>strong",".ledger-kpi span",".ledger-calc-row span",
+  ".ledger-section-total","option[value='']","#saleType option[value='all']","#filterType option[value='all']"
+].join(",");
+const slots=new Map();
+function remember(node,initial=false) {
+  const p=node.parentElement;
+  if(!p || !node.nodeValue.trim() || p.closest(skip)) return;
+  if(p.matches("option:not([value])")) return; // text is its submitted value
+  if(initial && p.closest("tbody") && !p.matches(uiControls)) return;
+  if(!initial && !p.matches(uiControls)) return;
+  const original=node.nodeValue;
+  const source=p.matches('#stockTable button') && original.trim()==="Credit" ? "Credit sale" :
+    p.matches('[data-module="profitWithdraw"]') ? "Withdrawals" : original;
+  const localized=active==="en" ? original : localize(source);
+  if(localized===original && !/[\p{L}]/u.test(source)) return;
+  slots.set(node,{original,source,rendered:localized});
+  if(localized!==original) node.nodeValue=localized;
+}
+const attrSlots=[];
+function scan(root,initial=false) {
+  if(root.nodeType===Node.TEXT_NODE) { remember(root,initial); return; }
+  if(root.nodeType!==Node.ELEMENT_NODE || root.closest(skip)) return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  while(walker.nextNode()) remember(walker.currentNode,initial);
+  if(!initial) return;
+  for(const element of root.querySelectorAll("[placeholder],[aria-label],[title]")){
+    if(element.closest("svg,#ksGuide,.tool-object")) continue;
+    for(const key of ["placeholder","aria-label","title"]){
+      const original=element.getAttribute(key);
+      if(original) attrSlots.push({element,key,original,rendered:original});
+    }
+  }
+}
+function apply() {
+  for(const [node,slot] of slots){
+    if(!node.isConnected || node.nodeValue!==slot.rendered){ slots.delete(node); continue; }
+    slot.rendered=active==="en" ? slot.original : localize(slot.source);
+    if(node.nodeValue!==slot.rendered) node.nodeValue=slot.rendered;
+  }
+  for(const slot of attrSlots){
+    const {element,key}=slot;
+    if(element.getAttribute(key)!==slot.rendered) continue;
+    slot.rendered=localize(slot.original);
+    if(element.getAttribute(key)!==slot.rendered) element.setAttribute(key,slot.rendered);
+  }
+}
+function url(path) {
+  if(active==="en") return path;
+  const link=new URL(path,location.href);
+  link.searchParams.set("lang",active);
+  return link.pathname+link.search+link.hash;
+}
+const publicLinks=new Map();
+let change=0, account=null, explicit=false;
+const query=new URLSearchParams(location.search).get("lang");
+const initialCode=codes.includes(query) ? query : "en";
+function pref(uid) {
+  return window.db.collection("users").doc(uid).collection("settings").doc("preferences");
+}
+async function save(code) {
+  const uid=window.auth?.currentUser?.uid;
+  if(!uid || !window.db || !registry.has(code)) return false;
+  try{
+    await pref(uid).set({language:code,languageUpdatedAt:Date.now()},{merge:true});
+    return true;
+  } catch { console.warn("Language preference save failed"); return false; }
+}
+function selectLanguage(select,code) {
+  if(!select.options.length){
+    for(const [value,name] of languages) select.add(new Option(name,value));
+    select.addEventListener("change",()=>set(select.value));
+  }
+  // Retain saved legacy choices without offering incomplete guides to new users.
+  if(!codes.includes(code) && ![...select.options].some(o=>o.value===code)){
+    select.add(new Option(registry.get(code)+" · Guide in English",code));
+  }
+  select.value=code;
+}
+function set(code,persist=true) {
+  if(!registry.has(code)) code="en";
+  if(persist){ change++; explicit=true; }
+  active=code;
+  document.documentElement.lang=code;
+  document.documentElement.setAttribute("translate","no");
+  document.documentElement.dir=["ur","ks","sd"].includes(code)?"rtl":"ltr";
+  for(const [link,path] of publicLinks) link.setAttribute("href",url(path));
+  apply();
+  document.querySelectorAll("[data-ks-language-select]").forEach(el=>selectLanguage(el,code));
+  window.dispatchEvent(new CustomEvent("ks-language-changed",{detail:{language:code}}));
+  if(persist) return save(code);
+}
+async function load(user) {
+  const uid=user?.uid || null;
+  if(account===uid) return;
+  if(account) { explicit=false; set("en",false); }
+  account=uid;
+  const serial=++change;
+  if(!uid || !window.db || explicit) return;
+  try{
+    const snap=await pref(uid).get();
+    if(serial!==change || window.auth?.currentUser?.uid!==uid || explicit) return;
+    const saved=snap.exists && snap.data()?.language;
+    if(saved && registry.has(saved)) set(saved,false);
+  } catch { console.warn("Language preference load failed"); }
+}
+function init() {
+  for(const link of document.querySelectorAll("a[href]")){
+    const path=link.getAttribute("href");
+    if(/^\/(index|login|signup|reset-password|verify-email|admin)\.html$/.test(path)) publicLinks.set(link,path);
+  }
+  set(initialCode,false);
+  new MutationObserver(records=>{
+    for(const record of records){
+      for(const node of record.addedNodes) scan(node);
+      for(const node of record.removedNodes){
+        if(!node.isConnected && node.nodeType===Node.TEXT_NODE) slots.delete(node);
+      }
+    }
+    if(records.some(r=>r.removedNodes.length)) {
+      for(const node of slots.keys()) if(!node.isConnected) slots.delete(node);
+    }
+  }).observe(document.body,{subtree:true,childList:true});
+  if(window.auth?.onAuthStateChanged) window.auth.onAuthStateChanged(load);
+  else load(window.auth?.currentUser);
+}
+window.KSLanguage={
+  languages,set,get:()=>active,phrase,topic,url,apply,save,
+  saveChoice:()=>explicit ? save(active) : Promise.resolve(false),
+  isReviewed:code=>codes.includes(code),fallback:"English",
+  t:key=>en[key] ? phrase(en[key]) : key
+};
+// The script is after the page template and before the business renderers.
+scan(document.body,true);
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init,{once:true});
+else init();
 })();
