@@ -81,6 +81,25 @@ function rateForProduct(product){
   const value=product?.gstRate;
   return value==null||value==="" ? window.gstSettings.defaultRate : parseRate(value);
 }
+// A sales line has room for one rate. Only combine FIFO batches when
+// every unit gets the same effective rate, including an explicit override.
+function rateForBatches(batches,qty,override=""){
+  if(!active())return 0;
+  const custom=override===""?null:parseRate(override);
+  let rate=null, remaining=qty;
+  for(const batch of batches){
+    const available=Number(batch.qty)-Number(batch.sold||0);
+    if(available<=0)continue;
+    const current=batch.gstCategory && batch.gstCategory!=="taxable"
+      ?0:(custom??rateForProduct(batch));
+    if(rate!==null && rate!==current)
+      throw new RangeError(text("These batches have different tax rates. Sell them separately."));
+    rate=current;
+    remaining-=available;
+    if(remaining<=0)break;
+  }
+  return rate??0;
+}
 function taxLabel(tax){return tax.taxName && tax.taxName!=="Tax"?tax.taxName:text("Tax");}
 function preview(tax) {
   return text("Before tax")+" ₹"+tax.taxableValue.toFixed(2)+"  ·  "+
@@ -90,7 +109,15 @@ function preview(tax) {
 
 let loadError=false;
 const settingsReady=()=>!loadError&&window.__cloudReady!==false;
-window.gstSettings=normalize(window.gstSettings);
+function loadSnapshot(value){
+  loadError=value!==null && (typeof value!=="object" || Array.isArray(value));
+  try { window.gstSettings=normalize(loadError?null:value); }
+  catch { window.gstSettings=normalize();loadError=true; }
+}
+// A fast cached Firestore pull can finish before this deferred script runs.
+const early=window.__pendingTaxSettings;
+delete window.__pendingTaxSettings;
+loadSnapshot(early && early.uid===window.auth?.currentUser?.uid ? early.value : (window.gstSettings??null));
 function saveSettings(){
   window.gstSettings=normalize(window.gstSettings);
   window.cloudSaveDebounced?.("gstSettings",window.gstSettings);
@@ -204,21 +231,20 @@ async function promptGST(){
   await payGST(amountPaise/100);
 }
 window.gstEngine={
+  warnLedgerFailure:()=>alert(text("Sale recorded. Check the daily ledger before closing. Do not enter the sale again.")),
   payGST,
   promptGST,
   getSettings:()=>({...window.gstSettings}),
   setSettings:value=>{window.gstSettings=normalize(value);saveSettings();},
   calculateSale,
-  rateForProduct, parseRate, lineAmount, preview, taxLabel, active, settingsReady,
+  rateForProduct, rateForBatches, parseRate, lineAmount, preview, taxLabel, active, settingsReady,
   renderSettings
 };
 
 // Only an account settings snapshot may replace the current configuration.
 // Stock and Sales also emit cloud-data-loaded while a local save is pending.
 window.addEventListener("gst-settings-loaded",event=>{
-  loadError=event.detail===false;
-  try { window.gstSettings=normalize(event.detail); }
-  catch { window.gstSettings=normalize();loadError=true; }
+  loadSnapshot(event.detail);
   renderSettings();
 });
 window.addEventListener("ks-language-changed",()=>{

@@ -624,6 +624,8 @@
     "Enter the same password again": "ᱯᱟᱥᱣᱟᱨᱰ ᱫᱚᱦᱲᱟ ᱚᱞ ᱢᱮ",
     "Sign in using your registered Admin email and personal password.": "ᱮᱰᱢᱤᱱ · ᱤᱢᱮᱞ, ᱱᱤᱡᱚᱨ ᱯᱟᱥᱣᱟᱨᱰ → ᱞᱚᱜ ᱤᱱ.",
     "Admin registration is invitation-only.": "ᱱᱮᱣᱛᱟ ᱧᱟᱢ ᱮᱰᱢᱤᱱ ᱜᱮ ᱾",
-    "Admin access is separate from customer subscriptions. Google verification uses sign-in only; KharchaSaathi does not read your Gmail inbox. Fingerprint/passkey sign-in will be added in a later security-tested release.": "ᱮᱰᱢᱤᱱ ᱞᱚᱜ ᱤᱱ ᱟᱨ ᱠᱷᱟᱹᱨᱤᱫᱟᱹᱨ ᱥᱚᱫᱚᱥᱭᱚ ᱟᱞᱜᱟ ᱾ Google ᱞᱚᱜ ᱤᱱ ᱞᱟᱹᱜᱤᱫ ᱜᱮ ᱾ KharchaSaathi Gmail ᱤᱱᱵᱚᱠᱥ ᱵᱟᱝ ᱯᱟᱲᱷᱟᱣᱟᱭ ᱾ ᱯᱷᱤᱝᱜᱚᱨᱯᱨᱤᱱᱴ ᱟᱨ ᱯᱟᱥᱠᱤ ᱛᱚᱞᱟᱥ ᱛᱟᱭᱚᱢ ᱦᱮᱡ ᱟ ᱾"
+    "Admin access is separate from customer subscriptions. Google verification uses sign-in only; KharchaSaathi does not read your Gmail inbox. Fingerprint/passkey sign-in will be added in a later security-tested release.": "ᱮᱰᱢᱤᱱ ᱞᱚᱜ ᱤᱱ ᱟᱨ ᱠᱷᱟᱹᱨᱤᱫᱟᱹᱨ ᱥᱚᱫᱚᱥᱭᱚ ᱟᱞᱜᱟ ᱾ Google ᱞᱚᱜ ᱤᱱ ᱞᱟᱹᱜᱤᱫ ᱜᱮ ᱾ KharchaSaathi Gmail ᱤᱱᱵᱚᱠᱥ ᱵᱟᱝ ᱯᱟᱲᱷᱟᱣᱟᱭ ᱾ ᱯᱷᱤᱝᱜᱚᱨᱯᱨᱤᱱᱴ ᱟᱨ ᱯᱟᱥᱠᱤ ᱛᱚᱞᱟᱥ ᱛᱟᱭᱚᱢ ᱦᱮᱡ ᱟ ᱾",
+    "These batches have different tax rates. Sell them separately.": "ᱱᱚᱣᱟ ᱵᱮᱪ ᱠᱚᱨᱮᱭᱟᱜ ᱠᱚᱨ ᱫᱚᱨ ᱟᱞᱟᱜ ᱜᱮᱭᱟ᱾ ᱟᱞᱟᱜ ᱟᱞᱟᱜ ᱟᱠᱷᱨᱤᱧ ᱢᱮ᱾",
+    "Sale recorded. Check the daily ledger before closing. Do not enter the sale again.": "ᱟᱠᱷᱨᱤᱧ ᱚᱞ ᱦᱩᱭᱮᱱᱟ᱾ ᱢᱟᱦᱟᱸ ᱵᱚᱱᱫ ᱞᱟᱦᱟᱨᱮ ᱫᱤᱱ ᱦᱤᱥᱟᱹᱵ ᱧᱮᱞ ᱢᱮ᱾ ᱟᱠᱷᱨᱤᱧ ᱫᱚᱦᱲᱟ ᱟᱞᱚᱢ ᱚᱞᱟ᱾"
   }
 }

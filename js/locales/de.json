@@ -624,6 +624,8 @@
     "Enter the same password again": "Dasselbe Passwort wiederholen",
     "Sign in using your registered Admin email and personal password.": "Melde dich mit registrierter Admin-E-Mail und persönlichem Passwort an.",
     "Admin registration is invitation-only.": "Admin-Registrierung nur mit Einladung.",
-    "Admin access is separate from customer subscriptions. Google verification uses sign-in only; KharchaSaathi does not read your Gmail inbox. Fingerprint/passkey sign-in will be added in a later security-tested release.": "Admin-Zugang und Kundenabos sind getrennt. Google dient nur zur Anmeldung. KharchaSaathi liest dein Gmail-Postfach nicht. Fingerabdruck und Passkey sind für eine spätere, sicherheitsgeprüfte Version vorgesehen."
+    "Admin access is separate from customer subscriptions. Google verification uses sign-in only; KharchaSaathi does not read your Gmail inbox. Fingerprint/passkey sign-in will be added in a later security-tested release.": "Admin-Zugang und Kundenabos sind getrennt. Google dient nur zur Anmeldung. KharchaSaathi liest dein Gmail-Postfach nicht. Fingerabdruck und Passkey sind für eine spätere, sicherheitsgeprüfte Version vorgesehen.",
+    "These batches have different tax rates. Sell them separately.": "Diese Chargen haben unterschiedliche Steuersätze. Verkaufe sie getrennt.",
+    "Sale recorded. Check the daily ledger before closing. Do not enter the sale again.": "Verkauf erfasst. Prüfe das Tagesbuch vor dem Abschluss. Erfasse den Verkauf nicht noch einmal."
   }
 }

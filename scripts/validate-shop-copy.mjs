@@ -23,7 +23,7 @@ const scripts = {kn:/\p{Script=Kannada}/u,ml:/\p{Script=Malayalam}/u,mr:/\p{Scri
   sa:/\p{Script=Devanagari}/u, brx:/\p{Script=Devanagari}/u, ks:/\p{Script=Arabic}/u,
   sd:/\p{Script=Arabic}/u, mni:/\p{Script=Bengali}/u, sat:/\p{Script=Ol_Chiki}/u};
 const expectedKeys = labels.map(row=>row[0]).sort();
-assert.equal(labels.length,510);
+assert.equal(labels.length,512);
 for(const code of packs) {
   const pack=JSON.parse(fs.readFileSync("js/locales/"+code+".json","utf8"));
   assert.equal(pack.code,code);

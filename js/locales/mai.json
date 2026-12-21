@@ -624,6 +624,8 @@
     "Enter the same password again": "पासवर्ड फेर लिखू",
     "Sign in using your registered Admin email and personal password.": "एडमिन · ईमेल, निजी पासवर्ड → लॉग इन.",
     "Admin registration is invitation-only.": "केवल निमन्त्रित एडमिनक लेल।",
-    "Admin access is separate from customer subscriptions. Google verification uses sign-in only; KharchaSaathi does not read your Gmail inbox. Fingerprint/passkey sign-in will be added in a later security-tested release.": "एडमिनक अधिकार ग्राहकक सदस्यता सँ अलग अछि। Google केवल लॉगिन लेल अछि। KharchaSaathi अहाँक Gmail इनबॉक्स नहि पढ़ैत अछि। फिंगरप्रिन्ट आ पासकी जाँचक बाद आओत।"
+    "Admin access is separate from customer subscriptions. Google verification uses sign-in only; KharchaSaathi does not read your Gmail inbox. Fingerprint/passkey sign-in will be added in a later security-tested release.": "एडमिनक अधिकार ग्राहकक सदस्यता सँ अलग अछि। Google केवल लॉगिन लेल अछि। KharchaSaathi अहाँक Gmail इनबॉक्स नहि पढ़ैत अछि। फिंगरप्रिन्ट आ पासकी जाँचक बाद आओत।",
+    "These batches have different tax rates. Sell them separately.": "एहि बैचसभक कर दर अलग अछि। अलग-अलग बेचू।",
+    "Sale recorded. Check the daily ledger before closing. Do not enter the sale again.": "बिक्री दर्ज भऽ गेल। दिन बन्न करबाक पहिने दैनिक खाता जाँचू। बिक्री फेर दर्ज नहि करू।"
   }
 }

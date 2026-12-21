@@ -624,6 +624,8 @@
     "Enter the same password again": "ಅದೇ ಪಾಸ್‌ವರ್ಡ್ ಮತ್ತೆ ಕೊಡಿ",
     "Sign in using your registered Admin email and personal password.": "ನೋಂದಾಯಿಸಿದ ಅಡ್ಮಿನ್ ಇಮೇಲ್ ಮತ್ತು ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಲಾಗಿನ್ ಮಾಡಿ.",
     "Admin registration is invitation-only.": "ಆಹ್ವಾನ ಇದ್ದರೆ ಮಾತ್ರ ಅಡ್ಮಿನ್ ನೋಂದಣಿ.",
-    "Admin access is separate from customer subscriptions. Google verification uses sign-in only; KharchaSaathi does not read your Gmail inbox. Fingerprint/passkey sign-in will be added in a later security-tested release.": "ಅಡ್ಮಿನ್ ಪ್ರವೇಶ ಗ್ರಾಹಕರ ಚಂದಾದಿಂದ ಪ್ರತ್ಯೇಕ. Google ಪರಿಶೀಲನೆ ಲಾಗಿನ್‌ಗೆ ಮಾತ್ರ. KharchaSaathi ನಿಮ್ಮ Gmail ಓದುವುದಿಲ್ಲ. ಬೆರಳಚ್ಚು / ಪಾಸ್‌ಕೀ ಆಯ್ಕೆ ಸುರಕ್ಷತಾ ಪರೀಕ್ಷೆಯ ನಂತರ ಬರಲಿದೆ."
+    "Admin access is separate from customer subscriptions. Google verification uses sign-in only; KharchaSaathi does not read your Gmail inbox. Fingerprint/passkey sign-in will be added in a later security-tested release.": "ಅಡ್ಮಿನ್ ಪ್ರವೇಶ ಗ್ರಾಹಕರ ಚಂದಾದಿಂದ ಪ್ರತ್ಯೇಕ. Google ಪರಿಶೀಲನೆ ಲಾಗಿನ್‌ಗೆ ಮಾತ್ರ. KharchaSaathi ನಿಮ್ಮ Gmail ಓದುವುದಿಲ್ಲ. ಬೆರಳಚ್ಚು / ಪಾಸ್‌ಕೀ ಆಯ್ಕೆ ಸುರಕ್ಷತಾ ಪರೀಕ್ಷೆಯ ನಂತರ ಬರಲಿದೆ.",
+    "These batches have different tax rates. Sell them separately.": "ಈ ಬ್ಯಾಚ್‌ಗಳ ತೆರಿಗೆ ದರಗಳು ಬೇರೆ. ಪ್ರತ್ಯೇಕವಾಗಿ ಮಾರಾಟ ಮಾಡಿ.",
+    "Sale recorded. Check the daily ledger before closing. Do not enter the sale again.": "ಮಾರಾಟ ದಾಖಲಾಗಿದೆ. ದಿನದ ವಹಿವಾಟು ಮುಗಿಸುವ ಮೊದಲು ದಿನದ ಲೆಕ್ಕ ನೋಡಿ. ಇದೇ ಮಾರಾಟವನ್ನು ಮತ್ತೆ ದಾಖಲಿಸಬೇಡಿ."
   }
 }

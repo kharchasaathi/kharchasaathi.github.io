@@ -109,3 +109,37 @@ for(const item of ["VAT &lt;test&gt;","EU-42/a","C/01&lt;test&gt;","₹108.88","
 assert.doesNotMatch(html,/Changed|GST|<test>/);
 assert.equal(win.sales.length,2);
 console.log("Invoice snapshots, legacy components, escaping, unit prices and failed settings reads passed.");
+
+// A line stores one rate. Taking several batches must not silently apply the
+// first batch's rate to differently taxed units. A deliberate override can
+// cover taxable units, but can never turn an exempt unit into a taxable one.
+api.setSettings(base);
+const rows=[
+  {qty:1,sold:1,gstRate:15},
+  {qty:3,sold:1,gstRate:null},
+  {qty:5,sold:0,gstRate:5},
+  {qty:4,sold:0,gstCategory:"exempt"}
+];
+assert.equal(api.rateForBatches(rows,2),8.875);
+assert.throws(()=>api.rateForBatches(rows,3),/different tax rates/);
+assert.equal(api.rateForBatches(rows,3,"7.5"),7.5);
+assert.throws(()=>api.rateForBatches(rows,8,"7.5"),/different tax rates/);
+assert.equal(api.rateForBatches(rows,8,"0"),0);
+assert.equal(api.rateForBatches(rows.slice(3),1,"5"),0);
+assert.equal(rows[1].sold,1);
+console.log("Mixed tax rates and exemptions across purchase batches passed.");
+
+// Simulate cached cloud data arriving before the deferred engine script.
+for(const [uid,value,enabled,ready] of [
+  ["shop-a",base,true,true],["shop-b",base,false,true],
+  ["shop-a",false,false,false],["shop-a","bad",false,false],
+  ["shop-a",{...base,defaultRate:"bad"},false,false]
+]){
+  const early={...win,__gstEngineLoaded:false,gstSettings:undefined,
+    auth:{currentUser:{uid:"shop-a"}},__pendingTaxSettings:{uid,value}};
+  vm.runInNewContext(fs.readFileSync("js/gst-engine.js","utf8"),{window:early,document:ctx.document});
+  assert.equal(early.gstEngine.active(),enabled);
+  assert.equal(early.gstEngine.settingsReady(),ready);
+  assert.equal(early.__pendingTaxSettings,undefined);
+}
+console.log("Early cloud snapshots are scoped to the current account.");

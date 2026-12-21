@@ -138,6 +138,7 @@ async function cloudLoad(key){
       .doc(key)
       .get();
 
+    if(key==="gstSettings" && snap.exists)return snap.data()?.value??false;
     return snap.exists ? snap.data().value : null;
   }catch(e){
     console.warn("Cloud load failed:",key,e);
@@ -189,6 +190,10 @@ function cloudSaveDebounced(key,value){
       await writePromise;
     }catch(e){
       console.error("Cloud save failed:",key,e);
+      if(key==="gstSettings" && auth.currentUser?.uid===user.uid &&
+         !__debounceTimers[key] && __cloudPendingWrites[key]===writePromise){
+        window.dispatchEvent(new CustomEvent("gst-settings-loaded",{detail:false}));
+      }
     }finally{
       if(writePromise && __cloudPendingWrites[key] === writePromise){
         delete __cloudPendingWrites[key];
@@ -267,6 +272,7 @@ async function cloudPullAll(){
 
   window.__cloudPulled = true;
   window.__cloudReady  = true;
+  if(!window.__gstEngineLoaded)window.__pendingTaxSettings={uid:pullUser.uid,value:gstSettings};
   window.dispatchEvent(new CustomEvent("gst-settings-loaded",{detail:gstSettings}));
 
   window.dispatchEvent(new Event("cloud-data-loaded"));
@@ -303,6 +309,7 @@ auth.onAuthStateChanged(async user=>{
   const p = currentPath();
   if(window.__currentUser?.uid!==user?.uid){
     window.__cloudReady=false;
+    delete window.__pendingTaxSettings;
     window.dispatchEvent(new CustomEvent("gst-settings-loaded",{detail:null}));
   }
   window.__currentUser = user || null;

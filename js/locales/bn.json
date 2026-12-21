@@ -624,6 +624,8 @@
     "Enter the same password again": "একই পাসওয়ার্ড আবার লিখুন",
     "Sign in using your registered Admin email and personal password.": "নিবন্ধিত অ্যাডমিন ইমেল ও নিজের পাসওয়ার্ড দিয়ে লগইন করুন।",
     "Admin registration is invitation-only.": "আমন্ত্রণ পেলেই অ্যাডমিন নিবন্ধন করা যায়।",
-    "Admin access is separate from customer subscriptions. Google verification uses sign-in only; KharchaSaathi does not read your Gmail inbox. Fingerprint/passkey sign-in will be added in a later security-tested release.": "অ্যাডমিন প্রবেশ ও গ্রাহকের সাবস্ক্রিপশন আলাদা। Google যাচাই শুধু লগইনের জন্য। KharchaSaathi আপনার Gmail পড়ে না। নিরাপত্তা পরীক্ষার পরে আঙুলের ছাপ / পাসকি আসবে।"
+    "Admin access is separate from customer subscriptions. Google verification uses sign-in only; KharchaSaathi does not read your Gmail inbox. Fingerprint/passkey sign-in will be added in a later security-tested release.": "অ্যাডমিন প্রবেশ ও গ্রাহকের সাবস্ক্রিপশন আলাদা। Google যাচাই শুধু লগইনের জন্য। KharchaSaathi আপনার Gmail পড়ে না। নিরাপত্তা পরীক্ষার পরে আঙুলের ছাপ / পাসকি আসবে।",
+    "These batches have different tax rates. Sell them separately.": "এই ব্যাচগুলোর করের হার আলাদা। আলাদা করে বিক্রি করুন।",
+    "Sale recorded. Check the daily ledger before closing. Do not enter the sale again.": "বিক্রি নথিভুক্ত হয়েছে। দিন শেষ করার আগে দৈনিক খাতা দেখুন। বিক্রি আবার লিখবেন না।"
   }
 }

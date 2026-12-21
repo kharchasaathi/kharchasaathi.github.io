@@ -214,7 +214,7 @@ function attachListeners(){
         /* FIX #2 SAFE SNAPSHOT */
         const data = snap.data() || {};
 
-        handler(data.value);
+        handler(docName==="gstSettings" ? (data.value??false) : data.value);
 
       });
 

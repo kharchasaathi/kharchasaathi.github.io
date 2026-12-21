@@ -339,6 +339,9 @@ def check_tax(page):
     page.locator('#gstDefaultRate').press('Tab')
     page.select_option('#gstPriceMode','exclusive')
     expect(page.locator('#taxExample')).to_contain_text('₹108.88')
+    if os.environ.get('KS_TEST_OUTPUT'):
+        page.locator('#gstSettingsPanel').screenshot(
+            path=Path(os.environ['KS_TEST_OUTPUT'])/'tax-settings-360.jpg',quality=93,animations='disabled')
     page.locator('#taxDetails summary').click()
     page.fill('#gstin','GB-42/A')
     page.locator('#gstin').press('Tab')
@@ -384,6 +387,9 @@ def check_tax(page):
     assert page.evaluate('taxAlerts')==[]
     receipt=page.evaluate('window.sales.find(s=>s.id!=="sale")')
     assert [receipt[k] for k in ('taxName','taxId','gstRate','gstAmount','subtotal','total','profit')]==['VAT','GB-42/A',8.875,8.88,100,108.88,0]
+    assert receipt['ledgerPosted'] and receipt['collectionLogged']
+    assert page.evaluate('collections[0].amount')==108.88
+    assert page.evaluate('collections[0].idempotencyKey')=='paid-sale:'+receipt['id']
     assert page.evaluate('taxWrites')==[['salesInvestmentReturn',100],['gstCollected',8.88]]
     assert page.evaluate('window.stock[0].sold')==3
     page.fill('#gstDefaultRate','12,5')
@@ -417,6 +423,51 @@ def check_tax(page):
     assert page.evaluate('taxWrites.slice(-3)')==[['salesProfit',-10],['salesInvestmentReturn',100],['gstCollected',9]]
     assert page.evaluate('taxAlerts')==[]
     print('Tax settings, guide, per-sale rates, inclusive loss, ledger posts, stale review and saved invoice passed.')
+    # FIFO can span multiple purchases. Reject a mix of rates before writing.
+    page.evaluate("""() => {
+      gstEngine.setSettings({enabled:true,priceMode:'exclusive',defaultRate:5});
+      window.stock[0].gstRate=7.5;
+      window.stock.push({...window.stock[0],id:'second',batch:'B02',qty:10,sold:0,gstRate:12});
+      openStockSale('second','Paid');
+    }""")
+    expect(page.locator('#gstCustomRate')).to_have_attribute('placeholder','7.5')
+    page.fill('#stockSaleQty','7')
+    page.fill('#stockSalePrice','100')
+    page.click('[data-stock-payment="Cash"]')
+    assert 'different tax rates' in page.evaluate('taxAlerts.pop()')
+    assert page.evaluate('stock.map(b=>b.sold)')==[4,0]
+    assert page.evaluate('sales.length')==3
+    page.evaluate('closeStockSale()')
+    # The alternate sales entry point must protect the same FIFO rows.
+    page.evaluate("""addSaleEntry({type:stock[0].type,product:stock[0].name,
+                     qty:7,price:100,status:'Paid',paymentMode:'Cash'})""")
+    assert 'different tax rates' in page.evaluate('taxAlerts.pop()')
+    assert page.evaluate('stock.map(b=>b.sold)')==[4,0]
+    page.evaluate("openStockSale('demo','Credit')")
+    page.fill('#stockSalePrice','100')
+    page.fill('#stockSaleCustomer','Sample Customer')
+    page.fill('#stockSalePhone','9000000000')
+    page.click('#stockSaleReviewBtn')
+    expect(page.locator('#stockSaleReviewDetails')).to_contain_text('₹107.50')
+    page.click('#stockSaleConfirmBtn')
+    expect(page.locator('#stockSaleModal')).to_be_hidden()
+    assert page.evaluate('creditBookEntries.find(e=>e.saleId===sales.at(-1).id).amount')==107.5
+    assert page.evaluate('sales.at(-1).gstAmount')==7.5
+    assert page.evaluate('taxWrites.length')==5
+    # Do not say the ledger is posted if the actual tax write failed.
+    page.evaluate("""() => {
+      window.updateLedgerField=async field=>field!=='gstCollected';
+      openStockSale('demo','Paid');
+    }""")
+    page.fill('#stockSalePrice','100')
+    page.click('[data-stock-payment="Cash"]')
+    page.click('#stockSaleConfirmBtn')
+    expect(page.locator('#stockSaleModal')).to_be_hidden()
+    assert page.evaluate('sales.at(-1).ledgerPosted') is False
+    assert 'Check the daily ledger' in page.evaluate('taxAlerts.pop()')
+    assert page.evaluate('taxAlerts')==[]
+    print('FIFO mixed rates, product rate, credit amount and failed ledger post checks passed.')
+
 
 
 if __name__=='__main__':

@@ -269,10 +269,13 @@ const take=Math.min(available,remaining);totalCost+=take*num(batch.cost);remaini
 return remaining>0?{error:"Not enough stock."}:{costUsed:totalCost};
 }
 function openStockSale(id,mode){
-const item=(window.stock||[]).find(x=>x.id===id);if(!item)return;
-const totalRemain=getFifoBatches(item.productId).reduce((sum,p)=>sum+num(p.qty)-num(p.sold),0);
+const selected=(window.stock||[]).find(x=>x.id===id);if(!selected)return;
+// A search can match a later batch. Always preview the batch FIFO will deduct.
+const batches=getFifoBatches(selected.productId);
+const item=batches.find(p=>num(p.qty)>num(p.sold));if(!item)return alert("No stock left.");
+const totalRemain=batches.reduce((sum,p)=>sum+num(p.qty)-num(p.sold),0);
 if(totalRemain<=0)return alert("No stock left.");
-activeStockSale={id:id,mode:mode==="Credit"?"Credit":"Paid",paymentMode:""};
+activeStockSale={id:item.id,mode:mode==="Credit"?"Credit":"Paid",paymentMode:""};
 const modal=document.getElementById("stockSaleModal");if(!modal)return alert("Sale screen unavailable. Refresh and try again.");
 document.getElementById("stockSaleMeta").innerHTML="<strong>"+escapeStockText(item.name)+"</strong><br>"+escapeStockText(item.type)+" · "+escapeStockText(item.subcategory||"No subcategory")+"<br>Available quantity: <strong>"+totalRemain+"</strong>";
 document.getElementById("stockSaleQty").value="1";document.getElementById("stockSaleQty").max=String(totalRemain);
@@ -308,7 +311,7 @@ function normCreditPhone(value){let d=String(value||"").replace(/\D/g,"");if(d.l
 function saleTax(item,qty,price){
   const api=window.gstEngine;
   const override=$("#saleRateWrap").hidden?"":$("#gstCustomRate").value.trim();
-  const rate=override?api.parseRate(override):api.rateForProduct(item);
+  const rate=api.rateForBatches(getFifoBatches(item.productId),qty,override);
   return api.calculateSale(api.lineAmount(price,qty),rate,$("#stockSaleSupplyType").value,item.gstCategory);
 }
 function updateTaxPreview(){
@@ -328,7 +331,8 @@ for(const id of ["stockSalePrice","stockSaleQty","gstCustomRate","stockSaleSuppl
 }
 window.addEventListener("ks-language-changed",updateTaxPreview);
 function stockTaxChanged(item){
-  return activeStockSale.owner!==window.auth?.currentUser?.uid ||
+  return getFifoBatches(item.productId).find(p=>num(p.qty)>num(p.sold))?.id!==item.id ||
+    activeStockSale.owner!==window.auth?.currentUser?.uid ||
     !window.gstEngine.settingsReady() ||
     activeStockSale.taxConfig!==JSON.stringify(window.gstSettings) ||
     activeStockSale.itemTax!==JSON.stringify([item.gstCategory,item.gstRate,item.hsn]);
@@ -379,6 +383,13 @@ if(!item)return closeStockSale();
 if(stockTaxChanged(item))return staleSale();
 const latest=getFifoBatches(item.productId).reduce((sum,p)=>sum+num(p.qty)-num(p.sold),0);
 if(state.qty>latest)return alert("Stock changed. Please review the sale again.");
+// Stock may have changed on another device between review and confirmation.
+try{
+  const current=saleTax(item,state.qty,state.price);
+  if(current.rate!==state.gst.rate || current.supplyType!==state.gst.supplyType ||
+     current.taxId!==state.gst.taxId || estimateFifoCost(item.productId,state.qty).costUsed!==state.estimatedCost)
+    return staleSale();
+}catch(e){closeStockSale();return alert(e.message);}
 const btn=document.getElementById("stockSaleConfirmBtn");btn.disabled=true;btn.textContent="Saving…";
 try{
 const deducted=deductFIFO(item.productId,state.qty);if(deducted?.error)throw new Error(deducted.error);
@@ -388,22 +399,39 @@ const tax=state.gst;
 const isPaid=state.mode==="Paid";
 const profit=isPaid?Number((tax.taxableValue-cost).toFixed(2)):0;
 const sale={id:uid("sale"),date:todayDate(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),type:item.type,subcategory:item.subcategory||"",product:[item.name,item.brand,item.model].filter(Boolean).join(" "),productId:item.productId,qty:state.qty,price:state.price,subtotal:tax.taxableValue,total:tax.total,profit,cost,batchBreakdown:deducted.breakdown||[],taxName:tax.taxName,taxId:tax.taxId,gstCategory:item.gstCategory||"taxable",gstRate:tax.rate||0,gstAmount:tax.gstAmount||0,cgst:tax.cgst||0,sgst:tax.sgst||0,igst:tax.igst||0,supplyType:tax.supplyType||state.supplyType||"intra",priceMode:tax.priceMode||window.gstSettings?.priceMode||"inclusive",hsn:item.hsn||"",status:isPaid?"Paid":"Credit",fromCredit:!isPaid,paymentMode:isPaid?state.paymentMode:null,creditMode:null,customer:state.customer||"",phone:state.phone||"",collectionLogged:false,ledgerPosted:false};
-window.sales=window.sales||[];if(!isPaid&&window.creditBookAddSale&&!window.creditBookAddSale(sale))throw new Error("Credit Book customer details are required.");window.sales.push(sale);window.saveSales&&window.saveSales();
-if(isPaid&&!sale.ledgerPosted&&typeof updateLedgerField==="function"){
-try{
-if(profit!==0 && !await updateLedgerField("salesProfit",profit))throw new Error("Profit posting failed");
-if(cost>0 && !await updateLedgerField("salesInvestmentReturn",cost))throw new Error("Cost posting failed");
-if(sale.gstAmount>0 && !await updateLedgerField("gstCollected",sale.gstAmount))throw new Error("Tax posting failed");
-sale.ledgerPosted=true;
-}catch(err){
-  console.warn("Ledger update failed",err);
-  alert("Sale recorded. Check the daily ledger before closing. Do not enter the sale again.");
-}
-}
+window.sales=window.sales||[];
+if(!isPaid&&window.creditBookAddSale&&!window.creditBookAddSale(sale))throw new Error("Credit Book customer details are required.");
+window.sales.push(sale);
+window.saveSales?.();
 if(isPaid){
-const details=item.name+" — Qty "+state.qty+" × ₹"+state.price+" = ₹"+tax.total.toFixed(2)+" ("+state.paymentMode+")"+(sale.gstAmount>0?" · "+sale.taxName+" "+sale.gstRate+"% ₹"+sale.gstAmount.toFixed(2):"");
-window.addCollectionEntry&&window.addCollectionEntry("Stock Sale Collection",details,tax.total,state.paymentMode);
-sale.collectionLogged=true;
+  const sameShop=()=>window.auth?.currentUser?.uid===state.owner && window.__cloudReady;
+  try{
+    if(profit!==0 && !await updateLedgerField("salesProfit",profit))throw new Error("Profit posting failed");
+    if(!sameShop())return closeStockSale();
+    if(cost>0 && !await updateLedgerField("salesInvestmentReturn",cost))throw new Error("Cost posting failed");
+    if(!sameShop())return closeStockSale();
+    if(sale.gstAmount>0 && !await updateLedgerField("gstCollected",sale.gstAmount))throw new Error("Tax posting failed");
+    sale.ledgerPosted=true;
+  }catch(err){
+    console.warn("Ledger update failed",err);
+    if(sameShop())window.gstEngine.warnLedgerFailure();
+  }
+  if(!sameShop())return closeStockSale();
+  const details=item.name+" — Qty "+state.qty+" × ₹"+state.price+" = ₹"+tax.total.toFixed(2)+" ("+sale.paymentMode+")"+(sale.gstAmount>0?" · "+sale.taxName+" "+sale.gstRate+"% ₹"+sale.gstAmount.toFixed(2):"");
+  try{
+    sale.collectionLogged=Boolean(await window.addCollectionEntry?.("Stock Sale Collection",details,tax.total,sale.paymentMode,"paid-sale:"+sale.id,sale.date));
+  }catch(err){
+    console.warn("Collection update failed",err);
+    if(sameShop())window.gstEngine.warnLedgerFailure();
+  }
+  if(!sameShop())return closeStockSale();
+  // cloud-data-loaded normalizes dates by copying rows. Persist the results
+  // on the current sale, without replacing newer data from other listeners.
+  const current=(window.sales||[]).find(row=>row.id===sale.id);
+  if(current){
+    current.ledgerPosted=sale.ledgerPosted;
+    current.collectionLogged=sale.collectionLogged;
+  }
 }
 window.saveSales?.();renderStock();window.renderSales?.();window.renderCollection?.();window.dispatchEvent(new Event("ledger-updated"));window.renderUniversalBar?.();closeStockSale();
 }catch(err){alert(err.message||"Sale could not be saved.");}
