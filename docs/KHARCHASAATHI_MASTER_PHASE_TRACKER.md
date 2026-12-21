@@ -1,6 +1,19 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
-## 2026-12-21 · Shop languages and guides for 24 languages
+## 2026-12-21 · Bilingual language choices and nine Indian language packs
+
+The last published language release is [#135](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/135) at [a06d182](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/a06d1829781f75f63ca0016e444387eaf0a3ba6e). [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50755947446) and [Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50755945089) succeeded for that release of 24 languages. Phase 00 remains complete. Phase 01 remains in progress.
+
+| Task | Scope on `feat/indian-languages-and-bilingual-picker` | Review and evidence |
+|---|---|---|
+| P05-L10N | Show the native and English names together in each picker and on the home page. Keep the saved codes and existing order. Append Dogri, Konkani, Maithili, Sanskrit and Bodo in Devanagari, Kashmiri and Sindhi in Arabic script, Manipuri in Bengali script and Santali in Ol Chiki. This covers the 22 Indian languages in the original registry, English and 10 other languages. | Local checks passed for the 501 shared keys in each new pack, protected amounts and terms, switching, network retry, saved codes and account isolation. Only the selected pack downloads. |
+| P05-GUIDE | Each of the 33 choices covers the same 15 topics with three steps each. Changing help language leaves the shop preference unchanged. | Local checks passed for 495 topics and the partial payment example. Check phone layouts, picker text, right-to-left navigation, signed amounts and unchanged business records in the isolated Chrome job. |
+
+New translations are AI drafts with internal review. Fluent merchants have yet to verify the wording. Some dynamic prompts, provider messages and exports can still use English. Script coverage depends on device fonts. This work leaves account permissions, financial calculations, data and currency unchanged.
+
+See the [pull request for this branch](https://github.com/kharchasaathi/kharchasaathi.github.io/pulls?q=head%3Afeat%2Findian-languages-and-bilingual-picker) for the latest revision and CI. A main merge publishes hosting automatically. Obtain release approval first. Verify both deployments and both live sites after merge. If needed, revert this isolated UI change through a reviewed PR and retain saved language codes.
+
+### Historical scope of the 24-language release
 
 Phase 00 remains complete. Phase 01 remains in progress. This independent Phase 05 language change builds on the 12-language release in [#134](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/134), merged at [4a894a4](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/4a894a44c180b0bfcdd4264bbbd099dd36180714). The earlier release has separate [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50748232037) and [Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50748230691) evidence.
 

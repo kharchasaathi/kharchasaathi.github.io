@@ -2,7 +2,29 @@
 (function(){
 "use strict";
 const langs=[
-["en","English — English"],["as","অসমীয়া — Assamese"],["bn","বাংলা — Bengali"],["brx","बड़ो — Bodo"],["doi","डोगरी — Dogri"],["gu","ગુજરાતી — Gujarati"],["hi","हिन्दी — Hindi"],["kn","ಕನ್ನಡ — Kannada"],["ks","कॉशुर / كٲشُر — Kashmiri"],["kok","कोंकणी — Konkani"],["mai","मैथिली — Maithili"],["ml","മലയാളം — Malayalam"],["mni","মেইতেইলোল — Manipuri"],["mr","मराठी — Marathi"],["ne","नेपाली — Nepali"],["or","ଓଡ଼ିଆ — Odia"],["pa","ਪੰਜਾਬੀ — Punjabi"],["sa","संस्कृतम् — Sanskrit"],["sat","ᱥᱟᱱᱛᱟᲲᱤ — Santali"],["sd","سنڌي — Sindhi"],["ta","தமிழ் — Tamil"],["te","తెలుగు — Telugu"],["ur","اردو — Urdu"]
+["en","English - English"],
+["as","অসমীয়া - Assamese"],
+["bn","বাংলা - Bengali"],
+["brx","बर’ - Bodo"],
+["doi","डोगरी - Dogri"],
+["gu","ગુજરાતી - Gujarati"],
+["hi","हिन्दी - Hindi"],
+["kn","ಕನ್ನಡ - Kannada"],
+["ks","کٲشُر - Kashmiri"],
+["kok","कोंकणी - Konkani"],
+["mai","मैथिली - Maithili"],
+["ml","മലയാളം - Malayalam"],
+["mni","মৈতৈলোন্ - Manipuri"],
+["mr","मराठी - Marathi"],
+["ne","नेपाली - Nepali"],
+["or","ଓଡ଼ିଆ - Odia"],
+["pa","ਪੰਜਾਬੀ - Punjabi"],
+["sa","संस्कृतम् - Sanskrit"],
+["sat","ᱥᱟᱱᱛᱟᱲᱤ - Santali"],
+["sd","سنڌي - Sindhi"],
+["ta","தமிழ் - Tamil"],
+["te","తెలుగు - Telugu"],
+["ur","اردو - Urdu"]
 ];
 const en={choose:"Choose your language",language:"Language",continue:"Continue",login:"Login",signup:"Sign Up",home:"Home",profile:"Business Profile",ledger:"Ledger",daily:"Daily Ledger",categories:"Categories",stock:"Stock",sales:"Sales",service:"Service",expenses:"Expenses",collection:"Collection",withdraw:"Withdraw",reset:"Reset",opening:"Opening Balance",closing:"Closing Balance",salesProfit:"Sales Profit",serviceProfit:"Service Profit",totalExpenses:"Total Expenses",investment:"Investment",withdrawals:"Withdrawals",gst:"GST Payable",paidSales:"Paid Sales",qty:"Quantity Sold",profit:"Profit / Loss",cost:"Cost",amountPaid:"Amount Paid",jobs:"Completed / Paid Jobs",statement:"DAILY BUSINESS STATEMENT",date:"Date:",summary:"DAY SUMMARY",salesDetails:"SALES DETAILS",serviceDetails:"SERVICE DETAILS",expenseDetails:"EXPENSE DETAILS",withdrawDetails:"WITHDRAWALS",gstDetails:"GST",final:"FINAL DAILY CALCULATION",finalBalance:"FINAL CLOSING COUNTER BALANCE",investmentReturned:"Investment Returned",cash:"CASH / UPI COLLECTIONS",noEntries:"No entries for this date.",khataBook:"Khata Book",customerCreditBook:"Customer Credit Khata Book",customerLedgerDesc:"Maintain customer dues, previous outstanding balances and payment history — even for transactions made outside KharchaSaathi.",addCustomer:"Add Customer",totalOutstanding:"Total Outstanding",customerAccounts:"Customer Accounts",searchCustomer:"Search name / mobile",independentKhataNote:"This is a separate customer ledger, not the Daily Ledger. Add credit given inside or outside this app, enter old / opening balances from previous records, and record Cash / UPI payments. These entries do not create Sales or Stock transactions. Data is saved to your signed-in cloud account."};
 const te={choose:"మీకు నచ్చిన భాష ఎంచుకోండి",language:"భాష",continue:"కొనసాగించు",login:"లాగిన్",signup:"కొత్త ఖాతా",home:"హోమ్",profile:"వ్యాపార వివరాలు",ledger:"లెక్కల పుస్తకం",daily:"రోజువారీ లెక్కలు",categories:"వర్గాలు",stock:"స్టాక్",sales:"అమ్మకాలు",service:"సేవలు",expenses:"ఖర్చులు",collection:"వసూళ్లు",withdraw:"తీసుకున్న మొత్తం",reset:"రీసెట్",opening:"రోజు ప్రారంభ నిల్వ",closing:"Closing Balance",salesProfit:"అమ్మకాల లాభం",serviceProfit:"సేవల లాభం",totalExpenses:"మొత్తం ఖర్చులు",investment:"పెట్టుబడి",withdrawals:"తీసుకున్న డబ్బు",gst:"చెల్లించాల్సిన GST",paidSales:"డబ్బు అందిన అమ్మకాలు",qty:"అమ్మిన వస్తువుల సంఖ్య",profit:"లాభం / నష్టం",cost:"కొనుగోలు ఖర్చు",amountPaid:"అందిన మొత్తం",jobs:"పూర్తయిన సేవా పనులు",statement:"రోజువారీ వ్యాపార లెక్కల నివేదిక",date:"తేదీ:",summary:"ఆ రోజు మొత్తం లెక్క",salesDetails:"అమ్మకాల వివరాలు",serviceDetails:"సేవల వివరాలు",expenseDetails:"ఖర్చుల వివరాలు",withdrawDetails:"తీసుకున్న మొత్తాల వివరాలు",gstDetails:"GST లెక్కలు",final:"చివరి లెక్క",finalBalance:"Closing Balance",investmentReturned:"తిరిగి వచ్చిన పెట్టుబడి",cash:"నగదు / UPI వసూళ్లు",noEntries:"ఈ తేదీకి సంబంధించిన వివరాలు లేవు",khataBook:"ఖాతా బుక్",customerCreditBook:"కస్టమర్ క్రెడిట్ ఖాతా బుక్",customerLedgerDesc:"ఈ యాప్‌లో చేసినవి మాత్రమే కాదు, బయట జరిగిన లావాదేవీల బాకీలు, పాత బాకీలు, చెల్లింపుల చరిత్రను కూడా నమోదు చేయండి.",addCustomer:"కొత్త కస్టమర్",totalOutstanding:"మొత్తం రావాల్సింది",customerAccounts:"కస్టమర్ ఖాతాలు",searchCustomer:"పేరు / మొబైల్‌తో వెతకండి",independentKhataNote:"ఇది Daily Ledgerకు వేరైన కస్టమర్ ఖాతా పుస్తకం. ఈ యాప్‌లో లేదా బయట ఇచ్చిన క్రెడిట్, పాత బాకీలు / ప్రారంభ నిల్వలు, Cash / UPI చెల్లింపులను నమోదు చేయండి. ఇవి Sales లేదా Stock లావాదేవీలుగా నమోదు కావు. డేటా మీ Login చేసిన Cloud Accountలో సేవ్ అవుతుంది."};
@@ -22,29 +44,43 @@ const ur={choose:"اپنی زبان منتخب کریں",language:"زبان",con
 const legacy = {en,te,hi,ta,kn,ml,bn,mr,gu,pa,or,as,ne,ur};
 const {codes: bundled, guides, labels} = window.KSShopCopy;
 const extra = {
-  kn:["ಕನ್ನಡ","ಭಾಷೆ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಆರಿಸಿ."],
-  ml:["മലയാളം","ഭാഷ ലോഡ് ആയില്ല. വീണ്ടും തിരഞ്ഞെടുക്കുക."],
-  mr:["मराठी","भाषा लोड झाली नाही. पुन्हा निवडा."],
-  bn:["বাংলা","ভাষা লোড হয়নি। আবার বাছুন।"],
-  pt:["Português (Brasil)","Não foi possível carregar o idioma. Selecione de novo."],
-  id:["Bahasa Indonesia","Bahasa gagal dimuat. Silakan pilih lagi."],
-  gu:["ગુજરાતી","ભાષા લોડ થઈ નથી. ફરી પસંદ કરો."],
-  pa:["ਪੰਜਾਬੀ","ਭਾਸ਼ਾ ਲੋਡ ਨਹੀਂ ਹੋਈ। ਮੁੜ ਚੁਣੋ।"],
-  or:["ଓଡ଼ିଆ","ଭାଷା ଲୋଡ୍ ହେଲାନି। ପୁଣି ବାଛନ୍ତୁ।"],
-  as:["অসমীয়া","ভাষা লোড নহ’ল। আকৌ বাছক।"],
-  ne:["नेपाली","भाषा लोड भएन। फेरि रोज्नुहोस्।"],
-  ur:["اردو","زبان لوڈ نہیں ہوئی۔ دوبارہ چنیں۔"],
-  ar:["العربية","تعذر تحميل اللغة. اخترها مرة أخرى."],
-  de:["Deutsch","Sprache nicht geladen. Bitte erneut auswählen."],
-  it:["Italiano","Lingua non caricata. Selezionala di nuovo."],
-  tr:["Türkçe","Dil yüklenemedi. Yeniden seçin."],
-  ms:["Bahasa Melayu","Bahasa gagal dimuatkan. Sila pilih lagi."],
-  vi:["Tiếng Việt","Không tải được ngôn ngữ. Hãy chọn lại."]
+  kn:"ಭಾಷೆ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಆರಿಸಿ.",
+  ml:"ഭാഷ ലോഡ് ആയില്ല. വീണ്ടും തിരഞ്ഞെടുക്കുക.",
+  mr:"भाषा लोड झाली नाही. पुन्हा निवडा.",
+  bn:"ভাষা লোড হয়নি। আবার বাছুন।",
+  pt:"Não foi possível carregar o idioma. Selecione de novo.",
+  id:"Bahasa gagal dimuat. Silakan pilih lagi.",
+  gu:"ભાષા લોડ થઈ નથી. ફરી પસંદ કરો.",
+  pa:"ਭਾਸ਼ਾ ਲੋਡ ਨਹੀਂ ਹੋਈ। ਮੁੜ ਚੁਣੋ।",
+  or:"ଭାଷା ଲୋଡ୍ ହେଲାନି। ପୁଣି ବାଛନ୍ତୁ।",
+  as:"ভাষা লোড নহ’ল। আকৌ বাছক।",
+  ne:"भाषा लोड भएन। फेरि रोज्नुहोस्।",
+  ur:"زبان لوڈ نہیں ہوئی۔ دوبارہ چنیں۔",
+  ar:"تعذر تحميل اللغة. اخترها مرة أخرى.",
+  de:"Sprache nicht geladen. Bitte erneut auswählen.",
+  it:"Lingua non caricata. Selezionala di nuovo.",
+  tr:"Dil yüklenemedi. Yeniden seçin.",
+  ms:"Bahasa gagal dimuatkan. Sila pilih lagi.",
+  vi:"Không tải được ngôn ngữ. Hãy chọn lại.",
+  doi:"भाशा लोड नेईं होई। फ्ही चुनो।",
+  kok:"भास लोड जाली ना. परत वेंचात.",
+  mai:"भाषा लोड नहि भेल। फेर चुनू।",
+  sa:"भाषा न प्राप्ता। पुनः चिनुत।",
+  brx:"रावखौ ल'ड खालामनो हायाखै। फिन सायख'।",
+  ks:"زَبان آسہِ نہٕ لوڈ گٔمژ۔ دوبارٕ ژارِو۔",
+  sd:"ٻولي لوڊ نه ٿي. ٻيهر چونڊيو.",
+  mni:"লোন লোড তৌবা ঙমদ্রে। অমুক হন্না খল্লো।",
+  sat:"ᱯᱟᱹᱨᱥᱤ ᱵᱟᱝ ᱞᱚᱰ ᱞᱮᱱᱟ ᱾ ᱫᱚᱦᱲᱟ ᱵᱟᱪᱷᱟᱣ ᱢᱮ ᱾"
 };
+// One list of display names for every picker. Only codes are persisted.
+const registry = new Map([...langs,
+  ["es","Español - Spanish"], ["fr","Français - French"],
+  ["pt","Português (Brasil) - Portuguese"], ["id","Bahasa Indonesia - Indonesian"],
+  ["ar","العربية - Arabic"], ["de","Deutsch - German"], ["it","Italiano - Italian"],
+  ["tr","Türkçe - Turkish"], ["ms","Bahasa Melayu - Malay"], ["vi","Tiếng Việt - Vietnamese"]
+]);
 const codes = [...bundled, ...Object.keys(extra)];
-const names = {en:"English", te:"తెలుగు", hi:"हिन्दी", ta:"தமிழ்", es:"Español", fr:"Français"};
-const languages = codes.map(code => [code, names[code] || extra[code][0]]);
-const registry = new Map([...langs,...languages]);
+const languages = codes.map(code => [code, registry.get(code)]);
 const topics = {
   profile: ["Business Profile"], financialOverview: ["Overview","Financial Overview","Finance"],
   types: ["Categories","Manage Categories"], stock: ["Stock"], sales: ["Sales"],
@@ -129,7 +165,7 @@ function showError(container,code) {
   status.lang=code;
   status.dir=direction(code);
   status.setAttribute("role","alert");
-  status.textContent=extra[code][1];
+  status.textContent=extra[code];
   container.prepend(status);
   setTimeout(()=>status.remove(),8000);
 }
@@ -264,10 +300,6 @@ function selectLanguage(select,code) {
   if(!select.options.length){
     for(const [value,name] of languages) select.add(new Option(name,value));
     select.addEventListener("change",()=>set(select.value));
-  }
-  // Retain saved legacy choices without offering incomplete guides to new users.
-  if(!codes.includes(code) && ![...select.options].some(o=>o.value===code)){
-    select.add(new Option(registry.get(code)+" · Guide in English",code));
   }
   select.value=code;
 }

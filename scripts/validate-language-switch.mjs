@@ -20,7 +20,7 @@ const db={collection:()=>({doc:uid=>({collection:key=>({doc:name=>({
 })})})})};
 const window={auth,db,dispatchEvent(){}};
 function fetch(path,options) {
-  assert.match(path,/^\/js\/locales\/(kn|ml|mr|bn|pt|id|gu|pa|or|as|ne|ur|ar|de|it|tr|ms|vi)\.json$/);
+  assert.match(path,/^\/js\/locales\/(kn|ml|mr|bn|pt|id|gu|pa|or|as|ne|ur|ar|de|it|tr|ms|vi|doi|kok|mai|sa|brx|ks|sd|mni|sat)\.json$/);
   assert.equal(options.mode,"same-origin");
   assert.equal(options.credentials,"omit");
   return new Promise(resolve=>requests.push((mutate=()=>{})=>{
@@ -37,7 +37,13 @@ onReady();
 const lang=window.KSLanguage;
 const login=uid=>onUser(auth.currentUser=uid?{uid}:null);
 assert.equal(lang.get(),"es");
-assert.equal(lang.languages.length,24);
+assert.equal(lang.languages.length,33);
+const names=new Map(lang.languages);
+assert.equal(names.size,33);
+assert.equal(new Set(names.values()).size,33);
+assert.equal(names.get("en"),"English - English");
+assert.equal(names.get("te"),"తెలుగు - Telugu");
+for(const label of names.values()) assert.match(label,/^.+ - [A-Z][a-z ]+$/);
 assert.equal(requests.length,0);
 assert.equal(await lang.prepare("../unknown"),false);
 assert.equal(requests.length,0);
@@ -101,16 +107,22 @@ readPreference("gu");
 await fourth;
 assert.equal(lang.get(),"gu");
 assert.equal(lang.topic("sales")[0],"વેચાણ");
-for (const code of ["ur","ar","ne","te","en"]) {
+for (const code of ["ur","ar","ks","sd","ne","te","en"]) {
   await lang.set(code,false);
-  assert.equal(document.documentElement.dir,["ar","ur"].includes(code)?"rtl":"ltr");
+  assert.equal(document.documentElement.dir,["ar","ur","ks","sd"].includes(code)?"rtl":"ltr");
 }
 await login(null);
 const fifth=login("e");
 readPreference("kok");
 await fifth;
 assert.equal(lang.get(),"kok");
-assert.equal(lang.topic("sales")[0],"Sales");
+assert.equal(lang.topic("sales")[0],"विक्री");
+await login(null);
+const sixth=login("f");
+readPreference("unknown");
+await sixth;
+assert.equal(lang.get(),"en");
+assert.equal(requests.length,0);
 assert.equal(writes.length,2);
-console.log("Checked 9,018 loaded labels, guide isolation, stale responses, account changes, invalid packs, retry and legacy preferences.");
+console.log("Checked 13,527 loaded labels, guide isolation, stale responses, account changes, invalid packs, retry and legacy preferences.");
 
