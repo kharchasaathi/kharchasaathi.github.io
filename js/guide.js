@@ -35,9 +35,10 @@
   const close = get(".guide-close");
   for (const [code, name] of lang.languages) language.add(new Option(name, code));
 
+  let version = 0, shown = "en";
   function render(id) {
     const index = Math.max(0, topics.indexOf(id));
-    const code = language.value;
+    const code = shown;
     const text = key => lang.phrase(key, code);
     dialog.lang = code;
     dialog.dir = "ltr";
@@ -66,7 +67,10 @@
   }
 
   function openGuide(id) {
-    language.value = lang.isReviewed(lang.get()) ? lang.get() : "en";
+    version++;
+    language.removeAttribute("aria-busy");
+    lang.showError(get(".guide-paper"));
+    shown = language.value = lang.isReviewed(lang.get()) ? lang.get() : "en";
     render(id);
     dialog.showModal();
   }
@@ -75,7 +79,18 @@
     if (event.target.closest("#ksSetupGuide")) openGuide("profile");
   });
   close.onclick = () => dialog.close();
-  topic.onchange = language.onchange = () => render(topic.value);
+  topic.onchange = () => render(topic.value);
+  language.onchange = async () => {
+    const serial = ++version, code = language.value;
+    language.setAttribute("aria-busy","true");
+    const ok = await lang.prepare(code);
+    if (serial!==version || !dialog.open) return;
+    language.removeAttribute("aria-busy");
+    if (ok) shown = code;
+    else language.value = shown;
+    lang.showError(get(".guide-paper"), ok ? null : code);
+    render(topic.value);
+  };
   back.onclick = () => render(topics[topic.selectedIndex-1]);
   next.onclick = () => render(topics[topic.selectedIndex+1]);
   dialog.addEventListener("keydown",event => {

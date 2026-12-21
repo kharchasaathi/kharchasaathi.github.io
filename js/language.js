@@ -20,10 +20,19 @@ const ne={choose:"आफ्नो भाषा छान्नुहोस्",l
 const ur={choose:"اپنی زبان منتخب کریں",language:"زبان",continue:"آگے بڑھیں",login:"لاگ اِن",signup:"سائن اَپ",home:"ہوم",profile:"کاروبار کی تفصیلات",ledger:"حساب کتاب",daily:"روزانہ حساب",categories:"اقسام",stock:"اسٹاک",sales:"فروخت",service:"خدمات",expenses:"اخراجات",collection:"وصولی",withdraw:"نکلوائی گئی رقم",opening:"ابتدائی بیلنس",closing:"دن کے آخر کا بیلنس",salesProfit:"فروخت کا منافع",serviceProfit:"خدمات کا منافع",totalExpenses:"کل اخراجات",investment:"سرمایہ کاری",withdrawals:"نکلوائی گئی رقوم",gst:"قابلِ ادائیگی GST",paidSales:"رقم وصول شدہ فروخت",qty:"فروخت شدہ مقدار",profit:"منافع / نقصان",cost:"خرید لاگت",amountPaid:"وصول شدہ رقم",jobs:"مکمل کام",statement:"روزانہ کاروباری حساب",date:"تاریخ:",summary:"دن کا کل حساب",salesDetails:"فروخت کی تفصیل",serviceDetails:"خدمات کی تفصیل",expenseDetails:"اخراجات کی تفصیل",withdrawDetails:"رقم نکالنے کی تفصیل",gstDetails:"GST حساب",final:"حتمی حساب",finalBalance:"دن کے اختتام پر باقی رقم"};
 
 const legacy = {en,te,hi,ta,kn,ml,bn,mr,gu,pa,or,as,ne,ur};
-const registry = new Map([...langs,["es","Español"],["fr","Français"]]);
-const {codes, guides, labels} = window.KSShopCopy;
+const {codes: bundled, guides, labels} = window.KSShopCopy;
+const extra = {
+  kn:["ಕನ್ನಡ","ಭಾಷೆ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಆರಿಸಿ."],
+  ml:["മലയാളം","ഭാഷ ലോഡ് ആയില്ല. വീണ്ടും തിരഞ്ഞെടുക്കുക."],
+  mr:["मराठी","भाषा लोड झाली नाही. पुन्हा निवडा."],
+  bn:["বাংলা","ভাষা লোড হয়নি। আবার বাছুন।"],
+  pt:["Português (Brasil)","Não foi possível carregar o idioma. Selecione de novo."],
+  id:["Bahasa Indonesia","Bahasa gagal dimuat. Silakan pilih lagi."]
+};
+const codes = [...bundled, ...Object.keys(extra)];
 const names = {en:"English", te:"తెలుగు", hi:"हिन्दी", ta:"தமிழ்", es:"Español", fr:"Français"};
-const languages = codes.map(code => [code, names[code]]);
+const languages = codes.map(code => [code, names[code] || extra[code][0]]);
+const registry = new Map([...langs,...languages]);
 const topics = {
   profile: ["Business Profile"], financialOverview: ["Overview","Financial Overview","Finance"],
   types: ["Categories","Manage Categories"], stock: ["Stock"], sales: ["Sales"],
@@ -52,15 +61,68 @@ const aliases = {
   "professional services":"Professional Service","projects / client work":"Project / Client Work",
   "classes / training":"Class / Training", "paid cash sales":"Cash sales","payment (−)":"Payment","credit (+)":"Credit"
 };
-const catalog = new Map(labels.map(row => [row[0].toLowerCase(),row]));
+const catalog = new Map(labels.map(row => [row[0].toLowerCase(),row.slice()]));
 for (const [id, keys] of Object.entries(topics)) {
-  for (const key of keys) catalog.set(key.toLowerCase(), codes.map(code=>guides[code][id][0]));
+  for (const key of keys) catalog.set(key.toLowerCase(), bundled.map(code=>guides[code][id][0]));
 }
 for (const [alias, target] of Object.entries(aliases)) catalog.set(alias,catalog.get(target.toLowerCase()));
+// Only load a selected pack. The guide and the app can share a request but
+// must never share their selection or write an incomplete preference.
+const requests = new Map();
+const hasPack = code => Object.hasOwn(extra,code);
+const hasText = value => typeof value==="string" && !!value.trim() && !value.includes("�");
+async function readPack(code) {
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(), 10000);
+  try {
+    const response = await fetch("/js/locales/"+code+".json", {
+      credentials:"omit", mode:"same-origin", signal:controller.signal
+    });
+    if (!response.ok) return false;
+    const data = await response.json();
+    if (data?.code!==code || !labels.every(([key])=>hasText(data.labels?.[key]))) return false;
+    for (const id of Object.keys(guides.en)) {
+      const row = data.topics?.[id];
+      if (!Array.isArray(row) || row.length!==5 || !row.every(hasText)) return false;
+    }
+    // Alias entries already refer to the original rows. Populate one column
+    // only after the whole pack passes, leaving bundled text untouched.
+    const column = codes.indexOf(code);
+    for (const [key] of labels) catalog.get(key.toLowerCase())[column]=data.labels[key];
+    for (const [id,keys] of Object.entries(topics)) {
+      for (const key of keys) catalog.get(key.toLowerCase())[column]=data.topics[id][0];
+    }
+    guides[code]=data.topics;
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function prepare(code) {
+  if (!codes.includes(code)) return Promise.resolve(false);
+  if (guides[code]) return Promise.resolve(true);
+  if (!hasPack(code)) return Promise.resolve(false);
+  if (!requests.has(code)) requests.set(code,readPack(code).finally(()=>requests.delete(code)));
+  return requests.get(code);
+}
+function showError(container,code) {
+  const notice = container.querySelector(":scope > .ks-language-error");
+  if (notice) notice.remove();
+  if (!hasPack(code)) return;
+  const status=document.createElement("div");
+  status.className="ks-language-error";
+  status.lang=code;
+  status.setAttribute("role","alert");
+  status.textContent=extra[code][1];
+  container.prepend(status);
+  setTimeout(()=>status.remove(),8000);
+}
 const oldKeys = new Map(Object.entries(en).map(([key,value])=>[value.toLowerCase(),key]));
 let active = "en";
 function topic(id,code=active) {
-  return (codes.includes(code) ? guides[code] : guides.en)[id];
+  return (codes.includes(code) && guides[code] ? guides[code] : guides.en)[id];
 }
 function phrase(value, code=active) {
   if (code==="en" || !registry.has(code)) return value;
@@ -165,7 +227,8 @@ function url(path) {
   return link.pathname+link.search+link.hash;
 }
 const publicLinks=new Map();
-let change=0, account=null, explicit=false;
+let change=0, account=null, explicit=false, selection=0;
+let pendingChoice=null;
 const query=new URLSearchParams(location.search).get("lang");
 const initialCode=codes.includes(query) ? query : "en";
 function pref(uid) {
@@ -174,6 +237,10 @@ function pref(uid) {
 async function save(code) {
   const uid=window.auth?.currentUser?.uid;
   if(!uid || !window.db || !registry.has(code)) return false;
+  if (hasPack(code) && !guides[code]) {
+    const current=selection;
+    if (!await prepare(code) || current!==selection || uid!==window.auth?.currentUser?.uid) return false;
+  }
   try{
     await pref(uid).set({language:code,languageUpdatedAt:Date.now()},{merge:true});
     return true;
@@ -190,18 +257,43 @@ function selectLanguage(select,code) {
   }
   select.value=code;
 }
-function set(code,persist=true) {
+async function set(code,persist=true) {
   if(!registry.has(code)) code="en";
-  if(persist){ change++; explicit=true; }
+  const serial=++selection;
+  const uid=window.auth?.currentUser?.uid;
+  if(persist) change++;
+  const selectors=document.querySelectorAll("[data-ks-language-select]");
+  pendingChoice=null;
+  document.body.querySelector(":scope > .ks-language-error")?.remove();
+  if(hasPack(code) && !guides[code]) {
+    const request=prepare(code);
+    if(persist) pendingChoice=request;
+    selectors.forEach(el=>el.setAttribute("aria-busy","true"));
+    const ok=await request;
+    if(serial!==selection) return false;
+    pendingChoice=null;
+    if(!ok) {
+      selectors.forEach(el=>{
+        el.removeAttribute("aria-busy");
+        selectLanguage(el,active);
+      });
+      showError(document.body,code);
+      return false;
+    }
+  }
+  if(persist) explicit=true;
   active=code;
   document.documentElement.lang=code;
   document.documentElement.setAttribute("translate","no");
   document.documentElement.dir=["ur","ks","sd"].includes(code)?"rtl":"ltr";
   for(const [link,path] of publicLinks) link.setAttribute("href",url(path));
   apply();
-  document.querySelectorAll("[data-ks-language-select]").forEach(el=>selectLanguage(el,code));
+  selectors.forEach(el=>{
+    el.removeAttribute("aria-busy");
+    selectLanguage(el,code);
+  });
   window.dispatchEvent(new CustomEvent("ks-language-changed",{detail:{language:code}}));
-  if(persist) return save(code);
+  if(persist && uid===window.auth?.currentUser?.uid) return save(code);
 }
 async function load(user) {
   const uid=user?.uid || null;
@@ -209,12 +301,12 @@ async function load(user) {
   if(account) { explicit=false; set("en",false); }
   account=uid;
   const serial=++change;
-  if(!uid || !window.db || explicit) return;
+  if(!uid || !window.db || explicit || pendingChoice) return;
   try{
     const snap=await pref(uid).get();
     if(serial!==change || window.auth?.currentUser?.uid!==uid || explicit) return;
     const saved=snap.exists && snap.data()?.language;
-    if(saved && registry.has(saved)) set(saved,false);
+    if(saved && registry.has(saved)) await set(saved,false);
   } catch { console.warn("Language preference load failed"); }
 }
 function init() {
@@ -222,6 +314,7 @@ function init() {
     const path=link.getAttribute("href");
     if(/^\/(index|login|signup|reset-password|verify-email|admin)\.html$/.test(path)) publicLinks.set(link,path);
   }
+  document.querySelectorAll("[data-ks-language-select]").forEach(el=>selectLanguage(el,initialCode));
   set(initialCode,false);
   new MutationObserver(records=>{
     for(const record of records){
@@ -236,8 +329,12 @@ function init() {
   else load(window.auth?.currentUser);
 }
 window.KSLanguage={
-  languages,set,get:()=>active,phrase,topic,url,apply,save,
-  saveChoice:()=>explicit ? save(active) : Promise.resolve(false),
+  languages,set,get:()=>active,phrase,topic,url,apply,save,prepare,showError,
+  async saveChoice() {
+    const serial=selection;
+    if (pendingChoice && !await pendingChoice) return false;
+    return serial===selection && explicit ? save(active) : false;
+  },
   isReviewed:code=>codes.includes(code),fallback:"English",
   t:key=>en[key] ? phrase(en[key]) : key
 };
