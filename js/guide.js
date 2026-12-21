@@ -78,6 +78,7 @@
   trigger.onclick = () => openGuide(document.querySelector(".section.active:not([hidden])")?.id || trigger.dataset.topic);
   document.addEventListener("click", event => {
     if (event.target.closest("#ksSetupGuide")) openGuide("profile");
+    if (event.target.closest("#ksTaxHelp")) openGuide("tax");
   });
   close.onclick = () => dialog.close();
   topic.onchange = () => render(topic.value);

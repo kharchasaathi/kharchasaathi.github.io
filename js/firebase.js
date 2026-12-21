@@ -141,6 +141,8 @@ async function cloudLoad(key){
     return snap.exists ? snap.data().value : null;
   }catch(e){
     console.warn("Cloud load failed:",key,e);
+    // A failed tax read must not silently switch a taxable shop to tax-free.
+    if(key==="gstSettings")return false;
     return null;
   }
 }
@@ -255,7 +257,6 @@ async function cloudPullAll(){
   window.creditBookEntries = Array.isArray(creditBookEntries) ? creditBookEntries : [];
   if(unMetrics!==null) window.__unMetrics = unMetrics;
   if(withdrawals!==null) window.__withdrawals = withdrawals;
-  if(gstSettings!==null){ window.__cloudGstSettingsLoaded=true; window.__cloudGstSettings=gstSettings; window.gstSettings=Object.assign({},window.gstSettings||{},gstSettings); }
 
   window.__offsets = Object.assign({
     net:0,sale:0,service:0,stock:0,
@@ -266,6 +267,7 @@ async function cloudPullAll(){
 
   window.__cloudPulled = true;
   window.__cloudReady  = true;
+  window.dispatchEvent(new CustomEvent("gst-settings-loaded",{detail:gstSettings}));
 
   window.dispatchEvent(new Event("cloud-data-loaded"));
 
@@ -299,6 +301,10 @@ AUTH STATE HANDLER
 auth.onAuthStateChanged(async user=>{
 
   const p = currentPath();
+  if(window.__currentUser?.uid!==user?.uid){
+    window.__cloudReady=false;
+    window.dispatchEvent(new CustomEvent("gst-settings-loaded",{detail:null}));
+  }
   window.__currentUser = user || null;
 
   if(user){

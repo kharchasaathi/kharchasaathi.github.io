@@ -50,6 +50,14 @@ function availableWithdrawals(){
 }
 window.getAvailableWithdrawals=availableWithdrawals;
 
+// Read old and new payment categories as one for totals, filters and CSV.
+// Never edit the owner's original records or unrelated notes.
+function withdrawalRows(){
+  return (Array.isArray(window.__withdrawals)?window.__withdrawals:[]).map(item=>
+    item.type==="GST Payment" ?
+      {...item,type:"Tax Payment",note:item.note==="GST paid"?"Tax paid":item.note} : item);
+}
+
 function renderWithdraw(){
   const tbody=document.querySelector("#withdrawTable tbody");
   const L=window.ledgerEngine?.getCurrent?.();
@@ -58,7 +66,7 @@ function renderWithdraw(){
   if(status)status.textContent=!window.__cloudReady?"Waiting for account data":!L?"Ledger not loaded":L.isClosed?"Today's ledger is closed":"Live withdrawal history";
   if(!tbody)return;
 
-  const rows=Array.isArray(window.__withdrawals)?[...window.__withdrawals]:[];
+  const rows=withdrawalRows();
   const today=window.ledgerEngine?.getDateKey?.()||new Date().toLocaleDateString("en-CA");
   if(L){
     const legacy=[
@@ -67,7 +75,7 @@ function renderWithdraw(){
       ["Service Profit",L.serviceProfitWithdraw],
       ["Stock Investment",L.stockWithdrawTotal],
       ["Service Investment",L.serviceWithdrawTotal],
-      ["GST Payment",L.gstPaid]
+      ["Tax Payment",L.gstPaid]
     ];
     legacy.forEach(([category,value])=>{
       const total=Math.max(0,Number(value)||0);
@@ -105,12 +113,13 @@ function renderWithdraw(){
   const safe=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   tbody.innerHTML=filtered.map(item=>{
     const time=item.timestamp?new Date(item.timestamp).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}):"—";
-    return '<tr><td>'+safe(item.date||"-")+'</td><td>'+time+'</td><td>'+safe(item.type||"Withdrawal")+(item.legacy?' <small style="color:#b45309">· legacy</small>':"")+'</td><td class="wd-amount">'+money(item.amount)+'</td><td>'+safe(item.note||"-")+'</td></tr>';
+    return '<tr><td>'+safe(item.date||"-")+'</td><td>'+time+'</td><td>'+safe(item.type==="Tax Payment"?(window.KSLanguage?.phrase(item.type)||item.type):item.type||"Withdrawal")+(item.legacy?' <small style="color:#b45309">· legacy</small>':"")+'</td><td class="wd-amount">'+money(item.amount)+'</td><td>'+safe(item.note==="Tax paid"&&item.type==="Tax Payment"?(window.KSLanguage?.phrase(item.note)||item.note):item.note||"-")+'</td></tr>';
   }).join("");
 }
 window.renderWithdraw=renderWithdraw;
 window.addEventListener("cloud-data-loaded",renderWithdraw);
 window.addEventListener("ledger-ready",renderWithdraw);
+window.addEventListener("ks-language-changed",renderWithdraw);
 window.addEventListener("ledger-updated",renderWithdraw);
 
 
@@ -357,13 +366,14 @@ const amountPaise = Math.round(amount * 100);
 
 if(amountPaise > availablePaise){
   alert(
-    "GST payment limit exceeded.\n\n" +
-    "Available GST: ₹" + (availablePaise / 100).toFixed(2)
+    "Tax payment limit exceeded.\n\n" +
+    "Available tax: ₹" + (availablePaise / 100).toFixed(2)
   );
   return false;
 }
 
-if(await updateLedgerField("gstPaid", amountPaise / 100)){ saveWithdrawalRecord("GST Payment",amountPaise/100,"GST paid"); return true; }
+// Keep the stored payment type readable by earlier clients during rollout.
+if(await updateLedgerField("gstPaid", amountPaise / 100)){ saveWithdrawalRecord("GST Payment",amountPaise/100,"Tax paid"); return true; }
 return false;
 
 }
@@ -429,11 +439,11 @@ document.addEventListener("input",event=>{
   if(event.target.id==="wdHistorySearch")renderWithdraw();
 });
 document.getElementById("wdExportBtn")?.addEventListener("click",()=>{
-  const rows=Array.isArray(window.__withdrawals)?[...window.__withdrawals]:[];
+  const rows=withdrawalRows();
   const today=window.ledgerEngine?.getDateKey?.()||new Date().toLocaleDateString("en-CA");
   const L=window.ledgerEngine?.getCurrent?.();
   if(L){
-    [["Opening Balance",L.openingWithdraw],["Sales Profit",L.salesProfitWithdraw],["Service Profit",L.serviceProfitWithdraw],["Stock Investment",L.stockWithdrawTotal],["Service Investment",L.serviceWithdrawTotal],["GST Payment",L.gstPaid]].forEach(([type,total])=>{
+    [["Opening Balance",L.openingWithdraw],["Sales Profit",L.salesProfitWithdraw],["Service Profit",L.serviceProfitWithdraw],["Stock Investment",L.stockWithdrawTotal],["Service Investment",L.serviceWithdrawTotal],["Tax Payment",L.gstPaid]].forEach(([type,total])=>{
       const recorded=rows.filter(item=>item.date===today&&item.type===type).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
       const remainder=Math.round((Math.max(0,Number(total)||0)-recorded)*100)/100;
       if(remainder>0.009)rows.push({date:today,type,amount:remainder,note:"Earlier ledger total (history detail unavailable)",legacy:true});

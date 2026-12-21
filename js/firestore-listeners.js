@@ -205,7 +205,11 @@ function attachListeners(){
 
         // Ignore queued snapshot callbacks while a reset is replacing all business data.
         if(window.__cloudResetInProgress) return;
-        if(!snap.exists) return;
+        if(auth.currentUser?.uid!==uid)return;
+        if(!snap.exists){
+          if(docName==="gstSettings"&&!snap.metadata?.fromCache)handler(null);
+          return;
+        }
 
         /* FIX #2 SAFE SNAPSHOT */
         const data = snap.data() || {};
@@ -305,11 +309,7 @@ listen("collections",v=>{
 
 /* ================= GST SETTINGS ================= */
 listen("gstSettings",v=>{
-  window.__cloudGstSettingsLoaded=true;
-  window.__cloudGstSettings=v||{};
-  window.gstSettings=Object.assign({},window.gstSettings||{},v||{});
-  window.dispatchEvent(new CustomEvent("gst-settings-loaded",{detail:window.gstSettings}));
-  console.log("🔄 GST settings synced");
+  window.dispatchEvent(new CustomEvent("gst-settings-loaded",{detail:v}));
 });
 
 

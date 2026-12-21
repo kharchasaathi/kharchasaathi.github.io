@@ -298,18 +298,18 @@ pass("Expense ledger verified");
 
 
 /* ===========================================================
-   GST SANITY CHECK
+   Tax SANITY CHECK
 =========================================================== */
 
 if(num(L.gstCollected) < 0 || num(L.gstPaid) < 0){
 
-fail("GST negative value detected",{
+fail("Tax negative value detected",{
 gstCollected:L.gstCollected,
 gstPaid:L.gstPaid
 });
 
 }else{
-pass("GST sanity check passed");
+pass("Tax sanity check passed");
 }
 
 

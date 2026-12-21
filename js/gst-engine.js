@@ -1,39 +1,95 @@
-/* ===========================================================
-   GST ENGINE v2 — OPTIONAL PRODUCT TAX CALCULATION
-   Settings are user-scoped in users/{uid}/data/gstSettings.
-   GST is OFF by default. Existing sales are never recalculated.
-=========================================================== */
+/* Optional sales tax. Keep the existing UID-scoped gstSettings document,
+   product fields and ledger keys so earlier transactions remain readable. */
 (function(){
 "use strict";
 if(window.__gstEngineLoaded)return;
 window.__gstEngineLoaded=true;
 
-const DEFAULTS={
-  enabled:false,
-  registrationType:"regular",
-  defaultRate:0,
-  customRate:18,
-  priceMode:"inclusive",
-  supplyType:"intra",
-  gstin:"",
-  businessState:"Andhra Pradesh"
-};
 const $=id=>document.getElementById(id);
-const safeRate=v=>Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=100?Number(v):0;
-
+const text=key=>window.KSLanguage?.phrase(key)||key;
+const DEFAULTS={
+  enabled:false, taxName:"", defaultRate:0, priceMode:"inclusive",
+  registrationType:"regular", supplyType:"single", gstin:"", businessState:""
+};
+const supplyTypes=["single","intra","inter"];
+const invalidRate=()=>new RangeError(text("Enter a valid tax rate."));
+function rateUnits(raw){
+  if(!["string","number"].includes(typeof raw))throw invalidRate();
+  // Accept a decimal comma and local decimal digits. Never parse a partial
+  // rate or treat an invalid value as an exemption.
+  const input=String(raw).trim().replace(/[٫,]/g,".").replace(/\p{Nd}/gu,digit=>{
+    const point=digit.codePointAt(0);
+    let start=point;
+    while(/\p{Nd}/u.test(String.fromCodePoint(start-1)))start--;
+    return String((point-start)%10);
+  });
+  if(!/^(?:\d{1,6}(?:\.\d{1,6})?|\.\d{1,6})$/.test(input))throw invalidRate();
+  const [whole,part=""]=input.split(".");
+  return BigInt(whole+part.padEnd(6,"0"));
+}
+function parseRate(raw){return Number(rateUnits(raw))/1e6;}
 function normalize(value){
   const s={...DEFAULTS,...(value||{})};
-  s.enabled=!!s.enabled;
-  s.registrationType=["regular","composition"].includes(s.registrationType)?s.registrationType:"regular";
-  s.defaultRate=safeRate(s.defaultRate);
-  s.customRate=safeRate(s.customRate);
+  s.enabled=s.enabled===true;
+  s.registrationType=s.registrationType==="composition"?"composition":"regular";
+  s.defaultRate=parseRate(s.defaultRate??0);
+  s.customRate=s.defaultRate;
   s.priceMode=s.priceMode==="exclusive"?"exclusive":"inclusive";
-  s.supplyType=s.supplyType==="inter"?"inter":"intra";
-  if(s.registrationType==="composition")s.supplyType="intra";
-  s.gstin=String(s.gstin||"").trim().toUpperCase();
-  s.businessState=String(s.businessState||"Andhra Pradesh");
+  if(!supplyTypes.includes(s.supplyType))s.supplyType="single";
+  s.taxName=String(s.taxName||"").trim().slice(0,40);
+  s.gstin=String(s.gstin||"").trim();
+  s.businessState=String(s.businessState||"").trim();
   return s;
 }
+function active(s=window.gstSettings){return s.enabled && s.registrationType==="regular";}
+function amountUnits(amount){
+  const cents=Math.round(amount*100);
+  if(!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(cents)||cents>999999999999999||
+     Math.abs(cents-amount*100)>Math.min(.01,Math.max(1e-7,cents*Number.EPSILON*2)))
+    throw new RangeError(text("Enter a valid selling price."));
+  return BigInt(cents);
+}
+// Use the integer half-up approach from the Phase 08 preview (#129).
+// Round tax once per line. Derive the net and the second part by subtraction.
+function calculateSale(amount,rate,supplyType,category){
+  const s=window.gstSettings;
+  if(!settingsReady())throw new Error(text("Waiting for account data"));
+  const price=amountUnits(amount);
+  const weight=active(s)&&(!category||category==="taxable")?rateUnits(rate):0n;
+  const included=s.priceMode==="inclusive";
+  const divisor=100000000n+(included?weight:0n);
+  const tax=(price*weight+divisor/2n)/divisor;
+  const total=included?price:price+tax;
+  if(total>999999999999999n)throw new RangeError(text("Enter a valid selling price."));
+  const split=supplyTypes.includes(supplyType)?supplyType:s.supplyType;
+  const first=split==="intra"?(tax+1n)/2n:0n;
+  return {
+    taxableValue:Number(total-tax)/100, gstAmount:Number(tax)/100, total:Number(total)/100,
+    cgst:Number(first)/100, sgst:split==="intra"?Number(tax-first)/100:0,
+    igst:split==="inter"?Number(tax)/100:0, rate:Number(weight)/1e6,
+    priceMode:s.priceMode,supplyType:split,taxName:s.taxName||"Tax",
+    taxId:s.gstin||window.ksBusinessProfile?.gstin||""
+  };
+}
+// Reject a fractional minor unit even if multiplying by the quantity would hide it.
+function lineAmount(price,qty){
+  if(!Number.isSafeInteger(qty)||qty<1)throw new RangeError(text("Enter a valid quantity."));
+  return Number(amountUnits(price)*BigInt(qty))/100;
+}
+function rateForProduct(product){
+  if(!active() || (product?.gstCategory && product.gstCategory!=="taxable"))return 0;
+  const value=product?.gstRate;
+  return value==null||value==="" ? window.gstSettings.defaultRate : parseRate(value);
+}
+function taxLabel(tax){return tax.taxName && tax.taxName!=="Tax"?tax.taxName:text("Tax");}
+function preview(tax) {
+  return text("Before tax")+" ₹"+tax.taxableValue.toFixed(2)+"  ·  "+
+    taxLabel(tax)+" "+tax.rate+"% ₹"+tax.gstAmount.toFixed(2)+"  ·  "+
+    text("Customer total")+" ₹"+tax.total.toFixed(2);
+}
+
+let loadError=false;
+const settingsReady=()=>!loadError&&window.__cloudReady!==false;
 window.gstSettings=normalize(window.gstSettings);
 function saveSettings(){
   window.gstSettings=normalize(window.gstSettings);
@@ -41,97 +97,82 @@ function saveSettings(){
   renderSettings();
   window.dispatchEvent(new Event("gst-settings-updated"));
 }
-function loadSettings(){
-  renderSettings();
+function showExample(){
+  const output=$("taxExample");
+  if(!output)return;
+  try{
+    const result=calculateSale(100,$("gstDefaultRate").value);
+    result.taxName=$("taxName").value.trim();
+    output.textContent="₹100 → "+preview(result);
+    $("gstDefaultRate").removeAttribute("aria-invalid");
+  }catch(e){
+    output.textContent=e.message;
+    $("gstDefaultRate").setAttribute("aria-invalid","true");
+  }
+}
+function renderTaxLabels(){
+  document.documentElement?.style?.setProperty("--ks-tax-label",JSON.stringify(text("Tax")));
 }
 function renderSettings(){
+  renderTaxLabels();
   const s=window.gstSettings;
   const enabled=$("gstEnabled");
-  if(enabled)enabled.checked=s.enabled;
+  if(!enabled)return;
+  enabled.checked=s.enabled;
   const toggle=$("gstToggleButton");
   if(toggle){
     const label=toggle.querySelector(".gst-toggle-label");
     if(label)label.textContent=s.enabled?"ON":"OFF";
-    toggle.classList.toggle("is-on",!!s.enabled);
+    toggle.disabled=!settingsReady();
+    toggle.classList.toggle("is-on",s.enabled);
     toggle.classList.toggle("is-off",!s.enabled);
-    toggle.setAttribute("aria-pressed",String(!!s.enabled));
-    toggle.setAttribute("aria-label",s.enabled?"Turn GST off":"Turn GST on");
+    toggle.setAttribute("aria-pressed",String(s.enabled));
+    toggle.setAttribute("aria-label",text(s.enabled?"Turn tax off":"Turn tax on"));
   }
-  const fields=$("gstConfigFields");
-  if(fields)fields.hidden=!s.enabled;
-  const reg=$("gstRegistrationType");if(reg)reg.value=s.registrationType;
-  const rate=$("gstDefaultRate");if(rate)rate.value=[0,0.25,3,5,12,18,28,40].includes(s.defaultRate)?String(s.defaultRate):"custom";
-  const custom=$("gstCustomRate");if(custom){custom.value=s.customRate;custom.hidden=rate?.value!=="custom";}
-  const customWrap=$("gstCustomRateWrap");if(customWrap)customWrap.hidden=rate?.value!=="custom"||s.registrationType==="composition";
-  const mode=$("gstPriceMode");if(mode)mode.value=s.priceMode;
-  const supply=$("gstSupplyType");if(supply){supply.value=s.supplyType;supply.disabled=s.registrationType==="composition";}
-  const gstin=$("gstin");if(gstin)gstin.value=s.gstin;
-  const state=$("gstBusinessState");if(state)state.value=s.businessState;
-  const compNote=$("gstCompositionNote");if(compNote)compNote.hidden=s.registrationType!=="composition";
-  const rateBlock=$("gstRateBlock");if(rateBlock)rateBlock.hidden=s.registrationType==="composition";
-  document.querySelectorAll("[data-gst-field]").forEach(el=>{el.hidden=!s.enabled||s.registrationType==="composition";});
+  $("gstConfigFields").hidden=!s.enabled;
+  $("gstRegistrationType").value=s.registrationType;
+  $("gstDefaultRate").value=s.defaultRate;
+  $("taxName").value=s.taxName;
+  $("gstPriceMode").value=s.priceMode;
+  $("gstSupplyType").value=s.supplyType;
+  $("gstin").value=s.gstin;
+  $("gstBusinessState").value=s.businessState;
+  $("gstRateBlock").hidden=!active();
+  $("gstCompositionNote").hidden=s.registrationType!=="composition";
+  $("taxSettingsError").hidden=!loadError;
+  document.querySelectorAll("[data-gst-field]").forEach(el=>{el.hidden=!active();});
+  if(active())showExample();
 }
 function bindSettings(){
   if(!$("gstEnabled")||$("gstEnabled").dataset.bound)return;
   $("gstEnabled").dataset.bound="1";
   $("gstEnabled").addEventListener("change",e=>{window.gstSettings.enabled=e.target.checked;saveSettings();});
-  $("gstToggleButton")?.addEventListener("click",()=>{
-    const input=$("gstEnabled");
-    if(!input)return;
-    // Update the single source of truth directly; do not depend on a synthetic
-    // checkbox event to repaint the switch after repeated mobile taps.
+  $("gstToggleButton").addEventListener("click",()=>{
     const nextEnabled=!window.gstSettings.enabled;
-    input.checked=nextEnabled;
     window.gstSettings.enabled=nextEnabled;
     saveSettings();
   });
-  ["gstRegistrationType","gstDefaultRate","gstCustomRate","gstPriceMode","gstSupplyType","gstin","gstBusinessState"].forEach(id=>{
-    $(id)?.addEventListener("change",()=>{
-      const s={...window.gstSettings};
-      s.registrationType=$("gstRegistrationType")?.value||"regular";
-      const selected=$("gstDefaultRate")?.value||"18";
-      s.defaultRate=selected==="custom"?safeRate($("gstCustomRate")?.value):safeRate(selected);
-      s.customRate=safeRate($("gstCustomRate")?.value);
-      s.priceMode=$("gstPriceMode")?.value||"inclusive";
-      s.supplyType=s.registrationType==="composition"?"intra":($("gstSupplyType")?.value||"intra");
-      s.gstin=$("gstin")?.value||"";
-      s.businessState=$("gstBusinessState")?.value||"Andhra Pradesh";
-      window.gstSettings=s;saveSettings();
+  $("gstDefaultRate").addEventListener("input",showExample);
+  $("taxName").addEventListener("input",showExample);
+  const fields={gstDefaultRate:"defaultRate",taxName:"taxName",gstPriceMode:"priceMode",
+    gstRegistrationType:"registrationType",gstSupplyType:"supplyType",gstin:"gstin",gstBusinessState:"businessState"};
+  for(const [id,key] of Object.entries(fields)){
+    $(id).addEventListener("change",()=>{
+      const input=$(id);
+      let next;
+      try{ next=normalize({...window.gstSettings,[key]:input.value}); }
+      catch(e){renderSettings();alert(e.message);return;}
+      window.gstSettings=next;
+      saveSettings();
     });
-  });
-  $("gstDefaultRate")?.addEventListener("change",renderSettings);
-}
-function calculateSale(amount,rate,supplyType,category){
-  const s=window.gstSettings;
-  amount=Math.max(0,Number(amount)||0);
-  rate=safeRate(rate);
-  if(category&&category!=="taxable")rate=0;
-  if(!s.enabled||s.registrationType==="composition"||rate===0){
-    return {taxableValue:amount,gstAmount:0,cgst:0,sgst:0,igst:0,total:amount,rate:0,priceMode:s.priceMode,supplyType:supplyType||s.supplyType};
   }
-  const tax=s.priceMode==="inclusive"?amount-(amount/(1+rate/100)):amount*rate/100;
-  const taxable=s.priceMode==="inclusive"?amount-tax:amount;
-  const roundedTax=Math.round((tax+Number.EPSILON)*100)/100;
-  const roundedTaxable=Math.round((taxable+Number.EPSILON)*100)/100;
-  const inter=(supplyType||s.supplyType)==="inter";
-  const cgst=inter?0:Math.round(roundedTax/2*100)/100;
-  const sgst=inter?0:Math.round((roundedTax-cgst)*100)/100;
-  const igst=inter?roundedTax:0;
-  const total=s.priceMode==="inclusive"?amount:Math.round((taxable+roundedTax+Number.EPSILON)*100)/100;
-  return {taxableValue:roundedTaxable,gstAmount:roundedTax,cgst,sgst,igst,total,rate,priceMode:s.priceMode,supplyType:inter?"inter":"intra"};
-}
-function rateForProduct(product){
-  const s=window.gstSettings;
-  if(!s.enabled||s.registrationType==="composition")return 0;
-  return product&&product.gstRate!==undefined&&product.gstRate!==null&&product.gstRate!==""?safeRate(product.gstRate):s.defaultRate;
 }
 async function payGST(amount){
   if(!window.withdrawEngine?.withdrawGST){
-    alert("GST payment module is not ready. Please refresh and try again.");
+    alert("Tax payment module is not ready. Please refresh and try again.");
     return false;
   }
-  await window.withdrawEngine.withdrawGST(amount);
-  return true;
+  return window.withdrawEngine.withdrawGST(amount);
 }
 async function promptGST(){
   const L=window.ledgerEngine?.getCurrent?.();
@@ -141,14 +182,14 @@ async function promptGST(){
   const paidPaise=Math.max(0,Math.round((Number(L.gstPaid)||0)*100));
   const availablePaise=Math.max(0,collectedPaise-paidPaise);
   if(availablePaise<=0){
-    alert("No unpaid GST balance is available.\n\nGST Collected: ₹"+(collectedPaise/100).toFixed(2)+"\nGST Paid: ₹"+(paidPaise/100).toFixed(2));
+    alert("No unpaid tax balance is available.\n\nTax Collected: ₹"+(collectedPaise/100).toFixed(2)+"\nTax Paid: ₹"+(paidPaise/100).toFixed(2));
     return;
   }
-  const amount=prompt("Enter GST payment amount\nUnpaid GST: ₹"+(availablePaise/100).toFixed(2));
+  const amount=prompt("Enter Tax payment amount\nUnpaid tax: ₹"+(availablePaise/100).toFixed(2));
   if(amount===null||String(amount).trim()==="")return;
   const value=Number(amount);
   if(!Number.isFinite(value)||value<=0){
-    alert("Enter a valid GST payment amount.");
+    alert("Enter a valid Tax payment amount.");
     return;
   }
   const amountPaise=Math.round(value*100);
@@ -157,7 +198,7 @@ async function promptGST(){
     return;
   }
   if(amountPaise>availablePaise){
-    alert("GST payment limit exceeded.\n\nAvailable unpaid GST: ₹"+(availablePaise/100).toFixed(2));
+    alert("Tax payment limit exceeded.\n\nAvailable unpaid tax: ₹"+(availablePaise/100).toFixed(2));
     return;
   }
   await payGST(amountPaise/100);
@@ -168,13 +209,23 @@ window.gstEngine={
   getSettings:()=>({...window.gstSettings}),
   setSettings:value=>{window.gstSettings=normalize(value);saveSettings();},
   calculateSale,
-  rateForProduct,
+  rateForProduct, parseRate, lineAmount, preview, taxLabel, active, settingsReady,
   renderSettings
 };
-window.addEventListener("cloud-data-loaded",()=>{
-  if(window.__cloudReady&&window.__cloudGstSettingsLoaded){window.gstSettings=normalize(window.__cloudGstSettings);renderSettings();}
+
+// Only an account settings snapshot may replace the current configuration.
+// Stock and Sales also emit cloud-data-loaded while a local save is pending.
+window.addEventListener("gst-settings-loaded",event=>{
+  loadError=event.detail===false;
+  try { window.gstSettings=normalize(event.detail); }
+  catch { window.gstSettings=normalize();loadError=true; }
+  renderSettings();
 });
-window.addEventListener("load",()=>{loadSettings();bindSettings();});
-window.addEventListener("gst-settings-loaded",e=>{window.gstSettings=normalize(e.detail||{});renderSettings();});
-console.log("GST Engine v2 ready");
+window.addEventListener("ks-language-changed",()=>{
+  renderTaxLabels();
+  const toggle=$("gstToggleButton");
+  if(toggle)toggle.setAttribute("aria-label",text(window.gstSettings.enabled?"Turn tax off":"Turn tax on"));
+  if(active()&&$("gstDefaultRate"))showExample();
+});
+window.addEventListener("load",()=>{renderSettings();bindSettings();});
 })();

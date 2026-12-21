@@ -265,9 +265,9 @@ function generateDailyLedgerReport(){
   report+=`Total Expenses: ${num(L.expensesTotal)}\n\n`;
 
 
-  /* GST */
+  /* Tax */
 
-  report+="GST\n";
+  report+="Tax\n";
   report+=`Collected: ${num(L.gstCollected)}\n`;
   report+=`Paid: ${num(L.gstPaid)}\n\n`;
 
@@ -290,7 +290,7 @@ function generateDailyLedgerReport(){
   report+=`Opening Balance: ${num(L.openingBalance)}\n`;
   report+=`Sales Collection: ${num(L.salesTotal)}\n`;
   report+=`Service Collection: ${num(L.serviceCollection)}\n`;
-  report+=`GST Collected: ${num(L.gstCollected)}\n`;
+  report+=`Tax Collected: ${num(L.gstCollected)}\n`;
   report+=`Stock Investment Return: ${num(L.salesInvestmentReturn)}\n`;
   report+=`Service Investment Return: ${num(L.serviceInvestmentReturn)}\n\n`;
 
@@ -298,7 +298,7 @@ function generateDailyLedgerReport(){
   report+=`Service Investment: -${num(L.serviceInvestment)}\n`;
   report+=`Expenses: -${num(L.expensesTotal)}\n`;
   report+=`Withdraw: -${num(L.withdrawalsTotal)}\n`;
-  report+=`GST Paid: -${num(L.gstPaid)}\n\n`;
+  report+=`Tax Paid: -${num(L.gstPaid)}\n\n`;
 
   report+="--------------------------------\n";
   report+=`COUNTER BALANCE: ${num(L.closingBalance)}\n\n`;

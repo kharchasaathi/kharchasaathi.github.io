@@ -745,13 +745,13 @@ if(data.plan === "free_trial"){
       </button>
     </div>
 
-    <!-- GST COLLECTED -->
+    <!-- TAX COLLECTED -->
     <div class="ub-card income">
-      <div class="ub-title">GST Collected</div>
+      <div class="ub-title">Tax Collected</div>
       <div class="ub-amount" id="ubGST">+₹0</div>
       <button class="small-btn ub-btn"
       data-withdraw="gst-collected">
-      Pay GST
+      Pay Tax
       </button>
     </div>
 
@@ -794,7 +794,7 @@ if(data.plan === "free_trial"){
     </div>
 
     <div class="ub-card expense">
-      <div class="ub-title">GST Paid</div>
+      <div class="ub-title">Tax Paid</div>
       <div class="ub-amount" id="ubGSTPaid">-₹0</div>
     </div>
 
@@ -914,52 +914,51 @@ if(data.plan === "free_trial"){
 
   <h3 class="module-title"><svg viewBox="0 0 24 24" class="ks-symbol" aria-hidden="true"><path d="M12 2 2 7v10l10 5 10-5V7z M2 7l10 5 10-5M12 12v10M7 4.5l10 5v4"/></svg><span>Current Stock</span></h3>
 
-  <div class="card" id="gstSettingsPanel" style="margin:10px 0;padding:12px;border:1px solid var(--ks-border-soft);">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-      <div><b>🧾 GST</b><div style="font-size:12px;color:var(--ks-text-soft);margin-top:3px;">Optional tax calculation for stock sales</div></div>
-      <div style="display:flex;align-items:center;gap:10px;font-weight:700;">
-        <span>GST Status</span>
+  <div class="card" id="gstSettingsPanel">
+    <div class="tax-head">
+      <div><b>Tax</b><button id="ksTaxHelp" class="tax-help" type="button">User guide</button></div>
+      <div>
         <input id="gstEnabled" type="checkbox" hidden aria-hidden="true" tabindex="-1">
-        <button id="gstToggleButton" class="gst-toggle-btn is-off" type="button" aria-label="Turn GST on" aria-pressed="false"><span class="gst-toggle-label">OFF</span><span class="gst-toggle-thumb" aria-hidden="true"></span></button>
+        <button id="gstToggleButton" class="gst-toggle-btn is-off" type="button" aria-label="Turn tax on" aria-pressed="false" disabled><span class="gst-toggle-label">OFF</span><span class="gst-toggle-thumb" aria-hidden="true"></span></button>
       </div>
     </div>
-    <div id="gstConfigFields" hidden style="margin-top:12px;border-top:1px solid var(--ks-border-soft);padding-top:12px;">
-      <div class="row-inline" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <label style="min-width:180px;flex:1;font-size:13px;">Registration type
-          <select id="gstRegistrationType" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
-            <option value="regular">Regular GST</option>
-            <option value="composition">Composition Scheme</option>
-          </select>
-        </label>
-        <label id="gstRateBlock" style="min-width:130px;flex:1;font-size:13px;">Default GST rate
-          <select id="gstDefaultRate" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
-            <option value="0" selected>0%</option><option value="0.25">0.25%</option><option value="3">3%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option><option value="40">40%</option><option value="custom">Custom %</option>
-          </select>
-        </label>
-        <label id="gstCustomRateWrap" style="min-width:110px;flex:1;font-size:13px;">Custom rate %
-          <input id="gstCustomRate" type="number" min="0" max="100" step="0.01" placeholder="Enter %" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
-        </label>
-        <label style="min-width:180px;flex:1;font-size:13px;">Price entered is
-          <select id="gstPriceMode" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
-            <option value="inclusive">GST included in selling price</option>
-            <option value="exclusive">GST extra on selling price</option>
-          </select>
-        </label>
-        <label style="min-width:160px;flex:1;font-size:13px;">Supply type
-          <select id="gstSupplyType" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
-            <option value="intra">Within State (CGST + SGST)</option>
-            <option value="inter">Other State (IGST)</option>
-          </select>
-        </label>
-        <label style="min-width:180px;flex:1;font-size:13px;">GSTIN (optional)
-          <input id="gstin" type="text" maxlength="15" placeholder="15-character GSTIN" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
-        </label>
-        <label style="min-width:180px;flex:1;font-size:13px;">Business State
-          <input id="gstBusinessState" type="text" value="Andhra Pradesh" style="display:block;width:100%;margin-top:5px;padding:9px;border:1px solid var(--ks-border-soft);border-radius:9px;background:var(--ks-bg-card);color:var(--ks-text-main);">
-        </label>
+    <p id="taxSettingsError" role="alert" hidden>Tax settings unavailable. Reload before selling.</p>
+    <div id="gstConfigFields" hidden>
+      <div id="gstRateBlock">
+        <div class="tax-grid">
+          <label>Tax name<input id="taxName" maxlength="40" placeholder="Tax" dir="auto"></label>
+          <label>Default tax rate (%)<input id="gstDefaultRate" inputmode="decimal" dir="ltr" required placeholder="8.875" aria-describedby="taxExample"></label>
+          <label>Price entered is
+            <select id="gstPriceMode">
+              <option value="inclusive">Tax included in selling price</option>
+              <option value="exclusive">Tax extra on selling price</option>
+            </select>
+          </label>
+        </div>
+        <output id="taxExample" aria-live="polite" for="gstDefaultRate gstPriceMode taxName"></output>
+        <p>Leave the product rate blank to use the default. Enter 0 for no tax.</p>
       </div>
-      <p id="gstCompositionNote" hidden style="margin:10px 0 0;padding:9px;border-radius:8px;background:#fff7ed;color:#9a3412;font-size:12px;">Composition Scheme selected: this app will not add GST separately to customer bills. Composition tax and eligibility must be handled as per your GST registration.</p>
-      <p style="margin:10px 0 0;color:var(--ks-text-soft);font-size:12px;">GST settings are saved to your account. When GST is ON, products without their own GST rate use the default rate above. Product HSN and tax category can be set while adding stock. Check the applicable rate/HSN with your tax adviser before billing.</p>
+      <p id="gstCompositionNote" hidden>No tax on bills</p>
+      <details id="taxDetails">
+        <summary>Tax details</summary>
+        <div class="tax-grid">
+          <label>Registration type
+            <select id="gstRegistrationType">
+              <option value="regular">Charge tax</option>
+              <option value="composition">No tax on bills</option>
+            </select>
+          </label>
+          <label data-gst-field>Tax breakdown
+            <select id="gstSupplyType">
+              <option value="single">Single tax</option>
+              <option value="intra">Two equal parts</option>
+              <option value="inter">Other region</option>
+            </select>
+          </label>
+          <label>Tax ID (optional)<input id="gstin" maxlength="64" dir="auto"></label>
+          <label>Business State<input id="gstBusinessState" maxlength="80" dir="auto"></label>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -996,16 +995,16 @@ if(data.plan === "free_trial"){
 
     <input id="pcost" type="number" placeholder="Cost ₹"
       style="width:100px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
-    <input id="gstProductRate" data-gst-field type="number" min="0" max="100" step="0.01" placeholder="GST % (optional)" title="Leave blank to use default GST rate" hidden
+    <input id="gstProductRate" data-gst-field inputmode="decimal" dir="ltr" placeholder="Tax % (optional)" aria-label="Tax % (optional)" title="Leave the product rate blank to use the default. Enter 0 for no tax." hidden
       style="width:115px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
-    <input id="gstProductHsn" data-gst-field type="text" maxlength="8" placeholder="HSN code (optional)" hidden
+    <input id="gstProductHsn" data-gst-field type="text" maxlength="32" placeholder="Product code (optional)" aria-label="Product code (optional)" hidden
       style="width:130px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
-    <select id="gstProductCategory" data-gst-field hidden aria-label="GST product category" title="Tax category" style="width:150px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
+    <select id="gstProductCategory" data-gst-field hidden aria-label="Tax category" title="Tax category" style="width:150px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
       <option value="taxable">Taxable supply</option>
       <option value="zero-rated">Zero-rated supply</option>
       <option value="nil-rated">Nil-rated</option>
       <option value="exempt">Exempt</option>
-      <option value="non-gst">Non-GST</option>
+      <option value="non-gst">Out of scope</option>
     </select>
 
     <button id="addStockBtn" class="small-btn">Add stock</button>
@@ -1110,7 +1109,7 @@ if(data.plan === "free_trial"){
         <th>Qty</th>
         <th>Price</th>
         <th>Total</th>
-        <th>GST</th>
+        <th>Tax</th>
         <th>Profit</th>
         <th>Status</th>
         <th>Bill</th>
@@ -1517,7 +1516,7 @@ if(data.plan === "free_trial"){
     <div class="wd-filter-panel">
       <div class="wd-filters">
         <div class="wd-field"><label for="wdHistoryPeriod">Date range</label><select id="wdHistoryPeriod"><option value="all">All dates</option><option value="today">Today</option><option value="7days">Last 7 days</option><option value="month">This month</option></select></div>
-        <div class="wd-field"><label for="wdHistoryType">Category</label><select id="wdHistoryType"><option value="all">All categories</option><option>Opening Balance</option><option>Sales Profit</option><option>Service Profit</option><option>Stock Investment</option><option>Service Investment</option><option>GST Payment</option></select></div>
+        <div class="wd-field"><label for="wdHistoryType">Category</label><select id="wdHistoryType"><option value="all">All categories</option><option>Opening Balance</option><option>Sales Profit</option><option>Service Profit</option><option>Stock Investment</option><option>Service Investment</option><option value="Tax Payment">Tax Payment</option></select></div>
         <div class="wd-field"><label for="wdHistorySearch">Search history</label><input id="wdHistorySearch" type="search" placeholder="Search category, note or date"></div>
         <div class="wd-actions"><button type="button" class="wd-export" id="wdExportBtn">↓ Export CSV</button></div>
       </div>
@@ -1656,7 +1655,7 @@ if(data.plan === "free_trial"){
         <ul>
           <li>Your login account and password</li>
           <li>Business Profile and subscription details</li>
-          <li>GST preferences and other account settings</li>
+          <li>Tax preferences and other account settings</li>
           <li>Customer Khata Book, all customer transactions and payment history</li>
           <li>Other users' records</li>
         </ul>
@@ -2036,10 +2035,14 @@ document
     <div id="stockSaleEntry">
       <label class="stock-sale-field">Quantity<input id="stockSaleQty" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter quantity"></label>
       <label class="stock-sale-field">Selling Price per Unit (₹)<input id="stockSalePrice" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Enter selling price"></label>
-      <label id="stockSaleSupplyWrap" class="stock-sale-field" hidden>Supply type
+      <label id="saleRateWrap" class="stock-sale-field" hidden>Tax % (optional)
+        <input id="gstCustomRate" inputmode="decimal" dir="ltr" aria-describedby="stockSaleGstPreview">
+      </label>
+      <label id="stockSaleSupplyWrap" class="stock-sale-field" hidden>Tax breakdown
         <select id="stockSaleSupplyType" style="width:100%;padding:10px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);color:var(--ks-text-main);">
-          <option value="intra">Within State — CGST + SGST</option>
-          <option value="inter">Other State — IGST</option>
+          <option value="single">Single tax</option>
+          <option value="intra">Two equal parts</option>
+          <option value="inter">Other region</option>
         </select>
       </label>
       <div id="stockSaleGstPreview" class="stock-sale-review" hidden aria-live="polite" style="margin-top:10px;"></div>
@@ -2064,7 +2067,7 @@ document
       <label>Customer name <span>(optional)</span><input id="invoiceCustomerName" maxlength="100" autocomplete="name" placeholder="Walk-in customer"></label>
       <label>Mobile number <span>(optional)</span><input id="invoiceCustomerPhone" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="Customer phone"></label>
       <label class="invoice-field-wide">Billing address <span>(optional)</span><textarea id="invoiceCustomerAddress" rows="2" maxlength="240" placeholder="Customer address"></textarea></label>
-      <label class="invoice-field-wide">Customer GSTIN <span>(optional)</span><input id="invoiceCustomerGstin" maxlength="15" autocapitalize="characters" placeholder="15-character GSTIN"></label>
+      <label class="invoice-field-wide">Customer tax ID <span>(optional)</span><input id="invoiceCustomerGstin" maxlength="64" dir="auto" placeholder="Tax ID (optional)"></label>
     </div>
     <div class="invoice-modal-note">The bill uses the saved sale values and your Business Profile. Printing will not create another sale or collection.</div>
     <div class="invoice-modal-actions"><button type="button" class="invoice-btn invoice-btn-light" onclick="closeInvoiceForm()">Cancel</button><button type="button" class="invoice-btn invoice-btn-primary" onclick="printSaleInvoiceNow()">🖨️ Preview &amp; Print Bill</button></div>

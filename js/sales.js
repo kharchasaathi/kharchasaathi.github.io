@@ -128,20 +128,24 @@ const isPaid =
     return;
   if(!isPaid){let creditPhone=String(phone||"").replace(/\D/g,"");if(creditPhone.length>10&&creditPhone.startsWith("91"))creditPhone=creditPhone.slice(-10);if(creditPhone.length===11&&creditPhone.startsWith("0"))creditPhone=creditPhone.slice(1);if(!String(customer||"").trim()||creditPhone.length!==10){alert("Credit sale కోసం కస్టమర్ పేరు మరియు సరైన 10 అంకెల మొబైల్ నంబర్ తప్పనిసరి.");return;}}
 
-  const deductResult=
-    deductStockFIFO(type,product,qty);
+  if(!Number.isSafeInteger(qty)||!Number.isFinite(price))return alert("Enter valid product details.");
+  if(!window.gstEngine?.settingsReady())return alert(window.KSLanguage?.phrase("Tax settings unavailable. Reload before selling.")||"Tax settings unavailable. Reload before selling.");
+  const stockProduct=(window.stock||[]).filter(p=>p.type===type&&p.name===product&&Number(p.qty)>Number(p.sold))
+    .sort((a,b)=>Number((a.batch||"B0").slice(1))-Number((b.batch||"B0").slice(1)))[0];
+  let tax;
+  try{
+    const gstRate=window.gstEngine.rateForProduct(stockProduct);
+    tax=window.gstEngine.calculateSale(window.gstEngine.lineAmount(price,qty),gstRate,window.gstSettings.supplyType,stockProduct?.gstCategory);
+  }catch(e){return alert(e.message);}
+  // Validation must finish before any inventory mutation.
+  const deductResult=deductStockFIFO(type,product,qty);
+  if(deductResult?.error)return alert(deductResult.error);
 
-  if(deductResult?.error)
-    return alert(deductResult.error);
-
-  const stockProduct=(window.stock||[]).find(p=>p.type===type&&p.name===product);
-  const gstRate=window.gstEngine?.rateForProduct(stockProduct)||0;
-  const tax=window.gstEngine?.calculateSale(qty*price,gstRate,window.gstSettings?.supplyType,stockProduct?.gstCategory)||{taxableValue:qty*price,gstAmount:0,cgst:0,sgst:0,igst:0,total:qty*price,rate:0};
   const total=tax.total;
 
   const profitValue=
     isPaid
-      ? (tax.taxableValue-Number(deductResult.costUsed))
+      ? Number((tax.taxableValue-Number(deductResult.costUsed)).toFixed(2))
       : 0;
 
   const saleObj={
@@ -156,6 +160,8 @@ const isPaid =
     price,
     subtotal:tax.taxableValue,
     total,
+    taxName:tax.taxName,
+    taxId:tax.taxId,
     gstCategory:stockProduct?.gstCategory||"taxable",
     gstRate:tax.rate||0,
     gstAmount:tax.gstAmount||0,
@@ -198,16 +204,17 @@ if(isPaid && !saleObj.ledgerPosted && typeof updateLedgerField==="function"){
   try{
 
     if(profit!==0)
-      await updateLedgerField("salesProfit",profit);
+      if(!await updateLedgerField("salesProfit",profit))throw new Error("Profit posting failed");
 
     if(investmentReturn>0)
-      await updateLedgerField("salesInvestmentReturn",investmentReturn);
+      if(!await updateLedgerField("salesInvestmentReturn",investmentReturn))throw new Error("Cost posting failed");
     if(saleObj.gstAmount>0)
-      await updateLedgerField("gstCollected",saleObj.gstAmount);
+      if(!await updateLedgerField("gstCollected",saleObj.gstAmount))throw new Error("Tax posting failed");
      saleObj.ledgerPosted = true;
 
   }catch(err){
     console.warn("Ledger update failed",err);
+    alert("Sale recorded. Check the daily ledger before closing. Do not enter the sale again.");
   }
 
 }
@@ -226,7 +233,7 @@ window.saveSales();
   if(isPaid){
 
     const details=
-      `${product} — Qty ${qty} × ₹${price} = ₹${total}`+(saleObj.gstAmount>0?` · GST ${saleObj.gstRate}% ₹${saleObj.gstAmount}`:"")+
+      `${product} — Qty ${qty} × ₹${price} = ₹${total}`+(saleObj.gstAmount>0?` · ${saleObj.taxName} ${saleObj.gstRate}% ₹${saleObj.gstAmount}`:"")+
       ` (${saleObj.paymentMode})`+
       (customer?` — ${customer}`:"");
 

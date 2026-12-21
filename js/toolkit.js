@@ -3,7 +3,7 @@
   "use strict";
   const tools = [
     ["sales","Sales","sales","Review sales, print bills and check unpaid balances.",
-      "Filter by date, category or payment status","View profit and GST for recorded sales","Find outstanding credit across all dates"],
+      "Filter by date, category or payment status","View profit and tax for recorded sales","Find outstanding credit across all dates"],
     ["creditBook","Khata Book","khata","Keep customer credit and repayments together.",
       "Record an opening balance for a customer","Apply part payments to outstanding dues","Review each customer's payment history"],
     ["ledger","Daily Ledger","ledger","Follow cash flow from opening to closing balance.",
@@ -13,7 +13,7 @@
     ["service","Service","service","Track jobs from the first visit to final payment.",
       "Open a job with the customer's details","Track materials, labour and advance payments","Review delivery and payment status"],
     ["financialOverview","Overview","overview","Check balances, profit and cash flow in one view.",
-      "Check opening and counter balances","Compare cash and UPI collections","Review investments, withdrawals and GST"],
+      "Check opening and counter balances","Compare cash and UPI collections","Review investments, withdrawals and tax"],
     ["stock","Stock","stock","Manage purchases and sell from available stock.",
       "Add products and purchase batches","Set a low-stock threshold","Choose a product for a cash or credit sale"]
   ];
