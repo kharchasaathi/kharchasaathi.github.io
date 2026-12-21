@@ -41,7 +41,7 @@
     const code = shown;
     const text = key => lang.phrase(key, code);
     dialog.lang = code;
-    dialog.dir = "ltr";
+    dialog.dir = lang.direction(code);
     get("h2").textContent = text("User guide");
     close.setAttribute("aria-label",text("Close"));
     get("label:first-child span").textContent = text("Topic");
@@ -59,8 +59,9 @@
       return item;
     }));
     get("article").classList.toggle("caution", topic.value==="reset");
-    back.textContent = "← "+text("Back");
-    next.textContent = text("Next")+" →";
+    const rtl = dialog.dir==="rtl";
+    back.textContent = (rtl ? "→ " : "← ")+text("Back");
+    next.textContent = text("Next")+(rtl ? " ←" : " →");
     back.disabled = index===0;
     next.disabled = index===topics.length-1;
     get(".guide-paper").scrollTop = 0;
@@ -96,7 +97,9 @@
   dialog.addEventListener("keydown",event => {
     event.stopPropagation();
     if (event.target.tagName==="SELECT" || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key==="ArrowRight") next.click();
-    if (event.key==="ArrowLeft") back.click();
+    if (event.key!=="ArrowRight" && event.key!=="ArrowLeft") return;
+    event.preventDefault();
+    const forward = dialog.dir==="rtl" ? "ArrowLeft" : "ArrowRight";
+    (event.key===forward ? next : back).click();
   });
 })();

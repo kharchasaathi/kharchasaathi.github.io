@@ -1,6 +1,17 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
-## 2026-12-21 · Additional shop languages and guides
+## 2026-12-21 · Shop languages and guides for 24 languages
+
+Phase 00 remains complete. Phase 01 remains in progress. This independent Phase 05 language change builds on the 12-language release in [#134](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/134), merged at [4a894a4](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/4a894a44c180b0bfcdd4264bbbd099dd36180714). The earlier release has separate [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50748232037) and [Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50748230691) evidence.
+
+| Work | Changes on `feat/merchant-guides-24` | Validation and release |
+|---|---|---|
+| P05-L10N | Gujarati, Punjabi (Gurmukhi), Odia, Assamese, Nepali, Urdu, Arabic, German, Italian, Turkish, Malay and Vietnamese. Each has 501 shared UI strings. Load only the requested pack. Urdu and Arabic use right-to-left navigation. | Local checks passed for all label keys, protected terms, language selection, account changes, retry and legacy preferences. Test phone layouts and signed amounts in Chrome. |
+| P05-GUIDE | Each language has 15 topics covering 11 dashboard tabs, first use, profile, Daily Ledger and admin. Each topic explains its purpose and gives three steps. Guide language and direction are independent of account settings. | Local checks passed for 360 topics including the credit example. Check all topics, both reading directions and keyboard navigation in the isolated browser workflow. |
+
+Use the [branch pull request](https://github.com/kharchasaathi/kharchasaathi.github.io/pulls?q=head%3Afeat%2Fmerchant-guides-24) for the exact commit, check results and release evidence. Production publication requires approval for this batch. After merge verify both hosting runs, the live language picker and guide assets separately. No changes to currency, tax calculations, authentication, security rules or financial records. Some dynamic prompts, third-party messages and exports can retain the original wording. AI review only. In-person merchant feedback and physical Android checks remain open.
+
+### Historical scope of the twelve-language release
 
 Phase 00 remains complete. Phase 01 is in progress. This owner-requested Phase 05 batch builds on [#133](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/133), merged at [772f944](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/772f944d7c344f989599500df7a4d0caabef7f1a). The earlier six-language release has separate [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50706747314) and [Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50706745875) evidence.
 

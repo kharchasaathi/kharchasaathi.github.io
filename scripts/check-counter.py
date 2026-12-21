@@ -119,7 +119,8 @@ def check_guide(page):
     """Run against the same intercepted shop. No remote data or authentication."""
     page.set_viewport_size({'width':360,'height':780})
     page.goto(home)
-    codes = ('en','te','hi','ta','es','fr','kn','ml','mr','bn','pt','id')
+    codes = ('en','te','hi','ta','es','fr','kn','ml','mr','bn','pt','id',
+             'gu','pa','or','as','ne','ur','ar','de','it','tr','ms','vi')
     option = '#ksHomeLanguage'
     expect(page.locator(option+' option')).to_have_count(len(codes))
     assert page.evaluate("performance.getEntriesByType('resource').every(e=>!e.name.includes('/js/locales/'))")
@@ -134,12 +135,14 @@ def check_guide(page):
     expect(page.locator('#ksGuideTitle')).to_have_text('Panduan')
     expect(page.locator(option)).to_have_value('en')
     page.keyboard.press('Escape')
-    sales = ('Sales','అమ్మకాలు','बिक्री','விற்பனை','Ventas','Ventes','ಮಾರಾಟ','വിൽപ്പന','विक्री','বিক্রি','Vendas','Penjualan')
+    sales = ('Sales','అమ్మకాలు','बिक्री','விற்பனை','Ventas','Ventes','ಮಾರಾಟ','വിൽപ്പന','विक्री','বিক্রি','Vendas','Penjualan',
+             'વેચાણ','ਵਿਕਰੀ','ବିକ୍ରି','বিক্ৰী','बिक्री','فروخت','المبيعات','Verkäufe','Vendite','Satışlar','Jualan','Bán hàng')
     assert len(sales)==len(codes)
     for code, sale in zip(codes, sales):
         page.select_option(option, code)
         expect(page.locator('#toolName')).to_have_text(sale)
         expect(page.locator('html')).to_have_attribute('lang',code)
+        expect(page.locator('html')).to_have_attribute('dir','rtl' if code in ('ur','ar') else 'ltr')
         fits(page,'home-'+code)
     page.select_option(option,'te')
     expect(page.locator('#businessTool')).to_have_attribute('href','/login.html?lang=te')
@@ -150,6 +153,15 @@ def check_guide(page):
     for code in codes:
         page.select_option('#ksGuideLanguage',code)
         expect(guide).to_have_attribute('lang',code)
+        expect(guide).to_have_attribute('dir','rtl' if code in ('ur','ar') else 'ltr')
+        if code in ('ar','ur'):
+            page.select_option('#ksGuideTopic','start')
+            guide.locator('.guide-next').focus()
+            page.keyboard.press('ArrowLeft')
+            expect(page.locator('#ksGuideTopic')).to_have_value('profile')
+            page.keyboard.press('ArrowRight')
+            expect(page.locator('#ksGuideTopic')).to_have_value('start')
+            expect(page.locator('html')).to_have_attribute('dir','ltr')
         expect(guide.locator('#ksGuideTopic option')).to_have_count(15)
         assert guide.evaluate('''d=>{
           const picker=d.querySelector('#ksGuideTopic');
@@ -228,12 +240,42 @@ def check_guide(page):
     expect(page.locator('#svcWorkType option[value=repair]')).to_have_attribute('label','మొబైల్ లేదా పరికరం రిపేర్')
     expect(page.locator('#svcWorkType option[value=repair]')).to_have_text('Mobile / Device Repair')
     expect(page.locator('#svcWorkType')).to_have_value('repair')
-    for code in ('fr','hi','ta','es','kn','ml','mr','bn','pt','id','en'):
+    for code in (*codes[2:],'en'):
         page.evaluate('code=>KSLanguage.set(code)',code)
         expect(page.locator('html')).to_have_attribute('lang',code)
         assert page.evaluate('window.mockLanguage')==code
         if code in codes[6:]:
             fits(page,code+'-sales')
+            if code in ('ar','ur'):
+                assert page.locator('#ubOpening').evaluate('''el=>{
+                    if (getComputedStyle(el).direction !== 'ltr') return false;
+                    const sample = el.cloneNode(false);
+                    sample.removeAttribute('id');
+                    sample.style.cssText = 'position:fixed;top:0;left:0;width:max-content;visibility:hidden';
+                    document.body.append(sample);
+                    try {
+                        return ['−₹210.50', '+₹210.50', '-₹210.50'].every(value=>{
+                            sample.textContent=value;
+                            const range=document.createRange();
+                            let last=-Infinity;
+                            for(let i=0;i<value.length;i++){
+                                range.setStart(sample.firstChild,i);
+                                range.setEnd(sample.firstChild,i+1);
+                                const x=range.getBoundingClientRect().left;
+                                if(x<=last)return false;
+                                last=x;
+                            }
+                            return true;
+                        });
+                    } finally { sample.remove(); }
+                }'''),code
+                page.click('#ksGuideOpen')
+                expect(guide).to_have_attribute('dir','rtl')
+                page.select_option('#ksGuideLanguage','en')
+                expect(guide).to_have_attribute('dir','ltr')
+                expect(page.locator('html')).to_have_attribute('dir','rtl')
+                page.keyboard.press('Escape')
+                assert page.evaluate('window.mockLanguage')==code
         expect(page.locator('#salesTotal')).to_have_text('360.00')
         expect(page.locator('#reset .reset-foot strong')).to_have_text('RESET')
         expect(page.locator('#cbSearch')).to_have_value('Cash')
@@ -260,7 +302,7 @@ def check_guide(page):
     expect(page.locator('#ksGuideTopic')).to_have_value('ledger')
     expect(guide.locator('h3')).to_have_text('రోజు లెక్కలు')
     page.keyboard.press('Escape')
-    print('Twelve languages, 180 guide topics, retry, all dashboard tabs, independent guide, account links and data isolation passed.')
+    print('24 languages, 360 guide topics, bidirectional navigation, retry, all dashboard tabs, independent guide, account links and data isolation passed.')
 
 
 if __name__=='__main__':
