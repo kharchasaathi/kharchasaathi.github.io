@@ -11,13 +11,17 @@ assert.equal(tabs.length,11);
 const ids=["start","profile","admin","ledger",...tabs].sort();
 assert.deepEqual([...codes],["en","te","hi","ta","es","fr"]);
 const packs = ["kn","ml","mr","bn","pt","id",
-  "gu","pa","or","as","ne","ur","ar","de","it","tr","ms","vi"];
+  "gu","pa","or","as","ne","ur","ar","de","it","tr","ms","vi",
+  "doi","kok","mai","sa","brx","ks","sd","mni","sat"];
 assert.deepEqual(fs.readdirSync("js/locales").filter(f=>f.endsWith(".json")).sort(),
   packs.map(code=>code+".json").sort());
 const scripts = {kn:/\p{Script=Kannada}/u,ml:/\p{Script=Malayalam}/u,mr:/\p{Script=Devanagari}/u,bn:/\p{Script=Bengali}/u,
   gu:/\p{Script=Gujarati}/u, pa:/\p{Script=Gurmukhi}/u, or:/\p{Script=Oriya}/u,
   as:/\p{Script=Bengali}/u, ne:/\p{Script=Devanagari}/u,
-  ur:/\p{Script=Arabic}/u, ar:/\p{Script=Arabic}/u};
+  ur:/\p{Script=Arabic}/u, ar:/\p{Script=Arabic}/u,
+  doi:/\p{Script=Devanagari}/u, kok:/\p{Script=Devanagari}/u, mai:/\p{Script=Devanagari}/u,
+  sa:/\p{Script=Devanagari}/u, brx:/\p{Script=Devanagari}/u, ks:/\p{Script=Arabic}/u,
+  sd:/\p{Script=Arabic}/u, mni:/\p{Script=Bengali}/u, sat:/\p{Script=Ol_Chiki}/u};
 const expectedKeys = labels.map(row=>row[0]).sort();
 assert.equal(labels.length,501);
 for(const code of packs) {
@@ -38,7 +42,7 @@ for(const code of packs) {
   codes.push(code);
   guides[code]=pack.topics;
 }
-assert.equal(codes.length,24);
+assert.equal(codes.length,33);
 for(const code of codes) {
   assert.deepEqual(Object.keys(guides[code]).sort(),ids,code);
   for(const id of ids){

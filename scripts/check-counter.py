@@ -120,9 +120,13 @@ def check_guide(page):
     page.set_viewport_size({'width':360,'height':780})
     page.goto(home)
     codes = ('en','te','hi','ta','es','fr','kn','ml','mr','bn','pt','id',
-             'gu','pa','or','as','ne','ur','ar','de','it','tr','ms','vi')
+             'gu','pa','or','as','ne','ur','ar','de','it','tr','ms','vi',
+             'doi','kok','mai','sa','brx','ks','sd','mni','sat')
     option = '#ksHomeLanguage'
     expect(page.locator(option+' option')).to_have_count(len(codes))
+    names = page.locator(option+' option').all_text_contents()
+    assert names[:2] == ['English - English','తెలుగు - Telugu']
+    assert len(set(names)) == len(codes) and all(' - ' in n for n in names)
     assert page.evaluate("performance.getEntriesByType('resource').every(e=>!e.name.includes('/js/locales/'))")
     page.route('**/js/locales/id.json',lambda route:route.abort())
     page.select_option(option,'id')
@@ -136,25 +140,28 @@ def check_guide(page):
     expect(page.locator(option)).to_have_value('en')
     page.keyboard.press('Escape')
     sales = ('Sales','అమ్మకాలు','बिक्री','விற்பனை','Ventas','Ventes','ಮಾರಾಟ','വിൽപ്പന','विक्री','বিক্রি','Vendas','Penjualan',
-             'વેચાણ','ਵਿਕਰੀ','ବିକ୍ରି','বিক্ৰী','बिक्री','فروخت','المبيعات','Verkäufe','Vendite','Satışlar','Jualan','Bán hàng')
+             'વેચાણ','ਵਿਕਰੀ','ବିକ୍ରି','বিক্ৰী','बिक्री','فروخت','المبيعات','Verkäufe','Vendite','Satışlar','Jualan','Bán hàng',
+             'बिक्री','विक्री','बिक्री','विक्रयः','फाननाय','کِنُن','وڪرو','য়োনবা','ᱟᱠᱷᱨᱤᱧ')
     assert len(sales)==len(codes)
     for code, sale in zip(codes, sales):
         page.select_option(option, code)
         expect(page.locator('#toolName')).to_have_text(sale)
         expect(page.locator('html')).to_have_attribute('lang',code)
-        expect(page.locator('html')).to_have_attribute('dir','rtl' if code in ('ur','ar') else 'ltr')
+        expect(page.locator('html')).to_have_attribute('dir','rtl' if code in ('ur','ar','ks','sd') else 'ltr')
+        expect(page.locator('#languageCode')).to_have_text(names[codes.index(code)])
         fits(page,'home-'+code)
     page.select_option(option,'te')
     expect(page.locator('#businessTool')).to_have_attribute('href','/login.html?lang=te')
     page.click('#ksGuideOpen')
     guide = page.locator('#ksGuide')
     expect(guide).to_be_visible()
+    assert page.locator('#ksGuideLanguage option').all_text_contents() == names
     expect(page.locator('#ksGuideTopic')).to_have_value('start')
     for code in codes:
         page.select_option('#ksGuideLanguage',code)
         expect(guide).to_have_attribute('lang',code)
-        expect(guide).to_have_attribute('dir','rtl' if code in ('ur','ar') else 'ltr')
-        if code in ('ar','ur'):
+        expect(guide).to_have_attribute('dir','rtl' if code in ('ur','ar','ks','sd') else 'ltr')
+        if code in ('ar','ur','ks','sd'):
             page.select_option('#ksGuideTopic','start')
             guide.locator('.guide-next').focus()
             page.keyboard.press('ArrowLeft')
@@ -187,6 +194,7 @@ def check_guide(page):
     expect(page.locator('#ksGuideOpen')).to_be_focused()
     page.click('#businessTool')
     expect(page.locator('#ksLoginLanguage')).to_have_value('te')
+    assert page.locator('#ksLoginLanguage option').all_text_contents() == names
     expect(page.locator('#loginForm input[type=password]')).to_have_value('')
 
     page.goto(home+'?lang=kn')
@@ -195,14 +203,21 @@ def check_guide(page):
     page.click('#businessTool')
     expect(page.locator('html')).to_have_attribute('lang','kn')
     expect(page.locator('#ksLoginLanguage')).to_have_value('kn')
+    for path in ('reset-password.html','verify-email.html','admin.html'):
+        page.goto(home+path)
+        expect(page.locator('#ksAuthLanguage option')).to_have_count(len(names))
+        assert page.locator('#ksAuthLanguage option').all_text_contents() == names
+        fits(page,path)
     page.goto(home+'signup.html?lang=te')
     expect(page.locator('#ksSignupLanguage')).to_have_value('te')
+    assert page.locator('#ksSignupLanguage option').all_text_contents() == names
     page.click('#sendEmailOtpBtn')
     expect(page.locator('#emailMsg')).to_have_text('సరైన ఈమెయిల్ ఇవ్వండి.')
     page.goto(dashboard)
     page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
     page.click('#topbarToggle')
     page.select_option('#ksDashboardLanguage','te')
+    assert page.locator('#ksDashboardLanguage option').all_text_contents() == names
     page.click('#topbarToggle')
     expect(page.locator('#ksGuideOpen')).to_have_text('ఎలా వాడాలి?')
     assert page.evaluate('window.mockLanguage')=='te'
@@ -246,7 +261,7 @@ def check_guide(page):
         assert page.evaluate('window.mockLanguage')==code
         if code in codes[6:]:
             fits(page,code+'-sales')
-            if code in ('ar','ur'):
+            if code in ('ar','ur','ks','sd'):
                 assert page.locator('#ubOpening').evaluate('''el=>{
                     if (getComputedStyle(el).direction !== 'ltr') return false;
                     const sample = el.cloneNode(false);
@@ -298,11 +313,12 @@ def check_guide(page):
     assert page.evaluate('window.mockLanguage')=='te'
     page.goto(home+'tools/daily-ledger.html')
     page.select_option('#ksLedgerLanguage','te')
+    assert page.locator('#ksLedgerLanguage option').all_text_contents() == names
     page.click('#ksGuideOpen')
     expect(page.locator('#ksGuideTopic')).to_have_value('ledger')
     expect(guide.locator('h3')).to_have_text('రోజు లెక్కలు')
     page.keyboard.press('Escape')
-    print('24 languages, 360 guide topics, bidirectional navigation, retry, all dashboard tabs, independent guide, account links and data isolation passed.')
+    print('33 languages, 495 guide topics, bidirectional navigation, retry, all dashboard tabs, independent guide, account links and data isolation passed.')
 
 
 if __name__=='__main__':

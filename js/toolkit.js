@@ -139,8 +139,8 @@
     }
   });
   small.addEventListener("change",position);
-  window.addEventListener("ks-language-changed",e => {
-    el("languageCode").textContent=e.detail.language.toUpperCase();
+  window.addEventListener("ks-language-changed",() => {
+    el("languageCode").textContent=el("ksHomeLanguage").selectedOptions[0].textContent;
     tools.forEach(([,name],i) => {
       const title=label(name);
       objects[i].setAttribute("aria-label",title);
