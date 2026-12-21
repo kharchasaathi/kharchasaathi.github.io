@@ -46,7 +46,9 @@ const aliases = {
   "receive payment":"Record Payment","reset customer khata book":"Reset Khata","remain":"Remaining",
   "daily business statement":"Daily Ledger Report","kharchasaathi · daily statement":"Daily Ledger",
   "operating expenses":"Total Expenses","sales investment / cost return":"Sales Investment Return",
-  "paid cash sales":"Cash sales","payment (−)":"Payment","credit (+)":"Credit"
+  "home services":"Home Service", "appointments / bookings":"Appointment / Booking",
+  "professional services":"Professional Service","projects / client work":"Project / Client Work",
+  "classes / training":"Class / Training", "paid cash sales":"Cash sales","payment (−)":"Payment","credit (+)":"Credit"
 };
 const catalog = new Map(labels.map(row => [row[0].toLowerCase(),row]));
 for (const [id, keys] of Object.entries(topics)) {
@@ -56,10 +58,10 @@ for (const [alias, target] of Object.entries(aliases)) catalog.set(alias,catalog
 const oldKeys = new Map(Object.entries(en).map(([key,value])=>[value.toLowerCase(),key]));
 let active = "en";
 function topic(id,code=active) {
-  return guides[code]?.[id] || guides.en[id];
+  return (codes.includes(code) ? guides[code] : guides.en)[id];
 }
 function phrase(value, code=active) {
-  if (code==="en") return value;
+  if (code==="en" || !registry.has(code)) return value;
   const key=value.toLowerCase();
   const row=catalog.get(key);
   const match=row?.[codes.indexOf(code)];
@@ -80,7 +82,7 @@ function localize(text) {
 
 // Snapshot only UI copy from the page template. Later data renderers may add
 // arbitrary shop, category, product and customer names, even "Sales" or "Cash".
-const skip="script,style,svg,noscript,code,pre,textarea,[contenteditable],[data-ks-language-select],#ksGuide,#shopLabel,#emailTag,#clockDate,#clockTime,#svcWorkType,#svcServiceCategory,#stockSaleMeta,.cb-customer-row,.ks-review,.ks-chip,#toolUses,#toolIntro,#toolName,#ribbon,#shelf,#businessTool span,#openTool span,#languageCode";
+const skip="script,style,svg,noscript,code,pre,[contenteditable],[data-ks-language-select],#ksGuide,#shopLabel,#emailTag,#clockDate,#clockTime,#svcWorkType,#svcServiceCategory,#stockSaleMeta,.cb-customer-row,.ks-review,.ks-chip,#toolUses,#toolIntro,#toolName,#ribbon,#shelf,#businessTool span,#openTool span,#languageCode";
 const uiControls=[
   "button:not(.ks-chip,.cb-customer-row,[data-category-suggestion])","thead th","[data-ks-copy]",
   ".cb-action-form label",".cb-action-head h3",".cb-action-head .cb-kicker",".cb-action-form option[value]",
@@ -92,15 +94,16 @@ const uiControls=[
 const slots=new Map();
 function remember(node,initial=false) {
   const p=node.parentElement;
-  if(!p || !node.nodeValue.trim() || p.closest(skip)) return;
+  if(!p || p.closest("textarea") || !node.nodeValue.trim() || p.closest(skip)) return;
   if(p.matches("option:not([value])")) return; // text is its submitted value
   if(initial && p.closest("tbody") && !p.matches(uiControls)) return;
   if(!initial && !p.matches(uiControls)) return;
+  if(slots.has(node) || !node.isConnected) return;
   const original=node.nodeValue;
   const source=p.matches('#stockTable button') && original.trim()==="Credit" ? "Credit sale" :
     p.matches('[data-module="profitWithdraw"]') ? "Withdrawals" : original;
   const localized=active==="en" ? original : localize(source);
-  if(localized===original && !/[\p{L}]/u.test(source)) return;
+  if(!/\p{L}/u.test(source)) return;
   slots.set(node,{original,source,rendered:localized});
   if(localized!==original) node.nodeValue=localized;
 }
@@ -111,6 +114,11 @@ function scan(root,initial=false) {
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   while(walker.nextNode()) remember(walker.currentNode,initial);
   if(!initial) return;
+  // Service records use option.textContent as the original item description.
+  // Localize only the visible label so old and new records stay compatible.
+  for(const option of root.querySelectorAll("#svcWorkType option")) {
+    attrSlots.push({element:option,key:"label",original:option.textContent,rendered:null});
+  }
   for(const element of root.querySelectorAll("[placeholder],[aria-label],[title]")){
     if(element.closest("svg,#ksGuide,.tool-object")) continue;
     for(const key of ["placeholder","aria-label","title"]){
@@ -199,10 +207,8 @@ function init() {
   set(initialCode,false);
   new MutationObserver(records=>{
     for(const record of records){
+      if(record.target.closest(skip)) continue;
       for(const node of record.addedNodes) scan(node);
-      for(const node of record.removedNodes){
-        if(!node.isConnected && node.nodeType===Node.TEXT_NODE) slots.delete(node);
-      }
     }
     if(records.some(r=>r.removedNodes.length)) {
       for(const node of slots.keys()) if(!node.isConnected) slots.delete(node);
