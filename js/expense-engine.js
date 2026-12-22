@@ -79,7 +79,7 @@ async function addExpense(amount,note=""){
   if(!L){alert("Ledger not loaded");return false;}
   if(L.isClosed){alert("Ledger already closed for today");return false;}
   amount=num(amount);
-  if(!Number.isFinite(amount)||amount<=0){alert("Enter a valid amount");return false;}
+  if(!Number.isFinite(amount)||!window.KSMoney.valid(amount)||amount<=0){alert("Enter a valid amount");return false;}
   const date=ledgerEngine.getDateKey();
   const chosenDate=document.getElementById("expDate")?.value||date;
   if(chosenDate!==date){
@@ -88,7 +88,7 @@ async function addExpense(amount,note=""){
   }
   const category=(document.getElementById("expCat")?.value||"").trim()||"General";
   const record={id:"exp_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,9),
-    date,category,amount,note:String(note||"").trim(),createdAt:Date.now()};
+    date,category,currency:window.KSMoney.code,amount,note:String(note||"").trim(),createdAt:Date.now()};
   const root=db.collection("users").doc(user.uid);
   const globalRef=root.collection("data").doc("expenses");
   const dayRef=root.collection("ledger").doc(date);
@@ -135,7 +135,7 @@ function renderExpenses(){
   rows.forEach(e=>{
     total+=num(e.amount);
     const tr=document.createElement("tr");
-    [e.date||"",e.category||"General",num(e.amount).toFixed(2),e.note||""].forEach(v=>{
+    [e.date||"",e.category||"General",window.KSMoney.format(e.amount),e.note||""].forEach(v=>{
       const td=document.createElement("td");td.textContent=String(v);tr.appendChild(td);
     });
     const action=document.createElement("td");
@@ -145,7 +145,7 @@ function renderExpenses(){
     }else action.textContent="—";
     tr.appendChild(action);tbody.appendChild(tr);
   });
-  if(totalEl) totalEl.textContent=total.toFixed(2);
+  if(totalEl) totalEl.textContent=window.KSMoney.format(total);
   const status=document.getElementById("expenseStatus");
   if(status) status.textContent=rows.length?rows.length+" expense record(s) for "+date:"No expense records for "+date+".";
 }
@@ -208,7 +208,7 @@ function generateDailyLedgerReport(){
   /* OPENING */
 
   report+="OPENING BALANCE\n";
-  report+=`${num(L.openingBalance)}\n\n`;
+  report+=`${window.KSMoney.format(L.openingBalance)}\n\n`;
 
 
   /* SALES */
@@ -220,14 +220,14 @@ function generateDailyLedgerReport(){
   .forEach(s=>{
 
     report+=
-    `${(s.product||"Item").padEnd(15)} ${num(s.qty)||1}   ${num(s.total)}\n`;
+    `${(s.product||"Item").padEnd(15)} ${num(s.qty)||1}   ${window.KSMoney.format(s.total)}\n`;
 
   });
 
   report+="--------------------------------\n";
-  report+=`Sales Total: ${num(L.salesTotal)}\n`;
-  report+=`Sales Profit: ${num(L.salesProfit)}\n`;
-  report+=`Stock Investment Return: ${num(L.salesInvestmentReturn)}\n\n`;
+  report+=`Sales Total: ${window.KSMoney.format(L.salesTotal)}\n`;
+  report+=`Sales Profit: ${window.KSMoney.format(L.salesProfit)}\n`;
+  report+=`Stock Investment Return: ${window.KSMoney.format(L.salesInvestmentReturn)}\n\n`;
 
 
   /* SERVICE */
@@ -239,14 +239,14 @@ function generateDailyLedgerReport(){
   .forEach(s=>{
 
     report+=
-    `${(s.model||"Service").padEnd(20)} ${num(s.paid)}\n`;
+    `${(s.model||"Service").padEnd(20)} ${window.KSMoney.format(s.paid)}\n`;
 
   });
 
   report+="--------------------------------\n";
-  report+=`Service Collection: ${num(L.serviceCollection)}\n`;
-  report+=`Service Profit: ${num(L.serviceProfit)}\n`;
-  report+=`Service Investment Return: ${num(L.serviceInvestmentReturn)}\n\n`;
+  report+=`Service Collection: ${window.KSMoney.format(L.serviceCollection)}\n`;
+  report+=`Service Profit: ${window.KSMoney.format(L.serviceProfit)}\n`;
+  report+=`Service Investment Return: ${window.KSMoney.format(L.serviceInvestmentReturn)}\n\n`;
 
 
   /* EXPENSES */
@@ -257,19 +257,19 @@ function generateDailyLedgerReport(){
   .filter(e=>e.date===date)
   .forEach(e=>{
 
-    report+=`${e.category.padEnd(15)} ${num(e.amount)}\n`;
+    report+=`${e.category.padEnd(15)} ${window.KSMoney.format(e.amount)}\n`;
 
   });
 
   report+="--------------------------------\n";
-  report+=`Total Expenses: ${num(L.expensesTotal)}\n\n`;
+  report+=`Total Expenses: ${window.KSMoney.format(L.expensesTotal)}\n\n`;
 
 
   /* Tax */
 
   report+="Tax\n";
-  report+=`Collected: ${num(L.gstCollected)}\n`;
-  report+=`Paid: ${num(L.gstPaid)}\n\n`;
+  report+=`Collected: ${window.KSMoney.format(L.gstCollected)}\n`;
+  report+=`Paid: ${window.KSMoney.format(L.gstPaid)}\n\n`;
 
 
   /* WITHDRAW */
@@ -277,7 +277,7 @@ function generateDailyLedgerReport(){
   report+="WITHDRAW\n";
 
   withdraws.forEach(w=>{
-    report+=`${w.note||"Withdraw"} ${num(w.amount)}\n`;
+    report+=`${w.note||"Withdraw"} ${window.KSMoney.format(w.amount)}\n`;
   });
 
   report+="\n--------------------------------\n";
@@ -287,21 +287,21 @@ function generateDailyLedgerReport(){
 
   report+="COUNTER BALANCE BREAKDOWN\n\n";
 
-  report+=`Opening Balance: ${num(L.openingBalance)}\n`;
-  report+=`Sales Collection: ${num(L.salesTotal)}\n`;
-  report+=`Service Collection: ${num(L.serviceCollection)}\n`;
-  report+=`Tax Collected: ${num(L.gstCollected)}\n`;
-  report+=`Stock Investment Return: ${num(L.salesInvestmentReturn)}\n`;
-  report+=`Service Investment Return: ${num(L.serviceInvestmentReturn)}\n\n`;
+  report+=`Opening Balance: ${window.KSMoney.format(L.openingBalance)}\n`;
+  report+=`Sales Collection: ${window.KSMoney.format(L.salesTotal)}\n`;
+  report+=`Service Collection: ${window.KSMoney.format(L.serviceCollection)}\n`;
+  report+=`Tax Collected: ${window.KSMoney.format(L.gstCollected)}\n`;
+  report+=`Stock Investment Return: ${window.KSMoney.format(L.salesInvestmentReturn)}\n`;
+  report+=`Service Investment Return: ${window.KSMoney.format(L.serviceInvestmentReturn)}\n\n`;
 
-  report+=`Stock Investment: -${num(L.stockInvestment)}\n`;
-  report+=`Service Investment: -${num(L.serviceInvestment)}\n`;
-  report+=`Expenses: -${num(L.expensesTotal)}\n`;
-  report+=`Withdraw: -${num(L.withdrawalsTotal)}\n`;
-  report+=`Tax Paid: -${num(L.gstPaid)}\n\n`;
+  report+=`Stock Investment: -${window.KSMoney.format(L.stockInvestment)}\n`;
+  report+=`Service Investment: -${window.KSMoney.format(L.serviceInvestment)}\n`;
+  report+=`Expenses: -${window.KSMoney.format(L.expensesTotal)}\n`;
+  report+=`Withdraw: -${window.KSMoney.format(L.withdrawalsTotal)}\n`;
+  report+=`Tax Paid: -${window.KSMoney.format(L.gstPaid)}\n\n`;
 
   report+="--------------------------------\n";
-  report+=`COUNTER BALANCE: ${num(L.closingBalance)}\n\n`;
+  report+=`COUNTER BALANCE: ${window.KSMoney.format(L.closingBalance)}\n\n`;
 
 
   /* CLOSE DAY */
@@ -309,8 +309,8 @@ function generateDailyLedgerReport(){
   report+="--------------------------------\n";
   report+="CLOSE DAY SUMMARY\n\n";
 
-  report+=`Closing Balance: ${num(L.closingBalance)}\n`;
-  report+=`Next Day Opening: ${num(L.closingBalance)}\n`;
+  report+=`Closing Balance: ${window.KSMoney.format(L.closingBalance)}\n`;
+  report+=`Next Day Opening: ${window.KSMoney.format(L.closingBalance)}\n`;
   report+="Day Status: CLOSED\n";
 
   report+="--------------------------------\n";
@@ -370,7 +370,7 @@ window.shareLedgerWhatsApp=function(){
 
 async function promptExpense(){
 
-  const amt=prompt("Enter expense amount");
+  const amt=prompt("Enter expense amount ("+window.KSMoney.code+")");
   if(!amt) return;
 
   const note=

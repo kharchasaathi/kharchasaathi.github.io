@@ -6,7 +6,7 @@
 ========================================================= */
 (function(){
 "use strict";
-const round=v=>Math.round((Number(v)||0)*100)/100;
+const round=window.KSMoney.round;
 const num=v=>Number.isFinite(Number(v))?Number(v):0;
 const localDate=()=>window.todayDate?window.todayDate():new Date().toISOString().slice(0,10);
 function validDate(value){
@@ -23,9 +23,11 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
  for(const allocation of allocations){
   const sale=sales.find(x=>x&&x.id===allocation.saleId);
   const amount=round(allocation.amount),total=round(sale?.total);
-  if(!sale||!Number.isFinite(amount)||amount<=0||total<=0||amount>total+0.001||round(allocation.priorPaid||0)+amount>total+0.001)return false;
-  const investment=round(total?amount*num(sale.cost)/total:0);
-  const gst=round(total?amount*num(sale.gstAmount)/total:0);
+  if(!sale||(sale.currency??"INR")!==window.KSMoney.code||!window.KSMoney.valid(allocation.amount)||
+     !window.KSMoney.valid(allocation.priorPaid??0)||Number(allocation.priorPaid??0)<0||
+     !Number.isFinite(amount)||amount<=0||total<=0||amount>total||round(round(allocation.priorPaid||0)+amount)>total)return false;
+  const investment=window.KSMoney.share(sale.cost,allocation,sale);
+  const gst=window.KSMoney.share(sale.gstAmount,allocation,sale);
   const profit=round(amount-investment-gst);
   components.push({saleId:sale.id,amount,investment,profit,gst});
  }
@@ -52,6 +54,7 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
    }
    if(!targetSnap.exists||targetSnap.data()?.isClosed)return {ok:false,reason:"open-ledger-unavailable"};
    const old=targetSnap.data()||{};
+   if((old.currency??"INR")!==window.KSMoney.code)return {ok:false};
    const next={
     ...old,
     salesProfit:round(num(old.salesProfit)+totals.profit),
@@ -63,7 +66,7 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
    next.closingBalance=round(num(next.openingBalance)+num(next.salesProfit)+num(next.serviceProfit)+num(next.salesInvestmentReturn)+num(next.serviceInvestmentReturn)+num(next.gstCollected)-num(next.expensesTotal)-num(next.stockWithdrawTotal)-num(next.serviceWithdrawTotal)-num(next.salesProfitWithdraw)-num(next.serviceProfitWithdraw)-num(next.openingWithdraw)-num(next.gstPaid));
    tx.set(targetRef,next,{merge:true});
    tx.set(receiptRef,{
-    paymentId:String(paymentId),source:"credit-payment",paymentDate,postedDate,
+    currency:window.KSMoney.code,paymentId:String(paymentId),source:"credit-payment",paymentDate,postedDate,
     totals,allocations:components,createdAt:Date.now()
    });
    return {ok:true,duplicate:false,postedDate};

@@ -8,8 +8,8 @@
 const $=id=>document.getElementById(id);
 const PAGE_SIZE=12;
 const paymentLocks=new Set();
-const money=v=>"₹"+(Number(v)||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
-const round=v=>Math.round((Number(v)||0)*100)/100;
+const money=window.KSMoney.format;
+const round=window.KSMoney.round;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const normPhone=v=>{let d=String(v||"").replace(/\D/g,"");if(d.length>10&&d.startsWith("91"))d=d.slice(-10);if(d.length===11&&d.startsWith("0"))d=d.slice(1);return d;};
 const today=()=>window.todayDate?window.todayDate():new Date().toISOString().slice(0,10);
@@ -57,7 +57,7 @@ function addSale(sale){
  const name=String(sale.customer||"").trim(),phone=normPhone(sale.phone);
  if(!name||phone.length!==10){alert("A credit sale requires a customer name and a valid 10-digit mobile number.");return false;}
  const cid=sale.creditCustomerId||customerIdFor(name,phone);
- entries().push({id:uid(),customerId:cid,customerName:name,phone,kind:"sale",source:"sale",saleId:sale.id,description:[sale.product||"Product",sale.type||"",sale.subcategory||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",qty:Number(sale.qty)||0,amount:round(sale.total||sale.subtotal||0),paidAmount:round(sale.creditPaidAmount||0),note:"Auto-added from credit sale",createdAt:Date.now()});
+ entries().push({id:uid(),customerId:cid,customerName:name,phone,currency:window.KSMoney.code,kind:"sale",source:"sale",saleId:sale.id,description:[sale.product||"Product",sale.type||"",sale.subcategory||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",qty:Number(sale.qty)||0,amount:round(sale.total||sale.subtotal||0),paidAmount:round(sale.creditPaidAmount||0),note:"Auto-added from credit sale",createdAt:Date.now()});
  sale.creditCustomerId=cid;save();return true;
 }
 function markSalePaid(saleId,mode,collectionAmount,paymentId){
@@ -67,7 +67,7 @@ function markSalePaid(saleId,mode,collectionAmount,paymentId){
   const name=String(sale.customer||"").trim(),phone=normPhone(sale.phone);
   if(!name||phone.length!==10)return false;
   const cid=sale.creditCustomerId||customerIdFor(name,phone);
-  e={id:uid(),customerId:cid,customerName:name,phone,kind:"sale",source:"sale",saleId,description:[sale.product||"Product",sale.type||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",qty:Number(sale.qty)||0,amount:round(sale.total||sale.subtotal||0),paidAmount:round(sale.creditPaidAmount||0),note:"Recovered from credit sale",createdAt:Date.now()};
+  e={id:uid(),customerId:cid,customerName:name,phone,currency:window.KSMoney.code,kind:"sale",source:"sale",saleId,description:[sale.product||"Product",sale.type||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",qty:Number(sale.qty)||0,amount:round(sale.total||sale.subtotal||0),paidAmount:round(sale.creditPaidAmount||0),note:"Recovered from credit sale",createdAt:Date.now()};
   entries().push(e);
  }
  const total=round(Number(e.amount)||Number(sale.total)||0);
@@ -76,7 +76,7 @@ function markSalePaid(saleId,mode,collectionAmount,paymentId){
  if(duplicate){
   e.paidAmount=Math.min(total,Math.max(Number(e.paidAmount)||0,Number(sale.creditPaidAmount)||0));
   sale.creditPaidAmount=e.paidAmount;sale.creditBookSynced=true;sale.fromCredit=true;
-  sale.status=e.paidAmount+0.001>=total?"Paid":"Credit";
+  sale.status=e.paidAmount>=total?"Paid":"Credit";
   save();return true;
  }
  if(paymentId===undefined){
@@ -85,20 +85,21 @@ function markSalePaid(saleId,mode,collectionAmount,paymentId){
    const recorded=round(legacyRows.reduce((sum,x)=>sum+(Number(x.amount)||0),0));
    e.paidAmount=Math.min(total,Math.max(Number(e.paidAmount)||0,recorded));
    sale.creditPaidAmount=e.paidAmount;sale.creditBookSynced=true;sale.fromCredit=true;
-   sale.status=e.paidAmount+0.001>=total?"Paid":"Credit";
+   sale.status=e.paidAmount>=total?"Paid":"Credit";
    save();return true;
   }
  }
  const paidBefore=Math.min(total,Math.max(Number(e.paidAmount)||0,Number(sale.creditPaidAmount)||0));
  const outstanding=round(total-paidBefore);
+ if(collectionAmount!==undefined&&!window.KSMoney.valid(collectionAmount))return false;
  const amount=collectionAmount===undefined?outstanding:round(collectionAmount);
- if(amount<=0||amount>outstanding+0.001)return false;
+ if(amount<=0||amount>outstanding)return false;
  const nextPaid=round(Math.min(total,paidBefore+amount));
- e.paidAmount=nextPaid;e.lastPaymentDate=today();e.status=nextPaid+0.001>=total?"paid":"partial";
+ e.paidAmount=nextPaid;e.lastPaymentDate=today();e.status=nextPaid>=total?"paid":"partial";
  sale.creditPaidAmount=nextPaid;sale.creditBookSynced=true;sale.fromCredit=true;
- sale.status=nextPaid+0.001>=total?"Paid":"Credit";
+ sale.status=nextPaid>=total?"Paid":"Credit";
  sale.paymentMode=mode||sale.paymentMode||"Cash";
- entries().push({id,paymentId:id,customerId:e.customerId,customerName:e.customerName,phone:e.phone,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit sale payment — "+(sale.product||"Sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",paymentMode:mode||sale.paymentMode||"Cash",allocations:[{saleId,amount,priorPaid:paidBefore}],accountingPostingVersion:paymentId===undefined?0:1,ledgerPosted:false,createdAt:Date.now()});
+ entries().push({id,paymentId:id,customerId:e.customerId,customerName:e.customerName,phone:e.phone,currency:window.KSMoney.code,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit sale payment — "+(sale.product||"Sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",paymentMode:mode||sale.paymentMode||"Cash",allocations:[{saleId,amount,priorPaid:paidBefore}],accountingPostingVersion:paymentId===undefined?0:1,ledgerPosted:false,createdAt:Date.now()});
  save();return true;
 }
 function notifyPendingCustomerBalances(paidCustomerId){
@@ -114,7 +115,7 @@ function reconcileClearedSales(){
   if(String(s.status).toLowerCase()==="paid"&&s.fromCredit&&s.id){
    const e=entries().find(x=>x.saleId===s.id);
    const paymentExists=entries().some(x=>x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===s.id);
-   if(!e||Number(e.paidAmount||0)+0.001<Number(e.amount||s.total||0)||(!paymentExists&&Number(e?.paidAmount||0)<Number(e?.amount||s.total||0))){
+   if(!e||Number(e.paidAmount||0)<Number(e.amount||s.total||0)||(!paymentExists&&Number(e?.paidAmount||0)<Number(e?.amount||s.total||0))){
     if(markSalePaid(s.id,s.paymentMode||"Cash"))changed=true;
    }
   }
@@ -128,7 +129,7 @@ function addCustomer(name,phone){
  const cid=customerIdFor(name,phone);
  const existing=entries().find(e=>e.customerId===cid);
  if(existing){closeAction();showCustomer(cid);return;}
- entries().push({id:uid(),customerId:cid,customerName:name,phone,kind:"customer",source:"manual-customer",description:"Customer account created",date:today(),amount:0,paidAmount:0,createdAt:Date.now()});
+ entries().push({id:uid(),customerId:cid,customerName:name,phone,currency:window.KSMoney.code,kind:"customer",source:"manual-customer",description:"Customer account created",date:today(),amount:0,paidAmount:0,createdAt:Date.now()});
  save();closeAction();render();showCustomer(cid);
 }
 function addCreditLines(cid,form){
@@ -140,11 +141,11 @@ function addCreditLines(cid,form){
  const lines=[...form.querySelectorAll("[data-cb-line]")].map(row=>({
   description:String(row.querySelector('[name="description"]')?.value||"").trim(),
   qty:Number(row.querySelector('[name="qty"]')?.value)||0,
-  amount:round(row.querySelector('[name="amount"]')?.value)
+  amount:Number(row.querySelector('[name="amount"]')?.value)
  })).filter(x=>x.description&&x.amount>0);
  if(!lines.length){alert("Enter at least one item description and a valid amount.");return;}
- if(lines.some(x=>!Number.isFinite(x.amount)||x.amount<=0||!Number.isFinite(x.qty)||x.qty<0)){alert("Enter a valid non-negative quantity and positive amount for every item.");return;}
- lines.forEach(line=>entries().push({id:uid(),customerId:cid,customerName:c.name,phone:c.phone,kind:"manual",source:"manual",description:line.description,date,qty:line.qty||0,amount:line.amount,paidAmount:0,note,createdAt:Date.now()}));
+ if(lines.some(x=>!Number.isFinite(x.amount)||!window.KSMoney.valid(x.amount)||x.amount<=0||!Number.isFinite(x.qty)||x.qty<0)){alert("Enter a valid non-negative quantity and positive amount for every item.");return;}
+ lines.forEach(line=>entries().push({id:uid(),customerId:cid,customerName:c.name,phone:c.phone,currency:window.KSMoney.code,kind:"manual",source:"manual",description:line.description,date,qty:line.qty||0,amount:line.amount,paidAmount:0,note,createdAt:Date.now()}));
  save();closeAction();showCustomer(cid);render();
 }
 function editManualEntry(entryId,form){
@@ -152,10 +153,10 @@ function editManualEntry(entryId,form){
  const e=entries().find(x=>x.id===entryId&&x.kind==="manual"&&!x.saleId);if(!e)return;
  const description=String(form.querySelector('[name="description"]')?.value||"").trim();
  const date=form.querySelector('[name="creditDate"]')?.value||"";
- const amount=round(form.querySelector('[name="amount"]')?.value);
+ const amount=Number(form.querySelector('[name="amount"]')?.value);
  const qty=Number(form.querySelector('[name="qty"]')?.value)||0;
- if(!description||!validDate(date)||!Number.isFinite(amount)||amount<=0||!Number.isFinite(qty)||qty<0){alert("Enter a valid date, description, quantity and positive amount.");return;}
- if(amount+0.001<(Number(e.paidAmount)||0)){alert("The revised amount cannot be less than the amount already paid. Review the payment record first.");return;}
+ if(!description||!validDate(date)||!Number.isFinite(amount)||!window.KSMoney.valid(amount)||amount<=0||!Number.isFinite(qty)||qty<0){alert("Enter a valid date, description, quantity and positive amount.");return;}
+ if(amount<(Number(e.paidAmount)||0)){alert("The revised amount cannot be less than the amount already paid. Review the payment record first.");return;}
  e.description=description;e.date=date;e.amount=amount;e.qty=qty;e.updatedAt=Date.now();
  save();closeAction();showCustomer(e.customerId);render();
 }
@@ -168,8 +169,9 @@ async function allocatePayment(cid,amount,date,mode,note){
  if(submitButton){submitButton.disabled=true;submitButton.textContent="Saving…";}
  try{
   const c=getCustomer(cid);if(!c||c.balance<=0)return false;
+  if(!window.KSMoney.valid(amount)){alert("Invalid payment amount.");return false;}
   amount=round(amount);
-  if(!Number.isFinite(amount)||amount<=0||amount>c.balance+0.001){alert("Payment cannot exceed the current outstanding balance.");return false;}
+  if(!Number.isFinite(amount)||!window.KSMoney.valid(amount)||amount<=0||amount>c.balance){alert("Payment cannot exceed the current outstanding balance.");return false;}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))||Number.isNaN(new Date(date+"T00:00:00").getTime())){alert("Enter a valid payment date.");return false;}
   if(!["Cash","UPI"].includes(mode)){alert("Choose Cash or UPI.");return false;}
   if(!window.auth?.currentUser||!window.__cloudReady){alert("Cloud connection is not ready. No payment was recorded.");return false;}
@@ -177,7 +179,7 @@ async function allocatePayment(cid,amount,date,mode,note){
   let remaining=amount;
   const due=c.entries.filter(e=>e.kind!=="payment"&&e.kind!=="customer"&&(Number(e.amount)||0)>(Number(e.paidAmount)||0)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.createdAt||0)-Number(b.createdAt||0));
   const allocatable=round(due.reduce((sum,e)=>sum+Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0)),0));
-  if(amount>allocatable+0.001){alert("Payment exceeds the allocatable outstanding balance. No records were changed.");return false;}
+  if(amount>allocatable){alert("Payment exceeds the allocatable outstanding balance. No records were changed.");return false;}
   due.forEach(e=>{
    if(remaining<=0)return;
    const open=Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0));
@@ -188,14 +190,14 @@ async function allocatePayment(cid,amount,date,mode,note){
     const sale=(window.sales||[]).find(s=>s.id===e.saleId);
     if(sale){
      sale.creditPaidAmount=e.paidAmount;sale.fromCredit=true;
-     sale.status=e.paidAmount+0.001>=Number(e.amount)?"Paid":"Credit";
+     sale.status=e.paidAmount>=Number(e.amount)?"Paid":"Credit";
      sale.paymentMode=mode;sale.creditBookSynced=true;
      allocations.push({saleId:e.saleId,amount:take,priorPaid});
     }
    }
   });
-  if(remaining>0.001){alert("Payment allocation could not be completed. No payment record was saved.");return false;}
-  const paymentEntry={id:paymentId,paymentId,customerId:cid,customerName:c.name,phone:c.phone,kind:"payment",source:"payment",description:"Payment received",date,time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode+(note?" · "+note:""),paymentMode:mode,allocations,accountingPostingVersion:1,ledgerPosted:false,createdAt:Date.now()};
+  if(remaining>0){alert("Payment allocation could not be completed. No payment record was saved.");return false;}
+  const paymentEntry={id:paymentId,paymentId,customerId:cid,customerName:c.name,phone:c.phone,currency:window.KSMoney.code,kind:"payment",source:"payment",description:"Payment received",date,time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode+(note?" · "+note:""),paymentMode:mode,allocations,accountingPostingVersion:1,ledgerPosted:false,createdAt:Date.now()};
   entries().push(paymentEntry);
   window.saveSales?.();save();
   let collectionLogged=false;
@@ -259,20 +261,20 @@ function openCreditForm(cid){
  const c=getCustomer(cid);if(!c)return;
  openAction('<form id="cbCreditForm" data-customer="'+esc(cid)+'" class="cb-action-form"><div class="cb-action-head"><div><span class="cb-kicker">NEW CREDIT ENTRY</span><h3>Add Credit / Previous Balance</h3><p>'+esc(c.name)+' · '+esc(c.phone)+'</p></div><button type="button" class="cb-icon-close" data-action="close-action">×</button></div><label>Entry Date<input type="date" name="creditDate" value="'+today()+'" required></label><div class="cb-lines-head"><b>Items / Details</b><button type="button" class="cb-btn cb-btn-small" data-action="add-line">＋ Add Another Item</button></div><div id="cbCreditLines">'+creditLineMarkup()+'</div><label>Note (optional)<input name="creditNote" maxlength="240" placeholder="Previous balance / transaction details"></label><div class="cb-form-actions"><button type="button" class="cb-btn" data-action="close-action">Cancel</button><button class="cb-btn cb-btn-primary" type="submit">Save Credit Entry</button></div></form>');
 }
-function creditLineMarkup(){return '<div class="cb-credit-line" data-cb-line><label>Item / Description<input name="description" maxlength="160" required placeholder="Product / Service"></label><div class="cb-line-bottom"><label>Qty (optional)<input name="qty" type="number" min="0" step="0.01" placeholder="1"></label><label>Amount (₹)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00"></label><button type="button" class="cb-remove-line" data-action="remove-line" aria-label="Remove line">×</button></div></div>';}
+function creditLineMarkup(){return '<div class="cb-credit-line" data-cb-line><label>Item / Description<input name="description" maxlength="160" required placeholder="Product / Service"></label><div class="cb-line-bottom"><label>Qty (optional)<input name="qty" type="number" min="0" step="0.01" placeholder="1"></label><label>Amount ({currency})<input name="amount" type="number" min="'+window.KSMoney.step+'" step="'+window.KSMoney.step+'" required placeholder="'+window.KSMoney.fixed(0)+'"></label><button type="button" class="cb-remove-line" data-action="remove-line" aria-label="Remove line">×</button></div></div>';}
 function openPaymentForm(cid){
  const c=getCustomer(cid);if(!c||c.balance<=0){alert("This customer has no outstanding balance.");return;}
- openAction('<form id="cbPaymentForm" data-customer="'+esc(cid)+'" class="cb-action-form"><div class="cb-action-head"><div><span class="cb-kicker">RECEIVE PAYMENT</span><h3>Record Payment</h3><p>'+esc(c.name)+' · '+esc(c.phone)+'</p></div><button type="button" class="cb-icon-close" data-action="close-action">×</button></div><div class="cb-payment-due"><small>Current Outstanding</small><b>'+money(c.balance)+'</b></div><label>Payment Date<input type="date" name="paymentDate" value="'+today()+'" required></label><label>Amount Received (₹)<input name="amount" type="number" min="0.01" max="'+c.balance+'" step="0.01" required placeholder="0.00"></label><label>Payment Method<select name="mode"><option value="Cash">Cash</option><option value="UPI">UPI</option></select></label><label>Note / Reference (optional)<input name="note" maxlength="160" placeholder="UPI reference / note"></label><div class="cb-form-actions"><button type="button" class="cb-btn" data-action="close-action">Cancel</button><button class="cb-btn cb-btn-primary" type="submit">Save Payment</button></div></form>');
+ openAction('<form id="cbPaymentForm" data-customer="'+esc(cid)+'" class="cb-action-form"><div class="cb-action-head"><div><span class="cb-kicker">RECEIVE PAYMENT</span><h3>Record Payment</h3><p>'+esc(c.name)+' · '+esc(c.phone)+'</p></div><button type="button" class="cb-icon-close" data-action="close-action">×</button></div><div class="cb-payment-due"><small>Current Outstanding</small><b>'+money(c.balance)+'</b></div><label>Payment Date<input type="date" name="paymentDate" value="'+today()+'" required></label><label>Amount Received ({currency})<input name="amount" type="number" min="'+window.KSMoney.step+'" max="'+c.balance+'" step="'+window.KSMoney.step+'" required placeholder="'+window.KSMoney.fixed(0)+'"></label><label>Payment Method<select name="mode"><option value="Cash">Cash</option><option value="UPI">UPI</option></select></label><label>Note / Reference (optional)<input name="note" maxlength="160" placeholder="UPI reference / note"></label><div class="cb-form-actions"><button type="button" class="cb-btn" data-action="close-action">Cancel</button><button class="cb-btn cb-btn-primary" type="submit">Save Payment</button></div></form>');
 }
 function openEditForm(entryId){
  const e=entries().find(x=>x.id===entryId&&x.kind==="manual"&&!x.saleId);if(!e)return;
- openAction('<form id="cbEditForm" data-entry="'+esc(entryId)+'" class="cb-action-form"><div class="cb-action-head"><div><span class="cb-kicker">EDIT HISTORICAL ENTRY</span><h3>Edit Historical Entry</h3><p>All page balances will be recalculated automatically after saving.</p></div><button type="button" class="cb-icon-close" data-action="close-action">×</button></div><label>Date<input type="date" name="creditDate" value="'+esc(e.date||today())+'" required></label><label>Item / Description<input name="description" maxlength="160" value="'+esc(e.description||"")+'" required></label><label>Quantity<input name="qty" type="number" min="0" step="0.01" value="'+(Number(e.qty)||"")+'"></label><label>Amount (₹)<input name="amount" type="number" min="0.01" step="0.01" value="'+Number(e.amount||0).toFixed(2)+'" required></label><div class="cb-form-actions"><button type="button" class="cb-btn" data-action="close-action">Cancel</button><button class="cb-btn cb-btn-primary" type="submit">Save Changes</button></div></form>');
+ openAction('<form id="cbEditForm" data-entry="'+esc(entryId)+'" class="cb-action-form"><div class="cb-action-head"><div><span class="cb-kicker">EDIT HISTORICAL ENTRY</span><h3>Edit Historical Entry</h3><p>All page balances will be recalculated automatically after saving.</p></div><button type="button" class="cb-icon-close" data-action="close-action">×</button></div><label>Date<input type="date" name="creditDate" value="'+esc(e.date||today())+'" required></label><label>Item / Description<input name="description" maxlength="160" value="'+esc(e.description||"")+'" required></label><label>Quantity<input name="qty" type="number" min="0" step="0.01" value="'+(Number(e.qty)||"")+'"></label><label>Amount ({currency})<input name="amount" type="number" min="'+window.KSMoney.step+'" step="'+window.KSMoney.step+'" value="'+window.KSMoney.fixed(e.amount)+'" required></label><div class="cb-form-actions"><button type="button" class="cb-btn" data-action="close-action">Cancel</button><button class="cb-btn cb-btn-primary" type="submit">Save Changes</button></div></form>');
 }
 function showCustomer(cid){
  const c=getCustomer(cid);if(!c)return;
  const modal=$("cbCustomerModal"),body=$("cbCustomerDetails");if(!modal||!body)return;
  const pages=buildCustomerPages(c);
- body.innerHTML='<div class="cb-profile-head"><div><div class="cb-kicker">CUSTOMER KHATA</div><h3>'+esc(c.name)+'</h3><p>☎ '+esc(c.phone)+'</p><small>Last transaction: '+dateLabel(c.lastDate)+'</small></div><div class="cb-due">'+money(c.balance)+'<small>Current Outstanding</small></div></div><div class="cb-detail-toolbar"><button class="cb-btn cb-btn-primary" data-action="add-credit" data-customer="'+esc(cid)+'">＋ Add Credit</button><button class="cb-btn" data-action="record-payment" data-customer="'+esc(cid)+'">₹ Record Payment</button><button class="cb-btn" data-action="print-customer" data-customer="'+esc(cid)+'">🖨️ Print / PDF</button></div><div class="cb-pages">'+pages.map(page=>'<article class="cb-page"><div class="cb-page-heading"><b>Customer Ledger · PAGE '+page.number+'</b><span>Page '+page.number+'</span></div><div class="cb-page-opening">Opening Balance <b>'+money(page.opening)+'</b></div><div class="cb-ledger-scroll"><table class="cb-ledger-table"><thead><tr><th>Date</th><th>Details</th><th>Credit (+)</th><th>Payment (−)</th><th>Balance</th><th></th></tr></thead><tbody>'+page.rows.map(row=>'<tr><td>'+dateLabel(row.date)+'</td><td><b>'+esc(row.description)+'</b>'+(row.qty?'<small>Qty: '+row.qty+'</small>':'')+(row.entry?.note?'<small>'+esc(row.entry.note)+'</small>':'')+'</td><td class="cb-debit">'+(row.type==="debit"?money(row.amount):"—")+'</td><td class="cb-credit">'+(row.type==="payment"?money(row.amount):"—")+'</td><td><b>'+money(row.runningBalance)+'</b></td><td>'+(row.type==="debit"&&row.entry?.kind==="manual"&&!row.entry?.saleId?'<button class="cb-edit-entry" data-action="edit-entry" data-entry="'+esc(row.entry.id)+'" aria-label="Edit entry">✎</button>':'')+'</td></tr>').join("")+'</tbody></table></div><div class="cb-page-totals"><span>Page Credit <b>'+money(page.credit)+'</b></span><span>Page Payments <b>'+money(page.paid)+'</b></span><span>Closing Balance <b>'+money(page.closing)+'</b></span></div></article>').join("")+'</div><p class="cb-ledger-note">Edit Sales-linked entries in the Sales module. Manual and historical entries can be edited here. Page opening and closing balances are recalculated automatically.</p>';
+ body.innerHTML='<div class="cb-profile-head"><div><div class="cb-kicker">CUSTOMER KHATA</div><h3>'+esc(c.name)+'</h3><p>☎ '+esc(c.phone)+'</p><small>Last transaction: '+dateLabel(c.lastDate)+'</small></div><div class="cb-due">'+money(c.balance)+'<small>Current Outstanding</small></div></div><div class="cb-detail-toolbar"><button class="cb-btn cb-btn-primary" data-action="add-credit" data-customer="'+esc(cid)+'">＋ Add Credit</button><button class="cb-btn" data-action="record-payment" data-customer="'+esc(cid)+'">Record Payment</button><button class="cb-btn" data-action="print-customer" data-customer="'+esc(cid)+'">🖨️ Print / PDF</button></div><div class="cb-pages">'+pages.map(page=>'<article class="cb-page"><div class="cb-page-heading"><b>Customer Ledger · PAGE '+page.number+'</b><span>Page '+page.number+'</span></div><div class="cb-page-opening">Opening Balance <b>'+money(page.opening)+'</b></div><div class="cb-ledger-scroll"><table class="cb-ledger-table"><thead><tr><th>Date</th><th>Details</th><th>Credit (+)</th><th>Payment (−)</th><th>Balance</th><th></th></tr></thead><tbody>'+page.rows.map(row=>'<tr><td>'+dateLabel(row.date)+'</td><td><b>'+esc(row.description)+'</b>'+(row.qty?'<small>Qty: '+row.qty+'</small>':'')+(row.entry?.note?'<small>'+esc(row.entry.note)+'</small>':'')+'</td><td class="cb-debit">'+(row.type==="debit"?money(row.amount):"—")+'</td><td class="cb-credit">'+(row.type==="payment"?money(row.amount):"—")+'</td><td><b>'+money(row.runningBalance)+'</b></td><td>'+(row.type==="debit"&&row.entry?.kind==="manual"&&!row.entry?.saleId?'<button class="cb-edit-entry" data-action="edit-entry" data-entry="'+esc(row.entry.id)+'" aria-label="Edit entry">✎</button>':'')+'</td></tr>').join("")+'</tbody></table></div><div class="cb-page-totals"><span>Page Credit <b>'+money(page.credit)+'</b></span><span>Page Payments <b>'+money(page.paid)+'</b></span><span>Closing Balance <b>'+money(page.closing)+'</b></span></div></article>').join("")+'</div><p class="cb-ledger-note">Edit Sales-linked entries in the Sales module. Manual and historical entries can be edited here. Page opening and closing balances are recalculated automatically.</p>';
  modal.hidden=false;modal.setAttribute("aria-hidden","false");
 }
 function closeCustomer(){const m=$("cbCustomerModal");if(m){m.hidden=true;m.setAttribute("aria-hidden","true");}}

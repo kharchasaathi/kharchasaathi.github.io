@@ -148,10 +148,11 @@ const isPaid =
 
   const profitValue=
     isPaid
-      ? Number((tax.taxableValue-Number(deductResult.costUsed)).toFixed(2))
+      ? window.KSMoney.round(tax.taxableValue-Number(deductResult.costUsed))
       : 0;
 
   const saleObj={
+    currency:window.KSMoney.code,
 
     id:uid("sale"),
     date:date||todayDate(),
@@ -219,7 +220,7 @@ if(isPaid){
   }
   if(!sameShop())return;
   const details=
-    `${product} — Qty ${qty} × ₹${price} = ₹${total}`+(saleObj.gstAmount>0?` · ${saleObj.taxName} ${saleObj.gstRate}% ₹${saleObj.gstAmount}`:"")+
+    `${product} — Qty ${qty} × ${window.KSMoney.format(price)} = ${window.KSMoney.format(total)}`+(saleObj.gstAmount>0?` · ${saleObj.taxName} ${saleObj.gstRate}% ${window.KSMoney.format(saleObj.gstAmount)}`:"")+
     ` (${saleObj.paymentMode})`+(customer?` — ${customer}`:"");
   try{
     saleObj.collectionLogged=Boolean(await window.addCollectionEntry?.(
@@ -258,13 +259,13 @@ async function collectCreditSale(id){
   if(String(s.status).toLowerCase()!=="credit")
     return alert("இந்த Credit Sale ஏற்கனவே முழுமையாக செலுத்தப்பட்டுள்ளது.");
 
-  const total=Math.round((Number(s.total)||0)*100)/100;
+  const total=window.KSMoney.round(Number(s.total)||0);
   const khataEntry=(window.creditBookEntries||[]).find(e=>e.saleId===s.id);
   const paidBefore=Math.min(total,Math.max(
     Number(s.creditPaidAmount)||0,
     Number(khataEntry?.paidAmount)||0
   ));
-  const outstanding=Math.round((total-paidBefore)*100)/100;
+  const outstanding=window.KSMoney.round(total-paidBefore);
   if(total<=0||outstanding<=0){
     alert("இந்த Sale-க்கு Outstanding Amount இல்லை.");
     return;
@@ -286,12 +287,12 @@ async function collectCreditSale(id){
     return;
   }
   const mode=normalizedMode==="upi"?"UPI":"Cash";
-  if(!confirm(`Outstanding ₹${outstanding.toFixed(2)} మాత్రమే ${mode} ద్వారా స్వీకరించాలా?\nమొత్తం Sale: ₹${total.toFixed(2)}\nఇప్పటికే చెల్లించినది: ₹${paidBefore.toFixed(2)}`))
+  if(!confirm(`Outstanding ${window.KSMoney.format(outstanding)} మాత్రమే ${mode} ద్వారా స్వీకరించాలా?\nమొత్తం Sale: ${window.KSMoney.format(total)}\nఇప్పటికే చెల్లించినది: ${window.KSMoney.format(paidBefore)}`))
     return;
 
   const paymentId=window.uid?.("creditpay")||("creditpay_"+Date.now()+"_"+Math.random().toString(36).slice(2,9));
-  const nextPaid=Math.round((paidBefore+outstanding)*100)/100;
-  const settled=nextPaid+0.001>=total;
+  const nextPaid=window.KSMoney.round(paidBefore+outstanding);
+  const settled=nextPaid>=total;
   s.creditPaymentInProgress=true;
   if(!window.creditBookMarkSalePaid(s.id,mode,outstanding,paymentId)){
     s.creditPaymentInProgress=false;
@@ -310,7 +311,7 @@ async function collectCreditSale(id){
   try{
     const logged=await window.addCollectionEntry(
       "Sale Credit Payment",
-      `${s.product} — Sale ID: ${s.id} — Payment ID: ${paymentId} — Received ₹${outstanding.toFixed(2)} — Remaining ₹${Math.max(0,total-nextPaid).toFixed(2)} (${mode})`,
+      `${s.product} — Sale ID: ${s.id} — Payment ID: ${paymentId} — Received ${window.KSMoney.format(outstanding)} — Remaining ${window.KSMoney.format(Math.max(0,total-nextPaid))} (${mode})`,
       outstanding,
       mode,
       paymentId
@@ -334,7 +335,7 @@ async function collectCreditSale(id){
   window.dispatchEvent(new Event("ledger-updated"));
   alert(settled
     ?"Credit Sale పూర్తిగా చెల్లించబడింది."
-    :`Partial Payment నమోదు అయింది. ఇంకా ₹${Math.max(0,total-nextPaid).toFixed(2)} బాకీ ఉంది.`);
+    :`Partial Payment నమోదు అయింది. ఇంకా ${window.KSMoney.format(Math.max(0,total-nextPaid))} బాకీ ఉంది.`);
   window.creditBookNotifyPendingBalances?.(s.creditCustomerId||s.customerId||null);
 }
 window.collectCreditSale=collectCreditSale;
@@ -347,16 +348,16 @@ window.collectCreditSale=collectCreditSale;
    and of manual/opening balances in the separate Customer Khata.
 =========================================================== */
 function calculatePendingCreditTotal(salesList){
-  const cents = value => Math.round((Number(value) + Number.EPSILON) * 100);
+  const units = window.KSMoney.minor;
   return (Array.isArray(salesList) ? salesList : []).reduce((sum, sale) => {
     if(String(sale?.status || "").trim().toLowerCase() !== "credit") return sum;
     const total = Number(sale?.total);
     if(!Number.isFinite(total) || total <= 0) return sum;
     const paidRaw = Number(sale?.creditPaidAmount ?? 0);
     const paid = Number.isFinite(paidRaw) ? Math.max(0, Math.min(total, paidRaw)) : 0;
-    const dueCents = Math.max(0, cents(total) - cents(paid));
-    return sum + dueCents;
-  }, 0) / 100;
+    const dueUnits = Math.max(0, units(total) - units(paid));
+    return sum + dueUnits;
+  }, 0) / window.KSMoney.scale;
 }
 window.calculatePendingCreditTotal = calculatePendingCreditTotal;
 
@@ -439,10 +440,10 @@ function renderSales(){
         <td>${escSales(s.subcategory||"-")}</td>
         <td>${escSales(s.product||"-")}</td>
         <td>${Number(s.qty)||0}</td>
-        <td>₹${Number(s.price)||0}</td>
-        <td>₹${Number(s.total)||0}</td>
-        <td>₹${Number(s.gstAmount||0).toFixed(2)}</td>
-        <td>₹${Number(s.profit)||0}</td>
+        <td>${window.KSMoney.format(Number(s.price)||0)}</td>
+        <td>${window.KSMoney.format(Number(s.total)||0)}</td>
+        <td>${window.KSMoney.format(Number(s.gstAmount||0))}</td>
+        <td>${window.KSMoney.format(Number(s.profit)||0)}</td>
         <td>${statusHTML}</td>
         <td><button type="button" class="invoice-row-btn" onclick="openSaleInvoice('${escSales(s.id)}')">🧾 Print Bill</button></td>
       </tr>`;
@@ -454,10 +455,10 @@ function renderSales(){
   const pendingCreditEl=document.getElementById("pendingCreditTotal");
   const pendingCreditTotal=calculatePendingCreditTotal(window.sales);
 
-  if(totalEl) totalEl.textContent=totalSum.toFixed(2);
-  if(gstEl) gstEl.textContent=gstSum.toFixed(2);
-  if(profitEl) profitEl.textContent=profitSum.toFixed(2);
-  if(pendingCreditEl) pendingCreditEl.textContent=pendingCreditTotal.toFixed(2);
+  if(totalEl) totalEl.textContent=window.KSMoney.fixed(totalSum);
+  if(gstEl) gstEl.textContent=window.KSMoney.fixed(gstSum);
+  if(profitEl) profitEl.textContent=window.KSMoney.fixed(profitSum);
+  if(pendingCreditEl) pendingCreditEl.textContent=window.KSMoney.fixed(pendingCreditTotal);
 
 }
 window.renderSales=renderSales;

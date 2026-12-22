@@ -102,6 +102,7 @@ async function ensureUserDoc(user){
     const accountData = {
       email: user.email,
       businessSetupRequired: true,
+      currencySetupVersion: 1,
       createdAt: Date.now()
     };
 
@@ -119,7 +120,9 @@ async function ensureUserDoc(user){
 
     await ref.set(accountData);
     console.log("✅ User document created");
+    return accountData;
   }
+  return snap.data();
 }
 
 /* ===========================================================
@@ -142,6 +145,7 @@ async function cloudLoad(key){
     return snap.exists ? snap.data().value : null;
   }catch(e){
     console.warn("Cloud load failed:",key,e);
+    if(window.KSMoney?.canChoose && key!=="gstSettings")throw e;
     // A failed tax read must not silently switch a taxable shop to tax-free.
     if(key==="gstSettings")return false;
     return null;
@@ -249,6 +253,17 @@ async function cloudPullAll(){
     unMetrics,withdrawals,gstSettings
   ] = results;
 
+  if(window.KSMoney){
+    try{
+      window.KSMoney.checkBooks([stock,sales,expenses,services,collections,creditBookEntries,withdrawals]);
+    }catch(error){window.KSMoney.pauseBooks(error);return;}
+    if(window.KSMoney.canChoose && currentPath().includes("/tools/daily-ledger.html")){
+      location.replace("/tools/business-dashboard.html");
+      return;
+    }
+    document.body.inert=false;
+  }
+
   // Every pull starts from the active UID's cloud snapshot. A missing
   // document means an empty module for this account, never "keep the
   // previous account's in-memory array".
@@ -309,6 +324,13 @@ auth.onAuthStateChanged(async user=>{
   const p = currentPath();
   if(window.__currentUser?.uid!==user?.uid){
     window.__cloudReady=false;
+    if(window.KSMoney){
+      document.body.inert=true;
+      if(window.__currentUser && user){
+        location.reload();
+        return;
+      }
+    }
     delete window.__pendingTaxSettings;
     window.dispatchEvent(new CustomEvent("gst-settings-loaded",{detail:null}));
   }
@@ -333,12 +355,33 @@ auth.onAuthStateChanged(async user=>{
       }
     }
 
-    await ensureUserDoc(user);
+    let account;
+    try{account=await ensureUserDoc(user);}
+    catch(error){
+      if(!window.KSMoney)throw error;
+      if(auth.currentUser?.uid===user.uid)window.KSMoney.pauseBooks(error);
+      return;
+    }
+    if(auth.currentUser?.uid!==user.uid)return;
+    if(window.KSMoney){
+      try{
+        if(!await window.KSMoney.load(user,account))return;
+      }catch(error){
+        if(auth.currentUser?.uid===user.uid)window.KSMoney.pauseBooks(error);
+        return;
+      }
+    }
 
     window.__cloudPulled = false;
     window.__cloudReady  = false;
 
-    await cloudPullAll();
+    try{await cloudPullAll();}
+    catch(error){
+      if(!window.KSMoney)throw error;
+      if(auth.currentUser?.uid===user.uid)window.KSMoney.pauseBooks(error);
+      return;
+    }
+    if(!window.__cloudReady || auth.currentUser?.uid!==user.uid)return;
 
     window.dispatchEvent(new Event("firebase-auth-ready"));
 

@@ -14,7 +14,7 @@ window.KSShopCopy = (() => {
       profile: [
         "Business Profile",
         "Show the tools you need for your shop.",
-        "Enter your business name and choose your business type.",
+        "Enter your business name and choose your business type. Choose the currency when you set up a new shop. It stays fixed after you save.",
         "Pick activities such as sales or service. Enable stock if you keep products.",
         "Check the summary and save. Reopen Business Profile to change the available tabs."
       ],
@@ -51,7 +51,7 @@ window.KSShopCopy = (() => {
         "See how much each customer still owes you.",
         "Search by phone before adding a customer. Enter any earlier unpaid balance once.",
         "A credit sale from Stock already appears here. Add other credit separately.",
-        "If ₹500 is due and you receive ₹200, record ₹200 once as Cash or UPI. ₹300 remains due."
+        "If {money:500} is due and you receive {money:200}, record {money:200} once as Cash or UPI. {money:300} remains due."
       ],
       wanting: [
         "Wanting list",
@@ -128,7 +128,7 @@ window.KSShopCopy = (() => {
       profile: [
         "షాపు వివరాలు",
         "మీ వ్యాపారానికి అవసరమైన ట్యాబ్‌లు ఎంచుకోవచ్చు.",
-        "షాపు పేరు రాసి, ఏ వ్యాపారం చేస్తారో ఎంచుకోండి.",
+        "షాపు పేరు రాసి, ఏ వ్యాపారం చేస్తారో ఎంచుకోండి. కొత్త షాపు వివరాలు నింపేటప్పుడే కరెన్సీని ఎంచుకోండి. సేవ్ చేశాక మార్చలేరు.",
         "అమ్మకాలు, సర్వీస్ వంటి పనులు ఎంచుకోండి. సరుకు ఉంచితే స్టాక్ ఆన్ చేయండి.",
         "వివరాలు చూసి సేవ్ చేయండి. తర్వాత ట్యాబ్‌లు మార్చాలంటే మళ్లీ ‘షాపు వివరాలు’ తెరవండి."
       ],
@@ -165,7 +165,7 @@ window.KSShopCopy = (() => {
         "ఏ కస్టమర్ నుంచి ఇంకా ఎంత రావాలో తెలుస్తుంది.",
         "ఫోన్ నంబర్‌తో వెతకండి. ఖాతా లేకపోతేనే కొత్తది తెరవండి. పాత బాకీ ఉంటే ఒక్కసారే రాయండి.",
         "స్టాక్‌లో అప్పుగా అమ్మినవి ఇక్కడికే వస్తాయి. ఆ బాకీ మళ్లీ రాయొద్దు. వేరే బాకీ ఉంటే అదనంగా నమోదు చేయండి.",
-        "₹500 బాకీలో ₹200 ఇస్తే, అందిన ₹200 మాత్రమే నగదు లేదా UPIగా నమోదు చేయండి. ఇంకా ₹300 రావాలి."
+        "{money:500} బాకీలో {money:200} ఇస్తే, అందిన {money:200} మాత్రమే నగదు లేదా UPIగా నమోదు చేయండి. ఇంకా {money:300} రావాలి."
       ],
       wanting: [
         "తేవాల్సిన సరుకు",
@@ -242,7 +242,7 @@ window.KSShopCopy = (() => {
       profile: [
         "दुकान की जानकारी",
         "अपनी दुकान के काम के हिसाब से टैब चुनें।",
-        "दुकान का नाम भरें और कारोबार का प्रकार चुनें।",
+        "दुकान का नाम भरें और कारोबार का प्रकार चुनें। नई दुकान की जानकारी भरते समय मुद्रा चुनें। सेव करने के बाद इसे बदल नहीं सकते।",
         "बिक्री या सर्विस जैसे काम चुनें। माल रखते हैं तो स्टॉक चालू करें।",
         "जानकारी जाँचकर सेव करें। टैब बदलने के लिए दुकान की जानकारी फिर खोलें।"
       ],
@@ -279,7 +279,7 @@ window.KSShopCopy = (() => {
         "देखें किस ग्राहक से कितने पैसे लेने हैं।",
         "नया ग्राहक जोड़ने से पहले फ़ोन नंबर से खोजें। पुराना बकाया एक बार लिखें।",
         "स्टॉक से उधार बिक्री यहाँ आ जाती है। सिर्फ़ बाकी उधार अलग से लिखें।",
-        "₹500 में से ₹200 मिले तो नकद या UPI में सिर्फ़ ₹200 दर्ज करें। ₹300 अभी लेने हैं।"
+        "{money:500} में से {money:200} मिले तो नकद या UPI में सिर्फ़ {money:200} दर्ज करें। {money:300} अभी लेने हैं।"
       ],
       wanting: [
         "खरीदारी की सूची",
@@ -356,7 +356,7 @@ window.KSShopCopy = (() => {
       profile: [
         "கடை விவரங்கள்",
         "உங்கள் கடைக்குத் தேவையான பகுதிகளைத் தேர்ந்தெடுக்கலாம்.",
-        "கடையின் பெயரையும் தொழில் வகையையும் கொடுங்கள்.",
+        "கடையின் பெயரையும் தொழில் வகையையும் கொடுங்கள். புதிய கடையின் விவரங்களை உள்ளிடும்போது நாணயத்தைத் தேர்ந்தெடுக்கவும். சேமித்த பின் மாற்ற முடியாது.",
         "விற்பனை, சர்வீஸ் போன்ற வேலைகளைத் தேர்ந்தெடுங்கள். பொருட்கள் வைத்திருந்தால் ஸ்டாக்கை இயக்குங்கள்.",
         "சரிபார்த்துச் சேமியுங்கள். பகுதிகளை மாற்ற மீண்டும் கடை விவரங்களைத் திறக்கலாம்."
       ],
@@ -393,7 +393,7 @@ window.KSShopCopy = (() => {
         "யாரிடம் எவ்வளவு பாக்கி உள்ளது எனத் தெரியும்.",
         "புதிய கணக்கு சேர்க்கும் முன் ஃபோன் எண்ணைத் தேடுங்கள். பழைய பாக்கியை ஒருமுறை பதியுங்கள்.",
         "ஸ்டாக்கில் கடனுக்கு விற்றது இங்கே வந்துவிடும். மற்ற கடன்களை மட்டும் தனியாகச் சேருங்கள்.",
-        "₹500 பாக்கியில் ₹200 கிடைத்தால் ரொக்கம் அல்லது UPI என ₹200 மட்டும் பதியுங்கள். இன்னும் ₹300 வர வேண்டும்."
+        "{money:500} பாக்கியில் {money:200} கிடைத்தால் ரொக்கம் அல்லது UPI என {money:200} மட்டும் பதியுங்கள். இன்னும் {money:300} வர வேண்டும்."
       ],
       wanting: [
         "வாங்க வேண்டியவை",
@@ -470,7 +470,7 @@ window.KSShopCopy = (() => {
       profile: [
         "Datos del negocio",
         "Elige las secciones que necesitas para trabajar.",
-        "Escribe el nombre de tu negocio e indica a qué se dedica.",
+        "Escribe el nombre de tu negocio e indica a qué se dedica. Elige la moneda al configurar una tienda nueva. Una vez guardada, no se puede cambiar.",
         "Elige las actividades, como ventas o servicios. Activa el inventario si guardas productos.",
         "Revisa el resumen y guarda los cambios. Vuelve aquí para cambiar las secciones."
       ],
@@ -507,7 +507,7 @@ window.KSShopCopy = (() => {
         "Consulta cuánto te debe cada cliente.",
         "Busca su teléfono antes de crear la cuenta. Anota una sola vez las deudas anteriores.",
         "Las ventas a crédito de Inventario ya aparecen aquí. Añade solo otras deudas.",
-        "Si te deben ₹500 y recibes ₹200, registra solo ₹200 en efectivo o por UPI. Quedan ₹300 por cobrar."
+        "Si te deben {money:500} y recibes {money:200}, registra solo {money:200} en efectivo o por UPI. Quedan {money:300} por cobrar."
       ],
       wanting: [
         "Lista de compras",
@@ -584,7 +584,7 @@ window.KSShopCopy = (() => {
       profile: [
         "Fiche de l’entreprise",
         "Choisissez les rubriques utiles à votre activité.",
-        "Indiquez le nom de l’entreprise et le type de commerce.",
+        "Indiquez le nom de l’entreprise et le type de commerce. Choisissez la devise à la création du commerce. Une fois enregistrée, elle ne peut plus être modifiée.",
         "Choisissez les activités, comme la vente ou les services. Activez le stock si vous gardez des produits.",
         "Vérifiez et enregistrez. Revenez sur cette fiche pour modifier les rubriques."
       ],
@@ -621,7 +621,7 @@ window.KSShopCopy = (() => {
         "Voyez combien chaque client vous doit encore.",
         "Recherchez son téléphone avant de créer un compte. Saisissez une seule fois le solde dû auparavant.",
         "Les ventes à crédit du stock apparaissent ici. Ajoutez seulement les autres dettes du client.",
-        "Sur ₹500 dus, si vous recevez ₹200, notez seulement ₹200 en espèces ou par UPI. Il reste ₹300 à recevoir."
+        "Sur {money:500} dus, si vous recevez {money:200}, notez seulement {money:200} en espèces ou par UPI. Il reste {money:300} à recevoir."
       ],
       wanting: [
         "Liste d’achats",
@@ -822,7 +822,7 @@ window.KSShopCopy = (() => {
     ["Purchase date", "కొన్న తేదీ", "खरीद की तारीख", "வாங்கிய தேதி", "Fecha de compra", "Date d’achat"],
     ["Quantity", "ఎన్ని", "मात्रा", "எண்ணிக்கை", "Cantidad", "Quantité"],
     ["Cost", "కొన్న ధర", "खरीद भाव", "வாங்கிய விலை", "Coste", "Coût"],
-    ["Cost ₹", "ఒక్కోటి కొన్న ధర ₹", "खरीद भाव प्रति नग ₹", "ஒன்றின் விலை ₹", "Coste unitario ₹", "Coût unitaire ₹"],
+    ["Cost {currency}", "ఒక్కోటి కొన్న ధర {currency}", "खरीद भाव प्रति नग {currency}", "ஒன்றின் விலை {currency}", "Coste unitario {currency}", "Coût unitaire {currency}"],
     ["Add stock", "స్టాక్‌లో చేర్చండి", "स्टॉक जोड़ें", "ஸ்டாக் சேர்க்க", "Añadir unidades", "Ajouter au stock"],
     ["Filter Type", "ఏ రకం", "प्रकार चुनें", "வகை தேர்வு", "Filtrar por tipo", "Filtrer par type"],
     ["Search product...", "వస్తువు వెతకండి…", "सामान खोजें…", "பொருளைத் தேடுக…", "Buscar producto…", "Rechercher un produit…"],
@@ -836,7 +836,7 @@ window.KSShopCopy = (() => {
     ["Credit", "ఇచ్చిన అప్పు", "दिया उधार", "கொடுத்த கடன்", "Crédito", "Crédit"],
     ["Complete Stock Sale", "అమ్మకం వివరాలు", "बिक्री का विवरण", "விற்பனை விவரம்", "Completar venta", "Finaliser la vente"],
     ["Enter quantity", "ఎన్ని అమ్ముతున్నారు?", "मात्रा भरें", "எண்ணிக்கை", "Indica la cantidad", "Saisir la quantité"],
-    ["Selling Price per Unit (₹)", "ఒక్కోటి అమ్మే ధర (₹)", "प्रति नग बिक्री भाव (₹)", "ஒன்றின் விற்பனை விலை (₹)", "Precio de venta unitario (₹)", "Prix de vente unitaire (₹)"],
+    ["Selling Price per Unit ({currency})", "ఒక్కోటి అమ్మే ధర ({currency})", "प्रति नग बिक्री भाव ({currency})", "ஒன்றின் விற்பனை விலை ({currency})", "Precio de venta unitario ({currency})", "Prix de vente unitaire ({currency})"],
     ["Enter selling price", "అమ్మే ధర", "बिक्री भाव", "விற்பனை விலை", "Precio de venta", "Prix de vente"],
     ["Select Payment Mode", "డబ్బు ఎలా అందింది?", "पैसे कैसे मिले?", "பணம் எப்படிக் கிடைத்தது?", "¿Cómo cobraste?", "Mode d’encaissement"],
     ["Credit sale — payment will be collected later.", "అప్పుగా అమ్ముతున్నారు. డబ్బు తర్వాత వస్తుంది.", "उधार बिक्री का पैसा बाद में मिलेगा।", "கடன் விற்பனை. பணம் பிறகு கிடைக்கும்.", "Venta a crédito. Cobrarás después.", "Vente à crédit. Paiement ultérieur."],
@@ -874,10 +874,10 @@ window.KSShopCopy = (() => {
     ["Items / Details", "వస్తువులు / వివరాలు", "सामान / विवरण", "பொருட்கள் / விவரம்", "Artículos y detalles", "Articles et détails"],
     ["Save Credit Entry", "బాకీ నమోదు చేయండి", "उधार दर्ज करें", "கடனைச் சேமிக்க", "Guardar deuda", "Enregistrer le crédit"],
     ["Item / Description", "వస్తువు / వివరాలు", "सामान / विवरण", "பொருள் / விவரம்", "Artículo o descripción", "Article ou description"],
-    ["Amount (₹)", "మొత్తం (₹)", "रकम (₹)", "தொகை (₹)", "Importe (₹)", "Montant (₹)"],
+    ["Amount ({currency})", "మొత్తం ({currency})", "रकम ({currency})", "தொகை ({currency})", "Importe ({currency})", "Montant ({currency})"],
     ["Record Payment", "అందిన డబ్బు రాయండి", "मिली रकम दर्ज करें", "வந்த பணத்தைப் பதிய", "Registrar cobro", "Enregistrer le règlement"],
     ["Payment Date", "డబ్బు అందిన తేదీ", "पैसे मिलने की तारीख", "பணம் பெற்ற தேதி", "Fecha del cobro", "Date du règlement"],
-    ["Amount Received (₹)", "అందిన డబ్బు (₹)", "मिली रकम (₹)", "கிடைத்த தொகை (₹)", "Importe recibido (₹)", "Montant reçu (₹)"],
+    ["Amount Received ({currency})", "అందిన డబ్బు ({currency})", "मिली रकम ({currency})", "கிடைத்த தொகை ({currency})", "Importe recibido ({currency})", "Montant reçu ({currency})"],
     ["Payment method", "డబ్బు అందిన విధానం", "भुगतान का तरीका", "பணம் பெற்ற முறை", "Forma de pago", "Mode de paiement"],
     ["Save Payment", "అందిన డబ్బు సేవ్ చేయండి", "भुगतान सेव करें", "வரவைச் சேமிக்க", "Guardar cobro", "Enregistrer le paiement"],
     ["Payment", "అందిన డబ్బు", "मिली रकम", "பெற்ற பணம்", "Cobro", "Règlement"],
@@ -924,7 +924,7 @@ window.KSShopCopy = (() => {
     ["Material cost", "సామగ్రి ఖర్చు", "सामान की लागत", "பொருள் செலவு", "Coste de materiales", "Coût des pièces"],
     ["Labour cost", "పని ఖర్చు", "मज़दूरी", "கூலி", "Mano de obra", "Main-d’œuvre"],
     ["Other expenses", "ఇతర ఖర్చులు", "अन्य खर्च", "மற்ற செலவுகள்", "Otros gastos", "Autres frais"],
-    ["Advance received ₹ (0)", "తీసుకున్న అడ్వాన్స్ ₹ (0)", "मिला एडवांस ₹ (0)", "பெற்ற முன்பணம் ₹ (0)", "Anticipo recibido ₹ (0)", "Acompte reçu ₹ (0)"],
+    ["Advance received {currency} (0)", "తీసుకున్న అడ్వాన్స్ {currency} (0)", "मिला एडवांस {currency} (0)", "பெற்ற முன்பணம் {currency} (0)", "Anticipo recibido {currency} (0)", "Acompte reçu {currency} (0)"],
     ["Advance payment method", "అడ్వాన్స్ ఎలా అందింది?", "एडवांस कैसे मिला?", "முன்பணம் பெற்ற முறை", "Medio del anticipo", "Mode de versement de l’acompte"],
     ["Expected payment method", "మిగతా డబ్బు ఎలా ఇస్తారు?", "बाकी भुगतान का तरीका", "மீதி செலுத்தும் முறை", "Forma de pago prevista", "Mode de paiement prévu"],
     ["Pending", "పెండింగ్", "बाकी", "நிலுவை", "Pendiente", "En attente"],
@@ -1194,7 +1194,9 @@ window.KSShopCopy = (() => {
     ["Select all the activities you want to manage in KharchaSaathi.", "ఇక్కడ లెక్క పెట్టాలనుకునే పనులన్నీ ఎంచుకోండి.", "सभी ज़रूरी काम चुनें।", "உங்களுக்குத் தேவையான வேலைகளைத் தேர்வு செய்க.", "Elige todas las actividades que quieras gestionar.", "Sélectionnez toutes les activités à gérer."],
     ["This controls whether Stock, Sales and product Categories appear on your dashboard.", "ఈ ఎంపికను బట్టి స్టాక్, అమ్మకాలు, కేటగిరీలు కనిపిస్తాయి.", "इससे तय होगा कि स्टॉक, बिक्री और श्रेणियाँ दिखेंगी या नहीं।", "இதன்படி ஸ்டாக், விற்பனை, வகைகள் காட்டப்படும்.", "Esta opción controla si se muestran Inventario, Ventas y Categorías.", "Ce choix détermine si Stock, Ventes et Catégories s’affichent."],
     ["Choose the service types relevant to your business. You can add custom types later.", "మీ పనులకు సరిపోయే సర్వీసులు ఎంచుకోండి. కొత్తవి తర్వాత జోడించవచ్చు.", "अपनी सर्विस चुनें। नई सर्विस बाद में भी जोड़ सकते हैं।", "சேவைகளைத் தேர்வு செய்க. பிறகும் சேர்க்கலாம்.", "Elige tus servicios. Podrás añadir otros después.", "Choisissez vos services. Vous pourrez en ajouter ensuite."],
-    ["Review your setup. You can change these choices later.", "అన్నీ చూసుకోండి. తర్వాత మార్చుకోవచ్చు.", "सेटिंग जाँचें। बाद में बदल सकते हैं।", "சரிபாருங்கள். பிறகு மாற்றலாம்.", "Revisa la configuración. Podrás cambiarla.", "Vérifiez vos choix. Vous pourrez les modifier."],
+    ["Business currency", "షాపు కరెన్సీ", "दुकान की मुद्रा", "கடையின் நாணயம்", "Moneda del negocio", "Devise du commerce"],
+    ["Choose the currency when you set up a new shop. It stays fixed after you save.", "కొత్త షాపు వివరాలు నింపేటప్పుడే కరెన్సీని ఎంచుకోండి. సేవ్ చేశాక మార్చలేరు.", "नई दुकान की जानकारी भरते समय मुद्रा चुनें। सेव करने के बाद इसे बदल नहीं सकते।", "புதிய கடையின் விவரங்களை உள்ளிடும்போது நாணயத்தைத் தேர்ந்தெடுக்கவும். சேமித்த பின் மாற்ற முடியாது.", "Elige la moneda al configurar una tienda nueva. Una vez guardada, no se puede cambiar.", "Choisissez la devise à la création du commerce. Une fois enregistrée, elle ne peut plus être modifiée."],
+    ["Check your details before saving.", "సేవ్ చేసే ముందు వివరాలు చూసుకోండి.", "सेव करने से पहले जानकारी जाँच लें।", "சேமிக்கும் முன் விவரங்களைச் சரிபார்க்கவும்.", "Revisa los datos antes de guardar.", "Vérifiez les informations avant de les enregistrer."],
     ["Enter the email address approved by the owner. Only invited email addresses can continue.", "యజమాని ఆహ్వానించిన ఈమెయిల్‌తోనే కొనసాగవచ్చు.", "मालिक ने जिस ईमेल को आमंत्रित किया है वही डालें।", "உரிமையாளர் அழைத்த மின்னஞ்சலை மட்டும் உள்ளிடுக.", "Usa la dirección que invitó el propietario.", "Utilisez uniquement l’adresse invitée par le propriétaire."],
     ["Continue with the Google account that exactly matches your approved Admin email.", "ఆహ్వానం వచ్చిన అదే ఈమెయిల్‌కి చెందిన Google ఖాతా వాడండి.", "निमंत्रण वाले ईमेल का ही Google खाता चुनें।", "அழைப்பு வந்த அதே மின்னஞ்சலின் Google கணக்கைப் பயன்படுத்தவும்.", "Usa la cuenta de Google del correo invitado.", "Utilisez le compte Google associé à l’adresse invitée."],
     ["Your password is personal. It is never shared with other Admins.", "మీ పాస్‌వర్డ్ మీది మాత్రమే. ఇతర అడ్మిన్లకు చెప్పొద్దు.", "अपना पासवर्ड दूसरे एडमिन को भी न दें।", "மற்ற அட்மின்களிடமும் கடவுச்சொல்லைப் பகிர வேண்டாம்.", "No compartas tu contraseña con otros administradores.", "Ne partagez pas votre mot de passe avec d’autres administrateurs."],

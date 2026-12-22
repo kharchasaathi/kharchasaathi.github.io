@@ -11,6 +11,7 @@ const win = {
 const ctx = vm.createContext({
   window:win, document:{getElementById:()=>null,querySelectorAll:()=>[]}, Event, console
 });
+vm.runInContext(fs.readFileSync("js/currency.js","utf8"),ctx);
 vm.runInContext(fs.readFileSync("js/gst-engine.js","utf8"),ctx);
 const api=win.gstEngine;
 const base={enabled:true,priceMode:"exclusive",taxName:"VAT",defaultRate:"8.875"};

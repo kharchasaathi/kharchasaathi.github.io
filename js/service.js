@@ -187,7 +187,7 @@ function renderCounts(){
     (qs("#svcCompletedCount").textContent=completed);
 
   qs("#svcTotalProfit") &&
-    (qs("#svcTotalProfit").textContent="₹"+profit);
+    (qs("#svcTotalProfit").textContent=window.KSMoney.format(profit));
 
   const count=(status)=>list.filter(j=>j.workStatus===status).length;
   const set=(id,value)=>{const el=qs(id);if(el)el.textContent=value;};
@@ -195,7 +195,7 @@ function renderCounts(){
   set("#svcScheduledCount",count("Scheduled"));
   set("#svcInProgressCount",count("In Progress"));
   set("#svcPaymentPendingCount",list.filter(j=>j.status==="credit").length);
-  set("#svcRevenueTotal","₹"+list.reduce((sum,j)=>sum+(j.status==="paid"?num(j.paid):(j.advanceCollected?num(j.advance):0)),0));
+  set("#svcRevenueTotal",window.KSMoney.format(list.reduce((sum,j)=>sum+(j.status==="paid"?num(j.paid):(j.advanceCollected?num(j.advance):0)),0)));
 }
 
 /* -------------------------------------------------- TABLES */
@@ -240,9 +240,9 @@ function renderTables(){
           <td>${esc(j.customer)}</td>
           <td>${esc(j.phone)}</td>
           <td>${esc(j.item)}</td>
-          <td>₹${j.invest}</td>
-          <td>₹${j.paid}</td>
-          <td>₹${j.profit}</td>
+          <td>${window.KSMoney.format(j.invest)}</td>
+          <td>${window.KSMoney.format(j.paid)}</td>
+          <td>${window.KSMoney.format(j.profit)}</td>
           <td>
             ${
               j.status==="credit"
@@ -325,11 +325,11 @@ function renderMoneyList(){
   box.innerHTML=`
     <h4>💰 Service Financial Summary</h4>
     <ul style="line-height:1.8;font-size:14px">
-      <li>💵 Cash Collected: <b>₹${cash}</b></li>
-      <li>📲 UPI Collected: <b>₹${upi}</b></li>
-      <li>🕒 Credit Pending: <b>₹${credit}</b></li>
-      <li>✅ Total Collected: <b>₹${collected}</b></li>
-      <li>📈 Total Profit: <b>₹${profit}</b></li>
+      <li>💵 Cash Collected: <b>${window.KSMoney.format(cash)}</b></li>
+      <li>📲 UPI Collected: <b>${window.KSMoney.format(upi)}</b></li>
+      <li>🕒 Credit Pending: <b>${window.KSMoney.format(credit)}</b></li>
+      <li>✅ Total Collected: <b>${window.KSMoney.format(collected)}</b></li>
+      <li>📈 Total Profit: <b>${window.KSMoney.format(profit)}</b></li>
     </ul>`;
 }
 
@@ -340,6 +340,7 @@ function addJob(){
   const list=ensureServices();
 
   const job={
+    currency:window.KSMoney.code,
     id:uid("svc"),
     jobId:String(list.length+1).padStart(2,"0"),
      time:new Date().toLocaleTimeString("en-IN",{
@@ -382,6 +383,8 @@ minute:"2-digit"
 
   if(!job.customer||(!job.phone&&!job.address)||(!job.problem&&!job.description&&!job.serviceName))
     return alert("Enter a customer and the service / work details.");
+  if(![job.advance,job.charge,job.materialCost,job.labourCost,job.otherCost].every(window.KSMoney.valid))
+    return alert("Enter amounts in steps of "+window.KSMoney.step+" "+window.KSMoney.code+".");
   if(job.advance<0 || job.charge<0 || job.materialCost<0 || job.labourCost<0 || job.otherCost<0)
     return alert("Amounts cannot be negative.");
 
@@ -408,8 +411,13 @@ async function completeJob(id,mode){
   if(!j) return;
 
   const estimatedCost=num(j.materialCost)+num(j.labourCost)+num(j.otherCost);
-  const invest=num(prompt("Total work cost / investment ₹:",j.invest||estimatedCost));
-  const total=num(prompt("Total service charge / bill ₹:",j.charge||j.paid));
+  const costInput=prompt("Total work cost / investment ("+window.KSMoney.code+"):",j.invest||window.KSMoney.round(estimatedCost));
+  if(costInput===null)return;
+  const billInput=prompt("Total service charge / bill ("+window.KSMoney.code+"):",j.charge||j.paid);
+  if(billInput===null)return;
+  const invest=Number(costInput),total=Number(billInput);
+  if(!costInput.trim()||!billInput.trim()||![invest,total].every(window.KSMoney.valid))
+    return alert("Enter amounts in steps of "+window.KSMoney.step+" "+window.KSMoney.code+".");
   if(!total) return;
   if(invest<0 || total<0 || total<num(j.advance)){
     alert("Costs cannot be negative, and the total bill cannot be less than the advance already received.");
@@ -426,7 +434,7 @@ async function completeJob(id,mode){
     j.workStatus="Completed";
     j.paid=total;
     j.remaining=0;
-    j.profit=total-invest;
+    j.profit=window.KSMoney.round(total-invest);
 /* 🔥 LEDGER UPDATE (ASYNC SAFE) */
 if(typeof updateLedgerField === "function"){
 
@@ -465,7 +473,7 @@ if(balanceCollection>0){
     j.status="credit";
     j.workStatus="Completed — Payment Pending";
     j.paid=j.advance;
-    j.remaining=total-j.advance;
+    j.remaining=window.KSMoney.round(total-j.advance);
     j.profit=0;
   }
 
@@ -481,7 +489,7 @@ window.collectServiceCredit = async function(id){
   const j=ensureServices().find(x=>x.id===id);
   if(!j||j.status!=="credit") return;
 
-  if(!confirm(`Collect ₹${j.remaining}?`)) return;
+  if(!confirm(`Collect ${window.KSMoney.format(j.remaining)}?`)) return;
 
   /* COLLECTION LEDGER ENTRY */
   window.addCollectionEntry?.(
@@ -491,12 +499,12 @@ window.collectServiceCredit = async function(id){
   j.paymentMode||"Cash"
 );
 
-  j.paid+=j.remaining;
+  j.paid=window.KSMoney.round(j.paid+j.remaining);
   j.remaining=0;
   j.status="paid";
   j.workStatus="Completed";
   j.fromCredit=true;
-  j.profit=j.paid-j.invest;
+  j.profit=window.KSMoney.round(j.paid-j.invest);
 /* 🔥 LEDGER UPDATE ON CREDIT COLLECTION (ASYNC SAFE) */
 if(typeof updateLedgerField === "function"){
 

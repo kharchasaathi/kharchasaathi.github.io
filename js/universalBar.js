@@ -17,9 +17,9 @@ console.log("%c💰 Universal Bar v20 Loading...","color:#0ea5e9;font-weight:bol
 
 const num = v => isNaN(v = Number(v)) ? 0 : v;
 
-const plus  = v => v>0 ? "+₹"+Math.round(v) : "₹0";
-const minus = v => v>0 ? "-₹"+Math.round(v) : "₹0";
-const money = v => "₹"+Math.round(num(v));
+const money = window.KSMoney.format;
+const plus = value => (window.KSMoney.minor(value)>0?"+":"")+money(value);
+const minus = value => money(-num(value));
 
 function set(id,val){
 const el=document.getElementById(id);
@@ -92,7 +92,7 @@ document.getElementById("ubTodayProfit");
 if(profitEl){
 
 profitEl.textContent =
-(todayProfit>=0?"+₹":"-₹")+Math.abs(todayProfit);
+plus(todayProfit);
 
 const profitBox = profitEl.closest(".ub-profit");
 
@@ -147,7 +147,7 @@ document.getElementById("ubCounterBalance");
 if(counterEl){
 
 counterEl.textContent =
-"₹"+Math.max(0,Math.round(counterBalance));
+money(counterBalance);
 
 }
    /* ===============================
@@ -161,7 +161,7 @@ num(L.stockWithdrawTotal) +
 num(L.serviceWithdrawTotal) +
 num(L.openingWithdraw);
 
-set("ubTotalWithdraw","-₹"+Math.round(totalWithdraw));
+set("ubTotalWithdraw",minus(totalWithdraw));
 
 const netFlow =
 num(L.salesProfit) +
@@ -171,7 +171,7 @@ totalWithdraw;
 
 set(
 "ubNetFlow",
-(netFlow>=0?"+₹":"-₹")+Math.abs(netFlow)
+plus(netFlow)
 );
    /* ===============================
    NET FLOW COLOR LOGIC

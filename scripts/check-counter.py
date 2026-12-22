@@ -21,7 +21,19 @@ const data={
   sales:{value:[{id:'sale',date:'2026-12-19',time:'11:30',type:'Accessories',subcategory:'Cables',
     product:'USB-C charging cable',qty:2,price:180,total:360,profit:160,status:'Paid',paymentMode:'UPI'}]}
 };
+const fixture=new URLSearchParams(location.search).get("testShop");
+if(fixture==="new"){
+  Object.assign(data.sample,{businessSetupRequired:true,currencySetupVersion:1});
+  delete data.businessProfile;
+  delete data.stock;
+  delete data.sales;
+}else if(fixture){
+  data.businessProfile.currency=fixture;
+  data.stock.value[0].currency=fixture;
+  data.sales.value[0].currency=fixture;
+}
 const ref=(key='')=>({
+  runTransaction:async fn=>fn({get:ref=>ref.get(),set:(ref,value)=>{data[ref.id]=value;window.savedProfile=value;}}),
   id:key,collection:ref,doc:ref,orderBy(){return this},where(){return this},limit(){return this},
   get:async()=>({exists:key in data,data:()=>data[key],empty:true,docs:[],forEach(){}}),
   set:async value=>{if(key==='preferences'){data.preferences={...data.preferences,...value};window.mockLanguage=value.language;}},
@@ -182,7 +194,9 @@ def check_guide(page):
         }'''),code
         page.select_option('#ksGuideTopic','creditBook')
         expect(guide.locator('li')).to_have_count(3)
-        for amount in ('₹500','₹200','₹300'):
+        expect(guide.locator('li').last).not_to_contain_text('₹')
+        expect(guide.locator('li').last).not_to_contain_text('{money')
+        for amount in ('500','200','300'):
             expect(guide.locator('li').last).to_contain_text(amount)
         assert guide.evaluate("d=>d.scrollWidth<=d.clientWidth && d.querySelector('.guide-paper').scrollWidth<=d.clientWidth")
     expect(page.locator(option)).to_have_value('te')
@@ -304,6 +318,9 @@ def check_guide(page):
     page.click('#topbarToggle')
     page.click('#dashboardTopbarContent [data-ks-open-profile]')
     expect(page.locator('#ksSetupStep h2')).to_have_text('మీ షాపు వివరాలు చెప్పండి')
+    expect(page.locator('#ksCurrency')).to_be_disabled()
+    expect(page.locator('#ksCurrency')).to_have_value('INR')
+    expect(page.locator('#ksCurrencyHint')).to_contain_text('మార్చలేరు')
     page.fill('#ksBusinessName','Sales')
     page.click('#ksSetupGuide')
     expect(page.locator('#ksGuideTopic')).to_have_value('profile')
@@ -470,6 +487,64 @@ def check_tax(page):
 
 
 
+def check_currency(page):
+    """Isolated Firestore fixture, including a first-time shop and historical profiles."""
+    page.set_viewport_size({'width':390,'height':830})
+    page.goto(dashboard+'?testShop=new')
+    expect(page.locator('#ksCurrency')).to_be_enabled()
+    expect(page.locator('#ksCurrency option')).to_have_count(40)
+    page.select_option('#ksCurrency','KWD')
+    expect(page.locator('#ksCurrencyExample')).to_contain_text('12,345.000')
+    fits(page,'business-currency')
+    page.fill('#ksBusinessName','Corner Shop')
+    page.click('#ksSetupNext')
+    page.click('[data-business-type="retail"]')
+    for _ in range(4):
+        page.click('#ksSetupNext')
+    expect(page.locator('#ksSetupStep')).to_contain_text('KWD')
+    page.click('#ksSetupNext')
+    expect(page.locator('#ksSetupOverlay')).to_have_count(0)
+    assert page.evaluate('savedProfile.currency === "KWD" && KSMoney.code === "KWD"')
+    expect(page.locator('#pcost')).to_have_attribute('step','0.001')
+    page.evaluate("document.querySelector('[data-ks-open-profile]').click()")
+    expect(page.locator('#ksCurrency')).to_be_disabled()
+    expect(page.locator('#ksCurrency')).to_have_value('KWD')
+    for code,amount,step,price in [('USD','$360.00','0.01','100.25'),('JPY','¥360','1','123'),('KWD','360.000','0.001','100.125')]:
+        page.goto(dashboard+'?tool=sales&testShop='+code)
+        page.wait_for_function("window.ksBusinessProfile?.onboardingCompleted && window.__cloudReady")
+        expect(page.locator('#salesTable tbody')).to_contain_text(amount)
+        expect(page.locator('#salesTable caption')).to_have_text(code)
+        page.evaluate("KSLanguage.set('te',false)")
+        assert page.evaluate('KSMoney.code')==code
+        assert '₹' not in page.evaluate('document.body.innerText')
+        assert '{currency}' not in page.evaluate('document.body.innerText')
+        expect(page.locator('#pcost')).to_have_attribute('step',step)
+        assert code in page.locator('#pcost').get_attribute('placeholder')
+        assert page.evaluate('KSLanguage.topic("creditBook").at(-1).includes(KSMoney.format(300))')
+        page.evaluate("""() => {
+            ksNavigateModule("stock");
+            window.updateLedgerField=async()=>true;
+            window.open=()=>({document:{open(){},write(s){window.bill=s;},close(){}}});
+            openStockSale("demo","Paid");
+        }""")
+        expect(page.locator('#stockSalePrice')).to_have_attribute('min',step)
+        page.fill('#stockSalePrice',price)
+        page.click('[data-stock-payment="Cash"]')
+        expect(page.locator('#stockSaleReviewDetails')).to_contain_text(page.evaluate('v=>KSMoney.format(v)',price))
+        page.click('#stockSaleConfirmBtn')
+        expect(page.locator('#stockSaleModal')).to_be_hidden()
+        assert page.evaluate('sales.at(-1).currency')==code
+        assert page.evaluate('collections[0].amount')==float(price)
+        assert page.evaluate('collections[0].currency')==code
+        page.evaluate('openSaleInvoice(sales.at(-1).id)')
+        page.evaluate('printSaleInvoiceNow()')
+        assert page.evaluate('bill.includes(KSMoney.code) && !/₹|Rupees|Paise/.test(bill)')
+        page.goto(home+'tools/daily-ledger.html?testShop='+code)
+        page.wait_for_function("window.__cloudReady && window.ledgerEngine?.getCurrent()")
+        expect(page.locator('#ldOpening')).to_have_text(page.evaluate('KSMoney.format(0)'))
+        assert '₹' not in page.evaluate('document.body.innerText')
+    print('New shop, locked profiles, language changes, sales, collections, bills and ledgers passed in USD, JPY and KWD.')
+
 if __name__=='__main__':
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'))
@@ -555,6 +630,7 @@ if __name__=='__main__':
         expect(page.locator('.section.active')).to_have_id('financialOverview')
         check_guide(page)
         check_tax(page)
+        check_currency(page)
         assert not errors,errors
         assert not overflow,overflow
         touch_navigation(browser)

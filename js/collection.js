@@ -11,7 +11,7 @@
   const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0;};
   const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const today=()=>window.todayDate?.()||window.ledgerEngine?.getDateKey?.()||new Date().toLocaleDateString("en-CA");
-  const money=v=>"₹"+num(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const money=window.KSMoney.format;
   window.collections=Array.isArray(window.collections)?window.collections:[];
 
   function saveCollections(){
@@ -22,7 +22,7 @@
 
   async function addCollectionEntry(source,details,amount,mode="Cash",idempotencyKey="",entryDate=""){
     amount=num(amount);
-    if(!Number.isFinite(amount)||amount<=0){alert("Enter a valid collection amount.");return false;}
+    if(!Number.isFinite(amount)||!window.KSMoney.valid(amount)||amount<=0){alert("Enter a valid collection amount.");return false;}
     if(!window.auth?.currentUser){alert("Login required.");return false;}
     if(!window.__cloudReady){alert("Cloud connection is not ready. Please try again.");return false;}
     if(!["Cash","UPI"].includes(mode)){alert("Choose Cash or UPI.");return false;}
@@ -38,7 +38,8 @@
       time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),
       source:String(source??"").slice(0,100),
       details:String(details??"").slice(0,240),
-      amount:Number(amount.toFixed(2)),
+      currency:window.KSMoney.code,
+      amount:window.KSMoney.round(amount),
       mode
     };
     window.collections=[entry,...window.collections];
@@ -145,7 +146,7 @@
     refreshCollectionView();
   });
   document.getElementById("collExportBtn")?.addEventListener("click",()=>{
-    const rows=[["Date","Time","Source","Details","Mode","Amount"],...getFilteredCollections().map(e=>[e.date,e.time,e.source,e.details,e.mode,num(e.amount).toFixed(2)])];
+    const rows=[["Date","Time","Source","Details","Mode","Amount","Currency"],...getFilteredCollections().map(e=>[e.date,e.time,e.source,e.details,e.mode,window.KSMoney.fixed(e.amount),window.KSMoney.code])];
     const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob),a=document.createElement("a");

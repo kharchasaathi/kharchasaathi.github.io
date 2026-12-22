@@ -89,39 +89,39 @@ Load Ledger
 </button>  </div>  <div class="ledger-card ledger-grid">  
 <div class="ledger-box">  
 <h4>Opening Balance</h4>  
-<h2 id="ldOpening">₹0</h2>  
+<h2 id="ldOpening" data-money-zero>—</h2>
 </div>  
 </div>  <div class="ledger-card">  
 <h3>Income</h3>  <div class="ledger-grid">  <div class="ledger-box">  
 <h4>Sales Profit</h4>  
-<h2 id="ldSalesProfit">₹0</h2>  
+<h2 id="ldSalesProfit" data-money-zero>—</h2>
 </div>  <div class="ledger-box">  
 <h4>Service Profit</h4>  
-<h2 id="ldServiceProfit">₹0</h2>  
+<h2 id="ldServiceProfit" data-money-zero>—</h2>
 </div>  <div class="ledger-box">  
 <h4>Sales Investment Return</h4>  
-<h2 id="ldSalesInv">₹0</h2>  
+<h2 id="ldSalesInv" data-money-zero>—</h2>
 </div>  <div class="ledger-box">  
 <h4>Service Investment Return</h4>  
-<h2 id="ldServiceInv">₹0</h2>  
+<h2 id="ldServiceInv" data-money-zero>—</h2>
 </div>  </div>  
 </div>  <div class="ledger-card">  
 <h3>Expenses</h3>  <div class="ledger-grid">  <div class="ledger-box">  
 <h4>Expenses</h4>  
-<h2 id="ldExpenses">₹0</h2>  
+<h2 id="ldExpenses" data-money-zero>—</h2>
 </div>  <div class="ledger-box">  
 <h4>Withdrawals</h4>  
-<h2 id="ldWithdrawals">₹0</h2>  
+<h2 id="ldWithdrawals" data-money-zero>—</h2>
 </div>  <div class="ledger-box">  
 <h4>Tax Payable</h4>
-<h2 id="ldGst">₹0</h2>  
+<h2 id="ldGst" data-money-zero>—</h2>
 </div>  </div>  
 </div>  <div class="ledger-card ledger-grid">  <div class="ledger-box">  
 <h4>Net Flow</h4>  
-<h2 id="ldNetFlow">₹0</h2>  
+<h2 id="ldNetFlow" data-money-zero>—</h2>
 </div>  <div class="ledger-box">  
 <h4>Closing Balance</h4>  
-<h2 id="ldClosing">₹0</h2>  
+<h2 id="ldClosing" data-money-zero>—</h2>
 </div>  </div>  <div id="ledgerStatus"></div>  <div class="ledger-card ledger-actions">  <button type="button" id="reconcileProfitBtn" onclick="window.reconcileDailyProfitTotals()">🧮 Correct Profit Totals</button>  <button class="btn-success" id="closeLedgerBtn">  
 Close Day  
 </button>  </div>  <div class="ledger-card ledger-actions">  <button onclick="downloadLedgerReport(document.querySelector('#ledgerDate').value)">  
@@ -130,14 +130,15 @@ Close Day
 📊 Download Excel  
 </button>  <button onclick="shareLedgerWhatsApp(document.querySelector('#ledgerDate').value)">  
 📤 Share WhatsApp  
-</button> <button onclick="window.print()">🖨 Print Report</button>  </div>  <div class="ledger-card">  <h3>📄 Daily Ledger Report</h3><p style="font-size:12px;color:#64748b">Select any date above. Print or download the report for that day.</p>  <div id="dailyLedgerBox"></div>  </div><div class="ledger-card" style="font-size:12px;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;color:#854d0e"><strong>Data retention:</strong> No automatic date-based deletion. Current transaction arrays are stored in per-type Firestore documents (maximum 1 MiB per Standard document), so no guaranteed number of years can be promised. Check Firebase Console → Firestore → Usage.</div></div>  <!-- FIREBASE -->  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>  <script src="../js/firebase.js"></script><script src="/js/shop-copy.js"></script>
+</button> <button onclick="window.print()">🖨 Print Report</button>  </div>  <div class="ledger-card">  <h3>📄 Daily Ledger Report <bdi data-shop-currency></bdi></h3><p style="font-size:12px;color:#64748b">Select any date above. Print or download the report for that day.</p>  <div id="dailyLedgerBox"></div>  </div><div class="ledger-card" style="font-size:12px;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;color:#854d0e"><strong>Data retention:</strong> No automatic date-based deletion. Current transaction arrays are stored in per-type Firestore documents (maximum 1 MiB per Standard document), so no guaranteed number of years can be promised. Check Firebase Console → Firestore → Usage.</div></div>  <!-- FIREBASE -->  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>  <script src="../js/currency.js"></script>
+<script src="../js/firebase.js"></script><script src="/js/shop-copy.js"></script>
 <script src="/js/language.js"></script>
 <script src="/js/guide.js"></script>  <script src="../js/ledger-engine.js"></script><script src="../js/daily-ledger-accounting.js"></script>  <script src="../js/withdraw-engine.js"></script>  <script src="../js/expense-engine.js"></script>  <script src="../js/gst-engine.js"></script>  <script src="../js/universalBar.js"></script>  <script>
   
 const qs = s => document.querySelector(s)  
   
 function money(v){  
-return "₹"+Number(v||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})  
+return window.KSMoney.format(v)
 }  
   
   
@@ -222,6 +223,9 @@ const [allSales,allServices,allExpenses,allWithdrawals,allCollections] = await P
   cloudLoad("sales"),cloudLoad("services"),cloudLoad("expenses"),
   cloudLoad("withdrawals"),cloudLoad("collections")
 ]);
+if(auth.currentUser?.uid!==uid)return;
+try{window.KSMoney.checkBooks([allSales,allServices,allExpenses,allWithdrawals,allCollections,snap.exists?[L]:[]]);}
+catch(error){window.KSMoney.pauseBooks(error);return;}
 const key = value => {
   if(!value) return "";
   if(value && typeof value.toDate === "function") value=value.toDate();
@@ -294,11 +298,11 @@ const detailSalesProfit=window.sales.reduce((sum,x)=>sum+Number(x.profit||0),0);
 const detailServiceProfit=window.services.filter(x=>key(x.date_out)===date).reduce((sum,x)=>sum+Number(x.profit||0),0);
 const detailExpenseTotal=window.expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
 const differences=[];
-if(snap.exists&&Math.abs(detailSalesProfit-Number(L.salesProfit||0))>0.02)differences.push("Sales detail sum differs from ledger total");
-if(snap.exists&&Math.abs(detailServiceProfit-Number(L.serviceProfit||0))>0.02)differences.push("Service detail sum differs from ledger total");
-if(snap.exists&&Math.abs(detailExpenseTotal-Number(L.expensesTotal||0))>0.02)differences.push("Expense detail sum differs from ledger total");
+if(snap.exists&&Math.abs(detailSalesProfit-Number(L.salesProfit||0))>2/window.KSMoney.scale)differences.push("Sales detail sum differs from ledger total");
+if(snap.exists&&Math.abs(detailServiceProfit-Number(L.serviceProfit||0))>2/window.KSMoney.scale)differences.push("Service detail sum differs from ledger total");
+if(snap.exists&&Math.abs(detailExpenseTotal-Number(L.expensesTotal||0))>2/window.KSMoney.scale)differences.push("Expense detail sum differs from ledger total");
 const expectedClosing=Number(L.openingBalance||0)+Number(L.salesProfit||0)+Number(L.serviceProfit||0)+Number(L.salesInvestmentReturn||0)+Number(L.serviceInvestmentReturn||0)+Number(L.gstCollected||0)-Number(L.expensesTotal||0)-withdrawTotal-Number(L.gstPaid||0);
-if(snap.exists&&Math.abs(expectedClosing-Number(L.closingBalance||0))>0.02)differences.push("Closing balance does not reconcile");
+if(snap.exists&&Math.abs(expectedClosing-Number(L.closingBalance||0))>2/window.KSMoney.scale)differences.push("Closing balance does not reconcile");
 document.getElementById("ledgerStatus").textContent=(snap.exists?"Daily statement loaded · ":"No saved ledger summary · ")+(window.sales.length+" sales, "+window.services.length+" service records, "+window.expenses.length+" expenses, "+window.withdraws.length+" withdrawals");
 }  
   
@@ -323,14 +327,6 @@ loadTodayLedger()
   
 })  
   
-window.addEventListener("firebase-auth-ready",()=>{  
-  
-if(window.ledgerEngine){  
-ledgerEngine.refresh()  
-}  
-  
-})  
-  
 window.addEventListener("ledger-ready",()=>{
   document.getElementById("closeLedgerBtn").onclick=()=>{
     if(document.getElementById("ledgerDate").value!==ledgerEngine.getDateKey()) return alert("Only today ledger can be closed.");
@@ -344,7 +340,7 @@ window.addEventListener("ledger-ready",()=>{
 ========================================================== */
 (function(){
   const n=v=>Number.isFinite(Number(v))?Number(v):0;
-  const money=v=>"₹"+n(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const money=v=>window.KSMoney.format(v);
   const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const dateKey=v=>{
     if(!v)return "";
@@ -487,6 +483,10 @@ window.addEventListener("ledger-ready",()=>{
     m.expenses.forEach(x=>rows.push(["Expenses",x.category||"General",x.note||"",1,n(x.amount),0,0,0]));
     m.withdrawals.forEach(x=>rows.push(["Withdrawals",x.type||"Withdrawal",x.note||"",1,n(x.amount),0,0,0]));
     rows.push(["Summary","Opening Balance","",0,m.opening,0,0,0],["Summary","Sales Profit","",0,m.salesProfit,0,0,0],["Summary","Service Profit","",0,m.serviceProfit,0,0,0],["Summary","Tax Collected","",0,m.gstCollected,0,m.gstCollected,0],["Summary","Tax Paid","",0,m.gstPaid,0,m.gstPaid,0],["Summary","Closing Counter Balance","",0,m.closing,0,0,0]);
+    rows.forEach((row,i)=>{
+      if(i)for(let column=4;column<=7;column++)row[column]=window.KSMoney.fixed(row[column]);
+      row.push(i?window.KSMoney.code:"Currency");
+    });
     const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download="kharchasaathi-daily-statement-"+date+".csv";a.click();URL.revokeObjectURL(url);
@@ -519,8 +519,8 @@ window.reconcileDailyProfitTotals = async function(){
   const salesProfit=paidSales.reduce((sum,x)=>sum+(Number(x.profit)||0),0);
   const serviceProfit=paidServices.reduce((sum,x)=>sum+(Number(x.profit)||0),0);
   const oldSales=Number(L.salesProfit)||0,oldServices=Number(L.serviceProfit)||0;
-  const fmt=v=>"₹"+Number(v||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
-  if(Math.abs(oldSales-salesProfit)<0.005&&Math.abs(oldServices-serviceProfit)<0.005){
+  const fmt=v=>window.KSMoney.format(v);
+  if(Math.abs(oldSales-salesProfit)<0.5/window.KSMoney.scale&&Math.abs(oldServices-serviceProfit)<0.5/window.KSMoney.scale){
     alert("Profit totals already match the paid transaction records. No changes made.");return;
   }
   const msg=[

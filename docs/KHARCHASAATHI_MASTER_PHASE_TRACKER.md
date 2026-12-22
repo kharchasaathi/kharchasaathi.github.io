@@ -1,5 +1,21 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 2026-12-22 · One currency per business
+
+Phase 00 is complete. Phase 01 is in progress. The owner brought forward the currency display portion of Phase 08. The Tax change in [#137](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/137) is merged at [218af78](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/218af7816d5c7b3ceeb19bee7a66181caedb25d6) with successful [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50931367877) and [GitHub Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50931366050) runs. That revision is the base for this batch.
+
+| Task | Status on `feat/shop-currency` | Evidence and remaining work |
+|---|---|---|
+| P08-CURRENCY · Business currency | Implemented for review. Extends the formatting approach in [#129](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/129) and uses cumulative component rounding from [#125](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/125) on new, currency-stamped sales. | `node scripts/validate-currency.mjs` covers 40 supported codes, setup conflicts, ISO minor units, tax payments, split receipts and historical invoice printing. Full Phase 02 reconciliation remains open. |
+| P05-L10N · Currency controls | Local checks passed for 514 labels per language. | `node scripts/validate-shop-copy.mjs` and `node scripts/validate-language-switch.mjs`. Native merchant wording review remains open. |
+| P05-GUIDE · Currency examples | Local coverage across 33 languages and 16 topics. | Profile explains when to choose. Credit examples use the shop currency and omit currency before sign-in. See `scripts/check-counter.py` for isolated Chrome checks. |
+
+New shops created by this version choose one currency before saving Business Profile. The root setup marker, empty profile and history checks distinguish first-time setups from legacy accounts. The existing UID-scoped profile stores the code. The app compares the saved profile in a Firestore transaction and keeps the choice fixed across edits and language switches. Older profiles and unstamped bills use INR. No historical rewrite, currency exchange, location inference or change to subscription pricing is included.
+
+**Release gate.** See the [branch PR and checks](https://github.com/kharchasaathi/kharchasaathi.github.io/pulls?q=head%3Afeat%2Fshop-currency) for revision-specific results. Merge triggers hosting. Get owner approval before release and check setup, a bill reprint and both ledger views with controlled accounts. Existing owner-writable Firestore settings still require Phase 01 review for direct writes. No rules, credentials or deployment settings changed. Avoid downgrading a shop with non-INR records to a rupee-only client. Pause affected writes and use a currency-aware build for recovery.
+
+### Historical record of the tax rollout
+
 ## 2026-12-21 · Configurable sales tax and merchant guides
 
 Phase 00 is complete. Phase 01 remains in progress. The owner brought forward the sales tax portion of Phase 08 before further Phase 01 work. The 33-language baseline [#136](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/136) merged at [e90aec1](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/e90aec1d30f7d19253cfd9e04264bf21097e927d). Its [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50845269846) and [Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50845268153) runs succeeded.

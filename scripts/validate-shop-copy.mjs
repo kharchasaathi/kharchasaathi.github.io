@@ -23,7 +23,7 @@ const scripts = {kn:/\p{Script=Kannada}/u,ml:/\p{Script=Malayalam}/u,mr:/\p{Scri
   sa:/\p{Script=Devanagari}/u, brx:/\p{Script=Devanagari}/u, ks:/\p{Script=Arabic}/u,
   sd:/\p{Script=Arabic}/u, mni:/\p{Script=Bengali}/u, sat:/\p{Script=Ol_Chiki}/u};
 const expectedKeys = labels.map(row=>row[0]).sort();
-assert.equal(labels.length,512);
+assert.equal(labels.length,514);
 for(const code of packs) {
   const pack=JSON.parse(fs.readFileSync("js/locales/"+code+".json","utf8"));
   assert.equal(pack.code,code);
@@ -32,7 +32,7 @@ for(const code of packs) {
     const value=pack.labels[row[0]];
     assert.equal(typeof value,"string");
     assert.doesNotMatch(value,/<[^>]*>|@\d+|[\r\n]/);
-    const fixed=text=>text.replace(/six[- ]digit/i,"6").match(/\d+|₹|RESET KHATA|RESET|GSTIN|CGST|SGST|IGST|GST|HSN|FIFO|UPI|CSV|JSON|OTP|WhatsApp|Google|Gmail|KharchaSaathi/g)?.sort() || [];
+    const fixed=text=>text.replace(/six[- ]digit/i,"6").match(/\d+|\{currency\}|RESET KHATA|RESET|GSTIN|CGST|SGST|IGST|GST|HSN|FIFO|UPI|CSV|JSON|OTP|WhatsApp|Google|Gmail|KharchaSaathi/g)?.sort() || [];
     assert.deepEqual(fixed(value),fixed(row[0]),code+" "+row[0]);
     row.push(value);
   }
@@ -54,7 +54,8 @@ for(const code of codes) {
   assert.match(guides[code].tax[2],/7[.,]5/,code);
   assert.match(guides[code].tax[4],/0/,code);
   assert.doesNotMatch(JSON.stringify(guides[code]),/\b[CIS]?GST(IN)?\b/,code);
-  assert.match(guides[code].creditBook.at(-1),/₹500.*₹200.*₹300/);
+  assert.match(guides[code].creditBook.at(-1),/\{money:500\}.*\{money:200\}.*\{money:300\}/);
+  assert.doesNotMatch(JSON.stringify(guides[code]),/₹/);
 }
 const keys=new Set();
 for(const row of labels){

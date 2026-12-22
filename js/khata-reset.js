@@ -7,7 +7,7 @@
   "use strict";
   const $=id=>document.getElementById(id);
   let backupDownloaded=false;
-  const money=v=>"₹"+(Number(v)||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const money=window.KSMoney.format;
   function summary(){
     const rows=Array.isArray(window.creditBookEntries)?window.creditBookEntries:[];
     const customers=new Map();
@@ -23,7 +23,7 @@
       }
     });
     const list=[...customers.values()].map(c=>({...c,balance:Math.max(0,c.debit-c.paid)}));
-    const pending=list.filter(c=>c.balance>0.009);
+    const pending=list.filter(c=>window.KSMoney.minor(c.balance)>0);
     return {rows,customers:list.length,pending:pending.length,outstanding:pending.reduce((n,c)=>n+c.balance,0),transactions:rows.length};
   }
   function backup(){

@@ -43,11 +43,9 @@ function normalize(value){
 }
 function active(s=window.gstSettings){return s.enabled && s.registrationType==="regular";}
 function amountUnits(amount){
-  const cents=Math.round(amount*100);
-  if(!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(cents)||cents>999999999999999||
-     Math.abs(cents-amount*100)>Math.min(.01,Math.max(1e-7,cents*Number.EPSILON*2)))
+  if(!Number.isFinite(amount)||amount<0||!window.KSMoney.valid(amount))
     throw new RangeError(text("Enter a valid selling price."));
-  return BigInt(cents);
+  return BigInt(window.KSMoney.minor(amount));
 }
 // Use the integer half-up approach from the Phase 08 preview (#129).
 // Round tax once per line. Derive the net and the second part by subtraction.
@@ -64,9 +62,9 @@ function calculateSale(amount,rate,supplyType,category){
   const split=supplyTypes.includes(supplyType)?supplyType:s.supplyType;
   const first=split==="intra"?(tax+1n)/2n:0n;
   return {
-    taxableValue:Number(total-tax)/100, gstAmount:Number(tax)/100, total:Number(total)/100,
-    cgst:Number(first)/100, sgst:split==="intra"?Number(tax-first)/100:0,
-    igst:split==="inter"?Number(tax)/100:0, rate:Number(weight)/1e6,
+    taxableValue:Number(total-tax)/window.KSMoney.scale, gstAmount:Number(tax)/window.KSMoney.scale, total:Number(total)/window.KSMoney.scale,
+    cgst:Number(first)/window.KSMoney.scale, sgst:split==="intra"?Number(tax-first)/window.KSMoney.scale:0,
+    igst:split==="inter"?Number(tax)/window.KSMoney.scale:0, rate:Number(weight)/1e6,
     priceMode:s.priceMode,supplyType:split,taxName:s.taxName||"Tax",
     taxId:s.gstin||window.ksBusinessProfile?.gstin||""
   };
@@ -74,7 +72,7 @@ function calculateSale(amount,rate,supplyType,category){
 // Reject a fractional minor unit even if multiplying by the quantity would hide it.
 function lineAmount(price,qty){
   if(!Number.isSafeInteger(qty)||qty<1)throw new RangeError(text("Enter a valid quantity."));
-  return Number(amountUnits(price)*BigInt(qty))/100;
+  return Number(amountUnits(price)*BigInt(qty))/window.KSMoney.scale;
 }
 function rateForProduct(product){
   if(!active() || (product?.gstCategory && product.gstCategory!=="taxable"))return 0;
@@ -102,9 +100,9 @@ function rateForBatches(batches,qty,override=""){
 }
 function taxLabel(tax){return tax.taxName && tax.taxName!=="Tax"?tax.taxName:text("Tax");}
 function preview(tax) {
-  return text("Before tax")+" ₹"+tax.taxableValue.toFixed(2)+"  ·  "+
-    taxLabel(tax)+" "+tax.rate+"% ₹"+tax.gstAmount.toFixed(2)+"  ·  "+
-    text("Customer total")+" ₹"+tax.total.toFixed(2);
+  return text("Before tax")+" "+window.KSMoney.format(tax.taxableValue)+"  ·  "+
+    taxLabel(tax)+" "+tax.rate+"% "+window.KSMoney.format(tax.gstAmount)+"  ·  "+
+    text("Customer total")+" "+window.KSMoney.format(tax.total);
 }
 
 let loadError=false;
@@ -130,7 +128,7 @@ function showExample(){
   try{
     const result=calculateSale(100,$("gstDefaultRate").value);
     result.taxName=$("taxName").value.trim();
-    output.textContent="₹100 → "+preview(result);
+    output.textContent=window.KSMoney.format(100)+" → "+preview(result);
     $("gstDefaultRate").removeAttribute("aria-invalid");
   }catch(e){
     output.textContent=e.message;
@@ -204,31 +202,31 @@ async function payGST(amount){
 async function promptGST(){
   const L=window.ledgerEngine?.getCurrent?.();
   if(!L){alert("Ledger not loaded");return;}
-  // Work in integer paise so ₹0.88 is never compared as 0.879999...
-  const collectedPaise=Math.max(0,Math.round((Number(L.gstCollected)||0)*100));
-  const paidPaise=Math.max(0,Math.round((Number(L.gstPaid)||0)*100));
-  const availablePaise=Math.max(0,collectedPaise-paidPaise);
-  if(availablePaise<=0){
-    alert("No unpaid tax balance is available.\n\nTax Collected: ₹"+(collectedPaise/100).toFixed(2)+"\nTax Paid: ₹"+(paidPaise/100).toFixed(2));
+  // Compare in the smallest unit of the business currency.
+  const collectedUnits=Math.max(0,Math.round((Number(L.gstCollected)||0)*window.KSMoney.scale));
+  const paidUnits=Math.max(0,Math.round((Number(L.gstPaid)||0)*window.KSMoney.scale));
+  const availableUnits=Math.max(0,collectedUnits-paidUnits);
+  if(availableUnits<=0){
+    alert("No unpaid tax balance is available.\n\nTax Collected: "+window.KSMoney.format(collectedUnits/window.KSMoney.scale)+"\nTax Paid: "+window.KSMoney.format(paidUnits/window.KSMoney.scale));
     return;
   }
-  const amount=prompt("Enter Tax payment amount\nUnpaid tax: ₹"+(availablePaise/100).toFixed(2));
+  const amount=prompt("Enter Tax payment amount\nUnpaid tax: "+window.KSMoney.format(availableUnits/window.KSMoney.scale));
   if(amount===null||String(amount).trim()==="")return;
   const value=Number(amount);
   if(!Number.isFinite(value)||value<=0){
     alert("Enter a valid Tax payment amount.");
     return;
   }
-  const amountPaise=Math.round(value*100);
-  if(Math.abs(value*100-amountPaise)>1e-7){
-    alert("Enter the amount up to two decimal places (paise).");
+  const amountUnits=Math.round(value*window.KSMoney.scale);
+  if(!window.KSMoney.valid(value)){
+    alert(window.KSMoney.code==="INR"?"Enter the amount up to two decimal places (paise).":"Enter an amount in steps of "+window.KSMoney.step+" "+window.KSMoney.code+".");
     return;
   }
-  if(amountPaise>availablePaise){
-    alert("Tax payment limit exceeded.\n\nAvailable unpaid tax: ₹"+(availablePaise/100).toFixed(2));
+  if(amountUnits>availableUnits){
+    alert("Tax payment limit exceeded.\n\nAvailable unpaid tax: "+window.KSMoney.format(availableUnits/window.KSMoney.scale));
     return;
   }
-  await payGST(amountPaise/100);
+  await payGST(amountUnits/window.KSMoney.scale);
 }
 window.gstEngine={
   warnLedgerFailure:()=>alert(text("Sale recorded. Check the daily ledger before closing. Do not enter the sale again.")),

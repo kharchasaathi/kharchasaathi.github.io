@@ -2,6 +2,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 
+const currencySource=fs.readFileSync("js/currency.js","utf8")+"\n";
 const dashboard = fs.readFileSync("tools/business-dashboard.html", "utf8");
 const css = fs.readFileSync("css/credit-book.css", "utf8");
 const core = fs.readFileSync("js/core.js", "utf8");
@@ -57,7 +58,7 @@ assert.match(dashboard, /data-ks-bottom="creditBook"/, "Khata shortcut is missin
 assert.match(dashboard, /compact-app-ui\.css/, "Shared compact UI stylesheet is not linked");
 
 
-assert.match(setup, /if\(snap\.exists&&snap\.data\(\)\?\.onboardingCompleted\)\{[\s\S]*?applyModules\(snap\.data\(\)\.enabledModules\);applyServiceCategories\(snap\.data\(\)\);return;\}[\s\S]*?renderShell\(\);/, "Accounts without completed profiles must be shown onboarding");
+assert.match(setup, /if\(saved\?\.onboardingCompleted\)\{[\s\S]*?applyModules\(saved\.enabledModules\);applyServiceCategories\(saved\);return;\}[\s\S]*?renderShell\(\);/, "Accounts without completed profiles must be shown onboarding");
 assert.doesNotMatch(setup, /migratedFromLegacy/, "Legacy auto-migration must not bypass first-login onboarding");
 assert.match(setup, /onboardingCompleted/, "Business profile completion state is not checked");
 assert.match(setup, /const modules = \["profitWithdraw","creditBook","financialOverview","reset"\]/, "Core Financial Overview and Reset tabs must be included for every new business profile");
@@ -77,7 +78,7 @@ assert.match(service, /advanceMode:/, "Advance payment mode is not stored");
 assert.match(service, /paymentMode:/, "Final payment mode is not stored");
 assert.match(service, /j.workStatus\|\|"Pending"/, "Active work status is not rendered");
 assert.match(service, /j.advanceCollected\?num\(j.advance\)/, "Advance receipts are not included in collected totals");
-assert.match(setup, /profile.createdAt=previous.exists/, "Profile creation timestamp is not preserved during edits");
+assert.match(currencySource, /createdAt:old\.data\(\)\?\.createdAt\|\|Date\.now\(\)/, "Profile creation timestamp is not preserved during edits");
 assert.match(setup.match(/function modulesFor[\s\S]*?function applyServiceCategories/)?.[0]||"", /"reset"/, "Reset Center must remain available as a core protected utility");
 assert.match(service, /Service history retained after ledger close/, "Service history retention guard is missing");
 assert.match(service, /status==="cancelled"/, "Cancelled work must leave the active queue");
@@ -183,7 +184,7 @@ const gstSandbox = {
   console,
   Event: class Event { constructor(type){ this.type=type; } }
 };
-vm.runInNewContext(gst, gstSandbox);
+vm.runInNewContext(currencySource+gst, gstSandbox);
 const gstApi = gstSandbox.window.gstEngine;
 gstApi.setSettings({enabled:true,registrationType:"regular",defaultRate:18,priceMode:"inclusive",supplyType:"intra"});
 let calc = gstApi.calculateSale(118,18,"intra","taxable");
@@ -213,11 +214,11 @@ assert.ok(gst.includes("window.withdrawEngine?.withdrawGST"), "Pay GST must use 
 assert.ok(gst.includes("L.gstCollected"), "Pay GST must calculate available unpaid GST from collected tax");
 assert.ok(gst.includes("L.gstPaid"), "Pay GST must subtract previously paid GST");
 assert.ok(!gst.includes('gstPayable'), "Pay GST must not write the unsupported gstPayable field");
-assert.ok(gst.includes("await payGST(amountPaise/100)"), "Pay GST prompt must submit the validated amount in paise precision");
+assert.ok(gst.includes("await payGST(amountUnits/window.KSMoney.scale)"), "Pay GST prompt must submit the validated amount in the shop currency");
 console.log("Pay GST integration checks passed.");
 
-assert.ok(withdraw.includes("collectedPaise") && withdraw.includes("paidPaise") && withdraw.includes("amountPaise"), "GST withdrawal must compare integer paise");
-assert.ok(gst.includes("availablePaise") && gst.includes("amountPaise"), "Pay GST prompt must validate integer paise");
+assert.ok(withdraw.includes("collectedUnits") && withdraw.includes("paidUnits") && withdraw.includes("amountUnits"), "GST withdrawal must compare integer minor units");
+assert.ok(gst.includes("availableUnits") && gst.includes("amountUnits"), "Pay GST prompt must validate integer minor units");
 assert.equal(Math.round(0.88 * 100), 88, "₹0.88 must normalize to 88 paise");
 assert.equal(Math.round(0.88 * 100) > Math.round(0.879999999 * 100), false, "₹0.88 must not exceed a floating-point ₹0.88 balance");
 assert.ok(gst.includes('Enter the amount up to two decimal places (paise).'), "Pay GST must reject fractions smaller than one paise");
@@ -463,7 +464,7 @@ assert.match(invoiceCssSource, /\.invoice-row-btn/, "Sales Print Bill button sty
 assert.match(setup, /id="ksAddress"/, "Business Profile must capture a shop address for invoices");
 assert.match(setup, /id="ksBusinessEmail"/, "Business Profile must capture an optional business email");
 assert.match(setup, /id="ksBusinessGstin"/, "Business Profile must capture an optional GSTIN");
-assert.match(setup, /window\.ksBusinessProfile=\{\.\.\.profile\}/, "Saved Business Profile must be available to the invoice renderer");
+assert.match(setup, /window\.ksBusinessProfile=\{\.\.\.money\.profile\}/, "Saved Business Profile must be available to the invoice renderer");
 console.log("Sales invoice, on-demand customer details, saved business profile and print-only flow checks passed.");
 
 const creditBookSource = fs.readFileSync("js/credit-book.js", "utf8");
@@ -481,7 +482,7 @@ assert.match(firebaseCloud, /window\.creditBookEntries = Array\.isArray\(creditB
 assert.match(firestoreListeners, /listen\("creditBookEntries"/, "Credit Book Firestore listener is missing");
 assert.doesNotMatch(resetEngine, /creditBookEntries:\s*\[\]/, "Global reset must preserve Customer Khata records");
 assert.match(resetEngine, /Customer Khata is preserved/, "Global reset must explicitly protect the Customer Khata");
-assert.match(resetEngine, /outstanding > 0\.009/, "Global reset must block while customer credit remains outstanding");
+assert.match(resetEngine, /window\.KSMoney\.minor\(outstanding\) > 0/, "Global reset must block while customer credit remains outstanding");
 assert.match(dashboard, /Customer Khata Book, all customer transactions and payment history/, "Reset UI must list the preserved Customer Khata");
 assert.match(dashboard, /ksStorageUsage/, "Storage usage estimate panel is missing");
 assert.match(dashboard, /storage-usage\.js/, "Storage usage module is not loaded");
@@ -540,7 +541,7 @@ assert.match(creditBookSource, /creditBookPanel.*addEventListener\("click",handl
 assert.match(creditBookSource, /creditBookMarkSalePaid=markSalePaid/, "Sales credit payment synchronization export is missing");
 console.log("Customer Khata multi-page, historical edit, payment, print and sales-sync checks passed.");
 
-assert.match(sales, /const outstanding=Math\.round\(\(total-paidBefore\)\*100\)\/100/, "Sales credit collection must collect only the outstanding balance");
+assert.match(sales, /const outstanding=window\.KSMoney\.round\(total-paidBefore\)/, "Sales credit collection must collect only the outstanding balance");
 assert.match(sales, /addCollectionEntry\([\s\S]*?outstanding,[\s\S]*?paymentId\s*\)/, "Each Sales partial payment must be mirrored with an idempotency key");
 assert.match(creditBookSource, /function markSalePaid\(saleId,mode,collectionAmount,paymentId\)/, "Credit Book must accept incremental sale payment amounts");
 assert.match(creditBookSource, /paymentId:id/, "Each sale payment must have a unique payment id");
@@ -572,7 +573,7 @@ const creditBookVmWindow = {
   addEventListener:()=>{}
 };
 const creditBookVmContext = { window:creditBookVmWindow, document:{addEventListener:()=>{}}, Event, Date, Math, Number, String, Array, Map, Set, alert:()=>{}, confirm:()=>true, prompt:()=>"Cash", console };
-vm.runInNewContext(creditBookSource, creditBookVmContext);
+vm.runInNewContext(currencySource+creditBookSource, creditBookVmContext);
 
 creditBookVmWindow.ksBusinessProfile={businessName:"Test Mobile Store",address:"Main Road",phone:"9876543210"};
 let printedKhata="";
@@ -612,7 +613,7 @@ const salesVmWindow = {
   saveSales:()=>{},dispatchEvent:()=>{},creditBookNotifyPendingBalances:()=>{},todayDate:()=>"2026-12-01"
 };
 const salesVmContext = {window:salesVmWindow,document:{getElementById:()=>null},Event,Date,Math,Number,String,Array,Map,Set,prompt:()=>"Cash",confirm:()=>true,alert:()=>{},console};
-vm.runInNewContext(sales,salesVmContext);
+vm.runInNewContext(currencySource+sales,salesVmContext);
 
 // Sales pending-credit summary regression coverage: all dates/categories,
 // partial installments, legacy Credit rows, settled rows and rounding.
@@ -638,7 +639,7 @@ assert.equal(salesVmWindow.calculatePendingCreditTotal([
   {status:"Credit",total:-20,creditPaidAmount:0},
   {status:"Credit",total:"invalid",creditPaidAmount:0}
 ]),20.05,"Credit summary must safely round cents and clamp invalid/negative paid amounts");
-assert.match(sales,/pendingCreditEl\.textContent=pendingCreditTotal\.toFixed\(2\)/,"Sales render must write the computed all-dates amount into the footer");
+assert.match(sales,/pendingCreditEl\.textContent=window\.KSMoney\.fixed\(pendingCreditTotal\)/,"Sales render must write the computed all-dates amount into the footer");
 
 // Exercise renderSales with active filters: the all-dates total must remain
 // independent from the filtered rows displayed in the table.
@@ -656,7 +657,7 @@ const salesRenderWindow={sales:[
   {id:"credit-old",type:"Mobile Accessories",date:"2026-12-01",status:"Credit",total:200,creditPaidAmount:50},
   {id:"credit-other-category",type:"Other",date:"2026-12-10",status:"Credit",total:300,creditPaidAmount:100}
 ]};
-vm.runInNewContext(sales,{window:salesRenderWindow,document:salesRenderDocument,Event,Date,Math,Number,String,Array,Map,Set,console});
+vm.runInNewContext(currencySource+sales,{window:salesRenderWindow,document:salesRenderDocument,Event,Date,Math,Number,String,Array,Map,Set,console});
 salesRenderWindow.renderSales();
 assert.equal(salesRenderElements.pendingCreditTotal.textContent,"350.00","All-dates pending total must ignore active date/category/payment filters");
 assert.match(salesRenderBody.innerHTML,/cash-visible/,"Active table filters must still control visible sales rows");
@@ -676,7 +677,7 @@ const collectionVmWindow = {
   dispatchEvent:()=>{},addEventListener:()=>{}
 };
 const collectionVmContext = {window:collectionVmWindow,document:{getElementById:()=>null,querySelector:()=>null},Event,Date,Math,Number,String,Array,Map,Set,alert:()=>{},console};
-vm.runInNewContext(collection,collectionVmContext);
+vm.runInNewContext(currencySource+collection,collectionVmContext);
 assert.equal(await collectionVmWindow.addCollectionEntry("Sale Credit Payment","sale-99 / pay-99",125,"UPI","pay-99"),true);
 assert.equal(await collectionVmWindow.addCollectionEntry("Sale Credit Payment","sale-99 / pay-99",125,"UPI","pay-99"),true);
 assert.equal(collectionVmWindow.collections.length,1);
@@ -758,7 +759,7 @@ const accountingWindow={auth:{currentUser:{uid:"acct-test"}},db:mockDb,__cloudRe
  {id:"sale-A",total:10000,subtotal:9500,cost:8000,gstAmount:500},
  {id:"sale-B",total:5000,subtotal:4750,cost:3000,gstAmount:250}
 ],creditBookEntries:[{id:"multi-1",paymentId:"multi-1",kind:"payment",date:"2026-12-01",allocations:[]}],ledgerEngine:{refresh:async()=>{}},cloudSaveDebounced:()=>{},dispatchEvent:()=>{}};
-vm.runInNewContext(creditAccountingSource,{window:accountingWindow,console,Date,Math,Number,String,Array,Map,Set,Event});
+vm.runInNewContext(currencySource+creditAccountingSource,{window:accountingWindow,console,Date,Math,Number,String,Array,Map,Set,Event});
 const post=accountingWindow.postCreditPaymentToLedger;
 assert.equal(await post({paymentId:"multi-1",paymentDate:"2026-12-01",allocations:[{saleId:"sale-A",amount:2000,priorPaid:0},{saleId:"sale-B",amount:500,priorPaid:0}]}),true);
 assert.equal(accountingWindow.creditBookEntries[0].ledgerPostedDate,"2026-12-01","Khata payment must retain the actual ledger posting date");
@@ -783,7 +784,7 @@ console.log("Credit payment accounting runtime tests passed: multi-sale allocati
 // on the actual ledger posting date, without counting the credit sale twice.
 const dailyLedgerAccountingSource=fs.readFileSync("js/daily-ledger-accounting.js","utf8");
 const dailyLedgerAccountingWindow={};
-vm.runInNewContext(dailyLedgerAccountingSource,{window:dailyLedgerAccountingWindow,Date,Math,Number,String,Array,Map,Set});
+vm.runInNewContext(currencySource+dailyLedgerAccountingSource,{window:dailyLedgerAccountingWindow,Date,Math,Number,String,Array,Map,Set});
 const dailySales=[
   {id:"cash-sale",date:"2026-12-03",status:"Paid",total:150,cost:40,profit:110,gstAmount:0,fromCredit:false,product:"Cash item"},
   {id:"credit-sale",date:"2026-12-03",status:"Credit",total:150,cost:40,profit:110,gstAmount:0,fromCredit:true,creditPaidAmount:50,product:"Credit item"}
@@ -810,3 +811,5 @@ assert.equal(dailyLedgerAccountingWindow.buildDailySalesAccounting("2026-12-03",
   {id:"fallback-payment",paymentId:"fallback-payment",kind:"payment",date:"2026-12-03",ledgerPostedDate:"2026-12-04",ledgerPosted:true,allocations:[{saleId:"credit-sale",amount:25,priorPaid:50}]}
 ]).creditCollected,0,"A payment posted on a later date must not appear in the original payment-date ledger");
 console.log("Daily Ledger reconciliation runtime tests passed: partial credit allocations, duplicate receipts, pending posting exclusion and actual posting-date fallback.");
+
+await import("./validate-currency.mjs");

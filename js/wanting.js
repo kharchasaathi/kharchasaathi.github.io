@@ -108,8 +108,8 @@ function wantingToStock(i) {
   const qty = Number(prompt(`Enter quantity for ${w.name}:`));
   if (!qty || qty <= 0) return alert("Invalid quantity");
 
-  const cost = Number(prompt("Enter purchase cost ₹ each:"));
-  if (!cost || cost <= 0) return alert("Invalid cost");
+  const cost = Number(prompt("Enter purchase cost ("+window.KSMoney.code+") each:"));
+  if (!cost || cost <= 0 || !window.KSMoney.valid(cost)) return alert("Invalid cost");
 
   /* Add to stock through core.js function */
   const productId =
@@ -120,6 +120,7 @@ function wantingToStock(i) {
 const batch = generateBatch(productId);
 
 window.stock.push({
+  currency:window.KSMoney.code,
 
   id: uid("stk"),
   productId,
