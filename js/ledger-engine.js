@@ -34,6 +34,7 @@ EMPTY LEDGER
 =========================================================== */
 function emptyLedger(opening = 0){
 return{
+currency:window.KSMoney.code,
 openingBalance: num(opening), // ✅ safety fix
 salesProfit:0,
 serviceProfit:0,
@@ -61,12 +62,12 @@ CALCULATE LEDGER
 function calculateLedger(){
 if(!currentLedger) return false;
 /* NET FLOW = TODAY PROFIT */
-currentLedger.netFlow =
+currentLedger.netFlow = window.KSMoney.round(
 num(currentLedger.salesProfit)
 + num(currentLedger.serviceProfit)
-- num(currentLedger.expensesTotal);
+- num(currentLedger.expensesTotal));
 /* CLOSING BALANCE */
-currentLedger.closingBalance =
+currentLedger.closingBalance = window.KSMoney.round(
 num(currentLedger.openingBalance)
 + num(currentLedger.salesProfit)
 + num(currentLedger.serviceProfit)
@@ -79,7 +80,7 @@ num(currentLedger.openingBalance)
 - num(currentLedger.salesProfitWithdraw)
 - num(currentLedger.serviceProfitWithdraw)
 - num(currentLedger.openingWithdraw)
-- num(currentLedger.gstPaid);
+- num(currentLedger.gstPaid));
 }
 /* ===========================================================
 BUTTON STATE
@@ -92,9 +93,19 @@ btn.disabled = currentLedger.isClosed;
 /* ===========================================================
 ENSURE TODAY LEDGER (FIXED — LAST AVAILABLE OPENING)
 =========================================================== */
-async function ensureTodayLedger(){
+function matchingLedger(uid,row){
+  if(auth.currentUser?.uid!==uid)return false;
+  try{window.KSMoney.checkBooks([[row]]);return true;}
+  catch(error){
+    currentLedger=null;
+    window.KSMoney.pauseBooks(error);
+    return false;
+  }
+}
 
-if(!auth.currentUser) return;
+async function ensureTodayLedger(newBooks=false){
+
+if(!auth.currentUser || !window.__cloudReady || window.KSMoney.canChoose) return;
 
 const uid = auth.currentUser.uid;
 const today = getTodayKey();
@@ -108,6 +119,8 @@ db.collection("users")
 .doc(today);
 
 const snap = await ref.get();
+if(auth.currentUser?.uid!==uid)return;
+if(snap.exists && !matchingLedger(uid,snap.data()))return;
 
 
 /* ===============================
@@ -117,7 +130,8 @@ const snap = await ref.get();
 if(!snap.exists){
 
   let opening = 0;
-  let found = false;
+  // First setup already confirmed absence of ledger history on the server.
+  let found = newBooks===true;
 
   const [y, m, d] = today.split("-").map(Number);
 
@@ -125,7 +139,7 @@ if(!snap.exists){
   checkDate.setDate(checkDate.getDate() - 1);
 
   /* 🔥 FIND LAST VALID LEDGER */
-  for(let i=0; i<365; i++){
+  for(let i=0; !found && i<365; i++){
 
     const key =
       checkDate.getFullYear()+"-"+
@@ -143,6 +157,7 @@ if(!snap.exists){
     if(prevSnap.exists){
 
       const data = prevSnap.data() || {};
+      if(!matchingLedger(uid,data))return;
       console.log("📄 Found doc:", key, data);
 
       if(data.closingBalance != null){
@@ -174,6 +189,7 @@ if(!snap.exists){
 
   if(!lastSnap.empty){
     const lastData = lastSnap.docs[0].data();
+    if(!matchingLedger(uid,lastData))return;
 
     opening = num(lastData.closingBalance || 0);
 
@@ -185,9 +201,16 @@ if(!snap.exists){
 
   const newLedger = emptyLedger(opening);
 
-  await ref.set(newLedger);
-
-  currentLedger = newLedger;
+  // A second device may have already opened this day while history was loading.
+  const opened=await db.runTransaction(async tx=>{
+    const existing=await tx.get(ref);
+    if(auth.currentUser?.uid!==uid)return null;
+    if(existing.exists)return existing.data();
+    tx.set(ref,newLedger);
+    return newLedger;
+  });
+  if(!opened || !matchingLedger(uid,opened))return;
+  currentLedger = {...opened};
 }
 
 
@@ -227,6 +250,7 @@ else{
       if(prevSnap.exists){
 
         const prevData = prevSnap.data() || {};
+        if(!matchingLedger(uid,prevData))return;
 
         if(prevData.closingBalance != null){
 
@@ -257,6 +281,7 @@ if(!found){
 
   if(!lastSnap.empty){
     const lastData = lastSnap.docs[0].data();
+    if(!matchingLedger(uid,lastData))return;
 
     opening = num(lastData.closingBalance || 0);
 
@@ -317,11 +342,11 @@ return false;
 const user=auth.currentUser;
 if(!user)return false;
 const numericValue=Number(value);
-if(!Number.isFinite(numericValue))return false;
+if(!Number.isFinite(numericValue)||!window.KSMoney.valid(numericValue))return false;
 updateLock=true;
 const previousState={...currentLedger};
 try{
-  currentLedger[field]=num(currentLedger[field])+numericValue;
+  currentLedger[field]=window.KSMoney.round(num(currentLedger[field])+numericValue);
   calculateLedger();
   const ref=db.collection("users").doc(user.uid).collection("ledger").doc(currentDateKey);
   const payload={
@@ -447,7 +472,7 @@ BUILD DAILY LEDGER TEXT (FULL FINANCIAL REPORT)
 window.generateDailyLedgerText = function(dateKey){
 const report=window.buildDailyLedgerReport(dateKey);
 const L=window.loadedLedgerByDate||{};
-const money=v=>"₹"+(Number(v)||0).toFixed(2);
+const money=window.KSMoney.format;
 const lines=["KHARCHASAATHI — DAILY LEDGER","Date: "+dateKey,"","DAY SUMMARY"];
 lines.push("Opening Balance: "+money(L.openingBalance));
 lines.push("Sales Profit (ledger total): "+money(L.salesProfit));
@@ -484,15 +509,15 @@ DOWNLOAD CSV
 =========================================================== */
 window.downloadLedgerCSV = function(dateKey){
 const report=buildDailyLedgerReport(dateKey);
-const rows=[["DATE","TYPE","TIME","DETAIL","QTY","AMOUNT","PROFIT","STATUS / MODE","NOTE"]];
-const add=(type,time,detail,qty,amount,profit,status,note)=>rows.push([dateKey,type,time||"",detail||"",qty??"",num(amount),num(profit),status||"",note||""]);
+const rows=[["DATE","TYPE","TIME","DETAIL","QTY","AMOUNT","PROFIT","STATUS / MODE","NOTE","CURRENCY"]];
+const add=(type,time,detail,qty,amount,profit,status,note)=>rows.push([dateKey,type,time||"",detail||"",qty??"",window.KSMoney.fixed(amount),window.KSMoney.fixed(profit),status||"",note||"",window.KSMoney.code]);
 (report.sales||[]).forEach(s=>add("SALE",s.time,s.product||s.item,s.qty,s.total||s.subtotal||s.price,s.profit,(s.status||"Paid")+" "+(s.paymentMode||""),""));
 (report.services||[]).forEach(j=>add("SERVICE",j.time,j.serviceName||j.model||j.item,1,j.paid,j.profit,j.status,j.customer));
 (report.expenses||[]).forEach(x=>add("EXPENSE","",x.category||"General",1,x.amount,0,"",x.note));
 (report.withdraws||[]).forEach(w=>add("WITHDRAWAL",w.time,w.type||"Withdrawal",1,w.amount,0,"",w.note));
 (report.collections||[]).forEach(c=>add("COLLECTION",c.time,c.source,1,c.amount,0,c.mode,c.details));
 const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
-const csv="\\uFEFF"+rows.map(row=>row.map(cell).join(",")).join("\\r\\n");
+const csv="\uFEFF"+rows.map(row=>row.map(cell).join(",")).join("\r\n");
 const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
 const url=URL.createObjectURL(blob),a=document.createElement("a");
 a.href=url;a.download="ledger-"+dateKey+".csv";a.click();URL.revokeObjectURL(url);
@@ -550,12 +575,8 @@ refresh: ensureTodayLedger
 /* ===========================================================
 AUTO LOAD LEDGER
 =========================================================== */
-auth.onAuthStateChanged(user=>{
-if(user){
-setTimeout(()=>{
-ensureTodayLedger();
-},200);
-}
-});
+window.addEventListener("firebase-auth-ready",()=>{if(!currentLedger)ensureTodayLedger();});
+window.addEventListener("ks-business-profile-ready",event=>{if(!currentLedger)ensureTodayLedger(event.detail?.newBooks);});
+if(window.__cloudReady)ensureTodayLedger();
 console.log("%c📒 Ledger Engine READY ✔","color:#673ab7;font-weight:bold;");
 })();

@@ -214,6 +214,10 @@ function attachListeners(){
         /* FIX #2 SAFE SNAPSHOT */
         const data = snap.data() || {};
 
+        if(window.KSMoney && ["stock","sales","services","creditBookEntries","expenses","collections","withdrawals"].includes(docName)){
+          try{window.KSMoney.checkBooks([data.value]);}
+          catch(error){window.KSMoney.pauseBooks(error);return;}
+        }
         handler(docName==="gstSettings" ? (data.value??false) : data.value);
 
       });

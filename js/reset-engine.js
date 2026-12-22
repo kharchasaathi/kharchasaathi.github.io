@@ -238,10 +238,10 @@
         customerBalances.set(entry.customerId, (customerBalances.get(entry.customerId) || 0) + amount - paid);
       });
       const outstanding = [...customerBalances.values()].reduce((sum, amount) => sum + amount, 0);
-      const pendingCustomers = [...customerBalances.entries()].filter(([, amount]) => amount > 0.009).length;
-      if (outstanding > 0.009) {
+      const pendingCustomers = [...customerBalances.entries()].filter(([, amount]) => window.KSMoney.minor(amount) > 0).length;
+      if (window.KSMoney.minor(outstanding) > 0) {
         alert("Business Reset blocked. Customer Khata is preserved, and " + pendingCustomers +
-          " customer account(s) still have ₹" + outstanding.toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2}) +
+          " customer account(s) still have " + window.KSMoney.format(outstanding) +
           " outstanding. Settle the balances first. This protects the Sale accounting snapshots needed for future credit installments.");
         return;
       }

@@ -698,7 +698,7 @@ if(data.plan === "free_trial"){
     <!-- OPENING BALANCE -->
     <div class="ub-card opening">
       <div class="ub-title">Opening Balance</div>
-      <div class="ub-amount" id="ubOpening">₹0</div>
+      <div class="ub-amount" id="ubOpening" data-money-zero>—</div>
       <button class="small-btn ub-btn"
       data-withdraw="opening-balance">
       Withdraw
@@ -708,7 +708,7 @@ if(data.plan === "free_trial"){
     <!-- SALES PROFIT -->
     <div class="ub-card income">
       <div class="ub-title">Sales Profit</div>
-      <div class="ub-amount" id="ubSaleProfit">+₹0</div>
+      <div class="ub-amount" id="ubSaleProfit" data-money-zero>—</div>
       <button class="small-btn ub-btn"
       data-withdraw="sales-profit">
       Withdraw
@@ -718,7 +718,7 @@ if(data.plan === "free_trial"){
     <!-- SERVICE PROFIT -->
     <div class="ub-card income">
       <div class="ub-title">Service Profit</div>
-      <div class="ub-amount" id="ubServiceProfit">+₹0</div>
+      <div class="ub-amount" id="ubServiceProfit" data-money-zero>—</div>
       <button class="small-btn ub-btn"
       data-withdraw="service-profit">
       Withdraw
@@ -728,7 +728,7 @@ if(data.plan === "free_trial"){
     <!-- STOCK INVESTMENT -->
     <div class="ub-card income">
       <div class="ub-title">Stock Investment (After Sale)</div>
-      <div class="ub-amount" id="ubSaleInv">+₹0</div>
+      <div class="ub-amount" id="ubSaleInv" data-money-zero>—</div>
       <button class="small-btn ub-btn"
       data-withdraw="stock-investment">
       Withdraw
@@ -738,7 +738,7 @@ if(data.plan === "free_trial"){
     <!-- SERVICE INVESTMENT -->
     <div class="ub-card income">
       <div class="ub-title">Service Investment</div>
-      <div class="ub-amount" id="ubServiceInv">+₹0</div>
+      <div class="ub-amount" id="ubServiceInv" data-money-zero>—</div>
       <button class="small-btn ub-btn"
       data-withdraw="service-investment">
       Withdraw
@@ -748,7 +748,7 @@ if(data.plan === "free_trial"){
     <!-- TAX COLLECTED -->
     <div class="ub-card income">
       <div class="ub-title">Tax Collected</div>
-      <div class="ub-amount" id="ubGST">+₹0</div>
+      <div class="ub-amount" id="ubGST" data-money-zero>—</div>
       <button class="small-btn ub-btn"
       data-withdraw="gst-collected">
       Pay Tax
@@ -760,47 +760,47 @@ if(data.plan === "free_trial"){
       <div class="ub-title">Today's Balance Split</div>
 
       <div class="ub-sub">Cash</div>
-      <div class="ub-amount" id="ubCash">₹0</div>
+      <div class="ub-amount" id="ubCash" data-money-zero>—</div>
 
       <div class="ub-sub">UPI</div>
-      <div class="ub-amount" id="ubUPI">₹0</div>
+      <div class="ub-amount" id="ubUPI" data-money-zero>—</div>
     </div>
 
     <!-- EXPENSES -->
     <div class="ub-card expense">
       <div class="ub-title">Expenses</div>
-      <div class="ub-amount" id="ubExpenses">-₹0</div>
+      <div class="ub-amount" id="ubExpenses" data-money-zero>—</div>
     </div>
 
     <!-- WITHDRAWS -->
     <div class="ub-card expense">
       <div class="ub-title">Sales Profit Withdraw</div>
-      <div class="ub-amount" id="ubSalesProfitWithdraw">-₹0</div>
+      <div class="ub-amount" id="ubSalesProfitWithdraw" data-money-zero>—</div>
     </div>
 
     <div class="ub-card expense">
       <div class="ub-title">Service Profit Withdraw</div>
-      <div class="ub-amount" id="ubServiceProfitWithdraw">-₹0</div>
+      <div class="ub-amount" id="ubServiceProfitWithdraw" data-money-zero>—</div>
     </div>
 
     <div class="ub-card expense">
       <div class="ub-title">Stock Investment Withdraw</div>
-      <div class="ub-amount" id="ubStockWithdraw">-₹0</div>
+      <div class="ub-amount" id="ubStockWithdraw" data-money-zero>—</div>
     </div>
 
     <div class="ub-card expense">
       <div class="ub-title">Service Investment Withdraw</div>
-      <div class="ub-amount" id="ubServiceInvWithdraw">-₹0</div>
+      <div class="ub-amount" id="ubServiceInvWithdraw" data-money-zero>—</div>
     </div>
 
     <div class="ub-card expense">
       <div class="ub-title">Tax Paid</div>
-      <div class="ub-amount" id="ubGSTPaid">-₹0</div>
+      <div class="ub-amount" id="ubGSTPaid" data-money-zero>—</div>
     </div>
 
     <div class="ub-card expense">
       <div class="ub-title">Opening Withdraw</div>
-      <div class="ub-amount" id="ubOpeningWithdraw">-₹0</div>
+      <div class="ub-amount" id="ubOpeningWithdraw" data-money-zero>—</div>
     </div>
 
   </div>
@@ -815,7 +815,7 @@ if(data.plan === "free_trial"){
       <span style="font-size:11px;opacity:.7;margin-left:4px;">
         (Sales Profit + Service Profit - Expenses)
       </span>
-      <span id="ubTodayProfit" style="margin-left:auto;">₹0</span>
+      <span id="ubTodayProfit" style="margin-left:auto;" data-money-zero>—</span>
     </div>
 
     <div class="ub-counter" style="display:flex;align-items:center;">
@@ -823,7 +823,7 @@ if(data.plan === "free_trial"){
       <span style="font-size:11px;opacity:.7;margin-left:4px;">
         (All Cash In - All Cash Out)
       </span>
-      <span id="ubCounterBalance" style="margin-left:auto;">₹0</span>
+      <span id="ubCounterBalance" style="margin-left:auto;" data-money-zero>—</span>
     </div>
 
   </div>
@@ -833,7 +833,7 @@ if(data.plan === "free_trial"){
 
     <div class="ub-profit ub-withdraw-bar" style="display:flex;align-items:center;">
       Total withdrawn
-      <span id="ubTotalWithdraw" style="margin-left:auto;">₹0</span>
+      <span id="ubTotalWithdraw" style="margin-left:auto;" data-money-zero>—</span>
     </div>
 
     <div class="ub-counter ub-netflow-bar" style="display:flex;align-items:center;">
@@ -841,7 +841,7 @@ if(data.plan === "free_trial"){
       <span style="font-size:11px;opacity:.7;margin-left:4px;">
         (Profit - Withdraw)
       </span>
-      <span id="ubNetFlow" style="margin-left:auto;">₹0</span>
+      <span id="ubNetFlow" style="margin-left:auto;" data-money-zero>—</span>
     </div>
 
   </div>
@@ -993,7 +993,7 @@ if(data.plan === "free_trial"){
     <input id="pqty" type="number" placeholder="Qty"
       style="width:80px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
 
-    <input id="pcost" type="number" placeholder="Cost ₹"
+    <input id="pcost" data-money-input="positive" type="number" placeholder="Cost {currency}"
       style="width:100px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
     <input id="gstProductRate" data-gst-field inputmode="decimal" dir="ltr" placeholder="Tax % (optional)" aria-label="Tax % (optional)" title="Leave the product rate blank to use the default. Enter 0 for no tax." hidden
       style="width:115px;padding:6px 8px;border-radius:10px;border:1px solid var(--ks-border-soft);background:var(--ks-bg-card);color:var(--ks-text-main);">
@@ -1036,7 +1036,7 @@ if(data.plan === "free_trial"){
 
     📦 Stock Investment (Before Sale):
 
-    <span id="stockInvValue" style="color:#ca8a04;">₹0</span>
+    <span id="stockInvValue" style="color:#ca8a04;" data-money-zero>—</span>
 
     <div style="margin-top:8px;">
       <button id="exportStockBtn" class="small-btn">Export CSV</button>
@@ -1100,6 +1100,7 @@ if(data.plan === "free_trial"){
 
   <p class="sales-empty">No sales match this view. Record a sale from Stock or change the filters.</p>
   <table id="salesTable">
+    <caption><bdi data-shop-currency></bdi></caption>
     <thead>
       <tr>
         <th>Date</th>
@@ -1166,7 +1167,7 @@ if(data.plan === "free_trial"){
 <button id="cbResetKhata" class="cb-btn cb-btn-light" type="button">♻ Reset Khata</button>
 </div>
 <div id="cbKhataResetModal" class="cb-modal" hidden aria-hidden="true"><section class="cb-modal-card" role="dialog" aria-modal="true" aria-labelledby="cbKhataResetTitle"><div class="cb-modal-top"><h3 id="cbKhataResetTitle">Reset Customer Khata Book</h3><button class="cb-btn" type="button" id="cbKhataResetClose">✕ Close</button></div><div id="cbKhataResetSummary"></div><p>First download your JSON backup. Reset is blocked while any customer has an outstanding balance. Daily Ledger history and payment posting receipts will not be deleted.</p><label for="cbKhataResetPhrase">After downloading the backup, type RESET KHATA</label><input id="cbKhataResetPhrase" autocomplete="off" placeholder="RESET KHATA"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="cb-btn" type="button" id="cbKhataResetCancel">Cancel</button><button class="cb-btn" type="button" id="cbKhataResetConfirm" disabled>Reset Khata</button></div></section></div></div>
- <div class="cb-kpis"><div class="cb-kpi"><small>Total Outstanding</small><b id="cbTotalDue">₹0.00</b></div><div class="cb-kpi"><small>Customer Accounts</small><b id="cbCustomerCount">0</b></div><div class="cb-kpi"><small>Pending Accounts</small><b id="cbOverdueCount">0</b></div></div>
+ <div class="cb-kpis"><div class="cb-kpi"><small>Total Outstanding</small><b id="cbTotalDue" data-money-zero>—</b></div><div class="cb-kpi"><small>Customer Accounts</small><b id="cbCustomerCount">0</b></div><div class="cb-kpi"><small>Pending Accounts</small><b id="cbOverdueCount">0</b></div></div>
  <article class="cb-card"><div class="cb-list-heading"><div><h3>Customer Accounts</h3><p class="cb-sub">Open an account by customer name or mobile number.</p></div><input id="cbSearch" class="cb-search" placeholder="Search name / mobile" autocomplete="off"></div><div id="cbCustomerRows" class="cb-customer-list"></div></article>
  <p class="cb-ledger-note">This is a separate customer ledger, not the Daily Ledger. Add credit given inside or outside this app, enter old / opening balances from previous records, and record Cash / UPI payments. These entries do not create Sales or Stock transactions. Data is saved to your signed-in cloud account.</p>
 </div></section>
@@ -1226,7 +1227,7 @@ if(data.plan === "free_trial"){
         <input id="svcPhone" type="tel" placeholder="Phone number" aria-label="Phone number" style="min-width:130px;flex:1;padding:10px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);color:var(--ks-text-main);">
         <input id="svcServiceName" type="text" placeholder="Device / service name *" aria-label="Device or service name" style="min-width:170px;flex:1;padding:10px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);color:var(--ks-text-main);">
         <textarea id="svcDescription" placeholder="Problem / work details *" aria-label="Problem or work details" rows="2" style="min-width:200px;flex:2;padding:10px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);color:var(--ks-text-main);"></textarea>
-        <input id="svcCharge" type="number" min="0" placeholder="Estimated charge ₹" aria-label="Estimated charge" style="width:150px;padding:10px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);color:var(--ks-text-main);">
+        <input id="svcCharge" data-money-input="any" type="number" min="0" placeholder="Estimated charge {currency}" aria-label="Estimated charge" style="width:150px;padding:10px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);color:var(--ks-text-main);">
         <button id="addServiceBtn" class="small-btn" style="min-height:42px;padding:10px 18px;">＋ Add Work</button>
       </div>
 
@@ -1259,10 +1260,10 @@ if(data.plan === "free_trial"){
             <input id="svcModel" type="text" placeholder="Device model (optional)" style="min-width:150px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);">
             <input id="svcProblem" type="text" placeholder="Specific repair issue (optional)" style="min-width:200px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);">
           </div>
-          <input id="svcMaterialCost" type="number" min="0" placeholder="Material cost ₹" style="width:130px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);">
-          <input id="svcLabourCost" type="number" min="0" placeholder="Labour cost ₹" style="width:130px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);">
-          <input id="svcOtherCost" type="number" min="0" placeholder="Other expenses ₹" style="width:130px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);">
-          <input id="svcAdvance" type="number" min="0" placeholder="Advance received ₹ (0)" style="width:150px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);">
+          <input id="svcMaterialCost" data-money-input="any" type="number" min="0" placeholder="Material cost {currency}" style="width:130px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);">
+          <input id="svcLabourCost" data-money-input="any" type="number" min="0" placeholder="Labour cost {currency}" style="width:130px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);">
+          <input id="svcOtherCost" data-money-input="any" type="number" min="0" placeholder="Other expenses {currency}" style="width:130px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);">
+          <input id="svcAdvance" data-money-input="any" type="number" min="0" placeholder="Advance received {currency} (0)" style="width:150px;padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);">
           <select id="svcAdvanceMode" aria-label="Advance payment method" style="padding:8px;border:1px solid var(--ks-border-soft);border-radius:10px;background:var(--ks-bg-card);">
             <option value="Cash">Advance: Cash</option>
             <option value="UPI">Advance: UPI</option>
@@ -1289,7 +1290,7 @@ if(data.plan === "free_trial"){
     <div class="card" style="flex:1; min-width:150px; padding:10px; background:#fff7ed;">
       <small>Total Repair Profit</small>
       <div id="svcTotalProfit"
-           style="font-size:20px;font-weight:700;color:#c2410c;">₹0</div>
+           style="font-size:20px;font-weight:700;color:#c2410c;" data-money-zero>—</div>
     </div>
   </div>
   <div class="flex-row" style="margin:10px 0;gap:10px;flex-wrap:wrap;">
@@ -1297,7 +1298,7 @@ if(data.plan === "free_trial"){
     <div class="card" style="flex:1;min-width:115px;padding:10px;"><small>Scheduled</small><div id="svcScheduledCount" style="font-size:20px;font-weight:700;">0</div></div>
     <div class="card" style="flex:1;min-width:115px;padding:10px;"><small>In Progress</small><div id="svcInProgressCount" style="font-size:20px;font-weight:700;">0</div></div>
     <div class="card" style="flex:1;min-width:115px;padding:10px;"><small>Payment Pending</small><div id="svcPaymentPendingCount" style="font-size:20px;font-weight:700;">0</div></div>
-    <div class="card" style="flex:1;min-width:115px;padding:10px;"><small>Collected</small><div id="svcRevenueTotal" style="font-size:20px;font-weight:700;">₹0</div></div>
+    <div class="card" style="flex:1;min-width:115px;padding:10px;"><small>Collected</small><div id="svcRevenueTotal" style="font-size:20px;font-weight:700;" data-money-zero>—</div></div>
   </div>
   <!-- ================= ACTIVE JOBS ================= -->
   <h4 style="margin-top:14px;">Active Jobs &amp; Upcoming Work</h4>
@@ -1407,7 +1408,7 @@ if(data.plan === "free_trial"){
       background:var(--ks-bg-card);
       color:var(--ks-text-main);">
 
-    <input id="expAmount" type="number" placeholder="Amount"
+    <input id="expAmount" data-money-input="positive" type="number" placeholder="Amount ({currency})"
       style="width:120px;padding:6px 8px;border-radius:10px;
       border:1px solid var(--ks-border-soft);
       background:var(--ks-bg-card);
@@ -1509,8 +1510,8 @@ if(data.plan === "free_trial"){
       <span class="wd-muted" id="wdLedgerStatus" role="status">Loading withdrawal records…</span>
     </div>
     <div class="wd-stats">
-      <div class="wd-stat"><small>Filtered withdrawals</small><strong id="wdTotalFiltered">₹0.00</strong></div>
-      <div class="wd-stat"><small>Today's withdrawals</small><strong id="wdTotalToday">₹0.00</strong></div>
+      <div class="wd-stat"><small>Filtered withdrawals</small><strong id="wdTotalFiltered" data-money-zero>—</strong></div>
+      <div class="wd-stat"><small>Today's withdrawals</small><strong id="wdTotalToday" data-money-zero>—</strong></div>
       <div class="wd-stat"><small>Recorded entries</small><strong id="wdEntryCount">0</strong></div>
     </div>
     <div class="wd-filter-panel">
@@ -1574,10 +1575,10 @@ if(data.plan === "free_trial"){
       <div class="coll-actions"><button type="button" class="coll-export" id="collExportBtn">↓ Export CSV</button></div>
     </div>
     <div class="coll-stats">
-      <div class="coll-stat"><small>Filtered collections</small><strong id="collTotal">₹0.00</strong></div>
-      <div class="coll-stat"><small>Cash received</small><strong id="collCash">₹0.00</strong></div>
-      <div class="coll-stat"><small>UPI received</small><strong id="collUPI">₹0.00</strong></div>
-      <div class="coll-stat"><small>Credit recovered</small><strong id="collCreditRecovered">₹0.00</strong></div>
+      <div class="coll-stat"><small>Filtered collections</small><strong id="collTotal" data-money-zero>—</strong></div>
+      <div class="coll-stat"><small>Cash received</small><strong id="collCash" data-money-zero>—</strong></div>
+      <div class="coll-stat"><small>UPI received</small><strong id="collUPI" data-money-zero>—</strong></div>
+      <div class="coll-stat"><small>Credit recovered</small><strong id="collCreditRecovered" data-money-zero>—</strong></div>
     </div>
     <div class="coll-panel">
       <div class="coll-history-head" style="margin-top:0"><div><h4 style="margin:0 0 4px;">Receipt activity</h4><p class="coll-muted">Filter the receipt history without changing saved transactions.</p></div></div>
@@ -1714,6 +1715,7 @@ if(data.plan === "free_trial"){
 
 <!-- ================= FIREBASE INIT ================= -->
 
+<script defer src="/js/currency.js"></script>
 <script defer src="/js/firebase.js"></script>
 <script defer src="/js/object-storage.js"></script>
 <script defer src="/js/shop-copy.js"></script>
@@ -2034,7 +2036,7 @@ document
     <div id="stockSaleMeta" class="stock-sale-meta"></div>
     <div id="stockSaleEntry">
       <label class="stock-sale-field">Quantity<input id="stockSaleQty" type="number" min="1" step="1" inputmode="numeric" placeholder="Enter quantity"></label>
-      <label class="stock-sale-field">Selling Price per Unit (₹)<input id="stockSalePrice" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Enter selling price"></label>
+      <label class="stock-sale-field">Selling Price per Unit ({currency})<input id="stockSalePrice" data-money-input="positive" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Enter selling price"></label>
       <label id="saleRateWrap" class="stock-sale-field" hidden>Tax % (optional)
         <input id="gstCustomRate" inputmode="decimal" dir="ltr" aria-describedby="stockSaleGstPreview">
       </label>

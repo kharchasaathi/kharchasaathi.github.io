@@ -171,7 +171,9 @@ function showError(container,code) {
 const oldKeys = new Map(Object.entries(en).map(([key,value])=>[value.toLowerCase(),key]));
 let active = "en";
 function topic(id,code=active) {
-  return (codes.includes(code) && guides[code] ? guides[code] : guides.en)[id];
+  const parts=(codes.includes(code) && guides[code] ? guides[code] : guides.en)[id];
+  return parts?.map(line=>line.replace(/\{money:(\d+)\}/g,(_,amount)=>
+    window.KSMoney?.format(amount)??amount));
 }
 function phrase(value, code=active) {
   if (code==="en" || !registry.has(code)) return value;
@@ -182,7 +184,13 @@ function phrase(value, code=active) {
   const oldKey=oldKeys.get(key);
   return (oldKey && legacy[code]?.[oldKey]) || value;
 }
+function withCurrency(text){
+  return text.replaceAll("{currency}",()=>window.KSMoney?.code||"");
+}
 function localize(text) {
+  return withCurrency(translate(text));
+}
+function translate(text) {
   if(active==="en" || /^RESET(?: KHATA)?$/.test(text.trim())) return text;
   const base=text.trim().replace(/\s+/g," ");
   const saleStatus=base.match(/^(Paid|Credit) \((Cash|UPI|Credit)\)$/);
@@ -194,7 +202,7 @@ function localize(text) {
   const direct=phrase(base);
   if (direct!==base) return text.replace(text.trim(),()=>direct);
   // Preserve icons, required-field marks, report numbering, unit suffixes and counts.
-  const [,before,word,after]=base.match(/^((?:\d+\.\s+|[^\p{L}\p{N}(]+\s*)?)(.*?)(\s*(?::|\*|₹|→|\(\d+\))?)$/u);
+  const [,before,word,after]=base.match(/^((?:\d+\.\s+|[^\p{L}\p{N}(]+\s*)?)(.*?)(\s*(?::|\*|\{currency\}|→|\(\d+\))?)$/u);
   const result=phrase(word);
   return result===word ? text : text.replace(text.trim(),()=>before+result+after);
 }
@@ -231,7 +239,7 @@ function remember(node,initial=false) {
   const original=node.nodeValue;
   const source=p.matches('#stockTable button') && original.trim()==="Credit" ? "Credit sale" :
     p.matches('[data-module="profitWithdraw"]') ? "Withdrawals" : original;
-  const localized=active==="en" ? original : localize(source);
+  const localized=active==="en" ? withCurrency(original) : localize(source);
   if(!/\p{L}/u.test(source)) return;
   slots.set(node,{original,source,rendered:localized});
   if(localized!==original) node.nodeValue=localized;
@@ -259,7 +267,7 @@ function scan(root,initial=false) {
 function apply() {
   for(const [node,slot] of slots){
     if(!node.isConnected || node.nodeValue!==slot.rendered){ slots.delete(node); continue; }
-    slot.rendered=active==="en" ? slot.original : localize(slot.source);
+    slot.rendered=active==="en" ? withCurrency(slot.original) : localize(slot.source);
     if(node.nodeValue!==slot.rendered) node.nodeValue=slot.rendered;
   }
   for(const slot of attrSlots){

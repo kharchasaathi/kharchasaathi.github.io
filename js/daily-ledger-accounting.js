@@ -2,7 +2,7 @@
    credit-sale allocations are recognized on the ledger posting date. */
 (function(){
   const num=value=>Number.isFinite(Number(value))?Number(value):0;
-  const round=value=>Math.round((num(value)+Number.EPSILON)*100)/100;
+  const round=window.KSMoney.round;
   function dateKey(value){
     if(!value)return "";
     if(typeof value.toDate==="function")value=value.toDate();
@@ -30,8 +30,8 @@
           const amount=round(allocation.amount);
           const total=round(sale&&sale.total);
           if(!sale||amount<=0||total<=0)return;
-          const investment=round(amount*num(sale.cost)/total);
-          const gst=round(amount*num(sale.gstAmount)/total);
+          const investment=window.KSMoney.share(sale.cost,allocation,sale);
+          const gst=window.KSMoney.share(sale.gstAmount,allocation,sale);
           const profit=round(amount-investment-gst);
           creditCollections.push({
             paymentId,paymentDate:dateKey(payment.ledgerPostedDate||payment.date),

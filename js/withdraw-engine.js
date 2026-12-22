@@ -21,7 +21,8 @@ function saveWithdrawalRecord(type, amount, note=""){
     date:window.ledgerEngine?.getDateKey?.() || new Date().toLocaleDateString("en-CA"),
     timestamp:Date.now(),
     type,
-    amount:Number(amount),
+    currency:window.KSMoney.code,
+    amount:window.KSMoney.round(amount),
     note:String(note||"").trim()
   };
   window.__withdrawals=Array.isArray(window.__withdrawals)?window.__withdrawals:[];
@@ -61,7 +62,7 @@ function withdrawalRows(){
 function renderWithdraw(){
   const tbody=document.querySelector("#withdrawTable tbody");
   const L=window.ledgerEngine?.getCurrent?.();
-  const money=v=>"₹"+(Number(v)||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const money=window.KSMoney.format;
   const status=document.getElementById("wdLedgerStatus");
   if(status)status.textContent=!window.__cloudReady?"Waiting for account data":!L?"Ledger not loaded":L.isClosed?"Today's ledger is closed":"Live withdrawal history";
   if(!tbody)return;
@@ -80,8 +81,8 @@ function renderWithdraw(){
     legacy.forEach(([category,value])=>{
       const total=Math.max(0,Number(value)||0);
       const recorded=rows.filter(item=>item.date===today&&item.type===category).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
-      const remainder=Math.round((total-recorded)*100)/100;
-      if(remainder>0.009)rows.push({id:"legacy-"+category,date:today,timestamp:0,type:category,amount:remainder,note:"Earlier ledger total (history detail unavailable)",legacy:true});
+      const remainder=window.KSMoney.round(total-recorded);
+      if(remainder>0)rows.push({id:"legacy-"+category,date:today,timestamp:0,type:category,amount:remainder,note:"Earlier ledger total (history detail unavailable)",legacy:true});
     });
   }
 
@@ -171,11 +172,11 @@ if(!Number.isFinite(amount) || amount <= 0){
 alert("Invalid amount");
 return null;
 }
-if(Math.abs(amount*100-Math.round(amount*100))>1e-7){
-alert("Enter an amount with up to two decimal places.");
+if(!window.KSMoney.valid(amount)){
+alert("Enter an amount in steps of "+window.KSMoney.step+" "+window.KSMoney.code+".");
 return null;
 }
-return Math.round(amount*100)/100;
+return window.KSMoney.round(amount);
 
 }
 
@@ -197,11 +198,11 @@ const withdrawn = Number(L.openingWithdraw || 0);
 
 const available = opening - withdrawn;
 
-if(amount > available){
+if(window.KSMoney.minor(amount) > window.KSMoney.minor(available)){
 
 alert(
 "Opening withdraw limit exceeded.\n\n" +
-"Available: ₹" + Math.round(available)
+"Available: " + window.KSMoney.format(available)
 );
 
 return false;
@@ -230,11 +231,11 @@ const withdrawn = Number(L.salesProfitWithdraw || 0);
 
 const available = profit - withdrawn;
 
-if(amount > available){
+if(window.KSMoney.minor(amount) > window.KSMoney.minor(available)){
 
 alert(
 "Sales profit withdraw limit exceeded.\n\n" +
-"Available: ₹" + Math.round(available)
+"Available: " + window.KSMoney.format(available)
 );
 
 return false;
@@ -263,11 +264,11 @@ const withdrawn = Number(L.serviceProfitWithdraw || 0);
 
 const available = profit - withdrawn;
 
-if(amount > available){
+if(window.KSMoney.minor(amount) > window.KSMoney.minor(available)){
 
 alert(
 "Service profit withdraw limit exceeded.\n\n" +
-"Available: ₹" + Math.round(available)
+"Available: " + window.KSMoney.format(available)
 );
 
 return false;
@@ -296,11 +297,11 @@ const withdrawn = Number(L.stockWithdrawTotal || 0);
 
 const available = invest - withdrawn;
 
-if(amount > available){
+if(window.KSMoney.minor(amount) > window.KSMoney.minor(available)){
 
 alert(
 "Stock withdraw limit exceeded.\n\n" +
-"Available: ₹" + Math.round(available)
+"Available: " + window.KSMoney.format(available)
 );
 
 return false;
@@ -329,11 +330,11 @@ const withdrawn = Number(L.serviceWithdrawTotal || 0);
 
 const available = invest - withdrawn;
 
-if(amount > available){
+if(window.KSMoney.minor(amount) > window.KSMoney.minor(available)){
 
 alert(
 "Service withdraw limit exceeded.\n\n" +
-"Available: ₹" + Math.round(available)
+"Available: " + window.KSMoney.format(available)
 );
 
 return false;
@@ -357,23 +358,22 @@ if(!L) return false;
 amount = validateAmount(amount);
 if(!amount) return false;
 
-// GST payments are currency amounts: compare integer paise to avoid
-// floating-point errors (for example, ₹0.88 being stored as 0.879999...).
-const collectedPaise = Math.max(0, Math.round((Number(L.gstCollected) || 0) * 100));
-const paidPaise = Math.max(0, Math.round((Number(L.gstPaid) || 0) * 100));
-const availablePaise = Math.max(0, collectedPaise - paidPaise);
-const amountPaise = Math.round(amount * 100);
+// Use integer minor units for the tax payment limit.
+const collectedUnits = Math.max(0, Math.round((Number(L.gstCollected) || 0) * window.KSMoney.scale));
+const paidUnits = Math.max(0, Math.round((Number(L.gstPaid) || 0) * window.KSMoney.scale));
+const availableUnits = Math.max(0, collectedUnits - paidUnits);
+const amountUnits = Math.round(amount * window.KSMoney.scale);
 
-if(amountPaise > availablePaise){
+if(amountUnits > availableUnits){
   alert(
     "Tax payment limit exceeded.\n\n" +
-    "Available tax: ₹" + (availablePaise / 100).toFixed(2)
+    "Available tax: " + window.KSMoney.format(availableUnits / window.KSMoney.scale)
   );
   return false;
 }
 
 // Keep the stored payment type readable by earlier clients during rollout.
-if(await updateLedgerField("gstPaid", amountPaise / 100)){ saveWithdrawalRecord("GST Payment",amountPaise/100,"Tax paid"); return true; }
+if(await updateLedgerField("gstPaid", amountUnits / window.KSMoney.scale)){ saveWithdrawalRecord("GST Payment",amountUnits/window.KSMoney.scale,"Tax paid"); return true; }
 return false;
 
 }
@@ -385,7 +385,7 @@ return false;
 
 async function promptOpeningWithdraw(){
 
-const amt = prompt("Enter opening withdraw amount");
+const amt = prompt("Enter opening withdraw amount ("+window.KSMoney.code+")");
 if(!amt) return;
 const note=prompt("Note (optional)")||"";
 await withdrawOpening(amt,note);
@@ -394,7 +394,7 @@ await withdrawOpening(amt,note);
 
 async function promptSalesProfitWithdraw(){
 
-const amt = prompt("Enter sales profit withdraw amount");
+const amt = prompt("Enter sales profit withdraw amount ("+window.KSMoney.code+")");
 if(!amt) return;
 const note=prompt("Note (optional)")||"";
 await withdrawSalesProfit(amt,note);
@@ -403,7 +403,7 @@ await withdrawSalesProfit(amt,note);
 
 async function promptServiceProfitWithdraw(){
 
-const amt = prompt("Enter service profit withdraw amount");
+const amt = prompt("Enter service profit withdraw amount ("+window.KSMoney.code+")");
 if(!amt) return;
 const note=prompt("Note (optional)")||"";
 await withdrawServiceProfit(amt,note);
@@ -412,7 +412,7 @@ await withdrawServiceProfit(amt,note);
 
 async function promptStockWithdraw(){
 
-const amt = prompt("Enter stock withdraw amount");
+const amt = prompt("Enter stock withdraw amount ("+window.KSMoney.code+")");
 if(!amt) return;
 const note=prompt("Note (optional)")||"";
 await withdrawStock(amt,note);
@@ -421,7 +421,7 @@ await withdrawStock(amt,note);
 
 async function promptServiceInvWithdraw(){
 
-const amt = prompt("Enter service investment withdraw amount");
+const amt = prompt("Enter service investment withdraw amount ("+window.KSMoney.code+")");
 if(!amt) return;
 const note=prompt("Note (optional)")||"";
 await withdrawService(amt,note);
@@ -445,8 +445,8 @@ document.getElementById("wdExportBtn")?.addEventListener("click",()=>{
   if(L){
     [["Opening Balance",L.openingWithdraw],["Sales Profit",L.salesProfitWithdraw],["Service Profit",L.serviceProfitWithdraw],["Stock Investment",L.stockWithdrawTotal],["Service Investment",L.serviceWithdrawTotal],["Tax Payment",L.gstPaid]].forEach(([type,total])=>{
       const recorded=rows.filter(item=>item.date===today&&item.type===type).reduce((sum,item)=>sum+(Number(item.amount)||0),0);
-      const remainder=Math.round((Math.max(0,Number(total)||0)-recorded)*100)/100;
-      if(remainder>0.009)rows.push({date:today,type,amount:remainder,note:"Earlier ledger total (history detail unavailable)",legacy:true});
+      const remainder=window.KSMoney.round(Math.max(0,Number(total)||0)-recorded);
+      if(remainder>0)rows.push({date:today,type,amount:remainder,note:"Earlier ledger total (history detail unavailable)",legacy:true});
     });
   }
   const period=document.getElementById("wdHistoryPeriod")?.value||"all";
@@ -462,7 +462,7 @@ document.getElementById("wdExportBtn")?.addEventListener("click",()=>{
     if(category!=="all"&&item.type!==category)return false;
     return !query||[item.type,item.note,item.date].some(v=>String(v??"").toLowerCase().includes(query));
   }).sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0));
-  const csvRows=[["Date","Time","Category","Amount","Note"],...list.map(item=>[item.date||"",item.timestamp?new Date(item.timestamp).toLocaleTimeString("en-IN"):"",item.type||"",Number(item.amount||0).toFixed(2),item.note||""])];
+  const csvRows=[["Date","Time","Category","Amount","Note","Currency"],...list.map(item=>[item.date||"",item.timestamp?new Date(item.timestamp).toLocaleTimeString("en-IN"):"",item.type||"",window.KSMoney.fixed(item.amount),item.note||"",window.KSMoney.code])];
   const csv="\uFEFF"+csvRows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   const link=document.createElement("a");link.href=url;link.download="kharchasaathi-withdrawals-"+today+".csv";link.click();URL.revokeObjectURL(url);

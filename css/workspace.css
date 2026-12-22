@@ -326,11 +326,11 @@
     padding:1px 0!important;font-size:14px!important;white-space:normal!important;width:100%!important;
   }
   .ks-desk #sales #salesTable>tfoot>tr>td[id]{display:block!important;text-align:end!important}
-  .ks-desk #sales #salesTable>tfoot>tr>td[id]::before{content:"₹"}
+  .ks-desk #sales #salesTable>tfoot>tr>td[id]::before{content:var(--ks-money-prefix,"")}
   .ks-desk #sales #salesTable>tfoot>tr>td:empty{display:none}
   .ks-desk #sales #salesTable>tfoot>tr>#gstTotal{grid-column:1/-1;display:flex!important;justify-content:space-between}
   .ks-desk #sales #salesTable>tfoot>tr>#gstTotal::before{content:var(--ks-tax-label,"Tax");margin-inline-end:auto}
-  .ks-desk #sales #salesTable>tfoot>tr>#gstTotal::after{content:" INR";margin-inline-start:4px}
+  .ks-desk #sales #salesTable>tfoot>tr>#gstTotal::after{content:var(--ks-money-iso,"");margin-inline-start:4px}
   #stock #stockTable>tbody>.stock-summary-row>td:first-child::before{content:"Category"}
   #stock #stockTable>tbody>.stock-summary-row>td:nth-child(3)::before{content:"Subcategory"}
   #stock #stockTable>tbody>.stock-summary-row>td:nth-child(4)::before{content:"Total quantity"}
@@ -359,3 +359,13 @@ body.ks-desk nav.tabs button.tab[hidden],body.ks-desk .ks-bottom-nav button[hidd
 #gstSettingsPanel #taxExample{display:block;margin-top:12px;padding:10px 12px;border-radius:10px;background:#e3f4eb;color:#154f3c;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
 #gstSettingsPanel #taxSettingsError,#gstSettingsPanel:has([aria-invalid=true]) #taxExample{color:#932f1b;background:#fff0e5}
 #stockSaleGstPreview,#stockSaleReviewDetails{overflow-wrap:anywhere}
+
+/* Keep the currency code, sample and lock notice together on small screens. */
+#ksSetupStep .ks-money-choice{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+#ksSetupStep .ks-money-choice :is(span,small){grid-column:1/-1}
+#ksCurrency{min-width:0;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;color:#122c3c;background:white;font:inherit}
+#ksCurrency:disabled{opacity:1;background:#f1f5f9}
+#ksCurrencyExample{font-variant-numeric:tabular-nums;font-weight:700;color:#116357}
+#ksCurrencyHint{line-height:1.45;font-weight:500}
+#salesTable caption{text-align:end;padding:4px 8px;font-size:.8rem;font-weight:650}
+@media(max-width:480px){#ksSetupStep .ks-money-choice{grid-template-columns:minmax(0,1fr)}}
