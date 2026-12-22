@@ -90,11 +90,13 @@ assert.equal(await retry,true);
 assert.equal(lang.get(),"pt");
 assert.deepEqual(writes[1],["c","settings","preferences","pt"]);
 
+let checkedLabels=0;
 for (const [code] of lang.languages.slice(6)) {
   const ready=lang.prepare(code);
   if (requests.length) requests.shift()();
   assert.equal(await ready,true);
   const pack=JSON.parse(fs.readFileSync("js/locales/"+code+".json","utf8"));
+  checkedLabels+=Object.keys(pack.labels).length;
   for (const [key,text] of Object.entries(pack.labels)) assert.equal(lang.phrase(key,code),text,code+" "+key);
   for (const [id,parts] of Object.entries(pack.topics)) assert.deepEqual([...lang.topic(id,code)],parts);
   assert.equal(lang.phrase("Sales",code),pack.topics.sales[0]);
@@ -124,5 +126,5 @@ await sixth;
 assert.equal(lang.get(),"en");
 assert.equal(requests.length,0);
 assert.equal(writes.length,2);
-console.log("Checked 13,527 loaded labels, guide isolation, stale responses, account changes, invalid packs, retry and legacy preferences.");
+console.log("Checked "+checkedLabels+" loaded labels, guide isolation, stale responses, account changes, invalid packs, retry and legacy preferences.");
 

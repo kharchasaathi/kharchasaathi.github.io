@@ -1,5 +1,23 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 2026-12-21 · Configurable sales tax and merchant guides
+
+Phase 00 is complete. Phase 01 remains in progress. The owner brought forward the sales tax portion of Phase 08 before further Phase 01 work. The 33-language baseline [#136](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/136) merged at [e90aec1](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/e90aec1d30f7d19253cfd9e04264bf21097e927d). Its [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50845269846) and [Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50845268153) runs succeeded.
+
+| Task | Status on `feat/global-tax-rates` | Acceptance and evidence |
+|---|---|---|
+| P08-TAX · Sales tax | Implemented for review. Builds on existing Stock, Sales, invoices, credit and daily ledger data. Uses the rounding approach explored in [#129](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/129). | Local tests cover 18,876 combinations of amount, rate, pricing mode and breakdown, plus invalid input, failed settings reads, invoice snapshots and account changes. See [tax checks](../scripts/validate-global-tax.mjs) and the [business regressions](../scripts/validate-business-modules.mjs). |
+| P05-L10N · Tax controls | Implemented for review. Uses the existing 33 choices and language codes. | Local checks cover 512 label keys per language, protected values and language changes. |
+| P05-GUIDE · Tax topic | Implemented for review. The guide is accessible from Stock. | Local checks cover 16 topics in each language, 528 total. Merchant wording review is still open. [Browser checks](../scripts/check-counter.py) use synthetic data for settings, sale review, posting, printing and language switches. |
+
+**Use.** New shops start with tax off. In Stock, enable Tax, optionally name it and enter a nonnegative rate with up to six whole digits and six decimal places. Use a decimal point or comma without grouping. Choose included or extra. A blank product rate inherits the default, and 0 sets no tax. An optional rate at checkout affects that sale only. Exempt products remain untaxed. When batches have different effective rates, sell them separately. A single sales line can record one rate. Tax details include a single amount by default and the existing split options. For a price of ₹100 plus 8.875%, the tax is ₹8.88 and the customer pays ₹108.88.
+
+**Compatibility.** Preserve the UID-scoped `gstSettings` document and existing fields for product rates, sales, collections, withdrawals and ledger entries. Legacy bill reprints use the original labels and saved amounts. New sales retain their label, tax ID, rate, price mode and amounts. There is no migration, historical rewrite or change to Firestore rules. Keep INR and two-decimal money. Country rules, other currencies, multi-rate compounding and the separate [installment rounding work](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/125) remain outside this change.
+
+**Release.** Follow the [branch PR and checks](https://github.com/kharchasaathi/kharchasaathi.github.io/pulls?q=head%3Afeat%2Fglobal-tax-rates) for revision-specific evidence. Hold the merge for passing checks and explicit release approval because main publishes both hosting targets. Verify each deployment and smoke-test a controlled account separately. If an issue appears, pause affected sales and roll back through a reviewed compatibility fix. Retain the tax reader for new bills and all saved data. No production test or Phase 08 closeout is recorded here.
+
+### Historical record of the 33-language rollout
+
 ## 2026-12-21 · Bilingual language choices and nine Indian language packs
 
 The last published language release is [#135](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/135) at [a06d182](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/a06d1829781f75f63ca0016e444387eaf0a3ba6e). [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50755947446) and [Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50755945089) succeeded for that release of 24 languages. Phase 00 remains complete. Phase 01 remains in progress.

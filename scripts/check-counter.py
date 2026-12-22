@@ -169,7 +169,7 @@ def check_guide(page):
             page.keyboard.press('ArrowRight')
             expect(page.locator('#ksGuideTopic')).to_have_value('start')
             expect(page.locator('html')).to_have_attribute('dir','ltr')
-        expect(guide.locator('#ksGuideTopic option')).to_have_count(15)
+        expect(guide.locator('#ksGuideTopic option')).to_have_count(16)
         assert guide.evaluate('''d=>{
           const picker=d.querySelector('#ksGuideTopic');
           return Array.from(picker.options).every(o=>{
@@ -318,7 +318,156 @@ def check_guide(page):
     expect(page.locator('#ksGuideTopic')).to_have_value('ledger')
     expect(guide.locator('h3')).to_have_text('రోజు లెక్కలు')
     page.keyboard.press('Escape')
-    print('33 languages, 495 guide topics, bidirectional navigation, retry, all dashboard tabs, independent guide, account links and data isolation passed.')
+    print('33 languages, 528 guide topics, bidirectional navigation, retry, all dashboard tabs, independent guide, account links and data isolation passed.')
+
+
+def check_tax(page):
+    """Use only the local synthetic account. Capture bills without printing."""
+    page.set_viewport_size({'width':360, 'height':800})
+    page.goto(dashboard+'?tool=stock')
+    page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted && window.__cloudReady')
+    expect(page.locator('#stock')).to_be_visible()
+    button=page.locator('#gstToggleButton')
+    expect(button).to_be_enabled()
+    expect(page.locator('#gstConfigFields')).to_be_hidden()
+    for state in ('true','false','true'):
+        button.click()
+        expect(button).to_have_attribute('aria-pressed',state)
+    expect(page.locator('#gstSupplyType')).to_have_value('single')
+    page.fill('#taxName','VAT')
+    page.fill('#gstDefaultRate','8.875')
+    page.locator('#gstDefaultRate').press('Tab')
+    page.select_option('#gstPriceMode','exclusive')
+    expect(page.locator('#taxExample')).to_contain_text('₹108.88')
+    if os.environ.get('KS_TEST_OUTPUT'):
+        page.locator('#gstSettingsPanel').screenshot(
+            path=Path(os.environ['KS_TEST_OUTPUT'])/'tax-settings-360.jpg',quality=93,animations='disabled')
+    page.locator('#taxDetails summary').click()
+    page.fill('#gstin','GB-42/A')
+    page.locator('#gstin').press('Tab')
+    for code in ('en','te','ar','fr','sat','en'):
+        page.evaluate('code=>KSLanguage.set(code,false)',code)
+        expect(page.locator('#taxName')).to_have_value('VAT')
+        expect(page.locator('#gstDefaultRate')).to_have_value('8.875')
+        expect(page.locator('#gstin')).to_have_value('GB-42/A')
+        assert 'GST' not in page.locator('#gstSettingsPanel').inner_text()
+        fits(page,'tax-'+code)
+        page.click('#ksTaxHelp')
+        expect(page.locator('#ksGuideTopic')).to_have_value('tax')
+        expect(page.locator('#ksGuideLanguage')).to_have_value(code)
+        expect(page.locator('#ksGuide li').last).to_contain_text('0')
+        if code=='te':
+            expect(page.locator('#ksGuide h3')).to_have_text('పన్ను')
+            expect(page.locator('#ksGuide li').last).to_contain_text('ఖాళీగా')
+        page.keyboard.press('Escape')
+    page.locator('#taxDetails summary').click()
+    page.evaluate("""() => {
+        window.taxWrites=[];
+        window.updateLedgerField=async(key,amount)=>{taxWrites.push([key,amount]);return true};
+        window.open=()=>({document:{open(){},write(html){window.printedBill=html},close(){}}});
+        window.taxAlerts=[];
+        window.alert=message=>window.taxAlerts.push(message);
+    }""")
+    page.fill('#gstDefaultRate','-3')
+    page.locator('#gstDefaultRate').press('Tab')
+    expect(page.locator('#gstDefaultRate')).to_have_value('8.875')
+    assert page.evaluate('taxAlerts.pop()')=='Enter a valid tax rate.'
+    page.locator('#stockTable .stock-summary-row .small-btn').first.click()
+    expect(page.locator('#stockSaleSupplyWrap')).to_be_hidden()
+    page.fill('#stockSalePrice','100')
+    expect(page.locator('#stockSaleGstPreview')).to_contain_text('₹108.88')
+    page.fill('#gstCustomRate','0')
+    expect(page.locator('#stockSaleGstPreview')).to_contain_text('₹100.00  ·  VAT 0% ₹0.00')
+    page.fill('#gstCustomRate','')
+    page.click('[data-stock-payment="Cash"]')
+    expect(page.locator('#stockSaleReviewDetails')).to_contain_text('VAT (8.875%)')
+    expect(page.locator('#stockSaleReviewDetails')).to_contain_text('₹108.88')
+    page.click('#stockSaleConfirmBtn')
+    expect(page.locator('#stockSaleModal')).to_be_hidden()
+    assert page.evaluate('taxAlerts')==[]
+    receipt=page.evaluate('window.sales.find(s=>s.id!=="sale")')
+    assert [receipt[k] for k in ('taxName','taxId','gstRate','gstAmount','subtotal','total','profit')]==['VAT','GB-42/A',8.875,8.88,100,108.88,0]
+    assert receipt['ledgerPosted'] and receipt['collectionLogged']
+    assert page.evaluate('collections[0].amount')==108.88
+    assert page.evaluate('collections[0].idempotencyKey')=='paid-sale:'+receipt['id']
+    assert page.evaluate('taxWrites')==[['salesInvestmentReturn',100],['gstCollected',8.88]]
+    assert page.evaluate('window.stock[0].sold')==3
+    page.fill('#gstDefaultRate','12,5')
+    page.locator('#gstDefaultRate').press('Tab')
+    page.fill('#taxName','Sales Tax')
+    page.locator('#taxName').press('Tab')
+    expect(page.locator('#taxExample')).to_contain_text('₹112.50')
+    page.evaluate('id=>window.openSaleInvoice(id)',receipt['id'])
+    page.fill('#invoiceCustomerGstin','EU-12/ab')
+    page.evaluate('window.printSaleInvoiceNow()')
+    printed=page.evaluate('window.printedBill')
+    assert all(s in printed for s in ('VAT','8.875%','₹108.88','GB-42/A','EU-12/ab'))
+    assert 'GST' not in printed and 'Sales Tax' not in printed
+    assert page.evaluate('window.sales.length')==2
+    page.evaluate('window.openStockSale("demo","Paid")')
+    page.fill('#stockSalePrice','100')
+    page.fill('#gstCustomRate','5')
+    page.click('[data-stock-payment="UPI"]')
+    expect(page.locator('#stockSaleReviewDetails')).to_contain_text('₹105.00')
+    page.evaluate("""window.dispatchEvent(new CustomEvent("gst-settings-loaded",
+        {detail:{enabled:true,priceMode:'inclusive',defaultRate:10}}))""")
+    page.click('#stockSaleConfirmBtn')
+    assert page.evaluate('taxAlerts.pop()')=='Tax settings changed. Review the sale again.'
+    assert page.evaluate('window.stock[0].sold')==3
+    page.evaluate('window.openStockSale("demo","Paid")')
+    page.fill('#stockSalePrice','99')
+    page.click('[data-stock-payment="UPI"]')
+    expect(page.locator('#stockSaleReviewDetails')).to_contain_text('₹9.00')
+    page.click('#stockSaleConfirmBtn')
+    expect(page.locator('#stockSaleModal')).to_be_hidden()
+    assert page.evaluate('taxWrites.slice(-3)')==[['salesProfit',-10],['salesInvestmentReturn',100],['gstCollected',9]]
+    assert page.evaluate('taxAlerts')==[]
+    print('Tax settings, guide, per-sale rates, inclusive loss, ledger posts, stale review and saved invoice passed.')
+    # FIFO can span multiple purchases. Reject a mix of rates before writing.
+    page.evaluate("""() => {
+      gstEngine.setSettings({enabled:true,priceMode:'exclusive',defaultRate:5});
+      window.stock[0].gstRate=7.5;
+      window.stock.push({...window.stock[0],id:'second',batch:'B02',qty:10,sold:0,gstRate:12});
+      openStockSale('second','Paid');
+    }""")
+    expect(page.locator('#gstCustomRate')).to_have_attribute('placeholder','7.5')
+    page.fill('#stockSaleQty','7')
+    page.fill('#stockSalePrice','100')
+    page.click('[data-stock-payment="Cash"]')
+    assert 'different tax rates' in page.evaluate('taxAlerts.pop()')
+    assert page.evaluate('stock.map(b=>b.sold)')==[4,0]
+    assert page.evaluate('sales.length')==3
+    page.evaluate('closeStockSale()')
+    # The alternate sales entry point must protect the same FIFO rows.
+    page.evaluate("""addSaleEntry({type:stock[0].type,product:stock[0].name,
+                     qty:7,price:100,status:'Paid',paymentMode:'Cash'})""")
+    assert 'different tax rates' in page.evaluate('taxAlerts.pop()')
+    assert page.evaluate('stock.map(b=>b.sold)')==[4,0]
+    page.evaluate("openStockSale('demo','Credit')")
+    page.fill('#stockSalePrice','100')
+    page.fill('#stockSaleCustomer','Sample Customer')
+    page.fill('#stockSalePhone','9000000000')
+    page.click('#stockSaleReviewBtn')
+    expect(page.locator('#stockSaleReviewDetails')).to_contain_text('₹107.50')
+    page.click('#stockSaleConfirmBtn')
+    expect(page.locator('#stockSaleModal')).to_be_hidden()
+    assert page.evaluate('creditBookEntries.find(e=>e.saleId===sales.at(-1).id).amount')==107.5
+    assert page.evaluate('sales.at(-1).gstAmount')==7.5
+    assert page.evaluate('taxWrites.length')==5
+    # Do not say the ledger is posted if the actual tax write failed.
+    page.evaluate("""() => {
+      window.updateLedgerField=async field=>field!=='gstCollected';
+      openStockSale('demo','Paid');
+    }""")
+    page.fill('#stockSalePrice','100')
+    page.click('[data-stock-payment="Cash"]')
+    page.click('#stockSaleConfirmBtn')
+    expect(page.locator('#stockSaleModal')).to_be_hidden()
+    assert page.evaluate('sales.at(-1).ledgerPosted') is False
+    assert 'Check the daily ledger' in page.evaluate('taxAlerts.pop()')
+    assert page.evaluate('taxAlerts')==[]
+    print('FIFO mixed rates, product rate, credit amount and failed ledger post checks passed.')
+
 
 
 if __name__=='__main__':
@@ -405,6 +554,7 @@ if __name__=='__main__':
         page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
         expect(page.locator('.section.active')).to_have_id('financialOverview')
         check_guide(page)
+        check_tax(page)
         assert not errors,errors
         assert not overflow,overflow
         touch_navigation(browser)

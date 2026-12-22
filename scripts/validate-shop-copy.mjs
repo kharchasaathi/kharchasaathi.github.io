@@ -8,7 +8,7 @@ const {codes,guides,labels}=context.window.KSShopCopy;
 const dashboard=fs.readFileSync("tools/business-dashboard.html","utf8");
 const tabs=[...dashboard.matchAll(/<section id="(\w+)" class="section(?: active)?"/g)].map(m=>m[1]);
 assert.equal(tabs.length,11);
-const ids=["start","profile","admin","ledger",...tabs].sort();
+const ids=["tax","start","profile","admin","ledger",...tabs].sort();
 assert.deepEqual([...codes],["en","te","hi","ta","es","fr"]);
 const packs = ["kn","ml","mr","bn","pt","id",
   "gu","pa","or","as","ne","ur","ar","de","it","tr","ms","vi",
@@ -23,7 +23,7 @@ const scripts = {kn:/\p{Script=Kannada}/u,ml:/\p{Script=Malayalam}/u,mr:/\p{Scri
   sa:/\p{Script=Devanagari}/u, brx:/\p{Script=Devanagari}/u, ks:/\p{Script=Arabic}/u,
   sd:/\p{Script=Arabic}/u, mni:/\p{Script=Bengali}/u, sat:/\p{Script=Ol_Chiki}/u};
 const expectedKeys = labels.map(row=>row[0]).sort();
-assert.equal(labels.length,501);
+assert.equal(labels.length,512);
 for(const code of packs) {
   const pack=JSON.parse(fs.readFileSync("js/locales/"+code+".json","utf8"));
   assert.equal(pack.code,code);
@@ -51,11 +51,15 @@ for(const code of codes) {
     assert.ok(copy.every(part=>part.trim() && !part.includes("�")));
     if(code!=="en") assert.ok(copy.slice(1).every((part,i)=>part!==guides.en[id][i+1]));
   }
+  assert.match(guides[code].tax[2],/7[.,]5/,code);
+  assert.match(guides[code].tax[4],/0/,code);
+  assert.doesNotMatch(JSON.stringify(guides[code]),/\b[CIS]?GST(IN)?\b/,code);
   assert.match(guides[code].creditBook.at(-1),/₹500.*₹200.*₹300/);
 }
 const keys=new Set();
 for(const row of labels){
   assert.equal(row.length,codes.length,row[0]);
+  assert.doesNotMatch(row.join(" "),/\b[CIS]?GST(IN)?\b/,row[0]);
   assert.ok(row.every(text=>text.trim() && !text.includes("�")),row[0]);
   assert.ok(!keys.has(row[0].toLowerCase()),"Duplicate copy: "+row[0]);
   keys.add(row[0].toLowerCase());

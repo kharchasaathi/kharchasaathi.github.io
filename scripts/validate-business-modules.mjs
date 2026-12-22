@@ -155,8 +155,8 @@ assert.ok(dashboard.includes(".gst-toggle-btn.is-on,.gst-toggle-btn.is-on:hover,
 assert.ok(dashboard.includes(".gst-toggle-btn.is-off,.gst-toggle-btn.is-off:hover,.gst-toggle-btn.is-off:focus{background-color:#dc2626!important;color:#fff!important}"), "GST OFF state must retain its red background across focus states");
 assert.match(gst, /label\.textContent=s\.enabled\?"ON":"OFF"/, "GST toggle label must reflect the saved state");
 assert.match(dashboard, /id="gstRegistrationType"/, "GST registration type selector is missing");
-assert.match(dashboard, /id="gstDefaultRate"/, "GST rate selector is missing");
-assert.match(dashboard, /id="gstCustomRate"/, "Custom GST percentage input is missing");
+assert.match(dashboard, /id="gstDefaultRate"/, "Direct default tax percentage field is missing");
+assert.match(dashboard, /id="gstCustomRate"/, "Custom rate for this sale is missing");
 assert.match(dashboard, /id="gstPriceMode"/, "GST inclusive/exclusive price mode is missing");
 assert.match(dashboard, /id="gstSupplyType"/, "Intra/Inter-state supply selector is missing");
 assert.match(dashboard, /id="gstProductHsn"/, "Product HSN field is missing");
@@ -205,6 +205,7 @@ gstApi.setSettings({enabled:false,registrationType:"regular",defaultRate:18});
 assert.equal(gstApi.calculateSale(118,18,"intra","taxable").total,118,"GST OFF must leave sale total unchanged");
 gstApi.setSettings({enabled:true,registrationType:"composition",defaultRate:18});
 assert.equal(gstApi.calculateSale(118,18,"intra","taxable").gstAmount,0,"Composition mode must not add GST separately");
+await import("./validate-global-tax.mjs");
 console.log("GST arithmetic tests passed: inclusive, exclusive, CGST/SGST, IGST, exempt, OFF and composition.");
 
 

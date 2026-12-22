@@ -113,7 +113,7 @@ Load Ledger
 <h4>Withdrawals</h4>  
 <h2 id="ldWithdrawals">₹0</h2>  
 </div>  <div class="ledger-box">  
-<h4>GST Payable</h4>  
+<h4>Tax Payable</h4>
 <h2 id="ldGst">₹0</h2>  
 </div>  </div>  
 </div>  <div class="ledger-card ledger-grid">  <div class="ledger-box">  
@@ -261,7 +261,7 @@ window.services = (Array.isArray(allServices)?allServices:[]).filter(x=>key(x.da
 }
 window.withdraws = (Array.isArray(allWithdrawals)?allWithdrawals:[]).filter(x=>key(x.date)===date);
 const savedTypes = new Set(window.withdraws.map(x=>String(x.type||"").toLowerCase()));
-[["Opening Balance",L.openingWithdraw,["opening balance","opening"]],["Sales Profit",L.salesProfitWithdraw,["sales profit","sales-profit"]],["Service Profit",L.serviceProfitWithdraw,["service profit","service-profit"]],["Stock Investment",L.stockWithdrawTotal,["stock investment","stock"]],["Service Investment",L.serviceWithdrawTotal,["service investment","service"]],["GST Payment",L.gstPaid,["gst payment","gst"]]].forEach(([type,amount,aliases])=>{if(Number(amount)>0&&!aliases.some(a=>savedTypes.has(a)))window.withdraws.push({date,type,amount:Number(amount),note:"Legacy ledger total — individual transaction record was not saved"});});
+[["Opening Balance",L.openingWithdraw,["opening balance","opening"]],["Sales Profit",L.salesProfitWithdraw,["sales profit","sales-profit"]],["Service Profit",L.serviceProfitWithdraw,["service profit","service-profit"]],["Stock Investment",L.stockWithdrawTotal,["stock investment","stock"]],["Service Investment",L.serviceWithdrawTotal,["service investment","service"]],["Tax Payment",L.gstPaid,["tax payment","tax","gst payment","gst"]]].forEach(([type,amount,aliases])=>{if(Number(amount)>0&&!aliases.some(a=>savedTypes.has(a)))window.withdraws.push({date,type,amount:Number(amount),note:"Legacy ledger total — individual transaction record was not saved"});});
 window.collections = (Array.isArray(allCollections)?allCollections:[]).filter(x=>key(x.date)===date);
 
 /* ================= UI UPDATE (ONLY ONCE ✅) ================= */  
@@ -374,7 +374,7 @@ window.addEventListener("ledger-ready",()=>{
     const expenseGroups=groupBy(expenses,x=>x.category||"General");
     const serviceGroups=groupBy(services,x=>x.workType||x.item||"Service");
     const sum=(rows,fn)=>rows.reduce((a,x)=>a+n(fn(x)),0);
-    const withdrawalsNoGST=withdrawals.filter(x=>!String(x.type||"").toLowerCase().includes("gst"));
+    const withdrawalsNoGST=withdrawals.filter(x=>!["tax payment","tax","gst payment","gst"].includes(String(x.type||"").trim().toLowerCase()));
     const legacyWithdraw=[
       ["Opening Balance",L.openingWithdraw],["Sales Profit",L.salesProfitWithdraw],
       ["Service Profit",L.serviceProfitWithdraw],["Stock Investment",L.stockWithdrawTotal],
@@ -404,7 +404,7 @@ window.addEventListener("ledger-ready",()=>{
       expenses:sum(expenses,x=>x.amount)
     };
     const diffs=[];
-    [["Sales profit",detail.salesProfit,salesProfit],["Service profit",detail.serviceProfit,serviceProfit],["Sales investment",detail.salesInvestment,salesInvestment],["Sales GST",detail.salesGST,gstCollected],["Service investment",detail.serviceInvestment,serviceInvestment],["Expenses",detail.expenses,expenseTotal]].forEach(([label,actual,ledger])=>{if(Math.abs(actual-ledger)>.02)diffs.push({label,actual,ledger,diff:ledger-actual});});
+    [["Sales profit",detail.salesProfit,salesProfit],["Service profit",detail.serviceProfit,serviceProfit],["Sales investment",detail.salesInvestment,salesInvestment],["Sales Tax",detail.salesGST,gstCollected],["Service investment",detail.serviceInvestment,serviceInvestment],["Expenses",detail.expenses,expenseTotal]].forEach(([label,actual,ledger])=>{if(Math.abs(actual-ledger)>.02)diffs.push({label,actual,ledger,diff:ledger-actual});});
     if(Math.abs(calculatedClosing-closing)>.02)diffs.push({label:"Closing balance",actual:calculatedClosing,ledger:closing,diff:closing-calculatedClosing});
     return {date,L,sales,paidSales,creditSales,salesAccounting,services,serviceJobs,expenses,withdrawals:withdrawalsNoGST,collections,salesGroups,expenseGroups,serviceGroups,salesProfit,serviceProfit,salesInvestment,serviceInvestment,expenseTotal,withdrawalTotal,gstCollected,gstPaid,gstPayable,opening,cashIn,cashOut,calculatedClosing,closing,netFlow:closing-opening,diffs};
   }
@@ -439,21 +439,21 @@ window.addEventListener("ledger-ready",()=>{
     const calcRows=[
       ["Opening Balance",m.opening,""],["Sales Profit",m.salesProfit,"+"],["Service Profit",m.serviceProfit,"+"],
       ["Sales Investment / Cost Return",m.salesInvestment,"+"],["Service Investment Return",m.serviceInvestment,"+"],
-      ["GST Collected",m.gstCollected,"+"],["Operating Expenses",-m.expenseTotal,"−"],
-      ["Withdrawals (excluding GST)",-m.withdrawalTotal,"−"],["GST Paid",-m.gstPaid,"−"]
+      ["Tax Collected",m.gstCollected,"+"],["Operating Expenses",-m.expenseTotal,"−"],
+      ["Withdrawals (excluding tax)",-m.withdrawalTotal,"−"],["Tax Paid",-m.gstPaid,"−"]
     ];
     const calcHtml=calcRows.map(([label,value,sign])=>`<div class="ledger-calc-row"><span>${sign} ${label}</span><strong>${money(value)}</strong></div>`).join("");
     box.innerHTML=`
       <div class="ledger-report">
         <header class="ledger-report-head"><div><h3>KHARCHASAATHI · DAILY STATEMENT</h3><p>Date: <strong>${esc(date)}</strong></p></div><strong>DAILY BUSINESS STATEMENT</strong></header>
         <section class="ledger-report-section"><div class="ledger-section-title"><h4>DAY SUMMARY</h4><span class="ledger-section-total">${money(m.closing)}</span></div><div class="ledger-kpis">
-          ${kpi("Sales Profit",m.salesProfit)}${kpi("Service Profit",m.serviceProfit)}${kpi("Total Expenses",m.expenseTotal)}${kpi("Investment Returned",m.salesInvestment+m.serviceInvestment)}${kpi("Withdrawals",m.withdrawalTotal)}${kpi("GST Payable",m.gstPayable)}
+          ${kpi("Sales Profit",m.salesProfit)}${kpi("Service Profit",m.serviceProfit)}${kpi("Total Expenses",m.expenseTotal)}${kpi("Investment Returned",m.salesInvestment+m.serviceInvestment)}${kpi("Withdrawals",m.withdrawalTotal)}${kpi("Tax Payable",m.gstPayable)}
         </div></section>
-        ${section("1. SALES DETAILS",m.salesProfit,`<div class="ledger-kpis">${kpi("Paid Cash Sales",m.paidSales.reduce((a,x)=>a+n(x.total),0))}${kpi("Quantity Sold",m.paidSales.reduce((a,x)=>a+n(x.qty||1),0))}${kpi("Cost / Investment",m.salesInvestment)}${kpi("GST Collected",m.salesAccounting.gst)}${kpi("Credit Collections",m.salesAccounting.creditCollected)}${kpi("Profit",m.salesProfit)}${kpi("Unpaid Credit Sales",m.creditSales.reduce((a,x)=>a+n(x.total)-n(x.creditPaidAmount),0))}</div>${table(["Category","Qty","Sales Amount","Investment","GST","Profit"],salesRows)}${table(["Time","Category","Product","Qty","Total","Cost","Profit"],saleDetailRows)}${m.salesAccounting.creditCollections.length?table(["Collection Time","Customer","Product","Collected","Investment","GST","Profit"],creditCollectionRows):""}${pendingSales}`)}
+        ${section("1. SALES DETAILS",m.salesProfit,`<div class="ledger-kpis">${kpi("Paid Cash Sales",m.paidSales.reduce((a,x)=>a+n(x.total),0))}${kpi("Quantity Sold",m.paidSales.reduce((a,x)=>a+n(x.qty||1),0))}${kpi("Cost / Investment",m.salesInvestment)}${kpi("Tax Collected",m.salesAccounting.gst)}${kpi("Credit Collections",m.salesAccounting.creditCollected)}${kpi("Profit",m.salesProfit)}${kpi("Unpaid Credit Sales",m.creditSales.reduce((a,x)=>a+n(x.total)-n(x.creditPaidAmount),0))}</div>${table(["Category","Qty","Sales Amount","Investment","Tax","Profit"],salesRows)}${table(["Time","Category","Product","Qty","Total","Cost","Profit"],saleDetailRows)}${m.salesAccounting.creditCollections.length?table(["Collection Time","Customer","Product","Collected","Investment","Tax","Profit"],creditCollectionRows):""}${pendingSales}`)}
         ${section("2. SERVICE DETAILS",m.serviceProfit,`<div class="ledger-kpis">${kpi("Completed / Paid Jobs",m.services.length)}${kpi("Amount Paid",m.services.reduce((a,x)=>a+n(x.paid),0))}${kpi("Investment",m.serviceInvestment)}${kpi("Profit",m.serviceProfit)}</div>${table(["Service Type","Jobs","Paid","Investment","Profit"],serviceRows)}${table(["Completed","Customer","Work","Paid","Investment","Profit"],serviceDetailRows)}${m.serviceJobs.filter(x=>String(x.status||"").toLowerCase()!=="paid").length?`<div class="ledger-note">Service jobs recorded today but not yet paid/completed: ${m.serviceJobs.filter(x=>String(x.status||"").toLowerCase()!=="paid").length}. Their profit is excluded from today's calculation.</div>`:""}`)}
         ${section("3. EXPENSE DETAILS",m.expenseTotal,`<div class="ledger-kpis">${kpiCount("Expense Entries",m.expenses.length)}${kpi("Total Expenses",m.expenseTotal)}</div>${table(["Expense Category","Note","Amount"],expenseRows)}`)}
         ${section("4. WITHDRAWALS",m.withdrawalTotal,table(["Withdrawal Type","Note","Amount"],withdrawalRows))}
-        ${section("5. GST",m.gstPayable,`<div class="ledger-kpis">${kpi("GST Collected",m.gstCollected)}${kpi("GST Paid",m.gstPaid)}${kpi("GST Payable",m.gstPayable)}</div><div class="ledger-calculation"><div class="ledger-calc-row"><span>GST Collected − GST Paid</span><strong>${money(m.gstPayable)}</strong></div></div>`)}
+        ${section("5. Tax",m.gstPayable,`<div class="ledger-kpis">${kpi("Tax Collected",m.gstCollected)}${kpi("Tax Paid",m.gstPaid)}${kpi("Tax Payable",m.gstPayable)}</div><div class="ledger-calculation"><div class="ledger-calc-row"><span><span data-ks-copy>Tax Collected</span> − <span data-ks-copy>Tax Paid</span></span><strong>${money(m.gstPayable)}</strong></div></div>`)}
         ${section("6. CASH / UPI COLLECTIONS",m.collections.reduce((a,x)=>a+n(x.amount),0),`${table(["Collection Source · Mode","Entries","Collected"],collectionRows)}${collectionNote}`)}
         <section class="ledger-report-section"><div class="ledger-section-title"><h4>7. FINAL DAILY CALCULATION</h4><span class="ledger-section-total">Counter Balance</span></div><div class="ledger-calculation">${calcHtml}<div class="ledger-calc-rule"></div><div class="ledger-calc-row"><span><strong>Net Cash Change (Closing − Opening)</strong></span><strong>${money(m.closing-m.opening)}</strong></div><div class="ledger-calc-final"><div class="ledger-calc-row"><span>FINAL CLOSING COUNTER BALANCE</span><strong>${money(m.closing)}</strong></div></div><div class="ledger-note">Calculated Closing Balance: ${money(m.calculatedClosing)} · Ledger Saved Closing Balance: ${money(m.closing)}</div></div></section>
         ${reconciliation}
@@ -469,7 +469,7 @@ window.addEventListener("ledger-ready",()=>{
     Object.entries(m.expenseGroups).forEach(([cat,rows])=>lines.push(cat+": "+money(rows.reduce((a,x)=>a+n(x.amount),0))));
     lines.push("","4. WITHDRAWALS: "+money(m.withdrawalTotal));
     m.withdrawals.forEach(x=>lines.push((x.type||"Withdrawal")+": "+money(x.amount)));
-    lines.push("","5. GST Collected: "+money(m.gstCollected),"GST Paid: "+money(m.gstPaid),"GST Payable: "+money(m.gstPayable),"","6. FINAL CALCULATION", "Opening Balance: "+money(m.opening),"+ Sales Profit: "+money(m.salesProfit),"+ Service Profit: "+money(m.serviceProfit),"+ Sales Investment Return: "+money(m.salesInvestment),"+ Service Investment Return: "+money(m.serviceInvestment),"+ GST Collected: "+money(m.gstCollected),"- Expenses: "+money(m.expenseTotal),"- Withdrawals: "+money(m.withdrawalTotal),"- GST Paid: "+money(m.gstPaid),"Closing Counter Balance: "+money(m.closing),"");
+    lines.push("","5. Tax Collected: "+money(m.gstCollected),"Tax Paid: "+money(m.gstPaid),"Tax Payable: "+money(m.gstPayable),"","6. FINAL CALCULATION", "Opening Balance: "+money(m.opening),"+ Sales Profit: "+money(m.salesProfit),"+ Service Profit: "+money(m.serviceProfit),"+ Sales Investment Return: "+money(m.salesInvestment),"+ Service Investment Return: "+money(m.serviceInvestment),"+ Tax Collected: "+money(m.gstCollected),"- Expenses: "+money(m.expenseTotal),"- Withdrawals: "+money(m.withdrawalTotal),"- Tax Paid: "+money(m.gstPaid),"Closing Counter Balance: "+money(m.closing),"");
     if(m.diffs.length){lines.push("RECONCILIATION WARNINGS");m.diffs.forEach(x=>lines.push(x.label+": details "+money(x.actual)+" vs ledger "+money(x.ledger)));}
     return lines.join("\n");
   }
@@ -481,12 +481,12 @@ window.addEventListener("ledger-ready",()=>{
   };
   window.shareLedgerWhatsApp=function(date){window.open("https://wa.me/?text="+encodeURIComponent(textReport(date)),"_blank");};
   window.downloadLedgerCSV=function(date){
-    const m=model(date),rows=[["Section","Category","Description","Qty","Amount","Investment","GST","Profit"]];
+    const m=model(date),rows=[["Section","Category","Description","Qty","Amount","Investment","Tax","Profit"]];
     m.paidSales.forEach(x=>rows.push(["Sales",x.type||"Other",x.product||x.item||"",n(x.qty||1),n(x.total),n(x.cost),n(x.gstAmount),n(x.profit)]));
     m.services.forEach(x=>rows.push(["Services",x.workType||x.item||"Service",x.customer||"",1,n(x.paid),n(x.invest),0,n(x.profit)]));
     m.expenses.forEach(x=>rows.push(["Expenses",x.category||"General",x.note||"",1,n(x.amount),0,0,0]));
     m.withdrawals.forEach(x=>rows.push(["Withdrawals",x.type||"Withdrawal",x.note||"",1,n(x.amount),0,0,0]));
-    rows.push(["Summary","Opening Balance","",0,m.opening,0,0,0],["Summary","Sales Profit","",0,m.salesProfit,0,0,0],["Summary","Service Profit","",0,m.serviceProfit,0,0,0],["Summary","GST Collected","",0,m.gstCollected,0,m.gstCollected,0],["Summary","GST Paid","",0,m.gstPaid,0,m.gstPaid,0],["Summary","Closing Counter Balance","",0,m.closing,0,0,0]);
+    rows.push(["Summary","Opening Balance","",0,m.opening,0,0,0],["Summary","Sales Profit","",0,m.salesProfit,0,0,0],["Summary","Service Profit","",0,m.serviceProfit,0,0,0],["Summary","Tax Collected","",0,m.gstCollected,0,m.gstCollected,0],["Summary","Tax Paid","",0,m.gstPaid,0,m.gstPaid,0],["Summary","Closing Counter Balance","",0,m.closing,0,0,0]);
     const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
     const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download="kharchasaathi-daily-statement-"+date+".csv";a.click();URL.revokeObjectURL(url);

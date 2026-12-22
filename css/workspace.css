@@ -315,7 +315,7 @@
   #sales #salesTable>tbody>tr>td:nth-child(5)::before{content:"Quantity"}
   #sales #salesTable>tbody>tr>td:nth-child(6)::before{content:"Price"}
   #sales #salesTable>tbody>tr>td:nth-child(7)::before{content:"Total"}
-  #sales #salesTable>tbody>tr>td:nth-child(8)::before{content:"GST"}
+  #sales #salesTable>tbody>tr>td:nth-child(8)::before{content:var(--ks-tax-label,"Tax")}
   #sales #salesTable>tbody>tr>td:nth-child(9)::before{content:"Profit"}
   #sales #salesTable>tbody>tr>td:nth-child(10)::before{content:"Payment"}
   #sales #salesTable>tbody>tr>td:last-child{align-self:end}
@@ -329,7 +329,7 @@
   .ks-desk #sales #salesTable>tfoot>tr>td[id]::before{content:"₹"}
   .ks-desk #sales #salesTable>tfoot>tr>td:empty{display:none}
   .ks-desk #sales #salesTable>tfoot>tr>#gstTotal{grid-column:1/-1;display:flex!important;justify-content:space-between}
-  .ks-desk #sales #salesTable>tfoot>tr>#gstTotal::before{content:"GST";margin-inline-end:auto}
+  .ks-desk #sales #salesTable>tfoot>tr>#gstTotal::before{content:var(--ks-tax-label,"Tax");margin-inline-end:auto}
   .ks-desk #sales #salesTable>tfoot>tr>#gstTotal::after{content:" INR";margin-inline-start:4px}
   #stock #stockTable>tbody>.stock-summary-row>td:first-child::before{content:"Category"}
   #stock #stockTable>tbody>.stock-summary-row>td:nth-child(3)::before{content:"Subcategory"}
@@ -343,3 +343,19 @@
 }
 
 body.ks-desk nav.tabs button.tab[hidden],body.ks-desk .ks-bottom-nav button[hidden]{display:none!important}
+
+
+/* Tax controls share the Stock card and collapse to one column on phones. */
+#stock #gstSettingsPanel{padding:14px;margin:10px 0;overflow-wrap:anywhere}
+#gstSettingsPanel .tax-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#gstSettingsPanel .tax-head>div:first-child{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#gstSettingsPanel .tax-help{font:inherit;font-size:13px;background:transparent;color:#16634f;text-decoration:underline;border:0;padding:6px;cursor:pointer}
+#gstSettingsPanel .tax-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;align-items:end;margin-top:12px}
+#gstSettingsPanel label{font-size:13px;min-width:0}
+#gstSettingsPanel :is(input,select){display:block;width:100%;min-width:0;box-sizing:border-box;margin-top:5px}
+#stock [data-gst-field][hidden],#gstSettingsPanel [hidden],#stockSaleModal [hidden]{display:none!important}
+#gstSettingsPanel p{font-size:13px;line-height:1.5;margin:8px 0;color:var(--ks-text-soft,#465a56)}
+#gstSettingsPanel summary{padding:10px 0 4px;color:#195c4d;font-size:14px;font-weight:650;cursor:pointer}
+#gstSettingsPanel #taxExample{display:block;margin-top:12px;padding:10px 12px;border-radius:10px;background:#e3f4eb;color:#154f3c;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+#gstSettingsPanel #taxSettingsError,#gstSettingsPanel:has([aria-invalid=true]) #taxExample{color:#932f1b;background:#fff0e5}
+#stockSaleGstPreview,#stockSaleReviewDetails{overflow-wrap:anywhere}
