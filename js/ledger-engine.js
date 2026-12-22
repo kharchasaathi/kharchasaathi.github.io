@@ -93,7 +93,17 @@ btn.disabled = currentLedger.isClosed;
 /* ===========================================================
 ENSURE TODAY LEDGER (FIXED — LAST AVAILABLE OPENING)
 =========================================================== */
-async function ensureTodayLedger(){
+function matchingLedger(uid,row){
+  if(auth.currentUser?.uid!==uid)return false;
+  try{window.KSMoney.checkBooks([[row]]);return true;}
+  catch(error){
+    currentLedger=null;
+    window.KSMoney.pauseBooks(error);
+    return false;
+  }
+}
+
+async function ensureTodayLedger(newBooks=false){
 
 if(!auth.currentUser || !window.__cloudReady || window.KSMoney.canChoose) return;
 
@@ -110,11 +120,7 @@ db.collection("users")
 
 const snap = await ref.get();
 if(auth.currentUser?.uid!==uid)return;
-if(snap.exists && (snap.data()?.currency??"INR")!==window.KSMoney.code){
-  currentLedger=null;
-  alert("This ledger uses a different currency. Reload your business profile.");
-  return;
-}
+if(snap.exists && !matchingLedger(uid,snap.data()))return;
 
 
 /* ===============================
@@ -124,7 +130,8 @@ if(snap.exists && (snap.data()?.currency??"INR")!==window.KSMoney.code){
 if(!snap.exists){
 
   let opening = 0;
-  let found = false;
+  // First setup already confirmed absence of ledger history on the server.
+  let found = newBooks===true;
 
   const [y, m, d] = today.split("-").map(Number);
 
@@ -132,7 +139,7 @@ if(!snap.exists){
   checkDate.setDate(checkDate.getDate() - 1);
 
   /* 🔥 FIND LAST VALID LEDGER */
-  for(let i=0; i<365; i++){
+  for(let i=0; !found && i<365; i++){
 
     const key =
       checkDate.getFullYear()+"-"+
@@ -150,6 +157,7 @@ if(!snap.exists){
     if(prevSnap.exists){
 
       const data = prevSnap.data() || {};
+      if(!matchingLedger(uid,data))return;
       console.log("📄 Found doc:", key, data);
 
       if(data.closingBalance != null){
@@ -181,6 +189,7 @@ if(!snap.exists){
 
   if(!lastSnap.empty){
     const lastData = lastSnap.docs[0].data();
+    if(!matchingLedger(uid,lastData))return;
 
     opening = num(lastData.closingBalance || 0);
 
@@ -192,9 +201,16 @@ if(!snap.exists){
 
   const newLedger = emptyLedger(opening);
 
-  await ref.set(newLedger);
-
-  currentLedger = newLedger;
+  // A second device may have already opened this day while history was loading.
+  const opened=await db.runTransaction(async tx=>{
+    const existing=await tx.get(ref);
+    if(auth.currentUser?.uid!==uid)return null;
+    if(existing.exists)return existing.data();
+    tx.set(ref,newLedger);
+    return newLedger;
+  });
+  if(!opened || !matchingLedger(uid,opened))return;
+  currentLedger = {...opened};
 }
 
 
@@ -234,6 +250,7 @@ else{
       if(prevSnap.exists){
 
         const prevData = prevSnap.data() || {};
+        if(!matchingLedger(uid,prevData))return;
 
         if(prevData.closingBalance != null){
 
@@ -264,6 +281,7 @@ if(!found){
 
   if(!lastSnap.empty){
     const lastData = lastSnap.docs[0].data();
+    if(!matchingLedger(uid,lastData))return;
 
     opening = num(lastData.closingBalance || 0);
 
@@ -558,7 +576,7 @@ refresh: ensureTodayLedger
 AUTO LOAD LEDGER
 =========================================================== */
 window.addEventListener("firebase-auth-ready",()=>{if(!currentLedger)ensureTodayLedger();});
-window.addEventListener("ks-business-profile-ready",()=>{if(!currentLedger)ensureTodayLedger();});
+window.addEventListener("ks-business-profile-ready",event=>{if(!currentLedger)ensureTodayLedger(event.detail?.newBooks);});
 if(window.__cloudReady)ensureTodayLedger();
 console.log("%c📒 Ledger Engine READY ✔","color:#673ab7;font-weight:bold;");
 })();

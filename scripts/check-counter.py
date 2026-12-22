@@ -33,7 +33,7 @@ if(fixture==="new"){
   data.sales.value[0].currency=fixture;
 }
 const ref=(key='')=>({
-  runTransaction:async fn=>fn({get:ref=>ref.get(),set:(ref,value)=>{data[ref.id]=value;window.savedProfile=value;}}),
+  runTransaction:async fn=>fn({get:ref=>ref.get(),set:(ref,value)=>{data[ref.id]=value;if(ref.id==="businessProfile")window.savedProfile=value;}}),
   id:key,collection:ref,doc:ref,orderBy(){return this},where(){return this},limit(){return this},
   get:async()=>({exists:key in data,data:()=>data[key],empty:true,docs:[],forEach(){}}),
   set:async value=>{if(key==='preferences'){data.preferences={...data.preferences,...value};window.mockLanguage=value.language;}},
@@ -506,6 +506,14 @@ def check_currency(page):
     expect(page.locator('#ksSetupOverlay')).to_have_count(0)
     assert page.evaluate('savedProfile.currency === "KWD" && KSMoney.code === "KWD"')
     expect(page.locator('#pcost')).to_have_attribute('step','0.001')
+    page.wait_for_function('window.ledgerEngine.getCurrent()?.currency==="KWD"')
+    page.evaluate("""() => {
+        const item={name:"Charger",type:"Accessories",date:"2026-12-22",qty:2};
+        addStockEntry({...item,cost:1.2345});
+        if(stock.length)throw Error("Partial minor unit accepted");
+        addStockEntry({...item,cost:1.235});
+    }""")
+    assert page.evaluate('stock[0].currency==="KWD" && stock[0].cost===1.235')
     page.evaluate("document.querySelector('[data-ks-open-profile]').click()")
     expect(page.locator('#ksCurrency')).to_be_disabled()
     expect(page.locator('#ksCurrency')).to_have_value('KWD')

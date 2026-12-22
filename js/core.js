@@ -225,7 +225,7 @@ window.addStockEntry=({
   qty=+qty;
   cost=+cost;
 
-  if(!type||!name||qty<=0||cost<=0) return;
+  if(!type||!name||qty<=0||cost<=0||!window.KSMoney.valid(cost)) return;
 
   const p=findProduct(type,name);
 
@@ -235,6 +235,7 @@ window.addStockEntry=({
       ...window.stock,
       {
         id:uid("stk"),
+        currency:window.KSMoney.code,
         date,
         type,
         name,

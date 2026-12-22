@@ -180,6 +180,7 @@
     };
     try{
       const profileRef=window.db.collection("users").doc(user.uid).collection("settings").doc("businessProfile");
+      const newBooks=money.canChoose;
       if(!await money.saveProfile(user,profileRef,profile,selectedCurrency))return;
       window.ksBusinessProfile={...money.profile};
       if(state.productCategories.length){
@@ -192,7 +193,7 @@
       applyServiceCategories(profile);
       $("#ksSetupOverlay")?.remove();
       window.switchTab?.(profile.enabledModules.includes("types")?"types":profile.enabledModules.includes("service")?"service":"expenses");
-      window.dispatchEvent(new CustomEvent("ks-business-profile-ready",{detail:profile}));
+      window.dispatchEvent(new CustomEvent("ks-business-profile-ready",{detail:{...profile,newBooks}}));
     }catch(error){console.error("Business setup save failed",error);alert("Could not save your setup. Please check your connection and try again.");}
   }
   let startPromise=null;

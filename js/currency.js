@@ -37,7 +37,7 @@ function share(component,allocation,sale){
   const total=minor(sale.total);
   const paid=minor(allocation.amount);
   if(!sale.currency || allocation.priorPaid==null)
-    return round(paid*value/total);
+    return round(round(allocation.amount)*value/round(sale.total));
   const prior=minor(allocation.priorPaid);
   const units=BigInt(minor(value)), denominator=BigInt(total);
   const at=n=>(units*BigInt(n)+denominator/2n)/denominator;
@@ -97,12 +97,14 @@ function checkBooks(groups){
   }
 }
 async function saveProfile(user,ref,fields,selected){
-  if(!user || owner!==user.uid || (!choice && selected!==unit.code))throw new Error("Reload the business profile");
+  const maySave=()=>user && owner===user.uid && window.auth.currentUser?.uid===user.uid &&
+    (choice || selected===unit.code);
+  if(!maySave())throw new Error("Reload the business profile");
   forCode(selected);
   // A stale setup tab cannot overwrite a choice made on another device.
   const saved=await window.db.runTransaction(async tx=>{
     const old=await tx.get(ref);
-    if(owner!==user.uid || window.auth.currentUser?.uid!==user.uid ||
+    if(!maySave() ||
        (old.exists && (choice || profileCode(old.data())!==selected)) ||
        (!old.exists && profile))throw new Error("Business profile changed. Reload before saving.");
     const next={...fields,currency:selected,createdAt:old.data()?.createdAt||Date.now()};

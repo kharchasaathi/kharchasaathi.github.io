@@ -149,3 +149,34 @@ for(const path of runtime){
   if(path.endsWith(".html"))assert.match(file,/currency\.js[\s\S]+firebase\.js/,path);
 }
 console.log("Currency selection, stale saves, historical bills, split credit, tax and withdrawal precision passed for "+m.codes.length+" currencies.");
+
+// Simulate two tabs opening the first ledger. A competing write must survive.
+let concurrent=null,writes=0,reads=0;
+const books={
+  collection(){return this;},doc(){return this;},
+  get:async()=>{reads++;return {exists:false};},
+  runTransaction:fn=>fn({
+    get:async()=>({exists:!!concurrent,data:()=>concurrent}),
+    set:(_,doc)=>{writes++;assert.equal(doc.currency,m.code);}
+  })
+};
+context.db=win.db=books;
+win.__cloudReady=false;
+vm.runInContext(source("ledger-engine"),context);
+win.__cloudReady=true;
+await win.ledgerEngine.refresh(true);
+assert.equal(reads,1,"A verified empty shop needs no historical date scan");
+assert.equal(writes,1);
+concurrent={currency:m.code,openingBalance:16,salesProfit:4};
+await win.ledgerEngine.refresh(true);
+assert.equal(writes,1);
+assert.equal(win.ledgerEngine.getCurrent().closingBalance,20);
+const messages=[];
+context.console={log(){},error:message=>messages.push(message)};
+concurrent={currency:"JPY",openingBalance:99};
+await win.ledgerEngine.refresh(true);
+assert.equal(writes,1);
+assert.equal(win.__cloudReady,false);
+assert.equal(win.ledgerEngine.getCurrent(),null);
+assert.deepEqual(messages,["Currency verification failed"]);
+console.log("First ledger, concurrent open and mixed-currency rejection passed.");
