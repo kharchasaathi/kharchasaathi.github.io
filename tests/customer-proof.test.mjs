@@ -17,6 +17,14 @@ function client(exists = false) {
   const firebase = {apps:[{}],auth:()=>auth,firestore};
   const w = {firebase};
   const scope = {firebase,window:w,location:{pathname:"/login.html"},console,localStorage:{removeItem(){}},setInterval(){},setTimeout(){}};
+  // The isolated #103 integration substitutes the email claim transport.
+  // Both versions must reach the same profile transaction offline.
+  w.ksEmailEndpoint=()=>"https://mock.example.test";
+  scope.fetch=async(url,options)=>{
+    assert.equal(url,"https://mock.example.test/claim");
+    assert.deepEqual(JSON.parse(options.body),{claimProof:"fixture-proof"});
+    return Response.json({emailVerified:true});
+  };
   vm.runInNewContext(readFileSync("js/firebase.js","utf8").replace("async function ensureUserDoc(", "window.testInit=ensureUserDoc; async function ensureUserDoc("),scope);
   return {w,user,writes,init:w.testInit};
 }
@@ -82,6 +90,17 @@ test("the legacy verification transaction checks pre-launch membership and orpha
     }
   }
 });
+test("verified signup returns only after its first customer transaction succeeds",async()=>{
+  const {w,user,writes}=client();
+  user.reload=user.getIdToken=async()=>{};
+  w.firebase.app=()=>({functions:()=>({httpsCallable:()=>async()=>({data:{emailVerified:true}})})});
+  w.auth.createUserWithEmailAndPassword=async()=>({user});
+  assert.equal((await w.fsSignUp(user.email,"fixture",null,user.email,"fixture-proof")).user,user);
+  assert.equal(w.__ksSignupInProgress,false);
+  assert.equal(writes.length,2);
+  assert.equal(writes[0][1].currencySetupVersion,1);
+  assert.equal(writes[1][1].kind,"trial");
+});
 test("profile creation and denied signup never follow a replacement session, even with the same UID",async()=>{
   for(const change of ["none","beforeCommit","afterDenial"]){
     const {w,user,init}=client();
@@ -98,10 +117,10 @@ test("profile creation and denied signup never follow a replacement session, eve
       if(change==="afterDenial")w.auth.currentUser={...user};
       throw Object.assign(Error("Unavailable"),{code:"permission-denied"});
     };
-    await assert.rejects(w.fsSignUp(user.email,"fixture",null,user.email));
+    await assert.rejects(w.fsSignUp(user.email,"fixture",null,user.email,"fixture-proof"));
     assert.equal(w.__ksSignupInProgress,false);
     assert.equal(exits,change==="none"?1:0);
-    if(change==="beforeCommit")assert.equal(writes,0);
+    assert.equal(writes,change==="beforeCommit"?0:2);
     w.auth.currentUser={...user};
     await assert.rejects(init(user),/changed/);
   }
