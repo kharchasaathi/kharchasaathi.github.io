@@ -7,6 +7,7 @@ const dashboard = fs.readFileSync("tools/business-dashboard.html", "utf8");
 const css = fs.readFileSync("css/credit-book.css", "utf8");
 const core = fs.readFileSync("js/core.js", "utf8");
 const service = fs.readFileSync("js/service.js", "utf8");
+const creditBook = fs.readFileSync("js/credit-book.js", "utf8");
 const setup = fs.readFileSync("js/business-setup.js", "utf8");
 const firebase = fs.readFileSync("js/firebase.js", "utf8");
 const types = fs.readFileSync("js/types.js", "utf8");
@@ -452,7 +453,7 @@ assert.match(dashboard, /\/css\/invoice\.css/, "Invoice styles must be loaded");
 assert.match(dashboard, /\/js\/invoice\.js/, "Invoice module must be loaded");
 assert.match(dashboard, /id="invoiceCustomerModal"/, "Customer details must be collected only in the print-bill modal");
 assert.match(dashboard, /id="invoiceCustomerGstin"/, "Optional customer GSTIN field is missing");
-assert.match(sales, /openSaleInvoice\('\$\{escSales\(s\.id\)\}'\)/, "Each saved sale must expose its own Print Bill action");
+assert.match(sales, /data-sale-action="print-invoice" data-sale-id="\$\{escSales\(s\.id\)\}"/, "Each saved sale must expose its own safely delegated Print Bill action");
 assert.match(invoiceSource, /window\.sales\s*\|\|\s*\[\]/, "Invoice must read the existing sales array");
 assert.match(invoiceSource, /window\.saveSales\(\)/, "Invoice number and customer details must persist on the sale");
 assert.match(invoiceSource, /window\.open\("",\s*"_blank"/, "Invoice must open a print-friendly document");
@@ -612,7 +613,7 @@ const salesVmWindow = {
   addCollectionEntry:async(source,details,amount,mode,paymentId)=>{salesVmWindow.collection={source,details,amount,mode,paymentId};return true;},
   saveSales:()=>{},dispatchEvent:()=>{},creditBookNotifyPendingBalances:()=>{},todayDate:()=>"2026-12-01"
 };
-const salesVmContext = {window:salesVmWindow,document:{getElementById:()=>null},Event,Date,Math,Number,String,Array,Map,Set,prompt:()=>"Cash",confirm:()=>true,alert:()=>{},console};
+const salesVmContext = {window:salesVmWindow,document:{getElementById:()=>null,addEventListener:()=>{}},Event,Date,Math,Number,String,Array,Map,Set,prompt:()=>"Cash",confirm:()=>true,alert:()=>{},console};
 vm.runInNewContext(currencySource+sales,salesVmContext);
 
 // Sales pending-credit summary regression coverage: all dates/categories,
@@ -650,7 +651,8 @@ const salesRenderElements={
 const salesRenderBody={innerHTML:""};
 const salesRenderDocument={
   querySelector:selector=>selector==="#salesTable tbody"?salesRenderBody:null,
-  getElementById:id=>salesRenderElements[id]||{addEventListener:()=>{}}
+  getElementById:id=>salesRenderElements[id]||{addEventListener:()=>{}},
+  addEventListener:()=>{}
 };
 const salesRenderWindow={sales:[
   {id:"cash-visible",type:"Mobile Accessories",date:"2026-12-16",status:"Paid",total:50,profit:10,fromCredit:false},
@@ -728,9 +730,9 @@ for (const key of ["types","stock","sales","wanting","expenses","services","coll
 assert.match(firebaseCloud, /window\.creditBookEntries = Array\.isArray\(creditBookEntries\) \? creditBookEntries : \[\]/, "Missing Credit Book data must clear previous account state");
 assert.match(firebaseCloud, /window\.services = \[\]/, "Logout must clear service records from memory");
 assert.match(firebaseCloud, /window\.__cloudReady = false/, "Logout must disable cloud writes until the next account is loaded");
-assert.match(firebaseCloud, /auth\.currentUser\?\.uid !== user\.uid/, "Delayed writes must be rejected after the authenticated UID changes");
+assert.match(firebaseCloud, /auth\.currentUser !== user/, "Delayed writes must be rejected after the authenticated UID changes");
 assert.match(firebaseCloud, /const pullUser = auth\.currentUser/, "Cloud pulls must capture the requesting account");
-assert.match(firebaseCloud, /auth\.currentUser\?\.uid !== pullUser\.uid/, "Stale cloud pull responses must not overwrite the active account");
+assert.match(firebaseCloud, /auth\.currentUser !== pullUser/, "Stale cloud pull responses must not overwrite the active account");
 
 console.log("Account isolation checks passed: no global service cache, missing cloud documents clear state, and logout clears prior-account records.");
 
@@ -813,3 +815,45 @@ assert.equal(dailyLedgerAccountingWindow.buildDailySalesAccounting("2026-12-03",
 console.log("Daily Ledger reconciliation runtime tests passed: partial credit allocations, duplicate receipts, pending posting exclusion and actual posting-date fallback.");
 
 await import("./validate-currency.mjs");
+
+// XSS regression coverage for dynamic HTML rendering and delegated row actions.
+assert.doesNotMatch(service, /onclick="collectServiceCredit/, "Service credit actions must not use inline JavaScript handlers");
+assert.match(service, /data-service-action="collect-credit" data-id="\$\{esc\(j\.id\)\}"/, "Service credit action IDs must be HTML-escaped in data attributes");
+assert.match(service, /<td>\$\{esc\(j\.jobId\)\}<\/td>/, "Service job identifiers must be escaped before HTML rendering");
+assert.match(service, /esc\(toDisplay\(j\.date_in\)\)/, "Service display dates must be escaped");
+assert.match(service, /esc\(toDisplay\(d\)\)/, "Service date filter labels must be escaped");
+assert.doesNotMatch(sales, /onclick="(?:collectCreditSale|openSaleInvoice)/, "Sales row actions must not use inline JavaScript handlers");
+assert.match(sales, /data-sale-action="collect-credit" data-sale-id="\$\{escSales\(s\.id\)\}"/, "Credit collection IDs must be escaped in data attributes");
+assert.match(sales, /data-sale-action="print-invoice" data-sale-id="\$\{escSales\(s\.id\)\}"/, "Invoice IDs must be escaped in data attributes");
+assert.match(sales, /window\.openSaleInvoice\?\.\(id\)/, "Delegated invoice action must call the existing invoice module");
+assert.doesNotMatch(stock, /onclick="(?:showStockHistory|stockQuickSale|toggleStockGroup)/, "Stock row actions must not use inline JavaScript handlers");
+assert.match(stock, /data-stock-action="history" data-stock-id="\'\+escapeStockText\(p\.id\)\+\'/, "Stock history IDs must be escaped in data attributes");
+assert.match(stock, /data-stock-action="sell" data-stock-id="\'\+escapeStockText\(active\.id\)\+\'/, "Stock sale IDs must be escaped in data attributes");
+assert.match(stock, /data-stock-action="credit" data-stock-id="\'\+escapeStockText\(active\.id\)\+\'/, "Stock credit IDs must be escaped in data attributes");
+assert.match(wanting, /\$\{esc\(wToDisp\(w\.date\)\)\}/, "Wanting display dates must be escaped");
+assert.match(creditBook, /<h3>\x27\+esc\(c\.name\)\+\x27<\/h3>/, "Customer names must be escaped in Khata details");
+assert.match(creditBook, /return esc\(p\.length===3/, "Khata date labels must be escaped before HTML rendering");
+assert.match(creditBook, /Qty: \x27\+esc\(row\.qty\)/, "Khata quantities must be escaped before HTML rendering");
+assert.match(creditBook, /meta\?\x27<small>\x27\+esc\(meta\)/, "Khata print notes must be escaped");
+assert.match(types, /esc\(name\)/, "Category names must be escaped in category rendering");
+assert.match(collection, /esc\(e\.details\|\|\x22-\x22\)/, "Collection details must be escaped before HTML rendering");
+const xssPayload = '" onmouseover="alert(1)"><img src=x onerror=alert(1)>';
+const serviceEscSource = service.slice(service.indexOf("const esc ="), service.indexOf("const num ="));
+const salesEscStart = sales.indexOf("const escSales =");
+const salesEscSource = sales.slice(salesEscStart, sales.indexOf("\n", salesEscStart));
+const stockEscSource = stock.slice(stock.indexOf("function escapeStockText"), stock.indexOf("window.escapeStockText"));
+const creditDateSource = creditBook.slice(creditBook.indexOf("const esc="), creditBook.indexOf("function customerIdFor"));
+const creditDateLabel = vm.runInNewContext(creditDateSource + "\ndateLabel");
+const serviceEsc = vm.runInNewContext(serviceEscSource + "\nesc");
+const salesEsc = vm.runInNewContext(salesEscSource + "\nescSales");
+const stockEsc = vm.runInNewContext(stockEscSource + "\nescapeStockText");
+for (const [name, encode] of [["service",serviceEsc],["sales",salesEsc],["stock",stockEsc]]) {
+  const encoded = encode(xssPayload);
+  assert.doesNotMatch(encoded, /<img/i, name + " escaping must neutralize HTML payloads");
+  assert.match(encoded, /&lt;img/, name + " escaping must encode markup delimiters");
+  assert.match(encoded, /&quot; onmouseover=&quot;/, name + " escaping must encode attribute-breaking quotes");
+}
+const encodedCreditDate = creditDateLabel(xssPayload);
+assert.doesNotMatch(encodedCreditDate, /<img/i, "Khata date labels must neutralize malicious imported date values");
+assert.match(encodedCreditDate, /&lt;img/, "Khata date labels must encode markup delimiters");
+console.log("XSS regression checks passed: service/sales/stock malicious text encoding, safe data attributes, delegated actions and Wanting dates.");

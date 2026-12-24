@@ -1,0 +1,28 @@
+name = "kharchasaathi-admin-auth"
+main = "src/index.js"
+compatibility_date = "2026-12-17"
+
+# No public workers.dev fallback. Provision the reviewed site route separately.
+workers_dev = false
+preview_urls = false
+
+[[kv_namespaces]]
+binding = "ADMIN_ALLOWLIST"
+id = "87e48ffbfe154b36b3eee4cf3c618452"
+
+# Deploy this Worker to the kharchasaathi.in zone with route:
+# kharchasaathi.in/api/admin-auth/*
+# Do not configure any Firebase service-account secret or Firebase Admin SDK.
+
+# Configure FIREBASE_WEB_API_KEY privately for project-scoped account lookup.
+# Reserve a unique rate limiter namespace in the target account before deploy.
+[[ratelimits]]
+name = "INVITATION_LIMIT"
+namespace_id = "1001"
+simple = { limit = 8, period = 60 }
+
+# Proposal only. Reserve a distinct namespace after owner review.
+[[ratelimits]]
+name = "LEASE_LIMIT"
+namespace_id = "1002"
+simple = { limit = 12, period = 60 }

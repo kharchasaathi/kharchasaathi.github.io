@@ -307,7 +307,21 @@ modal.hidden=false;modal.setAttribute("aria-hidden","false");document.body.style
 window.openStockSale=openStockSale;
 function closeStockSale(){const modal=document.getElementById("stockSaleModal");if(modal){modal.hidden=true;modal.setAttribute("aria-hidden","true");}document.body.style.overflow="";activeStockSale=null;}
 window.closeStockSale=closeStockSale;
-document.addEventListener("click",e=>{const btn=e.target.closest("[data-stock-payment]");if(!btn||!activeStockSale||activeStockSale.mode!=="Paid")return;activeStockSale.paymentMode=btn.dataset.stockPayment;document.querySelectorAll("[data-stock-payment]").forEach(item=>item.setAttribute("aria-pressed",String(item===btn)));reviewStockSale();});
+document.addEventListener("click",e=>{
+const target=e.target.closest?.("button");
+if(!target)return;
+const paymentButton=target.closest("[data-stock-payment]");
+if(paymentButton&&activeStockSale&&activeStockSale.mode==="Paid"){
+activeStockSale.paymentMode=paymentButton.dataset.stockPayment;
+document.querySelectorAll("[data-stock-payment]").forEach(item=>item.setAttribute("aria-pressed",String(item===paymentButton)));
+reviewStockSale();return;
+}
+const actionButton=target.closest("[data-stock-action]");
+if(actionButton){const id=actionButton.dataset.stockId,action=actionButton.dataset.stockAction;if(!id)return;
+if(action==="history")showStockHistory(id);else if(action==="sell")stockQuickSale(id,"Paid");else if(action==="credit")stockQuickSale(id,"Credit");return;}
+const toggleButton=target.closest("[data-stock-toggle]");
+if(toggleButton)toggleStockGroup(Number(toggleButton.dataset.stockToggle));
+});
 function normCreditPhone(value){let d=String(value||"").replace(/\D/g,"");if(d.length>10&&d.startsWith("91"))d=d.slice(-10);if(d.length===11&&d.startsWith("0"))d=d.slice(1);return d;}
 function saleTax(item,qty,price){
   const api=window.gstEngine;
@@ -513,9 +527,9 @@ window.__stockGroups=groups;
 if(!groups.length){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:22px;color:#64748b">No stock available for this filter.</td></tr>';updateStockInvestment();return;}
 tbody.innerHTML=groups.map((group,index)=>{
 const sample=group.batches[0],totalQty=group.batches.reduce((sum,p)=>sum+num(p.qty),0),sold=group.batches.reduce((sum,p)=>sum+num(p.sold),0),remain=totalQty-sold,active=group.batches.find(p=>num(p.qty)-num(p.sold)>0);
-const batches=group.batches.map(p=>'<tr><td>'+escapeStockText(toDisp(p.date))+'</td><td>'+escapeStockText(p.batch||"B01")+'</td><td>'+num(p.qty)+'</td><td>'+num(p.sold)+'</td><td>'+(num(p.qty)-num(p.sold))+'</td><td>'+window.KSMoney.format(p.cost)+'</td><td>'+(num(p.qty)-num(p.sold)<=num(p.limit)?"⚠️":"—")+'</td><td><button class="small-btn" onclick="showStockHistory(\''+escapeStockText(p.id)+'\')">History</button></td></tr>').join("");
-let actions='<button class="stock-group-toggle" data-stock-toggle="'+index+'" onclick="toggleStockGroup('+index+')">View batches ('+group.batches.length+')</button>';
-if(active)actions+=' <button class="small-btn" onclick="stockQuickSale(\''+escapeStockText(active.id)+'\',\'Paid\')">Sell</button> <button class="small-btn" onclick="stockQuickSale(\''+escapeStockText(active.id)+'\',\'Credit\')">Credit</button>';
+const batches=group.batches.map(p=>'<tr><td>'+escapeStockText(toDisp(p.date))+'</td><td>'+escapeStockText(p.batch||"B01")+'</td><td>'+num(p.qty)+'</td><td>'+num(p.sold)+'</td><td>'+(num(p.qty)-num(p.sold))+'</td><td>'+window.KSMoney.format(num(p.cost))+'</td><td>'+(num(p.qty)-num(p.sold)<=num(p.limit)?"⚠️":"—")+'</td><td><button class="small-btn" data-stock-action="history" data-stock-id="'+escapeStockText(p.id)+'">History</button></td></tr>').join("");
+let actions='<button class="stock-group-toggle" data-stock-toggle="'+index+'" >View batches ('+group.batches.length+')</button>';
+if(active)actions+=' <button type="button" class="small-btn" data-stock-action="sell" data-stock-id="'+escapeStockText(active.id)+'">Sell</button> <button type="button" class="small-btn" data-stock-action="credit" data-stock-id="'+escapeStockText(active.id)+'">Credit</button>';
 return '<tr class="stock-summary-row"><td>'+escapeStockText(sample.type)+'</td><td><strong>'+escapeStockText(sample.name)+'</strong></td><td>'+escapeStockText(sample.subcategory||"—")+'</td><td>'+totalQty+'</td><td>'+sold+'</td><td><strong>'+remain+'</strong></td><td style="white-space:nowrap">'+actions+'</td></tr>'+
 '<tr data-stock-details="'+index+'" hidden><td colspan="7"><div class="stock-batch-panel"><strong>Purchase batches — '+escapeStockText(sample.name)+'</strong><div style="overflow-x:auto;margin-top:8px"><table class="stock-batch-table"><thead><tr><th>Date</th><th>Batch</th><th>Qty</th><th>Sold</th><th>Remain</th><th>Cost / Unit</th><th>Alert</th><th>History</th></tr></thead><tbody>'+batches+'</tbody></table></div></div></td></tr>';
 }).join("");

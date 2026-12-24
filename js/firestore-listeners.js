@@ -160,6 +160,8 @@ function clearAllListeners(){
    WAIT FOR CLOUD READY
 ================================================== */
 
+let listenerEpoch=0;
+let pendingAttach;
 function waitForCloudReady(cb){
 
   if(window.__cloudReady && auth.currentUser){
@@ -167,10 +169,10 @@ function waitForCloudReady(cb){
     return;
   }
 
-  const t=setInterval(()=>{
+  pendingAttach=setInterval(()=>{
 
     if(window.__cloudReady && auth.currentUser){
-      clearInterval(t);
+      clearInterval(pendingAttach);
       cb();
     }
 
@@ -187,6 +189,7 @@ function attachListeners(){
 
   clearAllListeners();
 
+  const epoch=listenerEpoch;
   const uid = auth.currentUser.uid;
 
   const ref =
@@ -205,9 +208,10 @@ function attachListeners(){
 
         // Ignore queued snapshot callbacks while a reset is replacing all business data.
         if(window.__cloudResetInProgress) return;
-        if(auth.currentUser?.uid!==uid)return;
+        if(epoch!==listenerEpoch || auth.currentUser?.uid!==uid || !window.__cloudReady ||
+           snap.metadata?.fromCache) return;
         if(!snap.exists){
-          if(docName==="gstSettings"&&!snap.metadata?.fromCache)handler(null);
+          if(docName==="gstSettings")handler(null);
           return;
         }
 
@@ -389,20 +393,12 @@ uid
 ================================================== */
 
 auth.onAuthStateChanged(user=>{
-
-  if(user){
-
-    waitForCloudReady(()=>{
-      attachListeners();
-    });
-
-  }
-  else{
-
-    clearAllListeners();
-
-  }
-
+  const epoch=++listenerEpoch;
+  clearInterval(pendingAttach);
+  clearAllListeners();
+  if(user)waitForCloudReady(()=>{
+    if(epoch===listenerEpoch && auth.currentUser?.uid===user.uid)attachListeners();
+  });
 });
 
 })();

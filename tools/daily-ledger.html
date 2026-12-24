@@ -82,7 +82,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <link rel="stylesheet" href="/css/counter.css">
 <link rel="stylesheet" href="/css/workspace.css">
 <link rel="stylesheet" href="/css/guide.css">
-</head>  <body class="ks-ledger">
+</head>  <body class="ks-ledger" inert>
 <header class="daily-mast"><a class="ks-wordmark" href="/index.html">KharchaSaathi</a><a href="/tools/business-dashboard.html">← Dashboard</a></header>
   <div class="ledger-container">  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Daily Ledger</h2><button type="button" id="ksGuideOpen" aria-haspopup="dialog" aria-controls="ksGuide" data-topic="ledger"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>User guide</button><select class="ledger-language" id="ksLedgerLanguage" data-ks-language-select aria-label="Choose your language"></select></div>  <!-- DATE SELECTOR -->  <div class="ledger-card ledger-actions">  <input type="date" id="ledgerDate" aria-label="Ledger date">  <button onclick="loadLedgerByDate()">
 Load Ledger  
@@ -130,7 +130,7 @@ Close Day
 📊 Download Excel  
 </button>  <button onclick="shareLedgerWhatsApp(document.querySelector('#ledgerDate').value)">  
 📤 Share WhatsApp  
-</button> <button onclick="window.print()">🖨 Print Report</button>  </div>  <div class="ledger-card">  <h3>📄 Daily Ledger Report <bdi data-shop-currency></bdi></h3><p style="font-size:12px;color:#64748b">Select any date above. Print or download the report for that day.</p>  <div id="dailyLedgerBox"></div>  </div><div class="ledger-card" style="font-size:12px;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;color:#854d0e"><strong>Data retention:</strong> No automatic date-based deletion. Current transaction arrays are stored in per-type Firestore documents (maximum 1 MiB per Standard document), so no guaranteed number of years can be promised. Check Firebase Console → Firestore → Usage.</div></div>  <!-- FIREBASE -->  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>  <script src="../js/currency.js"></script>
+</button> <button onclick="if(statementReady(document.getElementById('ledgerDate').value))window.print()">🖨 Print Report</button>  </div>  <div class="ledger-card">  <h3>📄 Daily Ledger Report <bdi data-shop-currency></bdi></h3><p style="font-size:12px;color:#64748b">Select any date above. Print or download the report for that day.</p>  <div id="dailyLedgerBox"></div>  </div><div class="ledger-card" style="font-size:12px;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;color:#854d0e"><strong>Data retention:</strong> No automatic date-based deletion. Current transaction arrays are stored in per-type Firestore documents (maximum 1 MiB per Standard document), so no guaranteed number of years can be promised. Check Firebase Console → Firestore → Usage.</div></div>  <!-- FIREBASE -->  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>  <script src="../js/currency.js"></script>
 <script src="../js/firebase.js"></script><script src="/js/shop-copy.js"></script>
 <script src="/js/language.js"></script>
 <script src="/js/guide.js"></script>  <script src="../js/ledger-engine.js"></script><script src="../js/daily-ledger-accounting.js"></script>  <script src="../js/withdraw-engine.js"></script>  <script src="../js/expense-engine.js"></script>  <script src="../js/gst-engine.js"></script>  <script src="../js/universalBar.js"></script>  <script>
@@ -208,24 +208,58 @@ document.querySelector('#ledgerDate').value
   
 /* ================= LOAD LEDGER BY DATE ================= */  
   
-async function loadLedgerByDate(){  
+let statementGeneration=0;
+let verifiedStatement=null;
+function statementReady(date){
+  if(verifiedStatement && verifiedStatement.owner===auth.currentUser &&
+    verifiedStatement.date===date && date===document.getElementById("ledgerDate").value)return true;
+  alert("Load the selected statement before continuing.");
+  return false;
+}
+function clearStatement(){
+  verifiedStatement=null;
+  window.loadedLedgerByDate=null;
+  document.getElementById("dailyLedgerBox")?.replaceChildren();
+  document.querySelectorAll('[id^="ld"]').forEach(el=>{if(!el.children.length)el.textContent="—";});
+}
+document.getElementById("ledgerDate").addEventListener("change",()=>{
+  statementGeneration++;
+  clearStatement();
+  document.getElementById("ledgerStatus").textContent="Load the selected date to view the statement.";
+});
+async function loadLedgerByDate(){
+const generation=++statementGeneration;
+clearStatement();
   
 const date = document.getElementById("ledgerDate").value  
 if(!date) return  
   
-const uid = auth.currentUser.uid  
-  
-/* ================= LOAD LEDGER ================= */  
-  
-const snap = await db.collection("users").doc(uid).collection("ledger").doc(date).get();
-const L = snap.exists ? (snap.data() || {}) : {};
-const [allSales,allServices,allExpenses,allWithdrawals,allCollections] = await Promise.all([
-  cloudLoad("sales"),cloudLoad("services"),cloudLoad("expenses"),
-  cloudLoad("withdrawals"),cloudLoad("collections")
-]);
-if(auth.currentUser?.uid!==uid)return;
+const owner=auth.currentUser;
+if(!owner)return;
+const uid=owner.uid;
+const current=()=>generation===statementGeneration && auth.currentUser===owner &&
+  document.getElementById("ledgerDate").value===date;
+let snap,rows;
+try{
+  snap=await db.collection("users").doc(uid).collection("ledger").doc(date).get({source:"server"});
+  if(!current())return false;
+  if(snap.metadata?.fromCache || snap.metadata?.hasPendingWrites)throw Error("Pending sync");
+  rows=await Promise.all([
+    cloudLoad("sales"),cloudLoad("services"),cloudLoad("expenses"),
+    cloudLoad("withdrawals"),cloudLoad("collections")
+  ]);
+}catch{
+  if(current()){
+    document.getElementById("ledgerStatus").textContent="Statement unavailable. Reconnect and reload before reconciling.";
+    clearStatement();
+  }
+  return false;
+}
+if(!current())return false;
+const L=snap.exists ? (snap.data() || {}) : {};
+const [allSales,allServices,allExpenses,allWithdrawals,allCollections]=rows;
 try{window.KSMoney.checkBooks([allSales,allServices,allExpenses,allWithdrawals,allCollections,snap.exists?[L]:[]]);}
-catch(error){window.KSMoney.pauseBooks(error);return;}
+catch(error){window.KSMoney.pauseBooks(error);return false;}
 const key = value => {
   if(!value) return "";
   if(value && typeof value.toDate === "function") value=value.toDate();
@@ -294,6 +328,7 @@ document.getElementById("closeLedgerBtn").disabled = date !== ledgerEngine.getDa
 /* ================= RENDER REPORT ================= */  
   
 renderDailyLedger(date)
+verifiedStatement={date,owner};
 const detailSalesProfit=window.sales.reduce((sum,x)=>sum+Number(x.profit||0),0);
 const detailServiceProfit=window.services.filter(x=>key(x.date_out)===date).reduce((sum,x)=>sum+Number(x.profit||0),0);
 const detailExpenseTotal=window.expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
@@ -472,11 +507,13 @@ window.addEventListener("ledger-ready",()=>{
   window.renderDailyLedger=render;
   window.generateDailyLedgerText=textReport;
   window.downloadLedgerReport=function(date){
+    if(!statementReady(date))return;
     const blob=new Blob([textReport(date)],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download="kharchasaathi-daily-statement-"+date+".txt";a.click();URL.revokeObjectURL(url);
   };
-  window.shareLedgerWhatsApp=function(date){window.open("https://wa.me/?text="+encodeURIComponent(textReport(date)),"_blank");};
+  window.shareLedgerWhatsApp=function(date){if(!statementReady(date))return;window.open("https://wa.me/?text="+encodeURIComponent(textReport(date)),"_blank");};
   window.downloadLedgerCSV=function(date){
+    if(!statementReady(date))return;
     const m=model(date),rows=[["Section","Category","Description","Qty","Amount","Investment","Tax","Profit"]];
     m.paidSales.forEach(x=>rows.push(["Sales",x.type||"Other",x.product||x.item||"",n(x.qty||1),n(x.total),n(x.cost),n(x.gstAmount),n(x.profit)]));
     m.services.forEach(x=>rows.push(["Services",x.workType||x.item||"Service",x.customer||"",1,n(x.paid),n(x.invest),0,n(x.profit)]));
@@ -504,6 +541,9 @@ window.reconcileDailyProfitTotals = async function(){
   const date=document.getElementById("ledgerDate")?.value;
   const user=window.auth?.currentUser;
   if(!date||!user){alert("Please sign in and select a ledger date.");return;}
+  if(verifiedStatement?.owner!==user || verifiedStatement.date!==date){
+    alert("Reload this statement before reconciling.");return;
+  }
   const L=window.loadedLedgerByDate||{};
   if(L.isClosed){alert("This ledger day is CLOSED. Reconciliation is blocked to protect the closed-day record.");return;}
   const norm=v=>String(v??"").toLowerCase();
@@ -546,7 +586,11 @@ window.reconcileDailyProfitTotals = async function(){
     await db.collection("users").doc(user.uid).collection("ledger").doc(date).set({
       salesProfit,serviceProfit,netFlow,closingBalance,updatedAt:Date.now()
     },{merge:true});
-    await loadLedgerByDate();
+    if(auth.currentUser!==user || document.getElementById("ledgerDate").value!==date)return;
+    if(await loadLedgerByDate()===false){
+      if(auth.currentUser===user)alert("Correction saved. Reconnect and reload to verify the statement.");
+      return;
+    }
     alert("Profit totals corrected from paid transaction details. Please review the updated statement.");
   }catch(err){
     console.error("Daily profit reconciliation failed",err);

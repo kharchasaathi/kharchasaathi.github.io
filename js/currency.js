@@ -62,19 +62,26 @@ function apply(code){
   }
 }
 const profileCode=value=>Object.hasOwn(value||{},"currency")?value.currency:"INR";
-async function load(user,account){
+function requireServer(snapshot){
+  if(snapshot.metadata?.fromCache || snapshot.metadata?.hasPendingWrites)
+    throw new Error("Business currency is not confirmed.");
+}
+async function load(user,account,active=()=>window.auth.currentUser===user){
   const root=window.db.collection("users").doc(user.uid);
   const ref=root.collection("settings").doc("businessProfile");
   const snap=await ref.get({source:"server"});
+  if(!active())return false;
+  requireServer(snap);
   const saved=snap.exists?snap.data():null;
   // Existing accounts, including unfinished legacy setups, always retain INR.
   let eligible=!snap.exists && account?.currencySetupVersion===1 && account.businessSetupRequired===true;
   if(eligible){
     const history=await Promise.all(["ledger","ledgerPostings"].map(key=>
       root.collection(key).limit(1).get({source:"server"})));
+    history.forEach(requireServer);
     eligible=history.every(result=>result.empty);
   }
-  if(window.auth.currentUser?.uid!==user.uid)return false;
+  if(!active())return false;
   apply(profileCode(saved));
   owner=user.uid;
   profile=saved;
@@ -97,7 +104,7 @@ function checkBooks(groups){
   }
 }
 async function saveProfile(user,ref,fields,selected){
-  const maySave=()=>user && owner===user.uid && window.auth.currentUser?.uid===user.uid &&
+  const maySave=()=>user && owner===user.uid && window.auth.currentUser===user &&
     (choice || selected===unit.code);
   if(!maySave())throw new Error("Reload the business profile");
   forCode(selected);
@@ -111,7 +118,7 @@ async function saveProfile(user,ref,fields,selected){
     tx.set(ref,next,{merge:true});
     return next;
   });
-  if(window.auth.currentUser?.uid!==user.uid)return false;
+  if(window.auth.currentUser!==user)return false;
   choice=false;
   profile=saved;
   if(unit.code!==saved.currency)apply(saved.currency);

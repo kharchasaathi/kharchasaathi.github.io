@@ -1,0 +1,311 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import {readFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {reconcileCounts} from "../scripts/reconcile-account-counts.mjs";
+
+function client(exists = false) {
+  const writes = [];
+  const user = {uid:"u",email:"u@example.test"};
+  const auth = {currentUser:user,onAuthStateChanged(){}};
+  const db = {
+    collection:name=>({doc:id=>({path:name+"/"+id})}),
+    runTransaction:fn=>fn({get:async()=>({exists}),set:(ref,data)=>writes.push([ref.path,data])})
+  };
+  const firestore = Object.assign(()=>db,{FieldValue:{serverTimestamp:()=> "SERVER_TIME"}});
+  const firebase = {apps:[{}],auth:()=>auth,firestore};
+  const w = {firebase};
+  const scope = {firebase,window:w,location:{pathname:"/login.html"},console,localStorage:{removeItem(){}},setInterval(){},setTimeout(){}};
+  // The isolated #103 integration substitutes the email claim transport.
+  // Both versions must reach the same profile transaction offline.
+  w.ksEmailEndpoint=()=>"https://mock.example.test";
+  scope.fetch=async(url,options)=>{
+    assert.equal(url,"https://mock.example.test/claim");
+    assert.deepEqual(JSON.parse(options.body),{claimProof:"fixture-proof"});
+    return Response.json({emailVerified:true});
+  };
+  vm.runInNewContext(readFileSync("js/firebase.js","utf8").replace("async function ensureUserDoc(", "window.testInit=ensureUserDoc; async function ensureUserDoc("),scope);
+  return {w,user,writes,init:w.testInit};
+}
+test("one transaction creates only the matching trial, never a paid proof",async()=>{
+  const {user,init,writes}=client();
+  await init(user);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    ["users/u",{email:user.email,businessSetupRequired:true,currencySetupVersion:1,createdAt:"SERVER_TIME",trialStartedAt:"SERVER_TIME"}],
+    ["_customerAccess/u",{kind:"trial",start:"SERVER_TIME"}]
+  ]);
+});
+test("no proof on restricted enrollment, account changes or profile retries",async()=>{
+  const a=client();
+  await a.init(a.user,true);
+  assert.deepEqual(a.writes.map(([key])=>key),["users/u"]);
+  const b=client(true);
+  await b.init(b.user);
+  await assert.rejects(b.init({uid:"another"}),/changed/);
+  assert.equal(b.writes.length,0);
+});
+test("the legacy verification transaction checks pre-launch membership and orphan grants before a trial",async()=>{
+  const source=readFileSync("functions/index.js","utf8");
+  const implementation=source.slice(source.indexOf("async function storeVerification("),
+    source.indexOf("exports.claimVerifiedPhone ="));
+  for(const scenario of ["new","profile","orphan","readFailed","legacy","missing","empty","unsealed","incomplete","wrongType","policyError"]){
+    const writes=[];
+    const tx={
+      get:async ref=>{
+        if(ref==="_trialPolicy/launch"){
+          if(scenario==="policyError" || scenario==="profile")throw Error("offline");
+          const policy={state:"sealed-v1",authCount:1,prelaunch:{legacy:true}};
+          if(scenario==="legacy") policy.prelaunch={sample:true};
+          if(scenario==="empty"){policy.prelaunch={};policy.authCount=0;}
+          if(scenario==="unsealed")policy.state="draft";
+          if(scenario==="incomplete")policy.authCount=2;
+          if(scenario==="wrongType")policy.prelaunch=["sample"];
+          return {exists:scenario!=="missing",data:()=>scenario==="missing"?undefined:policy};
+        }
+        if(ref==="_accessGrants/sample" && scenario==="readFailed") throw Error("offline");
+        return {exists:ref==="users/sample"?scenario==="profile":scenario==="orphan"};
+      },
+      create:(ref,record)=>writes.push(["create",ref,record]),
+      update:(ref,record)=>writes.push(["update",ref,record])
+    };
+    const db={collection:name=>({doc:id=>name+"/"+id}),runTransaction:fn=>fn(tx)};
+    const store=vm.runInNewContext(implementation+"\nstoreVerification",{
+      getFirestore:()=>db,FieldValue:{serverTimestamp:()=>"server time"},HttpsError:Error
+    });
+    const fields={emailVerified:true};
+    const run=()=>store({uid:"sample",email:"sample@example.test"},fields);
+    if(!["new","profile"].includes(scenario)){
+      await assert.rejects(run,["readFailed","policyError"].includes(scenario)?/offline/:/failed-precondition/);
+      assert.equal(writes.length,0);
+    }else if(scenario==="profile"){
+      await run();
+      assert.deepEqual(writes,[["update","users/sample",fields]]);
+    }else{
+      await run();
+      assert.deepEqual(writes.map(row=>row.slice(0,2)),[["create","users/sample"],["create","_customerAccess/sample"]]);
+      assert.equal(writes[0][2].trialStartedAt,writes[1][2].start);
+      assert.equal(writes[1][2].kind,"trial");
+      assert.equal(writes[0][2].currencySetupVersion,1);
+    }
+  }
+});
+test("verified signup returns only after its first customer transaction succeeds",async()=>{
+  const {w,user,writes}=client();
+  user.reload=user.getIdToken=async()=>{};
+  w.firebase.app=()=>({functions:()=>({httpsCallable:()=>async()=>({data:{emailVerified:true}})})});
+  w.auth.createUserWithEmailAndPassword=async()=>({user});
+  assert.equal((await w.fsSignUp(user.email,"fixture",null,user.email,"fixture-proof")).user,user);
+  assert.equal(w.__ksSignupInProgress,false);
+  assert.equal(writes.length,2);
+  assert.equal(writes[0][1].currencySetupVersion,1);
+  assert.equal(writes[1][1].kind,"trial");
+});
+test("profile creation and denied signup never follow a replacement session, even with the same UID",async()=>{
+  for(const change of ["none","beforeCommit","afterDenial"]){
+    const {w,user,init}=client();
+    let exits=0, writes=0;
+    user.reload=user.getIdToken=async()=>{};
+    w.firebase.app=()=>({functions:()=>({httpsCallable:()=>async()=>({data:{emailVerified:true}})})});
+    w.auth.createUserWithEmailAndPassword=async()=>({user});
+    w.auth.signOut=async()=>{exits++;};
+    w.db.runTransaction=async fn=>{
+      await fn({get:async()=>{
+        if(change==="beforeCommit")w.auth.currentUser={...user};
+        return {exists:false};
+      },set:()=>writes++});
+      if(change==="afterDenial")w.auth.currentUser={...user};
+      throw Object.assign(Error("Unavailable"),{code:"permission-denied"});
+    };
+    await assert.rejects(w.fsSignUp(user.email,"fixture",null,user.email,"fixture-proof"));
+    assert.equal(w.__ksSignupInProgress,false);
+    assert.equal(exits,change==="none"?1:0);
+    assert.equal(writes,change==="beforeCommit"?0:2);
+    w.auth.currentUser={...user};
+    await assert.rejects(init(user),/changed/);
+  }
+});
+test("customer write readiness requires the exact independent record and a current deadline",()=>{
+  const {w}=client();
+  const now=1700000000000, end=now+12345;
+  const ts=n=>({toMillis:()=>n,isEqual:other=>other?.toMillis?.()===n});
+  const active=[
+    [{plan:"free_trial",trialEndsAt:end},{kind:"legacyTrial",end}],
+    [{plan:"paid",subscriptionActive:true,subscriptionEndsAt:end},{kind:"paid",end}],
+    [{trialStartedAt:ts(now)},{kind:"trial",start:ts(now)}]
+  ];
+  for (const [profile,proof] of active){
+    const deadline=proof.end??now+14*86400000;
+    const ok=(p,r,t=now)=>w.ksCustomerWriteReady(p,r,t);
+    assert.equal(ok(profile,proof,deadline-1),true);
+    assert.equal(ok(profile,proof,deadline),false);
+    assert.equal(ok(profile,null),false);
+    assert.equal(ok(profile,{...proof,kind:"none"}),false);
+    assert.equal(ok(profile,proof.end?{...proof,end:end+1}:{...proof,start:ts(now-1)}),false);
+    assert.equal(ok({...profile,accountType:"admin"},proof),false);
+    assert.equal(ok({...profile,subscriptionExempt:true},proof),false);
+  }
+  assert.equal(w.ksCustomerWriteReady({trialStartedAt:ts(end)},{kind:"trial",start:ts(end)},now),false);
+  assert.equal(w.ksCustomerWriteReady({plan:"free_trial",trialEndsAt:end,subscriptionActive:true},active[0][1],now),false);
+});
+
+import {Readable} from "node:stream";
+import {inventory,category} from "../scripts/entitlement-inventory.mjs";
+test("offline summary never echoes values or treats a date as proof",async()=>{
+  const now=1700000000000;
+  const input=['{"email":"private@example.test"}','{"plan":"private"}','invalid-secret',
+    '{"subscriptionActive":true,"subscriptionEndsAt":1700000000001}'];
+  const report=await inventory(Readable.from(input.join("\n")),now);
+  assert.equal(report.provenance,"unverified");
+  assert.equal(report.total,4);
+  assert.equal(report.counts.invalidOrNotRedacted,2);
+  assert.equal(report.counts.paidCurrent,1);
+  assert.doesNotMatch(JSON.stringify(report),/private|secret|email|1700/);
+  const old={plan:"free_trial",trialStartedAt:now-14*86400000,trialEndsAt:now};
+  assert.equal(category(old,now),"numericTrialExpired");
+  assert.equal(category({...old,trialEndsAt:now+1},now),"reviewDuration");
+  assert.equal(category({...old,subscriptionActive:true},now),"conflict");
+  assert.equal(category({trialStartedAt:{seconds:now/1000,nanoseconds:0}},now),"timestampTrialCurrent");
+  assert.equal(category({accountType:"admin"},now),"adminReview");
+});
+
+test("only an exact committed pair can recover a concurrent create denial without a second write",async()=>{
+  const t={isEqual:x=>x===t};
+  for (const scenario of ["ok","missing","wrongStart","wrongEmail","switched","offline"]){
+    const {w,user,init}=client();
+    const denied=Object.assign(new Error("rejected"),{code:scenario==="offline"?"unavailable":"permission-denied"});
+    let attempts=0, writes=0;
+    w.db.runTransaction=async fn=>{
+      if (++attempts===1){
+        await fn({get:async()=>({exists:false}),set:()=>writes++});
+        throw denied;
+      }
+      return fn({get:async ref=>{
+        if(scenario==="switched") w.auth.currentUser={uid:"other"};
+        return {data:()=>ref.path==="users/u"?
+          {email:scenario==="wrongEmail"?"other@example.test":user.email,createdAt:t,trialStartedAt:t}:
+          scenario==="missing"?undefined:{kind:"trial",start:scenario==="wrongStart"?1:t}};
+      }});
+    };
+    if (scenario==="ok") await init(user);
+    else await assert.rejects(init(user),e=>e===denied);
+    assert.equal(attempts,scenario==="offline"?1:2);
+    assert.equal(writes,2);
+  }
+});
+
+// No Firebase client or credentials. The fixtures contain synthetic keys only.
+const resource="projects/kharchasaathi-main/databases/(default)/documents/";
+const rows=(name,ids)=>ids.map(id=>({name:resource+name+"/"+id,
+  createTime:"2026-01-01T00:00:00Z",updateTime:"2026-01-02T00:00:00Z"}));
+function snapshots(auth,profiles,proofs=[],grants=[]){
+  return {
+    "accounts:batchGet":{users:auth.map(localId=>({localId}))},
+    users:{documents:rows("users",profiles)},
+    _customerAccess:{documents:rows("_customerAccess",proofs)},
+    _accessGrants:{documents:rows("_accessGrants",grants)}
+  };
+}
+const last=url=>url.pathname.split("/").at(-1);
+test("private comparison reads only fixed, projected endpoints and follows both page token formats",async()=>{
+  const ids=Array.from({length:12},(_,i)=>"synthetic-"+i);
+  const data=snapshots(ids.slice(0,6),ids.slice(0,2));
+  const calls=[];
+  async function request(url,options){
+    calls.push(last(url));
+    const auth=last(url)==="accounts:batchGet";
+    assert.equal(url.origin,auth?"https://identitytoolkit.googleapis.com":"https://firestore.googleapis.com");
+    assert.equal(url.pathname,auth?"/v1/projects/kharchasaathi-main/accounts:batchGet":"/v1/"+resource+last(url));
+    assert.equal(options.method,"GET");
+    assert.equal(options.redirect,"error");
+    assert.equal(options.body,undefined);
+    assert.equal(url.searchParams.get("fields"),auth?"users(localId),nextPageToken":"documents(name,createTime,updateTime),nextPageToken");
+    if(!auth)assert.equal(url.searchParams.get("showMissing"),"true");
+    if(!auth && last(url)!=="users")return Response.json({});
+    if(!url.searchParams.has(auth?"nextPageToken":"pageToken"))
+      return Response.json({...data[last(url)],nextPageToken:"opaque+page"});
+    assert.equal(url.searchParams.get(auth?"nextPageToken":"pageToken"),"opaque+page");
+    return Response.json(auth?{users:ids.slice(6).map(localId=>({localId}))}:
+      {documents:rows("users",[ids[6],ids[11]])});
+  }
+  const result=await reconcileCounts(request);
+  assert.equal(calls.length,12);
+  assert.deepEqual(result,{auth:12,profiles:4,matched:4,authOnly:8,profileOnly:0,
+    proofs:0,orphanProofs:0,grants:0,orphanGrants:0,missingParents:0});
+  assert.doesNotMatch(JSON.stringify(result),/synthetic|opaque|2026/);
+});
+test("matching uses exact case-sensitive UIDs, excludes missing parents and counts orphan access",async()=>{
+  const d=snapshots(["A","b","samePrefix1"],["A","B","samePrefix2"],["A","b"],["B","x"]);
+  d.users.documents.push({name:resource+"users/b"});
+  assert.deepEqual(await reconcileCounts(async url=>Response.json(d[last(url)])),
+    {auth:3,profiles:3,matched:1,authOnly:2,profileOnly:2,proofs:2,orphanProofs:1,
+     grants:2,orphanGrants:2,missingParents:1});
+});
+test("no partial comparison on denied, redirected, malformed, duplicate, changing or endless input",async()=>{
+  for(const mode of ["denied","redirect","offline","fields","duplicate","nested","null","drift","loop","limit"]){
+    const d=snapshots(["A"],["A"]);
+    let reads=0;
+    await assert.rejects(()=>reconcileCounts(async url=>{
+      if(last(url)!=="users")return Response.json(d[last(url)]);
+      reads++;
+      if(mode==="denied")return new Response("private message",{status:403});
+      if(mode==="redirect")return Response.redirect("https://example.invalid/");
+      if(mode==="offline")throw Error("private message");
+      if(mode==="fields")d.users.documents[0].fields={email:"private message"};
+      if(mode==="duplicate")d.users.documents.push(d.users.documents[0]);
+      if(mode==="nested")d.users.documents[0].name+="/data/x";
+      if(mode==="null")return Response.json({documents:null});
+      if(mode==="drift" && reads>1)return Response.json({documents:rows("users",["changed"])});
+      if(mode==="loop" || mode==="limit")return Response.json({nextPageToken:mode==="loop"?"repeat":String(reads)});
+      return Response.json(d.users);
+    }),{message:"Account comparison incomplete."});
+    assert.ok(reads<=4);
+  }
+});
+test("the CLI refuses implicit live reads and ignores private input",()=>{
+  for(const args of [[],["--unexpected"],["--read-only=kharchasaathi-main"],
+      ["--read-only=kharchasaathi-main","--check-launch-policy"]]){
+    const result=spawnSync(process.execPath,["scripts/reconcile-account-counts.mjs",...args],
+      {env:{CI:"true"},input:"private message",encoding:"utf8"});
+    assert.equal(result.status,2);
+    assert.equal(result.stdout,"");
+    assert.doesNotMatch(result.stderr,/private message|credentials|node_modules/);
+  }
+});
+
+test("optional launch check requires the exact private Auth set in both passes, not just 12 keys",async()=>{
+  const ids=Array.from({length:12},(_,i)=>"synthetic-"+i);
+  const data=snapshots(ids,ids.slice(0,4));
+  for(const mode of ["ok","wrongMember","changed","version","count","notSealed","malformed","denied","extra"]){
+    let checks=0;
+    const result=reconcileCounts(async (url,opts)=>{
+      if(last(url)!=="launch")return Response.json(data[last(url)]);
+      assert.equal(url.origin+url.pathname,"https://firestore.googleapis.com/v1/"+resource+"_trialPolicy/launch");
+      assert.equal(opts.method,"GET");
+      assert.equal(opts.redirect,"error");
+      checks++;
+      if(mode==="denied")return new Response("private",{status:403});
+      const keys=Object.fromEntries(ids.map(id=>[id,{booleanValue:true}]));
+      if(mode==="wrongMember" || (mode==="changed" && checks===2)){
+        delete keys[ids.at(-1)];keys.other={booleanValue:true};
+      }
+      if(mode==="malformed")keys[ids[3]]={booleanValue:false};
+      const fields={
+        state:{stringValue:mode==="notSealed"?"draft":"sealed-v1"},
+        authCount:{integerValue:mode==="count"?"11":"12"},
+        prelaunch:{mapValue:{fields:keys}}
+      };
+      if(mode==="extra")fields.unexpected={stringValue:"private"};
+      return Response.json({name:resource+"_trialPolicy/launch",fields,
+        createTime:"2026-01-01T00:00:00Z",
+        updateTime:mode==="version" && checks===2?"2026-01-03T00:00:00Z":"2026-01-02T00:00:00Z"});
+    },{checkLaunchPolicy:true});
+    if(mode==="ok"){
+      const counts=await result;
+      assert.equal(checks,2);
+      assert.equal(counts.prelaunchMatched,12);
+      assert.equal(counts.authOnly,8);
+      assert.doesNotMatch(JSON.stringify(counts),/synthetic|private|2026/);
+    }else await assert.rejects(result,{message:"Account comparison incomplete."});
+  }
+});

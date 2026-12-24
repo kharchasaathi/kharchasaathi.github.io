@@ -1,5 +1,85 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 24 December 2026 · Phase 01 integration on the published currency baseline
+
+This [current integration review](https://github.com/kharchasaathi/kharchasaathi.github.io/pulls?q=head%3Asecurity%2Fphase01-current-main) starts from [main 6c4c5b4](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/6c4c5b422ffa3cac1d7d71d4192871e8b763b3d6). Review the final SHA and CI there. Earlier snapshots and check counts below apply only to the cited revisions.
+
+* Integrated [#124](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124) through [#128 at 0b0cab2](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/0b0cab221f6e696a38f15f7e3bf50a794e9cd172). Reconciled the 15 shared paths with #138. Kept 33 guide languages, configurable tax, currency selection, invoice history, account isolation and safe row actions.
+* Included the read-only account and export dependency from #127 at 7c1d9df and the existing storage adapter and identity checks from #130 at d0b4ba1. No new storage or OTP provider was activated. Keep #103, #125, #126, #129 and the new private file service separate. The production signup still references callable verification. Real verification on Spark must be proven before opening enrollment. Do not assume a Functions deploy.
+* The dashboard and daily ledger share one access decision before hydration. Require a matching customer record or a current admin lease, then verify the business currency and load server records. Retain read-only account export after expiry. Tests run with fake users, local Firestore or intercepted browser requests.
+* [32 items](PHASE01_EXECUTION_CHECKLIST.md) remain at 28 verified or tested in scope. The private inventory, binding, route, approvals, live verification and [recovery rehearsal](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) remain outstanding. Phase 00 is closed.
+
+## Current launch-first register · v4.2 · 24 December 2026
+
+**#128 branch update.** Main is now [6c4c5b4](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/6c4c5b422ffa3cac1d7d71d4192871e8b763b3d6) after [#138](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/138). [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50965843338) and [Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50965841251) succeeded for the currency release. The security stack is still a draft on #124. Compare the shared files with current main before integrating. The older #131 run cannot validate this revision.
+
+No. 10 manual UID comparison complete. The owner confirmed four of four displayed Firestore IDs against 12 Auth identities. Eight test logins have no corresponding row in that view. No additional identity screenshots are needed. The [proposed launch check](PHASE01_WRITE_GRANT_REVIEW.md) prevents a listed account with no profile from acquiring another trial and preserves the new-shop currency marker on eligible signup. It requires a private verified inventory before enabling new trials. Test identities only. The policy document has not been created. Review actual roots, proof and grant records, Spark usage, the proposed guard and current-main compatibility before rollout. Keep App Check monitoring. Nos. 10 and 30–32 remain open.
+
+**Nos. 30–31 · 24 December.** The owner showed “No projects found” in Workers & Pages. The prior Git setup screen did not establish a deployment. The reviewed main revision lacks the Admin Worker. The [#128 draft](../cloudflare/admin-auth/README.md) keeps the original KV target, disables the default public host and Version URLs, and checks both rate limiter decisions. Verify the existing namespace under the same account before any provisioning. No credentials, bindings, routes or deployments were changed. Keep the rollout on hold.
+
+**Phase 00 completed on 16 December. Phase 01 is in progress. Release HOLD.** The owner requested independent GitHub work across phases before manual console steps. The detailed [numbered checklist](PHASE01_EXECUTION_CHECKLIST.md) retains IDs 1–32. Its count is 28 verified for their specific scope, including the No. 29 App Check review. Four remain open. This is not a release percentage. Do not compute a pre-launch percentage before the complete task denominator is approved.
+
+Main at the 20 December refresh was [eba9b7f](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/eba9b7f2284316efd7f2a31b3533806bf16a2afe). The branch metadata reports protection and required `validate-business-modules`. The connector did not expose the full protection settings. GitHub shows [Firebase Hosting 49854435970](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49854435970) and [Pages 49854432406](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49854432406) successful for that baseline. No draft results below imply deployment, live UI or a published Rules revision.
+
+### Scope and exit criteria
+
+| Phase | Status | Verified scope and work required to exit |
+|---|---|---|
+| 00 | COMPLETED | #121 and #122 merged. [Closeout log](PHASE_00_LIVE_AUDIT_LOG.md) records the baseline, screenshots, #119 footer and deferrals. Do not repeat it. |
+| 01 | IN_PROGRESS | #123 audit preserved. #124 candidate identity, access, storage permissions, Rules, session and scanner work. #128 adds protected write deadlines. No. 10 and 30–32, protected merge, deployment and controlled live acceptance remain. |
+| 02 | TESTED subset | #125 covers paise allocation, retries, unmatched identifiers, posting failure, unavailable ledgers and stock shortfalls. Complete simultaneous-device and historical reconciliation, full cash/credit/collection/return journeys and recovery. Keep Khata and Daily Ledger separate. |
+| 03 | TESTED subset | #103 includes 13 simulated Worker, D1-compatible SQLite and form tests. No deployed Worker, D1 integrity result, approved origin or real delivery. Keep provider settings blank. Preserve the original database and UIDs. |
+| 04 | DEFERRED for delivery | Historical #98, #100 and #102 retained. #103 disables unconfigured methods. After email readiness verify Meta authorization, template, opt-in, phone ownership, duplicate protection and real delivery. No SMS or MSG91. |
+| 05 | TESTED subset | #126 private navigation, English business prompts and auth card sizing. #131 isolated Chrome coverage. Remaining work includes full authenticated business journeys, accessible mobile controls, long data, print output and physical Android testing. |
+| 06 | IMPLEMENTED subset | #130 private file Worker, ownership, size/type, rate binding, short-lived signed access and legacy safeguards. Private R2 account state, real transfer, duplicate handling, admin UI, usage and recovery remain. No approved bucket or migration. |
+| 07 | IMPLEMENTED subset | #127 supplies the missing account and renewal page with no checkout. #128 entitlement design approved. Provisioning and rollout remain on hold. Preserve current 14-day customers. A future seven-day trial and ₹49/month in India are targets. No billing integration, refunds or payment-policy approval recorded. |
+| 08 | TESTED preview | #129 currency and additive tax preview supports integer units and 0, 2 and 3 decimal formats. Existing sales stay untouched. Country setup, persisted sale-time snapshots and local compliance remain. |
+| 09 | Basic export TESTED subset | #127 exports verified owner records, preserving timestamps and nested archives. Local file check is an in-memory preview. No live restore. A controlled restore and recovery rehearsal is required before real data. Enterprise backup, B2 and S3 deferred. |
+| 10 | Basic limits TESTED subset | Export reads 100 documents per page, stops at 5,000 documents or 16 MiB and keeps cloud writes locked after failed reads. Concurrent edits can span pages. Test large records and device conflicts before real use. Advanced quotas and multi-cloud controls deferred. |
+| 11 | Preflight only | #126 tests manifest, icons and generates association data from supplied public signing metadata. No application ID, signing, AAB, published association or store listing. Confirm legal documents, support, deletion, recovery, Play account, billing and current review requirements before distribution. |
+
+### No. 10 owner decision and evidence · 20 December 2026
+
+[Owner decision](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/128#issuecomment-7879348194) approves the security policy in [#128 at a35d37a](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/a35d37a17448c308d1eddd59dc9c73f5387c856c/docs/PHASE01_WRITE_GRANT_REVIEW.md), including the restricted writer design and expected usage. This decision supersedes the pending design question in that snapshot. Existing accounts and data are test-only according to the owner, who accepts possible test data loss. No cleanup is needed. Preserve identities, profiles, settings, financial records and trial dates. No automatic conversion of legacy roles or plans.
+
+Before rollout privately reconcile Auth accounts, user roots, independent entitlement evidence and any orphan proofs. Report counts only. Review actual Spark usage, issuer isolation, recovery and controlled trials before requesting separate production approval. No credential, permission, binding, destructive operation, paid resource, deployment or merge was authorized by this decision.
+
+- #128 [a35d37a](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/a35d37a17448c308d1eddd59dc9c73f5387c856c) passed [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50572422060) and [14 Rules cases](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50572421996).
+- #131 [b4bdf90](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/b4bdf90915122b9b410f62c530c81b7ad138628d) passed [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50572458680) and [combined verification](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50572458702) with 78 Node tests, 14 emulator cases, zero skips and three Chrome checks. Synthetic fixtures only.
+
+### Historical source snapshots and successful CI · 19 December 2026
+
+All entries below are open drafts. Each SHA is the tested component revision. Later documentation commits must be checked separately on GitHub. The checkout and test fixture never merge branches.
+
+| PR | Branch | Tested SHA | Successful runs |
+|---|---|---|---|
+| [#103](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/103) | `feat/cloudflare-worker-email-otp` | [383fcab01f](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/383fcab01f505deed73da2932890c576e98e90e0) | [Business 50447030317](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50447030317) · [Cloudflare Email OTP Worker Validation 50447030232](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50447030232) |
+| [#123](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/123) | `docs/phase01-live-security-audit-2026-12-17` | [891f0b1a67](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/891f0b1a670af0e8d453c0655ce122f077125d4a) | [Business 49877420796](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49877420796) |
+| [#124](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124) | `feat/phase01-spark-admin-lifetime-access` | [050ecba06a](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/050ecba06aaf47833992a058ca7cd6868b57971e) | [Git History Secret Scan 50511160868](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50511160868) · [Firestore Security Rules 50511160900](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50511160900) · [Business 50511160859](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50511160859) |
+| [#125](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/125) | `fix/credit-instalment-rounding-stock-guard` | [74070087f8](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/74070087f849fe8e2812bc890d0babebb31e6787) | [Credit and stock integrity 50445869202](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50445869202) · [Business 50445869131](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50445869131) |
+| [#126](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/126) | `fix/online-only-pwa-and-mobile-preflight` | [a0e3e81d52](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/a0e3e81d520c912a9f15bf85f41141b3640224c3) | [PWA and Android preflight 50511516759](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50511516759) · [Business 50511516799](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50511516799) |
+| [#127](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/127) | `feat/owner-record-export-and-access-page` | [7c1d9dfbd1](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/7c1d9dfbd1340dd513dc889cdefd2eec701e47f0) | [Account data portability 50446532144](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50446532144) · [Business 50446532000](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50446532000) |
+| [#128](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/128) | `security/owner-write-window` | [77f4be1b57](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/77f4be1b57e84663a9ced3e87b29c65adfa4c3b7) | [Firestore Security Rules 50446846314](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50446846314) · [Business 50446846292](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50446846292) |
+| [#129](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/129) | `feat/sandbox-currency-tax-preview` | [dad5f18747](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/dad5f187478df78632456c4fcde10b4f307e5a30) | [Business 50447159986](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50447159986) · [Currency and tax preview 50447160064](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50447160064) |
+| [#130](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/130) | `feat/private-r2-owner-adapter` | [d0b4ba1f03](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/d0b4ba1f0324fcc02bab30e9a71b65948fab4c72) | [Private file isolation 50510965944](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50510965944) · [Business 50510965931](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50510965931) |
+| [#131](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/131) | `test/phase-integration-snapshots` | [ccfa4fdd5b](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/ccfa4fdd5b2ea7411b36775c95e67fe19b16e52c) | [Business 50511542356](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50511542356) · [Combined 50511542271](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50511542271) |
+
+### Historical combined evidence and release decision · 19 December 2026
+
+The [combined run](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50511542271) passed 73 Node tests and 12 Firestore emulator cases with zero skipped in either suite. It also ran three isolated Chrome scripts. Widths were 360, 390, 412, 768 and 1366 px. Coverage includes the launcher, disconnect and recovery, the owner download and account change, four auth pages and an isolated stock tax preview. These were simulated identities and provider responses. One prior run measured 376 px on a 360 px login viewport. #126 fixed box sizing and #131 passed without relaxing the assertion. See the [failed job](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50511254326).
+
+The integration job reconstructs code using immutable commits. It combines #124, its dependents #128 and #130, then #125, #126, #127, #129 and #103. Shared paths are merged in a disposable directory. The signup splice keeps the #124 profile initializer and imports the #103 verified claim handler and validation. Preserve both sets of tests. Do not replace a whole shared file with a stale branch copy. The fixture excludes workflow and documentation merges. Refresh actual dependencies, retest the final proposed tree and obtain approvals before any rollout.
+
+### Historical work and next action
+
+- #95 and #96 remain older security references. #97, #98, #100 and #102 merged. #101 and #104 closed unmerged. #103 is open and behind main. #111 is closed unmerged and must remain out of production. #113 is a manual staging path only. #119–122 merged. #123 is preserved in [the dated audit](PHASE01_FIREBASE_SECURITY_AUDIT.md). Do not close evidence PRs before review.
+- No. 10 policy approved. Live inventory pending. No. 30 updated on 20 December 2026. The owner confirmed [the full namespace name](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124#issuecomment-7879781135) and supplied the complete ID after the [Connect preview](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124#issuecomment-7879802411). The [draft config](../cloudflare/admin-auth/wrangler.toml) maps KHARCHASAATHI_ADMIN_ALLOWLIST to ADMIN_ALLOWLIST. The initial namespace list was empty and the last KV Pairs capture showed no entries. Confirm the account and existing Worker before provisioning. Live binding, allowlist contents and enforcement remain unverified. Admin checks remain separate from the 75-second owner write grant.
+- External evidence queue stays last. No. 29 verified the kharchasaathi-web match and documented monitoring with no provider. Keep enforcement off. Review the existing Cloudflare account for No. 30. No. 31 and No. 32 require explicit deployment decisions with actual recovery and live behavior evidence.
+- The Firebase Hosting workflow runs on a main push, even for documentation. The Rules deployment watches `firestore.rules`, `firebase.json` and `tests/firestore.rules.test.mjs`. No merge, live migration, destructive operation, paid resource, OTP dispatch or permission change was performed for these drafts.
+
+---
+
+## Historical notes and superseded status snapshots
 ## 2026-12-22 · One currency per business
 
 Phase 00 is complete. Phase 01 is in progress. The owner brought forward the currency display portion of Phase 08. The Tax change in [#137](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/137) is merged at [218af78](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/218af7816d5c7b3ceeb19bee7a66181caedb25d6) with successful [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50931367877) and [GitHub Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50931366050) runs. That revision is the base for this batch.
@@ -306,3 +386,51 @@ Note: Phase 00 completion is for the 2026-12-05 baseline cycle, not a promise th
 - D1 integrity NOT VERIFIED (`SQLITE_AUTH`); no Worker deployment or production signup binding. Phase 03 follow-up, not Phase 00 blocker. R2 bucket not evidenced in captured console; reverify in Phase 06. PR #119 live owner-confirmed ₹375 pending credit is bounded UI evidence, not financial reconciliation.
 - Phase 02 financial reconciliation, Phase 05 mobile responsive QA, Phase 03 OTP delivery and post-launch infrastructure remain in their owning phases. Dedicated staging, B2/S3, multi-cloud, advanced backup/DR and quotas are deferred.
 - **Next: PHASE 01 — Firebase Security & Backend Foundation.** Do not reopen Phase 00 or ask for screenshots already documented. No production Rules/Auth/App Check change without explicit approval after exact diff, tests and rollback plan.
+
+
+## 2026-12-17 — Admin lifetime-free policy implementation checkpoint
+
+| Item | Status | Evidence / boundary |
+|---|---|---|
+| Owner policy: allowlist-controlled lifetime-free Admin | APPROVED | Owner confirmed Admins remain free only while their email stays in the Admin list; removal revokes access. |
+| Spark-compatible Worker source | IMPLEMENTED IN BRANCH | `cloudflare/admin-auth/`; not deployed. |
+| Admin signup/login UI wiring | IMPLEMENTED IN BRANCH | `admin.html` calls same-origin Worker API; no Firebase Functions callable. |
+| Dashboard Admin entitlement check | IMPLEMENTED IN BRANCH | Live Worker check; Admin profile marker; global DEV_MODE bypass removed. |
+| Customer trial rule | SOURCE UPDATED | Existing 14-day trial duration preserved; expired trial blocks access. Requires regression CI and live test. |
+| Worker unit tests + source validation + CI | PASS | Business Modules Validation #49889983282 and Firestore Rules #49889983355 SUCCESS on tested PR head `bb9da40baa72d576f2c080e24515e46e1a45c706`. |
+| Cloudflare KV namespace, binding, route and private allowlist | NOT CONFIGURED | Requires owner Cloudflare account action; no resources changed. |
+| Other privileged custom-claim endpoints | BLOCKED / AUDIT REQUIRED | Must migrate or retire before Phase 01 completion. |
+| Production Rules/Auth/App Check rollout | NOT STARTED | Exact diff, test evidence, rollback plan and explicit owner approval required. |
+
+Branch: `feat/phase01-spark-admin-lifetime-access`. Source-only PR is not a live deployment. Do not merge/deploy frontend before Worker route is verified.
+
+
+## Phase 01 execution split — 2026-12-17
+
+The authoritative numbered execution checklist is now `docs/PHASE01_EXECUTION_CHECKLIST.md`. It separates assistant-owned GitHub source/audit/test/documentation work from owner-required Firebase/Cloudflare Console and production-approval steps. Work through the GitHub section first; present the owner screenshot/Console list at the end. Phase 01 remains IN_PROGRESS; no Phase 02 work may begin until all Phase 01 exit criteria pass. PR #124 remains Draft and is not deployed.
+
+
+## Mandatory Phase 01 reply tracking format — 2026-12-17
+Every Phase 01 progress reply must end with the same complete 32-item numbered checklist, split into assistant-owned GitHub work and owner Console/screenshot work. Each reply must show verified completed count, remaining/blocked count, Phase 01 status, and exact next task number/title. Keep numbering stable and update statuses only with evidence. The authoritative detailed checklist is `docs/PHASE01_EXECUTION_CHECKLIST.md`.
+
+## Phase 01 next-task progress — root field ownership
+Initial source inventory added to `docs/PHASE01_EXECUTION_CHECKLIST.md`: `js/firebase.js::ensureUserDoc` writes new user profile and 14-day customer trial fields; legacy Admin claim path writes Admin metadata; `js/business-setup.js::saveProfile` updates onboarding flags; `functions/index.js` Admin SDK callables write Admin and phone verification metadata. Dashboard reads trial/subscription/Admin fields. This is partial progress only; exhaustive writer/reader/caller search and trusted-field ownership validation remain open. No Firestore Rules changes made.
+
+
+## Phase 01 task 9 — exhaustive root profile caller inventory completed (2026-12-17)
+- Scanned the complete tracked source tree on `feat/phase01-spark-admin-lifetime-access` (103 tracked files; all JS/HTML/JSON/Rules/MJS/YAML source/config files) for root `users/{uid}` reads, writes, deletes and entitlement fields.
+- Identified all six direct root-write callsites across four files: `js/firebase.js::ensureUserDoc`; `admin.html::authorizeAdmin`; `js/business-setup.js::saveProfile`; and three Admin SDK callables in `functions/index.js` (`activateAdminAccount`, `claimVerifiedPhone`, `claimVerifiedEmail`). No further root-profile writer was found in the tracked source tree.
+- Root readers/consumers include `ensureUserDoc`, `tools/business-dashboard.html` and `js/storage-usage.js`. Dashboard consumes accountType, plan, trialEndsAt, subscriptionActive and subscriptionEndsAt; live Worker authorization remains the actual Admin gate.
+- Inventory includes 18 root fields and UID-scoped data/settings/ledger/ledgerPostings/resetArchives/storageObjects paths. Full evidence and field ownership table: `docs/PHASE01_EXECUTION_CHECKLIST.md`.
+- Important unresolved finding: `subscriptionEndsAt` is read by dashboard but no writer was found in this branch. Trusted fields remain client-writable under current root Rules. No Rules changes made. Next task: A2 field ownership separation and trace all entitlement writers/data migration compatibility.
+
+
+## 2026-12-17 — Phase 01 Task No. 10: entitlement/trial ownership audit
+
+| Task | Status | Evidence / finding | Next action |
+|---|---|---|---|
+| Root profile ownership and entitlement writer trace | COMPLETED (source audit/design) | PR #124 branch: browser `ensureUserDoc` creates 14-day trial fields; Dashboard reads `plan`, `trialEndsAt`, `subscriptionActive`, `subscriptionEndsAt`; no `subscriptionEndsAt` writer found. Admin UI client-writes `accountType`/`subscriptionExempt`, which are not authority. Legacy Functions use Admin SDK/custom claims but cannot be assumed deployable under Spark. | Task No. 11: draft minimal Rules field-diff protection and emulator tests; preserve existing root profiles and onboarding. |
+
+Decision: retain Firebase Spark. Do not rely on browser clocks or client-written entitlement/Admin/verification fields. Evaluate Cloudflare Worker + D1 for subscription state only with a clear boundary: D1 does not automatically become a Firestore Rules trust source. If Firestore Rules must enforce entitlement state, assess a least-privilege trusted Firestore writer or a separate billing-plan decision. No Rules, production data, billing, Worker or deployment changes were made.
+
+`subscriptionEndsAt` remains an unresolved lifecycle gap: source reader exists, source writer was not found. Do not infer or fabricate its writer.
