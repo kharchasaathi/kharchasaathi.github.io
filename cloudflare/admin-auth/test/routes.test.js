@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
+import {readFileSync} from "node:fs";
 
 const uid = "local-fixture";
 const email = "manager@example.test";
@@ -27,6 +28,32 @@ function request(route, t, body, bindings=env, method="POST"){
   if(t)headers.Authorization="Bearer "+t;
   return worker.fetch(new Request("https://unit.invalid/api/admin-auth/"+route,{method,headers,body}),bindings);
 }
+test("admin deployment opts out of the default public host and version URLs",()=>{
+  // Check root settings only. Never dump the configuration or namespace ID.
+  const config=readFileSync(new URL("../wrangler.toml",import.meta.url),"utf8");
+  const root=config.split(/^[ \t]*\[/m,1)[0];
+  for(const field of ["workers_dev","preview_urls"]){
+    const disabled=new RegExp("^[ \\t]*"+field+"[ \\t]*=[ \\t]*false[ \\t]*(?:#.*)?$","m");
+    assert.ok(disabled.test(root),field+" must be explicitly disabled");
+  }
+});
+
+test("workers.dev addresses cannot reach any admin bindings, including a version URL",async()=>{
+  let reads=0;
+  const bindings=new Proxy({},{get(){reads++;throw Error("unreachable");}});
+  for(const host of ["admin.example.workers.dev","version-admin.example.workers.dev","admin.example.workers.dev."]){
+    for(const route of ["invitation","authorize"]){
+      const response=await worker.fetch(new Request("https://"+host+"/api/admin-auth/"+route,{
+        method:"POST",headers:{"CF-Connecting-IP":"192.0.2.1",Origin:"https://kharchasaathi.in"}
+      }),bindings);
+      assert.equal(response.status,404);
+      assert.equal((await response.json()).admin,undefined);
+      assert.match(response.headers.get("cache-control"),/no-store/);
+    }
+  }
+  assert.equal(reads,0);
+});
+
 test("real bodyless Admin and dashboard requests reach authorization",async t=>{
   let user=accounts(), key="key1";
   t.mock.method(globalThis,"fetch",async url=>{
@@ -67,6 +94,10 @@ test("only invitations consume JSON and require the edge limit",async()=>{
   assert.equal((await request("invitation",null,body)).status,200);
   assert.equal((await request("invitation",null,body,{...env,INVITATION_LIMIT:null})).status,503);
   assert.equal((await request("invitation",null,body,{...env,INVITATION_LIMIT:{limit:async()=>({success:false})}})).status,429);
+  for(const success of ["false","true",1,{},undefined]){
+    const limit={limit:async()=>({success})};
+    assert.equal((await request("invitation",null,body,{...env,INVITATION_LIMIT:limit})).status,503);
+  }
   assert.equal((await request("other")).status,404);
   assert.equal((await request("authorize",null,undefined,env,"GET")).status,405);
 });
@@ -100,7 +131,12 @@ test("grant writes require a fresh allowlist decision, dedicated identity and on
   }),{...bindings,...extra});
   assert.equal((await call({LEASE_WRITER_REFRESH:""})).status,503);
   assert.equal((await call({LEASE_WRITER_UID:"unexpected"})).status,503);
+  assert.equal((await call({LEASE_LIMIT:null})).status,503);
+  assert.equal((await call({LEASE_LIMIT:{limit:async()=>{throw Error("offline");}}})).status,503);
   assert.equal((await call({LEASE_LIMIT:{limit:async()=>({success:false})}})).status,429);
+  for(const success of ["false","true",1,{},undefined]){
+    assert.equal((await call({LEASE_LIMIT:{limit:async()=>({success})}})).status,503);
+  }
   assert.equal(writes,0);
   assert.equal((await (await call()).json()).writeLease,true);
   assert.equal(writes,1);

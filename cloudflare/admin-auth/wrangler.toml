@@ -2,6 +2,10 @@ name = "kharchasaathi-admin-auth"
 main = "src/index.js"
 compatibility_date = "2026-12-17"
 
+# No public workers.dev fallback. Provision the reviewed site route separately.
+workers_dev = false
+preview_urls = false
+
 [[kv_namespaces]]
 binding = "ADMIN_ALLOWLIST"
 id = "87e48ffbfe154b36b3eee4cf3c618452"

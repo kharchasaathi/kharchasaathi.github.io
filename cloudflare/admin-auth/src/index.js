@@ -173,16 +173,25 @@ async function readJson(request) {
   return JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(bytes.subarray(0,size)));
 }
 
+// Only an explicit boolean success passes. Unknown responses or outages
+// are service failures and must never result in a grant.
+async function withinLimit(binding, key) {
+  const result = await binding.limit({key});
+  if (typeof result?.success !== "boolean") throw Error("Rate limit unavailable");
+  return result.success;
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
+  // Reject alternate public Worker hosts even if a dashboard setting drifts.
+  if (/(^|\.)workers\.dev\.?$/i.test(url.hostname)) return json({error:"Not found."},404);
   if (request.method === "OPTIONS") return new Response(null, { status: 204 });
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
   if (url.pathname === "/api/admin-auth/invitation") {
     const ip = request.headers.get("CF-Connecting-IP");
     if (!ip || !env.INVITATION_LIMIT) return json({error:"Invitation check unavailable."}, 503);
-    const limit = await env.INVITATION_LIMIT.limit({key:ip});
-    if (limit.success !== true) return json({error:"Please try again later."}, 429);
+    if (!await withinLimit(env.INVITATION_LIMIT, ip)) return json({error:"Please try again later."}, 429);
     let body;
     try { body = await readJson(request); }
     catch (_) { return json({error:"Invalid request."}, 400); }
@@ -217,7 +226,7 @@ async function handle(request, env) {
     const writeLease = request.headers.get("X-KS-Write-Lease") === "1";
     if (writeLease) {
       if (!env.LEASE_LIMIT) throw Error("Write limit unavailable");
-      if (!(await env.LEASE_LIMIT.limit({key:claims.sub})).success) return json({error:"Try again later."},429);
+      if (!await withinLimit(env.LEASE_LIMIT, claims.sub)) return json({error:"Try again later."},429);
       await recordWriteLease(env,claims,FIREBASE_PROJECT_ID);
     }
     return json({
