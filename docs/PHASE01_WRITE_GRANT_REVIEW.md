@@ -15,6 +15,26 @@ The owner showed four visible rows under `users` and a selected profile with num
 
 The tests use synthetic profiles, stale sessions and isolated grants. Preserve the original #128 trial and grant tests. Recheck the combined UI, Rules and onboarding on the final revision before any release.
 
+### Comparing the current test accounts privately
+
+The owner captured 12 identities in Firebase Authentication and four visible rows under Firestore `users`. Four full matches would mean eight Auth-only accounts if the list is complete and all four documents exist. Truncated names cannot establish this. No active plan, account age or privilege follows from matching keys.
+
+For this small set, open each of the four Firestore rows locally and confirm the document exists. Use the full document ID in the Authentication Users search and compare the entire User UID exactly, including case. Check the list is complete and filters are clear. Report just the number of exact matches and any missing parents. Record any unresolved rows separately. Without a complete comparison, leave No. 10 open. Do not paste identifiers into chat, issues or external tools.
+
+An optional alternative for an authorized operator is [reconcile-account-counts.mjs](../scripts/reconcile-account-counts.mjs). It is separate from the offline profile classifier. Use only in a trusted private environment with existing, approved read access, the existing Functions dependencies and Application Default Credentials. Review allowed reads and Spark usage before running. No new roles, keys, CLI tokens, deployments or account changes are part of this review. Never run against a different project.
+
+```sh
+node scripts/reconcile-account-counts.mjs --read-only=kharchasaathi-main
+```
+
+- The CLI is opt-in. Tests use injected synthetic responses and never invoke the operator's credentials. There is no automatic live job. The command targets the default Auth tenant and default Firestore database only.
+- [Auth](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v1/projects.accounts/batchGet) requests only local IDs and pagination. [Firestore](https://docs.cloud.google.com/firestore/docs/reference/rest/v1/projects.databases.documents/list) requests document names and timestamps for the three top-level collections only. No profile fields, account emails, business records or plans are required. Full IDs stay in memory. Do not enable network debug logging.
+- Compare two passes during a quiet window. Each pass is capped at four pages of 25 rows per source. Firestore reads count against usage. A changing set, malformed response, request failure, unexpected fields or unfinished pagination aborts with no partial report. Two observations do not guarantee a synchronized snapshot across services.
+- `authOnly` and `profileOnly` are independent counts. Orphan proofs and grants lack a corresponding Auth identity or profile. `missingParents` counts paths without a document across all three collections. Such paths can overlap other counts. Review exceptions privately.
+- Exit 2 means the comparison was not completed. Exit 1 means the comparison returned discrepancies or empty Auth. Exit 0 only indicates no structural discrepancies were detected. No exit status validates legacy rights, authorizes a rollout or changes the database.
+
+The owner comparison is still pending. This change was tested with mock data only. The prior [sign-in revision](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/dd4c6d206ff7c11d57734901b4e27f94c116a33a) passed [business validation](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51500188460), [16 emulator cases](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51500188321) and [history scanning](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51500182120). When refreshing #131, include the new script with its tests.
+
 ## No. 10 · 20 December 2026 · Original proposal
 
 This draft reconciles the earlier #128 proposal with #124 at f682dda. The main source allowed the owner to write root profile fields. A future deadline on its own cannot establish who authorized it. Live rule history and legacy record provenance remain unverified.

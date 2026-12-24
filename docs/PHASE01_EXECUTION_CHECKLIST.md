@@ -2,7 +2,7 @@
 
 ## Current task register · 24 December 2026 · v4.2
 
-No. 10 update on the #128 branch. Owner evidence shows four visible user rows and one profile with legacy numeric fields. The owner reconfirmed these are test accounts. Treat them as untrusted for automatic grants. See the [private comparison steps and regression scope](PHASE01_WRITE_GRANT_REVIEW.md). Do not publish account identifiers or individual screenshots. No production action authorized.
+No. 10 update on the #128 branch. The Authentication console shows 12 identities. The Firestore panel shows four user rows and one opened profile with legacy numeric fields. The four visible prefixes have likely counterparts. The difference of eight is provisional until the complete keys and actual root documents are compared privately. The owner reconfirmed these are test accounts. Do not infer access from a match. See the [private comparison steps and regression scope](PHASE01_WRITE_GRANT_REVIEW.md). No identifiers, screenshots, production writes or resets are needed for the comparison.
 
 P0 release hold. The scope stays at 32 numbered items. The earlier snapshot counted 24. Items 11, 12 and 13 now have branch-level implementation and test evidence. No. 29 brings the 19 December count of 27 to **28 scoped items verified, 4 open**. No. 10 has policy approval and needs live inventory evidence, No. 30 needs authorized setup, and Nos. 31–32 are blocked by prerequisites. The count includes prior audits, screenshots and the documented HOLD decision. It is not a release percentage. No. 25 is a historical capture, with exact deployed revision verification carried by No. 32.
 

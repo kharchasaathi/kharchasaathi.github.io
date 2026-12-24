@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import {readFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {reconcileCounts} from "../scripts/reconcile-account-counts.mjs";
 
 function client(exists = false) {
   const writes = [];
@@ -135,5 +137,83 @@ test("only an exact committed pair can recover a concurrent create denial withou
     else await assert.rejects(init(user),e=>e===denied);
     assert.equal(attempts,scenario==="offline"?1:2);
     assert.equal(writes,2);
+  }
+});
+
+// No Firebase client or credentials. The fixtures contain synthetic keys only.
+const resource="projects/kharchasaathi-main/databases/(default)/documents/";
+const rows=(name,ids)=>ids.map(id=>({name:resource+name+"/"+id,
+  createTime:"2026-01-01T00:00:00Z",updateTime:"2026-01-02T00:00:00Z"}));
+function snapshots(auth,profiles,proofs=[],grants=[]){
+  return {
+    "accounts:batchGet":{users:auth.map(localId=>({localId}))},
+    users:{documents:rows("users",profiles)},
+    _customerAccess:{documents:rows("_customerAccess",proofs)},
+    _accessGrants:{documents:rows("_accessGrants",grants)}
+  };
+}
+const last=url=>url.pathname.split("/").at(-1);
+test("private comparison reads only fixed, projected endpoints and follows both page token formats",async()=>{
+  const ids=Array.from({length:12},(_,i)=>"synthetic-"+i);
+  const data=snapshots(ids.slice(0,6),ids.slice(0,2));
+  const calls=[];
+  async function request(url,options){
+    calls.push(last(url));
+    const auth=last(url)==="accounts:batchGet";
+    assert.equal(url.origin,auth?"https://identitytoolkit.googleapis.com":"https://firestore.googleapis.com");
+    assert.equal(url.pathname,auth?"/v1/projects/kharchasaathi-main/accounts:batchGet":"/v1/"+resource+last(url));
+    assert.equal(options.method,"GET");
+    assert.equal(options.redirect,"error");
+    assert.equal(options.body,undefined);
+    assert.equal(url.searchParams.get("fields"),auth?"users(localId),nextPageToken":"documents(name,createTime,updateTime),nextPageToken");
+    if(!auth)assert.equal(url.searchParams.get("showMissing"),"true");
+    if(!auth && last(url)!=="users")return Response.json({});
+    if(!url.searchParams.has(auth?"nextPageToken":"pageToken"))
+      return Response.json({...data[last(url)],nextPageToken:"opaque+page"});
+    assert.equal(url.searchParams.get(auth?"nextPageToken":"pageToken"),"opaque+page");
+    return Response.json(auth?{users:ids.slice(6).map(localId=>({localId}))}:
+      {documents:rows("users",[ids[6],ids[11]])});
+  }
+  const result=await reconcileCounts(request);
+  assert.equal(calls.length,12);
+  assert.deepEqual(result,{auth:12,profiles:4,matched:4,authOnly:8,profileOnly:0,
+    proofs:0,orphanProofs:0,grants:0,orphanGrants:0,missingParents:0});
+  assert.doesNotMatch(JSON.stringify(result),/synthetic|opaque|2026/);
+});
+test("matching uses exact case-sensitive UIDs, excludes missing parents and counts orphan access",async()=>{
+  const d=snapshots(["A","b","samePrefix1"],["A","B","samePrefix2"],["A","b"],["B","x"]);
+  d.users.documents.push({name:resource+"users/b"});
+  assert.deepEqual(await reconcileCounts(async url=>Response.json(d[last(url)])),
+    {auth:3,profiles:3,matched:1,authOnly:2,profileOnly:2,proofs:2,orphanProofs:1,
+     grants:2,orphanGrants:2,missingParents:1});
+});
+test("no partial comparison on denied, redirected, malformed, duplicate, changing or endless input",async()=>{
+  for(const mode of ["denied","redirect","offline","fields","duplicate","nested","null","drift","loop","limit"]){
+    const d=snapshots(["A"],["A"]);
+    let reads=0;
+    await assert.rejects(()=>reconcileCounts(async url=>{
+      if(last(url)!=="users")return Response.json(d[last(url)]);
+      reads++;
+      if(mode==="denied")return new Response("private message",{status:403});
+      if(mode==="redirect")return Response.redirect("https://example.invalid/");
+      if(mode==="offline")throw Error("private message");
+      if(mode==="fields")d.users.documents[0].fields={email:"private message"};
+      if(mode==="duplicate")d.users.documents.push(d.users.documents[0]);
+      if(mode==="nested")d.users.documents[0].name+="/data/x";
+      if(mode==="null")return Response.json({documents:null});
+      if(mode==="drift" && reads>1)return Response.json({documents:rows("users",["changed"])});
+      if(mode==="loop" || mode==="limit")return Response.json({nextPageToken:mode==="loop"?"repeat":String(reads)});
+      return Response.json(d.users);
+    }),{message:"Account comparison incomplete."});
+    assert.ok(reads<=4);
+  }
+});
+test("the CLI refuses implicit live reads and ignores private input",()=>{
+  for(const args of [[],["--unexpected"],["--read-only=kharchasaathi-main"]]){
+    const result=spawnSync(process.execPath,["scripts/reconcile-account-counts.mjs",...args],
+      {env:{CI:"true"},input:"private message",encoding:"utf8"});
+    assert.equal(result.status,2);
+    assert.equal(result.stdout,"");
+    assert.doesNotMatch(result.stderr,/private message|credentials|node_modules/);
   }
 });
