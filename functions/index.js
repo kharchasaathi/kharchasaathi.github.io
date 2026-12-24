@@ -227,8 +227,28 @@ async function storeVerification(user, fields) {
   await db.runTransaction(async tx => {
     const current = await tx.get(ref);
     if (current.exists) tx.update(ref, fields);
-    else tx.create(ref, {email:user.email, createdAt:FieldValue.serverTimestamp(),
-      businessSetupRequired:true,trialStartedAt:FieldValue.serverTimestamp(), ...fields});
+    else {
+      // The Admin SDK also needs the private pre-launch decision inside
+      // this transaction. Membership depends on the key, never its value.
+      const snapshot = await tx.get(db.collection("_trialPolicy").doc("launch"));
+      const policy = snapshot.exists && snapshot.data();
+      const ids = policy?.prelaunch;
+      if (policy?.state !== "sealed-v1" || Object.keys(policy).length !== 3 ||
+          !Number.isSafeInteger(policy.authCount) || policy.authCount <= 0 ||
+          !ids || typeof ids !== "object" || Array.isArray(ids) ||
+          Object.keys(ids).length !== policy.authCount || Object.values(ids).some(v=>v!==true) ||
+          Object.hasOwn(ids,user.uid)) {
+        throw new HttpsError("failed-precondition", "Account review required.");
+      }
+      // The Admin SDK bypasses Rules. Never attach an orphan grant to a new
+      // profile. The create-only access write below also rejects old proofs.
+      const grant = await tx.get(db.collection("_accessGrants").doc(user.uid));
+      if (grant.exists) throw new HttpsError("failed-precondition", "Account review required.");
+      const start = FieldValue.serverTimestamp();
+      tx.create(ref, {email:user.email, createdAt:start,
+        businessSetupRequired:true,currencySetupVersion:1,trialStartedAt:start, ...fields});
+      tx.create(db.collection("_customerAccess").doc(user.uid), {kind:"trial",start});
+    }
   });
 }
 

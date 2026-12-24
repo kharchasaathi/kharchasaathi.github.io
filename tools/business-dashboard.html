@@ -444,10 +444,11 @@ body{
           const idToken = await user.getIdToken(true);
           const response = await fetch("/api/admin-auth/authorize", {
             method: "POST",
-            headers: { Authorization: "Bearer " + idToken }
+            headers: { Authorization: "Bearer " + idToken, "X-KS-Write-Lease":"1" },
+            redirect:"error", cache:"no-store", signal:AbortSignal.timeout(12000)
           });
           const result = await response.json().catch(() => ({}));
-          liveAdmin = response.ok && result.uid === user.uid && result.admin === true && result.lifetimeFree === true;
+          liveAdmin = response.ok && result.writeLease === true && result.uid === user.uid && result.admin === true && result.lifetimeFree === true;
         } catch (adminCheckError) {
           console.warn("Live Admin authorization check unavailable:", adminCheckError);
         }
@@ -472,10 +473,11 @@ body{
               const token = await activeUser.getIdToken();
               const response = await fetch("/api/admin-auth/authorize", {
                 method: "POST",
-                headers: { Authorization: "Bearer " + token }
+                headers: { Authorization: "Bearer " + token, "X-KS-Write-Lease":"1" },
+                redirect:"error", cache:"no-store", signal:AbortSignal.timeout(12000)
               });
               const result = await response.json().catch(() => ({}));
-              if (!response.ok || result.uid !== user.uid || result.admin !== true || result.lifetimeFree !== true) {
+              if (!response.ok || result.writeLease !== true || result.uid !== user.uid || result.admin !== true || result.lifetimeFree !== true) {
                 blockAccess(
                   result.error || "Admin access has been revoked. Contact the owner.",
                   LOGIN_PAGE
@@ -509,6 +511,16 @@ body{
            CUSTOMER FREE TRIAL
         ====================== */
 
+        async function openCustomerDashboard(){
+          const proof = await window.db.collection("_customerAccess").doc(user.uid).get({source:"server"});
+          if (window.auth?.currentUser !== user) return;
+          if (!proof.exists || proof.metadata?.fromCache || proof.metadata?.hasPendingWrites ||
+              !window.ksCustomerWriteReady(data, proof.data(), Date.now())) {
+            blockAccess("Account access needs verification. Please contact support.", SUBSCRIBE_PAGE);
+            return;
+          }
+          allowAccess(user);
+        }
         const trialEnd = window.ksTrialEnd(data);
         if(trialEnd !== null){
           const expired = (!trialEnd || now >= trialEnd);
@@ -519,7 +531,7 @@ body{
             );
             return;
           }
-          allowAccess(user);
+          await openCustomerDashboard();
           return;
         }
 
@@ -540,7 +552,7 @@ body{
             return;
           }
 
-          allowAccess(user);
+          await openCustomerDashboard();
           return;
         }
 
@@ -554,7 +566,7 @@ body{
         );
 
       }catch(err){
-
+        if (window.auth?.currentUser !== user) return;
         console.error(
           "Access validation failed:",
           err

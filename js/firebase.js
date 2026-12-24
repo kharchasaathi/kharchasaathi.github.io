@@ -2,8 +2,8 @@
 firebase.js — V31 PRODUCTION MERGE (CLOUD + AUTO USER SAFE)
 
 ✔ Full cloud engine retained
-✔ Auto Firestore user document creation
-✔ 14 days free trial auto start
+✔ Read-only profile check during ordinary sign-in
+✔ 14-day trial on verified signup
 ✔ Email verification compulsory
 ✔ No login loop
 ✔ No "Account setup incomplete"
@@ -96,21 +96,61 @@ window.ksTrialEnd = function(data) {
   return Number.isFinite(start) ? start + TRIAL_MS : null;
 };
 
+// Display guard only. Firestore Rules enforce the independent record and time.
+window.ksCustomerWriteReady = function(data, proof, now) {
+  if (!proof || data.accountType === "admin" ||
+      ("subscriptionExempt" in data && data.subscriptionExempt !== false)) return false;
+  const paid = "subscriptionActive" in data ? data.subscriptionActive : false;
+  if (proof.kind === "trial") {
+    const start = data.trialStartedAt;
+    return data.plan == null && paid === false && start?.isEqual?.(proof.start) === true &&
+      start.toMillis() <= now && now < start.toMillis() + TRIAL_MS;
+  }
+  if (!Number.isSafeInteger(proof.end) || now >= proof.end) return false;
+  return proof.kind === "paid"
+    ? paid === true && data.plan !== "free_trial" && data.subscriptionEndsAt === proof.end
+    : proof.kind === "legacyTrial" && paid === false && data.plan === "free_trial" && data.trialEndsAt === proof.end;
+};
+
 async function ensureUserDoc(user, restricted = false){
-  if(!user?.uid || auth.currentUser?.uid !== user.uid) throw new Error("Account changed.");
+  if(!user?.uid || auth.currentUser !== user) throw new Error("Account changed.");
   const ref = db.collection("users").doc(user.uid);
-  await db.runTransaction(async tx => {
-    const snap = await tx.get(ref);
-    if(snap.exists) return; // Never replace a concurrent signup or reset a legacy trial.
-    if(auth.currentUser?.uid !== user.uid) throw new Error("Account changed.");
-    const accountData = {
-      email: user.email,
-      businessSetupRequired: true,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    };
-    if(!restricted) accountData.trialStartedAt = firebase.firestore.FieldValue.serverTimestamp();
-    tx.set(ref,accountData);
-  });
+  const access = db.collection("_customerAccess").doc(user.uid);
+  let attemptedTrial = false;
+  try {
+    await db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if(auth.currentUser !== user) throw new Error("Account changed.");
+      if(snap.exists) return; // Never replace a concurrent signup or reset a legacy trial.
+      const accountData = {
+        email: user.email,
+        businessSetupRequired: true,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      if(!restricted) {
+        accountData.currencySetupVersion = 1;
+        accountData.trialStartedAt = firebase.firestore.FieldValue.serverTimestamp();
+      }
+      tx.set(ref,accountData);
+      if (!restricted) {
+        attemptedTrial = true;
+        tx.set(access, {
+          kind:"trial", start:accountData.trialStartedAt
+        });
+      }
+    });
+  } catch (error) {
+    // Another signup can commit between the read and the Rules evaluation.
+    // Confirm the complete pair once on the server. Never retry denied writes.
+    if (!attemptedTrial || error.code !== "permission-denied" || auth.currentUser !== user) throw error;
+    await db.runTransaction(async tx => {
+      const profile = (await tx.get(ref)).data();
+      const proof = (await tx.get(access)).data();
+      if (auth.currentUser !== user || !profile || profile.email !== user.email ||
+          proof?.kind !== "trial" || !profile.createdAt?.isEqual?.(profile.trialStartedAt) ||
+          !profile.trialStartedAt?.isEqual?.(proof.start)) throw error;
+    });
+  }
 }
 // An enrolled Admin gets no trial and no client assertion of authority.
 window.ksEnsureRestrictedProfile = user => ensureUserDoc(user, true);
@@ -308,6 +348,7 @@ auth.onAuthStateChanged(async user=>{
   if(user){
 
     if(window.__ksAdminEnrollmentPending === true || window.__ksSignupInProgress === true || p === "/admin.html") return;
+    const active = () => epoch === sessionEpoch && auth.currentUser === user;
 
     if(!user.emailVerified){
       if(window.__ksSignupInProgress === true) return;
@@ -316,6 +357,7 @@ auth.onAuthStateChanged(async user=>{
         const tokenResult = await user.getIdTokenResult();
         phoneVerified = tokenResult?.claims?.phoneVerified === true;
       } catch (_) {}
+      if(!active()) return;
       if(!phoneVerified){
         if(!p.includes("/verify-email.html")){
           location.replace("/verify-email.html");
@@ -324,25 +366,32 @@ auth.onAuthStateChanged(async user=>{
       }
     }
 
-    if(auth.currentUser?.uid !== user.uid) return;
-    try { await ensureUserDoc(user); }
-    catch {
-      if(auth.currentUser?.uid === user.uid && PROTECTED.includes(p)){
-        window.__cloudReady=false;
-        alert("Your profile could not be verified. Reconnect and sign in again.");
-        await auth.signOut();
+    if(!active()) return;
+    window.__cloudPulled = false;
+    window.__cloudReady  = false;
+
+    // A missing profile can belong to an existing Auth account. Only the
+    // explicit signup and Admin enrollment flows may initialize profiles.
+    let profile;
+    try {
+      const ref = db.collection("users").doc(user.uid);
+      profile = await db.runTransaction(tx => tx.get(ref));
+    } catch { /* A failed read must never be interpreted as a new account. */ }
+    if(!active()) return;
+    if(profile?.exists !== true || profile.metadata?.fromCache || profile.metadata?.hasPendingWrites){
+      if(PROTECTED.includes(p)){
+        alert(profile?.exists === false
+          ? "Your account profile is missing. Contact support before continuing."
+          : "Your profile could not be verified. Reconnect and sign in again.");
+        if(active()) await auth.signOut();
       }
       return;
     }
-    if(auth.currentUser?.uid !== user.uid) return;
-
-    window.__cloudPulled = false;
-    window.__cloudReady  = false;
 
     try {
       await cloudPullAll();
     } catch {
-      if(epoch!==sessionEpoch || auth.currentUser?.uid!==user.uid) return;
+      if(!active()) return;
       window.__cloudReady=false;
       window.__cloudPulled=false;
       window.dispatchEvent(new Event("cloud-load-failed"));
@@ -365,7 +414,7 @@ auth.onAuthStateChanged(async user=>{
       }
       return;
     }
-    if(epoch!==sessionEpoch || auth.currentUser?.uid !== user.uid) return;
+    if(!active()) return;
 
     window.dispatchEvent(new Event("firebase-auth-ready"));
 
@@ -430,13 +479,14 @@ window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
       }
       await user.reload();
       await user.getIdToken(true);
+      await ensureUserDoc(user);
+      if(auth.currentUser !== user) throw new Error("Account changed.");
     }catch(error){
       // A response may be lost after the server committed the claim. Never
       // delete the identity or its profile on an ambiguous network failure.
-      if(auth.currentUser?.uid === user.uid) await auth.signOut();
+      if(auth.currentUser === user) await auth.signOut();
       throw error;
     }
-    await ensureUserDoc(user);
     return result;
   }finally{
     window.__ksSignupInProgress = false;

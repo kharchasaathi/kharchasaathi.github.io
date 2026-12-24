@@ -1,5 +1,13 @@
 # KharchaSaathi Admin Auth Worker (Firebase Spark compatible)
 
+## 24 December 2026 · Owner console checkpoint · Release on hold
+
+The latest owner view of Workers & Pages showed an empty search and **No projects found**. The account subdomain alone does not establish a Worker, KV binding or route. Confirm that the same account shows the existing `KHARCHASAATHI_ADMIN_ALLOWLIST` under [Workers KV](https://dash.cloudflare.com/?to=/:account/workers/kv/namespaces). Compare identifiers privately. Do not recreate the namespace or share its entries. No binding has been verified.
+
+The proposed name is `kharchasaathi-admin-auth` and the Worker root is `cloudflare/admin-auth`. Main at `6c4c5b4` has no Worker source at that path. Do not use the prior repository-root setup form or enable automatic builds. Any connection, token, provisioning, deployment or route change needs explicit owner approval.
+
+The draft disables [workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) and [Version URLs](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/) separately. Requests addressed to workers.dev hosts are rejected before checking bindings. Disable preview builds separately if Workers Builds is considered. Verify actual URLs, trigger settings and the approved site route at rollout. No live route is declared here. Both rate limiters require a boolean decision. A refusal returns 429. A failed or malformed response returns 503 without issuing access.
+
 ## Before any deployment
 
 The owner supplied the namespace ID from Cloudflare. No route, credentials or live changes are included in this draft. Keep the app on Spark. The UI and all privileged callers must receive a current authorization response for the same UID. The Worker checks Firebase signature and project, verified email, live linked providers, disabled status, validSince and the current KV value. A provider outage denies admin access. Observe revocation after KV propagation, including background tabs. The 60-second foreground loop is not a guaranteed global deadline.

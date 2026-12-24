@@ -2,22 +2,54 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import {readFileSync} from "node:fs";
-function run(file,w){
-  const globals={window:w,location:{pathname:"/login.html",replace:path=>w.redirect=path},
+function run(file,w,pathname="/login.html"){
+  const globals={window:w,location:{pathname,replace:path=>w.redirect=path},
     firebase:w.firebase,console:{log(){},error(){},warn(){}},localStorage:{removeItem(){}},
     setInterval:()=>1,clearInterval(){},setTimeout:()=>1,clearTimeout(){},Event,CustomEvent,alert(){}};
   vm.runInNewContext(readFileSync(file,"utf8"),globals);
 }
-function setup(read){
+function setup(read,pathname){
   const user={uid:"A",email:"a@example.test",emailVerified:true};
   const auth={currentUser:user,onAuthStateChanged(fn){this.listener=fn;}};
   const db={collection:()=>({doc:uid=>({collection:()=>({doc:key=>({get:opts=>read(key,opts,uid)})})})}),
     runTransaction:fn=>fn({get:async()=>({exists:true})})};
   const events=[];
-  const w={firebase:{apps:[{}],auth:()=>auth,firestore:()=>db},dispatchEvent:e=>events.push(e.type),events};
-  run("js/firebase.js",w);
+  const firestore=Object.assign(()=>db,{FieldValue:{serverTimestamp:()=>"server time"}});
+  const w={firebase:{apps:[{}],auth:()=>auth,firestore},dispatchEvent:e=>events.push(e.type),events};
+  run("js/firebase.js",w,pathname);
   return w;
 }
+test("an ordinary sign-in cannot provision a missing profile or silently restart a trial",async()=>{
+  for(const pathname of ["/login.html","/tools/business-dashboard.html","/tools/daily-ledger.html"]){
+    const writes=[];
+    let reads=0, exits=0;
+    const w=setup(async()=>{reads++;return {exists:false};},pathname);
+    w.auth.signOut=async()=>{exits++;};
+    w.db.runTransaction=fn=>fn({
+      get:async()=>({exists:false}),
+      set:()=>writes.push("set"),create:()=>writes.push("create"),update:()=>writes.push("update")
+    });
+    await w.auth.listener(w.auth.currentUser);
+    assert.deepEqual(writes,[]);
+    assert.equal(reads,0);
+    assert.equal(w.__cloudReady,false);
+    assert.equal(w.__cloudPulled,false);
+    assert.equal(w.redirect,undefined);
+    assert.equal(exits,pathname==="/login.html"?0:1);
+  }
+});
+test("an obsolete profile check cannot sign out a replacement session with the same UID",async()=>{
+  const w=setup(async()=>({exists:false}),"/tools/business-dashboard.html");
+  let exits=0;
+  w.auth.signOut=async()=>{exits++;};
+  w.db.runTransaction=async()=>{
+    w.auth.currentUser={...w.auth.currentUser};
+    throw Error("interrupted");
+  };
+  await w.auth.listener(w.auth.currentUser);
+  assert.equal(exits,0);
+  assert.equal(w.__cloudReady,false);
+});
 test("failed or cached hydration never initializes empty business data or enables saves",async()=>{
   for(const failure of ["error","cached"]){
     const w=setup(async key=>{
