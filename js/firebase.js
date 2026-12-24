@@ -43,6 +43,8 @@ const db   = firebase.firestore();
 
 window.auth = auth;
 window.db   = db;
+// This page has its own read-only auth observer and never initializes user records.
+if (location.pathname === "/subscribe.html") return;
 
 // One-time retirement of legacy browser-side application data.
 // No business data or preferences are read from browser storage anymore.
