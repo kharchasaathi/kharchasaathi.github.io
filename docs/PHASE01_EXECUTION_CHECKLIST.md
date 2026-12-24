@@ -1,6 +1,8 @@
 # PHASE 01 — EXECUTION CHECKLIST (GitHub vs Owner Console)
 
-## Current task register · 20 December 2026 · v4.2
+## Current task register · 24 December 2026 · v4.2
+
+No. 10 update on the #128 branch. Owner evidence shows four visible user rows and one profile with legacy numeric fields. The owner reconfirmed these are test accounts. Treat them as untrusted for automatic grants. See the [private comparison steps and regression scope](PHASE01_WRITE_GRANT_REVIEW.md). Do not publish account identifiers or individual screenshots. No production action authorized.
 
 P0 release hold. The scope stays at 32 numbered items. The earlier snapshot counted 24. Items 11, 12 and 13 now have branch-level implementation and test evidence. No. 29 brings the 19 December count of 27 to **28 scoped items verified, 4 open**. No. 10 has policy approval and needs live inventory evidence, No. 30 needs authorized setup, and Nos. 31–32 are blocked by prerequisites. The count includes prior audits, screenshots and the documented HOLD decision. It is not a release percentage. No. 25 is a historical capture, with exact deployed revision verification carried by No. 32.
 
@@ -19,7 +21,7 @@ Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PH
 | 7 | Trial policy and development bypass | DONE | #124 removes the dashboard bypass. Existing 14-day anchors, legacy numeric dates and paid checks preserved. No. 10 controls release. |
 | 8 | Firebase Functions inventory | DONE | Source includes invitation and activation, six OTP callables and seven file operations. No deployment presumed on Spark. |
 | 9 | Profile field ownership | DONE | Nos. 3, 8. Creation checks email, request time and setup state. Updates restrict affected keys. Admin, trial extension and entitlement metadata denied. |
-| 10 | Trusted entitlement authority | IN_PROGRESS | No. 9. [Owner decision](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/128#issuecomment-7879348194) on 20 Dec 2026 approves the #128 design. Existing accounts and data are test-only per owner. Do not inherit privilege from old client fields. Check legacy provenance, missing profiles and orphan proofs privately. Preserve UIDs and original trial dates. No reset or deployment performed. |
+| 10 | Trusted entitlement authority | IN_PROGRESS | No. 9. [Design approved](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/128#issuecomment-7879348194). Ordinary sign-in now checks the profile without creating a trial in this draft. Reconcile Auth-only identities, unmatched profiles and orphan proofs privately. Preserve original dates, UIDs and records. No automatic migration or reset. |
 | 11 | Rules changes and emulator | TESTED | No. 10 candidate contract. #124 passed 10 tests and #128 passed [14 including those 10](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50572421996). Approved production Rules and compatibility are separate gates. |
 | 12 | Legacy custom-claim compatibility | TESTED | Nos. 5, 8. Current Worker decision supersedes cached role flags for elevated Functions. Historical claims do not confer access. No Functions deployment assumed. |
 | 13 | Privileged endpoint authorization | TESTED | Nos. 8, 12. Four protected paths, wrong UID, expired token, current-account state, KV removal, outage and bodyless requests covered. #130 covers the legacy file identity boundary. Live enforcement remains in No. 32. |

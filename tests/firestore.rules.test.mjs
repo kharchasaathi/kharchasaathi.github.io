@@ -319,3 +319,50 @@ test("a previously writable profile cannot self-approve or borrow a review, incl
   await assertFails(deleteDoc(sale));
   assert.equal((await getDoc(sale)).data().value,3);
 });
+
+test("pre-existing test profiles keep their dates and records without silently acquiring write access",async()=>{
+  const start=Date.now()-60000;
+  const legacy={plan:"free_trial",trialStartedAt:start,trialEndsAt:start+14*86400000,
+    subscriptionActive:false,createdAt:start,businessSetupRequired:false};
+  const profiles=[legacy,{...legacy,createdAt:start-14*86400000,trialStartedAt:start-14*86400000,trialEndsAt:start},
+    {plan:"paid",subscriptionActive:true,subscriptionEndsAt:start+86400000},
+    {accountType:"admin",subscriptionExempt:true}];
+  for(const [i,fields] of profiles.entries()){
+    const uid="legacyFixture"+i, db=signedIn(uid,{admin:true});
+    const path="users/"+uid, item=path+"/ledger/day";
+    await env.withSecurityRulesDisabled(async ctx=>{
+      const seed=ctx.firestore();
+      await setDoc(doc(seed,path),fields);
+      await setDoc(doc(seed,item),{amount:50});
+    });
+    const original=doc(db,path);
+    await assertFails(signup(db,uid));
+    await assertFails(setDoc(doc(db,"_customerAccess/"+uid),{kind:"trial",start:serverTimestamp()}));
+    await assertFails(updateDoc(doc(db,item),{amount:0}));
+    await assertFails(deleteDoc(doc(db,item)));
+    await assertFails(getDoc(doc(db,path+"/business_data/private")));
+    assert.deepEqual((await getDoc(original)).data(),fields);
+    assert.deepEqual((await getDoc(doc(db,item))).data(),{amount:50});
+    assert.equal((await getDoc(doc(db,"_customerAccess/"+uid))).exists(),false);
+  }
+});
+
+test("orphan records cannot be attached to a newly created profile or renewed without a profile",async()=>{
+  const writer=signedIn("isolatedWriter",{ksLeaseWriter:true});
+  for(const key of ["_customerAccess","_accessGrants"]){
+    const uid="orphan"+key, db=signedIn(uid,{auth_time:123});
+    const grant={email:uid+"@example.test",authTime:123,checkedAt:serverTimestamp()};
+    const grantRef=doc(writer,"_accessGrants/"+uid);
+    await assertFails(setDoc(grantRef,grant));
+    await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),key+"/"+uid),
+      key==="_customerAccess"?{kind:"trial",start:serverTimestamp()}:grant));
+    await assertFails(setDoc(grantRef,grant));
+    const restricted=initial(uid);
+    delete restricted.trialStartedAt;
+    const profile=doc(db,"users/"+uid);
+    await assertFails(setDoc(profile,restricted));
+    await assertFails(signup(db,uid));
+    assert.equal((await getDoc(profile)).exists(),false);
+    await assertFails(setDoc(doc(db,"users/"+uid+"/data/sales"),{value:[]}));
+  }
+});

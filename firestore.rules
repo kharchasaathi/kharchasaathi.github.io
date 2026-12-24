@@ -19,8 +19,10 @@ service cloud.firestore {
         && d.email is string && d.email == request.auth.token.email
         && d.businessSetupRequired == true
         && d.createdAt == request.time
+        // Don't reconnect orphaned access on either enrollment path.
+        && !exists(/databases/$(database)/documents/_customerAccess/$(uid))
+        && !exists(/databases/$(database)/documents/_accessGrants/$(uid))
         && (!("trialStartedAt" in d) || (d.trialStartedAt == request.time
-            && !exists(/databases/$(database)/documents/_customerAccess/$(uid))
             && getAfter(/databases/$(database)/documents/_customerAccess/$(uid)).data.start == request.time));
     }
     function finishSetup() {
@@ -81,6 +83,7 @@ service cloud.firestore {
       allow create, update: if request.auth != null
           && request.auth.token.get("ksLeaseWriter", false) == true
           && request.auth.uid != uid
+          && exists(/databases/$(database)/documents/users/$(uid))
           && request.resource.data.keys().hasOnly(["email","authTime","checkedAt"])
           && request.resource.data.email is string
           && request.resource.data.authTime is int

@@ -1,10 +1,14 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
-## Current launch-first register · v4.2 · 20 December 2026
+## Current launch-first register · v4.2 · 24 December 2026
+
+**#128 branch update.** Main is now [6c4c5b4](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/6c4c5b422ffa3cac1d7d71d4192871e8b763b3d6) after [#138](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/138). [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50965843338) and [Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/50965841251) succeeded for the currency release. The security stack is still a draft on #124. Compare the shared files with current main before integrating. The older #131 run cannot validate this revision.
+
+No. 10 has partial inventory evidence and a [sign-in and orphan record review](PHASE01_WRITE_GRANT_REVIEW.md). Owner-confirmed test accounts require no automatic transfer of historical rights. Preserve their data. No. 29 remains monitoring only. Nos. 10 and 30–32 remain open. Do not deploy or migrate.
 
 **Phase 00 completed on 16 December. Phase 01 is in progress. Release HOLD.** The owner requested independent GitHub work across phases before manual console steps. The detailed [numbered checklist](PHASE01_EXECUTION_CHECKLIST.md) retains IDs 1–32. Its count is 28 verified for their specific scope, including the No. 29 App Check review. Four remain open. This is not a release percentage. Do not compute a pre-launch percentage before the complete task denominator is approved.
 
-Main at refresh was [eba9b7f](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/eba9b7f2284316efd7f2a31b3533806bf16a2afe). The branch metadata reports protection and required `validate-business-modules`. The connector did not expose the full protection settings. GitHub shows [Firebase Hosting 49854435970](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49854435970) and [Pages 49854432406](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49854432406) successful for that baseline. No draft results below imply deployment, live UI or a published Rules revision.
+Main at the 20 December refresh was [eba9b7f](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/eba9b7f2284316efd7f2a31b3533806bf16a2afe). The branch metadata reports protection and required `validate-business-modules`. The connector did not expose the full protection settings. GitHub shows [Firebase Hosting 49854435970](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49854435970) and [Pages 49854432406](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/49854432406) successful for that baseline. No draft results below imply deployment, live UI or a published Rules revision.
 
 ### Scope and exit criteria
 

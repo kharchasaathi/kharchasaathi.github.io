@@ -35,6 +35,40 @@ test("no proof on restricted enrollment, account changes or profile retries",asy
   await assert.rejects(b.init({uid:"another"}),/changed/);
   assert.equal(b.writes.length,0);
 });
+test("the legacy verification transaction cannot provision over an orphan grant",async()=>{
+  const source=readFileSync("functions/index.js","utf8");
+  const implementation=source.slice(source.indexOf("async function storeVerification("),
+    source.indexOf("exports.claimVerifiedPhone ="));
+  for(const scenario of ["new","profile","orphan","readFailed"]){
+    const writes=[];
+    const tx={
+      get:async ref=>{
+        if(ref==="_accessGrants/sample" && scenario==="readFailed") throw Error("offline");
+        return {exists:ref==="users/sample"?scenario==="profile":scenario==="orphan"};
+      },
+      create:(ref,record)=>writes.push(["create",ref,record]),
+      update:(ref,record)=>writes.push(["update",ref,record])
+    };
+    const db={collection:name=>({doc:id=>name+"/"+id}),runTransaction:fn=>fn(tx)};
+    const store=vm.runInNewContext(implementation+"\nstoreVerification",{
+      getFirestore:()=>db,FieldValue:{serverTimestamp:()=>"server time"},HttpsError:Error
+    });
+    const fields={emailVerified:true};
+    const run=()=>store({uid:"sample",email:"sample@example.test"},fields);
+    if(scenario==="orphan" || scenario==="readFailed"){
+      await assert.rejects(run,scenario==="orphan"?/failed-precondition/:/offline/);
+      assert.equal(writes.length,0);
+    }else if(scenario==="profile"){
+      await run();
+      assert.deepEqual(writes,[["update","users/sample",fields]]);
+    }else{
+      await run();
+      assert.deepEqual(writes.map(row=>row.slice(0,2)),[["create","users/sample"],["create","_customerAccess/sample"]]);
+      assert.equal(writes[0][2].trialStartedAt,writes[1][2].start);
+      assert.equal(writes[1][2].kind,"trial");
+    }
+  }
+});
 test("customer write readiness requires the exact independent record and a current deadline",()=>{
   const {w}=client();
   const now=1700000000000, end=now+12345;

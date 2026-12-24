@@ -2,7 +2,20 @@
 
 This is an isolated review above #124. Production remains on hold. The candidate changes the trust boundary. No identity, secret, binding, custom claim, account or permission has been provisioned.
 
-## No. 10 · 20 December 2026 · APPROVAL_REQUIRED
+## No. 10 · 24 December 2026 · Private reconciliation in progress
+
+The [owner approved the design](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/128#issuecomment-7879348194) and reconfirmed that all existing accounts are test accounts. There is no reported customer plan to import. Keep legacy records unchanged and unprivileged by default. No deletion, migration, issuer provisioning or rollout is authorized.
+
+The owner showed four visible rows under `users` and a selected profile with numeric trial fields. The displayed collection list did not show `_customerAccess` or `_accessGrants`. This captures one view. [Firestore can display a missing parent](https://firebase.google.com/docs/firestore/using-console#non-existent_parent_documents), so a row alone cannot prove an existing profile. The legacy `business_data` path remains outside the client allowlist. Keep it intact for separate review.
+
+1. Compare each actual Auth UID privately with the root document of the same UID in both directions. Report only totals for Auth identities, actual profiles, matches, Auth-only identities, profiles without Auth and unresolved rows. Equal counts alone do not establish matches. No screenshots with identifiers or record contents are needed.
+2. Check the access and grant collections for orphan records. Review any exceptions privately. Never convert an old plan, exemption flag or test status into live privileges. Preserve trial dates and do not reset users.
+3. Ordinary login now reads the profile without initializing it. A missing or unavailable profile keeps sync disabled. Explicit verified signup retains the 14-day trial. Restricted enrollment gets no trial. Rules reject attaching existing access or grant records to a new profile and require a profile on grant issuance and renewal. The legacy verification transaction also checks for a grant before creation. Account for the additional dependent reads in Spark usage estimates.
+4. The browser check cannot establish when an Auth identity was created. A verified identity with neither profile nor proof can still submit an otherwise valid first-creation pair directly. Resolve any such identities before rollout. Do not infer completion from the sign-in test. Review the live Rules revision and issuer permissions separately.
+
+The tests use synthetic profiles, stale sessions and isolated grants. Preserve the original #128 trial and grant tests. Recheck the combined UI, Rules and onboarding on the final revision before any release.
+
+## No. 10 · 20 December 2026 · Original proposal
 
 This draft reconciles the earlier #128 proposal with #124 at f682dda. The main source allowed the owner to write root profile fields. A future deadline on its own cannot establish who authorized it. Live rule history and legacy record provenance remain unverified.
 
@@ -25,7 +38,7 @@ No production records were accessed. Use a read-only, authorized projection loca
 
 ## Admin writer decision
 
-The owner must approve or decline the proposed writer and the additional Firestore read and write usage. The alternative is to hold release pending an approved trusted server that can issue equivalent short grants. Do not enable direct customer ownership of grant records. Do not give a service account unrestricted database rights for this purpose.
+The restricted writer design has owner approval in principle. Actual usage, dependent reads, identity provisioning and production configuration require separate review. Do not enable direct customer ownership of grant records. Do not give a service account unrestricted database rights for this purpose.
 
 * Use request time for existing numeric trial and subscription deadlines and new immutable 14-day trial anchors. A verified owner retains read access for data export after expiry. Existing customer entitlements require a read-only inventory and provenance check before adoption because the earlier client could set them.
 * An authorized admin with no paid or trial access needs a narrow write grant. Renew on the existing 60-second and foreground checks. A grant expires 75 seconds after its last server commit. KV propagation, request latency and this final interval affect removal. A successful renewal depends on the active linked account, email, server ID token signature, allowlist and edge limiter. Privileged APIs still require a new live decision. A grant never authorizes those APIs.

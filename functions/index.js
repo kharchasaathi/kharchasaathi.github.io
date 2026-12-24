@@ -228,6 +228,10 @@ async function storeVerification(user, fields) {
     const current = await tx.get(ref);
     if (current.exists) tx.update(ref, fields);
     else {
+      // The Admin SDK bypasses Rules. Never attach an orphan grant to a new
+      // profile. The create-only access write below also rejects old proofs.
+      const grant = await tx.get(db.collection("_accessGrants").doc(user.uid));
+      if (grant.exists) throw new HttpsError("failed-precondition", "Account review required.");
       const start = FieldValue.serverTimestamp();
       tx.create(ref, {email:user.email, createdAt:start,
         businessSetupRequired:true,trialStartedAt:start, ...fields});

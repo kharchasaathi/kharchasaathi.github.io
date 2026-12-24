@@ -2,8 +2,8 @@
 firebase.js — V31 PRODUCTION MERGE (CLOUD + AUTO USER SAFE)
 
 ✔ Full cloud engine retained
-✔ Auto Firestore user document creation
-✔ 14 days free trial auto start
+✔ Read-only profile check during ordinary sign-in
+✔ 14-day trial on verified signup
 ✔ Email verification compulsory
 ✔ No login loop
 ✔ No "Account setup incomplete"
@@ -345,6 +345,7 @@ auth.onAuthStateChanged(async user=>{
   if(user){
 
     if(window.__ksAdminEnrollmentPending === true || window.__ksSignupInProgress === true || p === "/admin.html") return;
+    const active = () => epoch === sessionEpoch && auth.currentUser === user;
 
     if(!user.emailVerified){
       if(window.__ksSignupInProgress === true) return;
@@ -353,6 +354,7 @@ auth.onAuthStateChanged(async user=>{
         const tokenResult = await user.getIdTokenResult();
         phoneVerified = tokenResult?.claims?.phoneVerified === true;
       } catch (_) {}
+      if(!active()) return;
       if(!phoneVerified){
         if(!p.includes("/verify-email.html")){
           location.replace("/verify-email.html");
@@ -361,25 +363,32 @@ auth.onAuthStateChanged(async user=>{
       }
     }
 
-    if(auth.currentUser?.uid !== user.uid) return;
-    try { await ensureUserDoc(user); }
-    catch {
-      if(auth.currentUser?.uid === user.uid && PROTECTED.includes(p)){
-        window.__cloudReady=false;
-        alert("Your profile could not be verified. Reconnect and sign in again.");
-        await auth.signOut();
+    if(!active()) return;
+    window.__cloudPulled = false;
+    window.__cloudReady  = false;
+
+    // A missing profile can belong to an existing Auth account. Only the
+    // explicit signup and Admin enrollment flows may initialize profiles.
+    let profile;
+    try {
+      const ref = db.collection("users").doc(user.uid);
+      profile = await db.runTransaction(tx => tx.get(ref));
+    } catch { /* A failed read must never be interpreted as a new account. */ }
+    if(!active()) return;
+    if(profile?.exists !== true || profile.metadata?.fromCache || profile.metadata?.hasPendingWrites){
+      if(PROTECTED.includes(p)){
+        alert(profile?.exists === false
+          ? "Your account profile is missing. Contact support before continuing."
+          : "Your profile could not be verified. Reconnect and sign in again.");
+        if(active()) await auth.signOut();
       }
       return;
     }
-    if(auth.currentUser?.uid !== user.uid) return;
-
-    window.__cloudPulled = false;
-    window.__cloudReady  = false;
 
     try {
       await cloudPullAll();
     } catch {
-      if(epoch!==sessionEpoch || auth.currentUser?.uid!==user.uid) return;
+      if(!active()) return;
       window.__cloudReady=false;
       window.__cloudPulled=false;
       window.dispatchEvent(new Event("cloud-load-failed"));
@@ -402,7 +411,7 @@ auth.onAuthStateChanged(async user=>{
       }
       return;
     }
-    if(epoch!==sessionEpoch || auth.currentUser?.uid !== user.uid) return;
+    if(!active()) return;
 
     window.dispatchEvent(new Event("firebase-auth-ready"));
 
