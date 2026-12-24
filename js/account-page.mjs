@@ -21,7 +21,7 @@ function observe(user) {
   exit.disabled=false;
   const id=version;
   const check=()=>{
-    if (version!==id || window.auth.currentUser?.uid!==user.uid) throw Error("Session changed");
+    if (version!==id || window.auth.currentUser!==user) throw Error("Session changed");
   };
   const root=window.db.collection("users").doc(user.uid);
   plan.textContent="Checking your account…";

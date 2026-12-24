@@ -484,6 +484,9 @@ auth.onAuthStateChanged(async user=>{
     window.__cloudPulled = false;
     window.__cloudReady  = false;
 
+    // Landing and verification pages have no use for private business records.
+    if(!protectedPage && !AUTH_PAGES.includes(p)) return;
+
     // A missing profile can belong to an existing Auth account. Only the
     // explicit signup and Admin enrollment flows may initialize profiles.
     let profile;
@@ -493,7 +496,7 @@ auth.onAuthStateChanged(async user=>{
     } catch { /* A failed read must never be interpreted as a new account. */ }
     if(!active()) return;
     if(profile?.exists !== true || profile.metadata?.fromCache || profile.metadata?.hasPendingWrites){
-      if(PROTECTED.includes(p)){
+      if(protectedPage){
         alert(profile?.exists === false
           ? "Your account profile is missing. Contact support before continuing."
           : "Your profile could not be verified. Reconnect and sign in again.");
@@ -502,12 +505,15 @@ auth.onAuthStateChanged(async user=>{
       return;
     }
 
+    // A successful sign-in can navigate, but only the destination may load books.
+    if(!protectedPage){
+      location.replace(window.KSLanguage?.url?.("/tools/business-dashboard.html") || "/tools/business-dashboard.html");
+      return;
+    }
     try {
-      if(protectedPage){
-        const data = profile.data();
-        if(!await authorizeWorkspace(user, data, active) || !active()) return;
-        if(!await window.KSMoney.load(user, data, active) || !active()) return;
-      }
+      const data = profile.data();
+      if(!await authorizeWorkspace(user, data, active) || !active()) return;
+      if(!await window.KSMoney.load(user, data, active) || !active()) return;
       await cloudPullAll();
     } catch {
       if(!active()) return;
@@ -515,7 +521,7 @@ auth.onAuthStateChanged(async user=>{
       window.__cloudPulled=false;
       stopAccessWatch();
       window.dispatchEvent(new Event("cloud-load-failed"));
-      if(typeof document!=="undefined" && (PROTECTED.includes(p) || AUTH_PAGES.includes(p))){
+      if(typeof document!=="undefined"){
         const main=document.createElement("main");
         main.setAttribute("role","alert");
         main.style.cssText="max-width:32rem;margin:12vh auto;padding:24px;font:1rem/1.5 system-ui";
@@ -536,16 +542,10 @@ auth.onAuthStateChanged(async user=>{
       return;
     }
     if(!active() || !window.__cloudReady) return;
-    if(protectedPage) {
-      const tag = document.getElementById("emailTag");
-      if(tag) tag.textContent=user.email || "";
-      document.body.inert=false;
-    }
+    const tag = document.getElementById("emailTag");
+    if(tag) tag.textContent=user.email || "";
+    document.body.inert=false;
     window.dispatchEvent(new Event("firebase-auth-ready"));
-
-    if(AUTH_PAGES.some(x=>p.includes(x))){
-      location.replace("/tools/business-dashboard.html");
-    }
 
   }else{
 

@@ -108,3 +108,34 @@ test("replaced session or unconfirmed currency cannot finish a pull",async()=>{
     assert.ok(!events.some(e=>e.type==="cloud-data-loaded"),stage);
   }
 });
+
+test("public and sign-in pages never hydrate private books or start a write session",async()=>{
+  for(const path of ["/","/index.html","/verify-email.html","/login.html","/signup.html","/admin.html"]){
+    const {w,reads,calls,events,start}=boot(path);
+    await start();
+    assert.deepEqual(reads,[],path);
+    assert.deepEqual(calls,[],path);
+    assert.equal(w.__cloudReady,false,path);
+    assert.equal(w.__cloudPulled,false,path);
+    assert.equal(w.redirect,["/login.html","/signup.html"].includes(path)?pages[0]:undefined);
+    assert.ok(!events.some(e=>e.type==="cloud-data-loaded"));
+  }
+});
+
+test("a late renewal cannot redirect a replacement session with the same UID",async()=>{
+  const started=Promise.withResolvers(), response=Promise.withResolvers();
+  const {w,auth,intervals,start}=boot(pages[0],{
+    role:"admin",decision:n=>{
+      if(n===1)return live;
+      started.resolve();
+      return response.promise;
+    }
+  });
+  await start();
+  const pending=intervals.get(60000)();
+  await started.promise;
+  auth.currentUser={...auth.currentUser};
+  response.resolve({});
+  await pending;
+  assert.equal(w.redirect,undefined);
+});

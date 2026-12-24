@@ -445,3 +445,43 @@ test("trial issuance requires the sealed inventory, while existing access and re
   await assertFails(updateDoc(doc(db,"users/"+uid),{currencySetupVersion:0}));
   await assertSucceeds(setDoc(doc(db,"users/"+uid+"/data/sales"),{value:[]}));
 });
+
+test("a lapsed shop keeps its original currency, tax, receipt and ledger through a denied batch and verified renewal",async()=>{
+  const uid="renewing-shop", db=signedIn(uid), other=signedIn("second-shop");
+  const end=Date.now()+3600000;
+  const proofPath="_customerAccess/"+uid;
+  const profilePath="users/"+uid;
+  const evidence=async deadline=>env.withSecurityRulesDisabled(async ctx=>{
+    const admin=ctx.firestore();
+    const batch=writeBatch(admin);
+    batch.set(doc(admin,profilePath),{plan:"paid",subscriptionActive:true,subscriptionEndsAt:deadline});
+    batch.set(doc(admin,proofPath),{kind:"paid",end:deadline});
+    await batch.commit();
+  });
+  await evidence(end);
+  const values=[
+    ["settings/businessProfile",{currency:"KWD",onboardingCompleted:true}],
+    ["data/gstSettings",{value:{enabled:true,taxName:"VAT",defaultRate:"5"}}],
+    ["data/sales",{value:[{id:"receipt",currency:"KWD",total:1.05,gstAmount:0.05}]}],
+    ["ledger/2026-12-24",{currency:"KWD",gstCollected:0.05,closingBalance:1.05}],
+    ["ledgerPostings/receipt",{currency:"KWD",amount:1.05}]
+  ];
+  const records=values.map(([key,value])=>[doc(db,profilePath+"/"+key),value]);
+  const save=writeBatch(db);
+  for(const [ref,value] of records)save.set(ref,value);
+  await assertSucceeds(save.commit());
+  await evidence(Date.now()-60000);
+  const changed=writeBatch(db);
+  for(const [ref] of records)changed.delete(ref);
+  await assertFails(changed.commit());
+  for(const [ref,value] of records){
+    await assertFails(setDoc(ref,{currency:"USD"}));
+    assert.deepEqual((await assertSucceeds(getDoc(ref))).data(),value);
+    await assertFails(getDoc(doc(other,ref.path)));
+  }
+  await assertFails(updateDoc(doc(db,proofPath),{end}));
+  await evidence(end);
+  await assertSucceeds(updateDoc(records[0][0],{businessName:"Updated shop"}));
+  assert.equal((await getDoc(records[0][0])).data().currency,"KWD");
+  for(const [ref,value] of records.slice(1))assert.deepEqual((await getDoc(ref)).data(),value);
+});

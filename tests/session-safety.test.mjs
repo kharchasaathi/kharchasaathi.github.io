@@ -3,19 +3,24 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import {readFileSync} from "node:fs";
 function run(file,w,pathname="/login.html"){
-  const globals={window:w,location:{pathname,replace:path=>w.redirect=path},
+  const globals={window:w,document:w.document,location:{pathname,replace:path=>w.redirect=path},
     firebase:w.firebase,console:{log(){},error(){},warn(){}},localStorage:{removeItem(){}},
     setInterval:()=>1,clearInterval(){},setTimeout:()=>1,clearTimeout(){},Event,CustomEvent,alert(){}};
   vm.runInNewContext(readFileSync(file,"utf8"),globals);
 }
-function setup(read,pathname){
+function setup(read,pathname="/tools/business-dashboard.html"){
   const user={uid:"A",email:"a@example.test",emailVerified:true};
   const auth={currentUser:user,onAuthStateChanged(fn){this.listener=fn;}};
-  const db={collection:()=>({doc:uid=>({collection:()=>({doc:key=>({get:opts=>read(key,opts,uid)})})})}),
-    runTransaction:fn=>fn({get:async()=>({exists:true})})};
+  const end=Date.now()+86400000;
+  const db={collection:group=>({doc:uid=>group==="_customerAccess"
+      ? {get:async()=>({exists:true,data:()=>({kind:"legacyTrial",end})})}
+      : {collection:()=>({doc:key=>({get:opts=>read(key,opts,uid)})})}}),
+    runTransaction:fn=>fn({get:async()=>({exists:true,data:()=>({plan:"free_trial",trialEndsAt:end})})})};
+  const document={body:{replaceChildren(){}},createElement:()=>({style:{},setAttribute(){},append(){}}),
+    getElementById:()=>null,addEventListener(){},removeEventListener(){}};
   const events=[];
   const firestore=Object.assign(()=>db,{FieldValue:{serverTimestamp:()=>"server time"}});
-  const w={firebase:{apps:[{}],auth:()=>auth,firestore},dispatchEvent:e=>events.push(e.type),events};
+  const w={document,KSMoney:{load:async()=>true,checkBooks(){}},firebase:{apps:[{}],auth:()=>auth,firestore},dispatchEvent:e=>events.push(e.type),events};
   run("js/firebase.js",w,pathname);
   return w;
 }
@@ -73,7 +78,7 @@ test("a missing document in a successful pull clears only the active account sna
   assert.equal(w.__cloudReady,true);
   assert.equal(w.sales.length,0);
   assert.equal(w.stock[0],"item");
-  assert.equal(w.redirect,"/tools/business-dashboard.html");
+  assert.equal(w.redirect,undefined); // Already on the protected page.
 });
 test("a delayed read never returns data to the next user",async()=>{
   let finish;
