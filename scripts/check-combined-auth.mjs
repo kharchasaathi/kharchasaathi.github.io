@@ -47,7 +47,7 @@ test("only one verified UID receives a protected 14-day anchor after claim",asyn
   assert.deepEqual(writes[0].ref,{name:"users",uid:user.uid});
   assert.deepEqual(writes[1].ref,{name:"_customerAccess",uid:user.uid});
   assert.deepEqual({...writes[1].fields},{kind:"trial",start:"server-time"});
-  assert.deepEqual({...writes[0].fields},{email:user.email,businessSetupRequired:true,createdAt:"server-time",trialStartedAt:"server-time"});
+  assert.deepEqual({...writes[0].fields},{email:user.email,businessSetupRequired:true,currencySetupVersion:1,createdAt:"server-time",trialStartedAt:"server-time"});
   assert.equal(w.ksTrialEnd({trialStartedAt:{toMillis:()=>1000}}),1000+14*86400000);
   assert.equal(w.ksTrialEnd({plan:"free_trial",trialEndsAt:42}),42);
   assert.equal(w.ksTrialEnd({subscriptionActive:true,trialStartedAt:{toMillis:()=>1}}),null);
@@ -73,4 +73,52 @@ test("closed providers, missing proof and ambiguous channels fail before account
     await assert.rejects(w.fsSignUp(email,"  padded  ",...args));
   }
   assert.equal(calls.length,0);
+});
+test("a claim cannot continue into a blocked trial or sign out a replacement session",async()=>{
+  for(const switched of [false,true]){
+    const {create,w,calls,auth,user}=fixture(()=>Response.json({emailVerified:true}));
+    const denied=Object.assign(Error("Review required"),{code:"permission-denied"});
+    w.db.runTransaction=async()=>{
+      if(switched)auth.currentUser={...user};
+      throw denied;
+    };
+    await assert.rejects(create(),err=>err===denied);
+    assert.equal(w.__ksSignupInProgress,false);
+    assert.equal(calls.includes("exit"),!switched);
+    if(switched)assert.notEqual(auth.currentUser,user);
+    else assert.equal(auth.currentUser,null);
+  }
+});
+test("the #138 currency module accepts verified setup and preserves legacy and existing books",async()=>{
+  const {create,w,user,writes}=fixture(()=>Response.json({emailVerified:true}));
+  await create();
+  const fresh=writes[0].fields;
+  w.document={querySelectorAll:()=>[]};
+  let saved=null,hasHistory=false;
+  const root={
+    collection:name=>({
+      doc:()=>({get:async({source})=>{
+        assert.equal(source,"server");
+        return {exists:saved!==null,data:()=>saved};
+      }}),
+      limit:()=>({get:async()=>({empty:!hasHistory})})
+    })
+  };
+  w.db={collection:()=>({doc:()=>root})};
+  vm.runInContext(readFileSync("scripts/current-shop-currency.js","utf8"),w);
+  const money=w.KSMoney;
+  assert.equal(money.codes.length,40);
+  for(const [profile,history,record,choose,code] of [
+    [fresh,false,null,true,"INR"],
+    [{businessSetupRequired:true},false,null,false,"INR"],
+    [fresh,true,null,false,"INR"],
+    [fresh,false,{currency:"KWD"},false,"KWD"],
+    [fresh,false,{currency:"JPY"},false,"JPY"],
+    [fresh,false,{currency:"USD"},false,"USD"]
+  ]){
+    saved=record;hasHistory=history;
+    assert.equal(await money.load(user,profile),true);
+    assert.equal(money.canChoose,choose);
+    assert.equal(money.code,code);
+  }
 });

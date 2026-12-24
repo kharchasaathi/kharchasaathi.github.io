@@ -6,7 +6,10 @@ import sys
 import tempfile
 
 STACK_BASE="b10454295588a47c586f48b13372015a8aff6fcc"
+# Keep the original eight-branch simulation reproducible. Import the
+# production currency module separately to check the account contract.
 MAIN="eba9b7f2284316efd7f2a31b3533806bf16a2afe"
+CURRENCY_MAIN="6c4c5b422ffa3cac1d7d71d4192871e8b763b3d6"
 REFS=json.loads(r'''{
   "103": [
     "383fcab01f505deed73da2932890c576e98e90e0",
@@ -97,11 +100,13 @@ REFS=json.loads(r'''{
     ]
   ],
   "128": [
-    "0ee8a37318b2f54e339dba050d2ca3d2149c031e",
+    "bcc37a6c687858069de4dcce8d706802083804ed",
     [
       "functions/index.js",
       "js/firebase.js",
       "scripts/entitlement-inventory.mjs",
+      "scripts/reconcile-account-counts.mjs",
+      "tests/session-safety.test.mjs",
       "tests/customer-proof.test.mjs",
       "cloudflare/admin-auth/src/index.js",
       "cloudflare/admin-auth/src/write-lease.js",
@@ -158,15 +163,22 @@ def combine(old,base,new):
         return result.stdout
 
 def signup(current,incoming):
-    # Keep the restricted profile initializer and UID switch guards from #124.
-    # Port the entire #103 signup function, including both channel gates, the
-    # one-time challenge proof and sign-out instead of deleting the account.
-    a=b"window.fsSignUp = "
-    b=b"window.fsSendPasswordReset ="
-    assert all(s.count(a)==s.count(b)==1 for s in (current,incoming))
-    block=incoming[incoming.index(a):incoming.index(b)]
-    assert b"claimProof" in block and b"ensureUserDoc(user)" in block and b"user.delete(" not in block
-    return current[:current.index(a)]+block+current[current.index(b):]
+    # Use the #103 signup transport through the last token refresh. Keep
+    # #128's guarded profile transaction and sign-out on any claim/write error.
+    start=b"window.fsSignUp = "
+    refresh=b"      await user.reload();"
+    end=b"window.fsSendPasswordReset ="
+    def section(src):
+        assert src.count(start)==src.count(end)==1
+        return src[src.index(start):src.index(end)]
+    transport=section(incoming)
+    secured=section(current)
+    assert transport.count(refresh)==secured.count(refresh)==1
+    block=transport[:transport.index(refresh)]+secured[secured.index(refresh):]
+    assert b"claimProof" in block and b"user.delete(" not in block
+    assert block.count(b"await ensureUserDoc(user);")==1
+    assert b"if(auth.currentUser === user) await auth.signOut();" in block
+    return current.replace(secured,block)
 
 def build(target):
     target.mkdir(parents=True,exist_ok=False)
@@ -201,6 +213,8 @@ def build(target):
                 except ValueError as err:
                     raise ValueError("Conflict in "+name+" from #"+number) from err
             dest.write_bytes(value)
+    print("Checking shop currency from",CURRENCY_MAIN,flush=True)
+    (target/"scripts/current-shop-currency.js").write_bytes(read(CURRENCY_MAIN,"js/currency.js"))
 
 if __name__=="__main__":
     build(Path(sys.argv[1]))
