@@ -113,21 +113,24 @@ window.ksCustomerWriteReady = function(data, proof, now) {
 };
 
 async function ensureUserDoc(user, restricted = false){
-  if(!user?.uid || auth.currentUser?.uid !== user.uid) throw new Error("Account changed.");
+  if(!user?.uid || auth.currentUser !== user) throw new Error("Account changed.");
   const ref = db.collection("users").doc(user.uid);
   const access = db.collection("_customerAccess").doc(user.uid);
   let attemptedTrial = false;
   try {
     await db.runTransaction(async tx => {
       const snap = await tx.get(ref);
+      if(auth.currentUser !== user) throw new Error("Account changed.");
       if(snap.exists) return; // Never replace a concurrent signup or reset a legacy trial.
-      if(auth.currentUser?.uid !== user.uid) throw new Error("Account changed.");
       const accountData = {
         email: user.email,
         businessSetupRequired: true,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       };
-      if(!restricted) accountData.trialStartedAt = firebase.firestore.FieldValue.serverTimestamp();
+      if(!restricted) {
+        accountData.currencySetupVersion = 1;
+        accountData.trialStartedAt = firebase.firestore.FieldValue.serverTimestamp();
+      }
       tx.set(ref,accountData);
       if (!restricted) {
         attemptedTrial = true;
@@ -476,13 +479,14 @@ window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
       }
       await user.reload();
       await user.getIdToken(true);
+      await ensureUserDoc(user);
+      if(auth.currentUser !== user) throw new Error("Account changed.");
     }catch(error){
       // A response may be lost after the server committed the claim. Never
       // delete the identity or its profile on an ambiguous network failure.
-      if(auth.currentUser?.uid === user.uid) await auth.signOut();
+      if(auth.currentUser === user) await auth.signOut();
       throw error;
     }
-    await ensureUserDoc(user);
     return result;
   }finally{
     window.__ksSignupInProgress = false;

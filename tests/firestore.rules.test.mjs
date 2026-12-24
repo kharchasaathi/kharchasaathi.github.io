@@ -16,6 +16,15 @@ import {
 const projectId = "kharchasaathi-rules-test";
 let env;
 
+const launchPath="_trialPolicy/launch";
+const oldIds=Array.from({length:12},(_,i)=>"prelaunch"+i);
+const sealed={state:"sealed-v1",authCount:oldIds.length,
+  prelaunch:Object.fromEntries(oldIds.map(id=>[id,true]))};
+const setPolicy=value=>env.withSecurityRulesDisabled(ctx=>{
+  const policy=doc(ctx.firestore(),launchPath);
+  return value?setDoc(policy,value):deleteDoc(policy);
+});
+
 before(async () => {
   env = await initializeTestEnvironment({
     projectId,
@@ -23,6 +32,7 @@ before(async () => {
       rules: readFileSync(new URL("../firestore.rules", import.meta.url), "utf8")
     }
   });
+  await setPolicy(sealed);
 });
 
 after(async () => {
@@ -156,6 +166,9 @@ test("legitimate onboarding, provider linking and retry cannot reset a trial",as
   const proof=doc(db,"_customerAccess/"+id);
   assert.ok((await getDoc(proof)).data().start.isEqual(before.trialStartedAt));
   assert.ok(before.trialStartedAt.isEqual(before.createdAt));
+  assert.equal(before.currencySetupVersion,1);
+  await assertFails(updateDoc(ref,{currencySetupVersion:2}));
+  await assertFails(updateDoc(ref,{currencySetupVersion:deleteField()}));
   await assertFails(updateDoc(ref,{businessSetupRequired:"false"}));
   await assertFails(updateDoc(ref,{businessSetupCompletedAt:null}));
   await assertSucceeds(setDoc(doc(db,"users/"+id+"/settings/businessProfile"),{businessName:"Test"}));
@@ -365,4 +378,70 @@ test("orphan records cannot be attached to a newly created profile or renewed wi
     assert.equal((await getDoc(profile)).exists(),false);
     await assertFails(setDoc(doc(db,"users/"+uid+"/data/sales"),{value:[]}));
   }
+});
+
+test("all pre-launch identities are ineligible for a new trial, even the eight without a profile",async()=>{
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const db=ctx.firestore();
+    for(const uid of oldIds.slice(0,4))
+      await setDoc(doc(db,"users/"+uid),{plan:"free_trial",trialStartedAt:123,trialEndsAt:456});
+  });
+  for(const [i,uid] of oldIds.entries()){
+    const db=signedIn(uid,{auth_time:Math.floor(Date.now()/1000),admin:true});
+    const ref=doc(db,"users/"+uid);
+    await assertFails(signup(db,uid));
+    await assertFails(signup(db,uid,{...initial(uid),currencySetupVersion:1}));
+    assert.equal((await getDoc(doc(db,"_customerAccess/"+uid))).exists(),false);
+    const profile=await getDoc(ref);
+    assert.equal(profile.exists(),i<4);
+    if(i<4)assert.deepEqual(profile.data(),{plan:"free_trial",trialStartedAt:123,trialEndsAt:456});
+    await assertFails(setDoc(doc(db,"users/"+uid+"/data/sales"),{value:[]}));
+  }
+  // The restricted profile carries neither a trial nor a new-shop marker.
+  const id=oldIds[5], db=signedIn(id);
+  const restricted=initial(id); delete restricted.trialStartedAt;
+  await assertFails(setDoc(doc(db,"users/"+id),{...restricted,currencySetupVersion:1}));
+  await assertSucceeds(setDoc(doc(db,"users/"+id),restricted));
+  await assertFails(signup(db,id));
+  await assertFails(setDoc(doc(db,"users/"+id+"/data/sales"),{value:[]}));
+});
+
+test("clients and the lease writer cannot read, substitute or delete the launch policy",async()=>{
+  for(const db of [signedIn("prelaunch6"),signedIn("writer",{ksLeaseWriter:true}),signedIn("newIdentity")]){
+    const ref=doc(db,launchPath);
+    await assertFails(getDoc(ref));
+    await assertFails(getDocs(collection(db,"_trialPolicy")));
+    await assertFails(setDoc(ref,{state:"sealed-v1",authCount:1,prelaunch:{other:true}}));
+    await assertFails(deleteDoc(ref));
+    const batch=addTrial(writeBatch(db),db,"prelaunch6");
+    batch.update(ref,{"prelaunch.prelaunch6":deleteField(),authCount:11});
+    await assertFails(batch.commit());
+  }
+});
+
+test("trial issuance requires the sealed inventory, while existing access and restricted enrollment remain independent",async()=>{
+  const uid="newThroughPolicy", db=signedIn(uid);
+  const existing=signedIn("alreadyEnrolled");
+  await assertSucceeds(signup(existing,"alreadyEnrolled"));
+  try{
+    for(const policy of [null,{},{...sealed,state:"draft"},{...sealed,authCount:11},
+       {...sealed,prelaunch:{},authCount:0},{...sealed,prelaunch:["other"],authCount:1},
+       {...sealed,authCount:1,prelaunch:{legacy:false}},
+       {...sealed,authCount:"12"},{...sealed,unknown:true}]){
+      await setPolicy(policy);
+      await assertFails(signup(db,uid));
+      assert.equal((await getDoc(doc(db,"users/"+uid))).exists(),false);
+      assert.equal((await getDoc(doc(db,"_customerAccess/"+uid))).exists(),false);
+    }
+    await setPolicy(null);
+    const restricted=initial("serviceProfile"); delete restricted.trialStartedAt;
+    await assertSucceeds(setDoc(doc(signedIn("serviceProfile"),"users/serviceProfile"),restricted));
+    await assertSucceeds(setDoc(doc(existing,"users/alreadyEnrolled/data/sales"),{value:[]}));
+  }finally{await setPolicy(sealed);}
+  for(const marker of ["1",true,2,null]){
+    await assertFails(signup(db,uid,{...initial(uid),currencySetupVersion:marker}));
+  }
+  await assertSucceeds(signup(db,uid,{...initial(uid),currencySetupVersion:1}));
+  await assertFails(updateDoc(doc(db,"users/"+uid),{currencySetupVersion:0}));
+  await assertSucceeds(setDoc(doc(db,"users/"+uid+"/data/sales"),{value:[]}));
 });

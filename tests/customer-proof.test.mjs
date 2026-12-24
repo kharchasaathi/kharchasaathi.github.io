@@ -24,7 +24,7 @@ test("one transaction creates only the matching trial, never a paid proof",async
   const {user,init,writes}=client();
   await init(user);
   assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
-    ["users/u",{email:user.email,businessSetupRequired:true,createdAt:"SERVER_TIME",trialStartedAt:"SERVER_TIME"}],
+    ["users/u",{email:user.email,businessSetupRequired:true,currencySetupVersion:1,createdAt:"SERVER_TIME",trialStartedAt:"SERVER_TIME"}],
     ["_customerAccess/u",{kind:"trial",start:"SERVER_TIME"}]
   ]);
 });
@@ -37,14 +37,24 @@ test("no proof on restricted enrollment, account changes or profile retries",asy
   await assert.rejects(b.init({uid:"another"}),/changed/);
   assert.equal(b.writes.length,0);
 });
-test("the legacy verification transaction cannot provision over an orphan grant",async()=>{
+test("the legacy verification transaction checks pre-launch membership and orphan grants before a trial",async()=>{
   const source=readFileSync("functions/index.js","utf8");
   const implementation=source.slice(source.indexOf("async function storeVerification("),
     source.indexOf("exports.claimVerifiedPhone ="));
-  for(const scenario of ["new","profile","orphan","readFailed"]){
+  for(const scenario of ["new","profile","orphan","readFailed","legacy","missing","empty","unsealed","incomplete","wrongType","policyError"]){
     const writes=[];
     const tx={
       get:async ref=>{
+        if(ref==="_trialPolicy/launch"){
+          if(scenario==="policyError" || scenario==="profile")throw Error("offline");
+          const policy={state:"sealed-v1",authCount:1,prelaunch:{legacy:true}};
+          if(scenario==="legacy") policy.prelaunch={sample:true};
+          if(scenario==="empty"){policy.prelaunch={};policy.authCount=0;}
+          if(scenario==="unsealed")policy.state="draft";
+          if(scenario==="incomplete")policy.authCount=2;
+          if(scenario==="wrongType")policy.prelaunch=["sample"];
+          return {exists:scenario!=="missing",data:()=>scenario==="missing"?undefined:policy};
+        }
         if(ref==="_accessGrants/sample" && scenario==="readFailed") throw Error("offline");
         return {exists:ref==="users/sample"?scenario==="profile":scenario==="orphan"};
       },
@@ -57,8 +67,8 @@ test("the legacy verification transaction cannot provision over an orphan grant"
     });
     const fields={emailVerified:true};
     const run=()=>store({uid:"sample",email:"sample@example.test"},fields);
-    if(scenario==="orphan" || scenario==="readFailed"){
-      await assert.rejects(run,scenario==="orphan"?/failed-precondition/:/offline/);
+    if(!["new","profile"].includes(scenario)){
+      await assert.rejects(run,["readFailed","policyError"].includes(scenario)?/offline/:/failed-precondition/);
       assert.equal(writes.length,0);
     }else if(scenario==="profile"){
       await run();
@@ -68,7 +78,32 @@ test("the legacy verification transaction cannot provision over an orphan grant"
       assert.deepEqual(writes.map(row=>row.slice(0,2)),[["create","users/sample"],["create","_customerAccess/sample"]]);
       assert.equal(writes[0][2].trialStartedAt,writes[1][2].start);
       assert.equal(writes[1][2].kind,"trial");
+      assert.equal(writes[0][2].currencySetupVersion,1);
     }
+  }
+});
+test("profile creation and denied signup never follow a replacement session, even with the same UID",async()=>{
+  for(const change of ["none","beforeCommit","afterDenial"]){
+    const {w,user,init}=client();
+    let exits=0, writes=0;
+    user.reload=user.getIdToken=async()=>{};
+    w.firebase.app=()=>({functions:()=>({httpsCallable:()=>async()=>({data:{emailVerified:true}})})});
+    w.auth.createUserWithEmailAndPassword=async()=>({user});
+    w.auth.signOut=async()=>{exits++;};
+    w.db.runTransaction=async fn=>{
+      await fn({get:async()=>{
+        if(change==="beforeCommit")w.auth.currentUser={...user};
+        return {exists:false};
+      },set:()=>writes++});
+      if(change==="afterDenial")w.auth.currentUser={...user};
+      throw Object.assign(Error("Unavailable"),{code:"permission-denied"});
+    };
+    await assert.rejects(w.fsSignUp(user.email,"fixture",null,user.email));
+    assert.equal(w.__ksSignupInProgress,false);
+    assert.equal(exits,change==="none"?1:0);
+    if(change==="beforeCommit")assert.equal(writes,0);
+    w.auth.currentUser={...user};
+    await assert.rejects(init(user),/changed/);
   }
 });
 test("customer write readiness requires the exact independent record and a current deadline",()=>{
@@ -209,11 +244,49 @@ test("no partial comparison on denied, redirected, malformed, duplicate, changin
   }
 });
 test("the CLI refuses implicit live reads and ignores private input",()=>{
-  for(const args of [[],["--unexpected"],["--read-only=kharchasaathi-main"]]){
+  for(const args of [[],["--unexpected"],["--read-only=kharchasaathi-main"],
+      ["--read-only=kharchasaathi-main","--check-launch-policy"]]){
     const result=spawnSync(process.execPath,["scripts/reconcile-account-counts.mjs",...args],
       {env:{CI:"true"},input:"private message",encoding:"utf8"});
     assert.equal(result.status,2);
     assert.equal(result.stdout,"");
     assert.doesNotMatch(result.stderr,/private message|credentials|node_modules/);
+  }
+});
+
+test("optional launch check requires the exact private Auth set in both passes, not just 12 keys",async()=>{
+  const ids=Array.from({length:12},(_,i)=>"synthetic-"+i);
+  const data=snapshots(ids,ids.slice(0,4));
+  for(const mode of ["ok","wrongMember","changed","version","count","notSealed","malformed","denied","extra"]){
+    let checks=0;
+    const result=reconcileCounts(async (url,opts)=>{
+      if(last(url)!=="launch")return Response.json(data[last(url)]);
+      assert.equal(url.origin+url.pathname,"https://firestore.googleapis.com/v1/"+resource+"_trialPolicy/launch");
+      assert.equal(opts.method,"GET");
+      assert.equal(opts.redirect,"error");
+      checks++;
+      if(mode==="denied")return new Response("private",{status:403});
+      const keys=Object.fromEntries(ids.map(id=>[id,{booleanValue:true}]));
+      if(mode==="wrongMember" || (mode==="changed" && checks===2)){
+        delete keys[ids.at(-1)];keys.other={booleanValue:true};
+      }
+      if(mode==="malformed")keys[ids[3]]={booleanValue:false};
+      const fields={
+        state:{stringValue:mode==="notSealed"?"draft":"sealed-v1"},
+        authCount:{integerValue:mode==="count"?"11":"12"},
+        prelaunch:{mapValue:{fields:keys}}
+      };
+      if(mode==="extra")fields.unexpected={stringValue:"private"};
+      return Response.json({name:resource+"_trialPolicy/launch",fields,
+        createTime:"2026-01-01T00:00:00Z",
+        updateTime:mode==="version" && checks===2?"2026-01-03T00:00:00Z":"2026-01-02T00:00:00Z"});
+    },{checkLaunchPolicy:true});
+    if(mode==="ok"){
+      const counts=await result;
+      assert.equal(checks,2);
+      assert.equal(counts.prelaunchMatched,12);
+      assert.equal(counts.authOnly,8);
+      assert.doesNotMatch(JSON.stringify(counts),/synthetic|private|2026/);
+    }else await assert.rejects(result,{message:"Account comparison incomplete."});
   }
 });

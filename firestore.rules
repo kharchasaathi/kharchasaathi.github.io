@@ -9,13 +9,29 @@ service cloud.firestore {
       return request.auth.token.get("email_verified", false) == true
           || request.auth.token.get("phoneVerified", false) == true;
     }
+    // A new session or absent profile is not proof of a new Auth account.
+    // This private, operator-reviewed snapshot must precede trial issuance.
+    function eligibleForFirstTrial(uid) {
+      let policy = get(/databases/$(database)/documents/_trialPolicy/launch).data;
+      return policy.keys().hasOnly(["state","authCount","prelaunch"])
+          && policy.state == "sealed-v1"
+          && policy.authCount is int && policy.authCount > 0
+          && policy.prelaunch is map && policy.prelaunch.size() == policy.authCount
+          && policy.prelaunch.values().hasOnly([true])
+          && !(uid in policy.prelaunch);
+    }
+    match /_trialPolicy/{entry} {
+      allow read, write: if false;
+    }
     function initialProfile(uid) {
       let d = request.resource.data;
       // Server timestamp transforms resolve to request.time. The optional trial
       // anchor can only be set once, on create. Omitting it grants no plan.
       return verified()
         && d.keys().hasAll(["email", "createdAt", "businessSetupRequired"])
-        && d.keys().hasOnly(["email", "createdAt", "businessSetupRequired", "trialStartedAt"])
+        && d.keys().hasOnly(["email", "createdAt", "businessSetupRequired", "trialStartedAt", "currencySetupVersion"])
+        && (!("currencySetupVersion" in d) || ("trialStartedAt" in d
+            && d.currencySetupVersion is int && d.currencySetupVersion == 1))
         && d.email is string && d.email == request.auth.token.email
         && d.businessSetupRequired == true
         && d.createdAt == request.time
@@ -23,6 +39,7 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/_customerAccess/$(uid))
         && !exists(/databases/$(database)/documents/_accessGrants/$(uid))
         && (!("trialStartedAt" in d) || (d.trialStartedAt == request.time
+            && eligibleForFirstTrial(uid)
             && getAfter(/databases/$(database)/documents/_customerAccess/$(uid)).data.start == request.time));
     }
     function finishSetup() {

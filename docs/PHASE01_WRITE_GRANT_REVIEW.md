@@ -2,24 +2,41 @@
 
 This is an isolated review above #124. Production remains on hold. The candidate changes the trust boundary. No identity, secret, binding, custom claim, account or permission has been provisioned.
 
-## No. 10 · 24 December 2026 · Private reconciliation in progress
+## No. 10 · 24 December 2026 · Manual comparison complete, rollout on hold
 
 The [owner approved the design](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/128#issuecomment-7879348194) and reconfirmed that all existing accounts are test accounts. There is no reported customer plan to import. Keep legacy records unchanged and unprivileged by default. No deletion, migration, issuer provisioning or rollout is authorized.
 
 The owner showed four visible rows under `users` and a selected profile with numeric trial fields. The displayed collection list did not show `_customerAccess` or `_accessGrants`. This captures one view. [Firestore can display a missing parent](https://firebase.google.com/docs/firestore/using-console#non-existent_parent_documents), so a row alone cannot prove an existing profile. The legacy `business_data` path remains outside the client allowlist. Keep it intact for separate review.
 
-1. Compare each actual Auth UID privately with the root document of the same UID in both directions. Report only totals for Auth identities, actual profiles, matches, Auth-only identities, profiles without Auth and unresolved rows. Equal counts alone do not establish matches. No screenshots with identifiers or record contents are needed.
+1. The owner checked all four displayed Firestore IDs in Authentication. Each returned one matching user. All four were distinct. Of 12 test accounts, eight have no corresponding row in that view. No more identity screenshots are needed. A private release inventory must still verify the complete set of actual root documents and any missing parents, including changes since this observation.
 2. Check the access and grant collections for orphan records. Review any exceptions privately. Never convert an old plan, exemption flag or test status into live privileges. Preserve trial dates and do not reset users.
 3. Ordinary login now reads the profile without initializing it. A missing or unavailable profile keeps sync disabled. Explicit verified signup retains the 14-day trial. Restricted enrollment gets no trial. Rules reject attaching existing access or grant records to a new profile and require a profile on grant issuance and renewal. The legacy verification transaction also checks for a grant before creation. Account for the additional dependent reads in Spark usage estimates.
-4. The browser check cannot establish when an Auth identity was created. A verified identity with neither profile nor proof can still submit an otherwise valid first-creation pair directly. Resolve any such identities before rollout. Do not infer completion from the sign-in test. Review the live Rules revision and issuer permissions separately.
+4. A login time is not an Auth creation date. A pre-launch identity with no root or proof must not be able to claim a new trial by submitting a matching pair directly. The proposed check below addresses this for the reviewed set. Browser checks alone cannot establish account age.
 
 The tests use synthetic profiles, stale sessions and isolated grants. Preserve the original #128 trial and grant tests. Recheck the combined UI, Rules and onboarding on the final revision before any release.
 
 ### Comparing the current test accounts privately
 
-The owner captured 12 identities in Firebase Authentication and four visible rows under Firestore `users`. Four full matches would mean eight Auth-only accounts if the list is complete and all four documents exist. Truncated names cannot establish this. No active plan, account age or privilege follows from matching keys.
+The [earlier comparison revision](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/059e0478bb30609b36c8b347165c4e25e35bb314) passed [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51502134840), [Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51502134811) and [Gitleaks](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51502128947). Those tests used synthetic data. Matching identifiers convey no plan, age or privileges.
 
-For this small set, open each of the four Firestore rows locally and confirm the document exists. Use the full document ID in the Authentication Users search and compare the entire User UID exactly, including case. Check the list is complete and filters are clear. Report just the number of exact matches and any missing parents. Record any unresolved rows separately. Without a complete comparison, leave No. 10 open. Do not paste identifiers into chat, issues or external tools.
+### Proposed exclusion of pre-launch identities from first trials
+
+This draft adds one dependency. It is separate from the prior design approval. There is no new live configuration, roster generation command or automatic database write. Do not publish, create or deploy the list in this review.
+
+* At an approved cutover, pause new signups and profile issuance, including legacy paths. Keep existing records and trial dates. Obtain the private full set of all pre-launch Auth UIDs from the correct project, including identities without profiles. Recheck existing proof and grant provenance independently. Never use an email, login timestamp, screenshot or fixed count for this decision.
+* The proposed private document `_trialPolicy/launch` has exactly three fields. `state` is `sealed-v1`, `authCount` is the positive integer count of all pre-launch identities and `prelaunch` is a map from each exact UID to boolean true. Only an approved trusted operator may provision it under protected Rules and restricted IAM. Keep it out of client data, code, exports, logs and chat. Client access is denied, including the lease writer. Preserve an approved recovery copy privately. Do not add new customers to this frozen set after opening signup.
+* A missing or malformed policy stops new trial issuance. Eligible verified customers retain the atomic server-time pair and 14 days. Existing access checks and restricted enrollment without a trial continue independently. The legacy Admin SDK transaction checks the policy too. Budget one additional dependent document lookup per first trial attempt, including denied attempts. No change to business write lookups. Review actual usage before enabling.
+* Before opening registration, verify exact membership privately while signup remains paused. A structurally valid but incomplete or wrong set can omit a pre-launch identity. An unexpected member can deny a genuine signup. Use the read-only command below only after approval and provisioning. It adds two private policy reads, checks the same version twice and requires equality with both frozen Auth snapshots. Mismatch, changed version or denied access suppresses all output counts. `prelaunchMatched` records only coverage. The existing exit status still flags Auth-only or unmatched rows for review. This mode is strictly for the frozen cutover window.
+* If the comparison fails, keep new signup closed, preserve existing access and reconcile before proceeding. Do not relax Rules, delete accounts or restore a writable entitlement field. An approved release also needs a recovery test and protection against changes between comparison and activation.
+* Eligible new profiles set the immutable integer `currencySetupVersion` to 1 for the #138 setup UI. A legacy client may omit this marker. Restricted profiles cannot opt in and existing accounts cannot change it. This covers the root field only. Test currency load, profile writes, print and ledger behavior with current main separately.
+
+```sh
+node scripts/reconcile-account-counts.mjs --read-only=kharchasaathi-main --check-launch-policy
+```
+
+The [Rules access guide](https://firebase.google.com/docs/firestore/security/rules-conditions) describes dependent lookups and the separate Admin SDK trust boundary. The [map reference](https://firebase.google.com/docs/reference/rules/rules.Map) documents key membership.
+
+### Optional read-only inventory without the proposed policy
 
 An optional alternative for an authorized operator is [reconcile-account-counts.mjs](../scripts/reconcile-account-counts.mjs). It is separate from the offline profile classifier. Use only in a trusted private environment with existing, approved read access, the existing Functions dependencies and Application Default Credentials. Review allowed reads and Spark usage before running. No new roles, keys, CLI tokens, deployments or account changes are part of this review. Never run against a different project.
 
@@ -33,7 +50,7 @@ node scripts/reconcile-account-counts.mjs --read-only=kharchasaathi-main
 - `authOnly` and `profileOnly` are independent counts. Orphan proofs and grants lack a corresponding Auth identity or profile. `missingParents` counts paths without a document across all three collections. Such paths can overlap other counts. Review exceptions privately.
 - Exit 2 means the comparison was not completed. Exit 1 means the comparison returned discrepancies or empty Auth. Exit 0 only indicates no structural discrepancies were detected. No exit status validates legacy rights, authorizes a rollout or changes the database.
 
-The owner comparison is still pending. This change was tested with mock data only. The prior [sign-in revision](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/dd4c6d206ff7c11d57734901b4e27f94c116a33a) passed [business validation](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51500188460), [16 emulator cases](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51500188321) and [history scanning](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51500182120). When refreshing #131, include the new script with its tests.
+The owner has finished the manual check. Neither operator mode has run on live data in this review. The integration fixture must carry the reconciliation script, updated session tests, new currency marker assertion and the revised signup failure handling when combining the OTP branch.
 
 ## No. 10 · 20 December 2026 · Original proposal
 
