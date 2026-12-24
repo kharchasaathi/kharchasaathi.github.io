@@ -1,0 +1,49 @@
+name: Isolated release candidate integration
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/phase-integration.yml'
+      - 'scripts/verify-candidate-stack.py'
+      - 'scripts/check-combined-auth.mjs'
+      - 'scripts/check-candidate-forms.py'
+permissions:
+  contents: read
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Assemble immutable snapshots in a disposable directory
+        run: python3 scripts/verify-candidate-stack.py "$RUNNER_TEMP/review"
+      - name: Validate shared signup, customer and admin policies
+        run: |
+          cd "$RUNNER_TEMP/review"
+          node scripts/validate-admin-auth.mjs
+          node scripts/validate-otp-signup.mjs
+          node scripts/validate-business-modules.mjs
+          node --test tests/{account-export,financial-integrity,pwa,tax-preview,session-safety,auth-pages,customer-proof}.test.mjs \
+            cloudflare/admin-auth/test/*.js cloudflare/private-files/test/*.mjs \
+            workers/email-otp/test/*.mjs functions/test/*.js "$GITHUB_WORKSPACE/scripts/check-combined-auth.mjs"
+      - name: Run combined rules in the emulator
+        run: |
+          cd "$RUNNER_TEMP/review"
+          npm install -g firebase-tools@16.0.1 --no-audit --no-fund
+          npm install --ignore-scripts --no-audit --no-fund
+          firebase emulators:exec --project demo-kharchasaathi-rules --only firestore "node tests/firestore.rules.test.mjs"
+      - name: Exercise isolated Chrome on the launcher, data, auth and tax pages
+        run: |
+          cd "$RUNNER_TEMP/review"
+          python3 -m venv "$RUNNER_TEMP/ks-browser"
+          "$RUNNER_TEMP/ks-browser/bin/python" -m pip install playwright==1.55.0
+          export CHROME_BIN="$(command -v google-chrome)"
+          "$RUNNER_TEMP/ks-browser/bin/python" scripts/check-launcher.py
+          "$RUNNER_TEMP/ks-browser/bin/python" scripts/check-account-page.py
+          "$RUNNER_TEMP/ks-browser/bin/python" "$GITHUB_WORKSPACE/scripts/check-candidate-forms.py"
