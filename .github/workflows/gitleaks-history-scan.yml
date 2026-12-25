@@ -1,0 +1,57 @@
+name: Git History Secret Scan
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gitleaks-history-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  full-history-scan:
+    name: Gitleaks — all commits, branches and tags
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout complete repository history
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Fetch every remote branch
+        shell: bash
+        run: |
+          git fetch --force --prune origin '+refs/heads/*:refs/remotes/origin/*'
+          git fetch --force --tags origin
+
+      - name: Scan every reachable commit on every fetched ref
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f"
+          report="$RUNNER_TEMP/gitleaks-report.json"
+          reviewed=".github/security/reviewed-history.txt"
+          touch "$report" "$RUNNER_TEMP/empty-ignore"
+          run_scan() {
+            docker run --rm \
+              -v "${GITHUB_WORKSPACE}:/repo:ro" \
+              -v "$report:/report.json" \
+              -v "$1:/policy/.gitleaksignore:ro" \
+              "$image" git --redact --ignore-gitleaks-allow \
+              --gitleaks-ignore-path /policy/.gitleaksignore \
+              --report-format json --report-path /report.json --log-opts="--all" /repo
+          }
+          scan_status=0
+          run_scan "$RUNNER_TEMP/empty-ignore" || scan_status=$?
+          python3 scripts/check-history-findings.py "$report" "$scan_status" "$reviewed"
+          run_scan "$GITHUB_WORKSPACE/$reviewed"

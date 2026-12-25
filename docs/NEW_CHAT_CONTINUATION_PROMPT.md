@@ -1,5 +1,27 @@
 # KHARCHASAATHI — NEW CHAT CONTINUATION PROMPT
 
+## Current work · 24 December 2026
+
+Start from the [current integration review](https://github.com/kharchasaathi/kharchasaathi.github.io/pulls?q=head%3Asecurity%2Fphase01-current-main) for the joint Phase 01 tree. Read [the register](PHASE01_EXECUTION_CHECKLIST.md) before the historical handoff. Keep #124, #127 and #128 open as source references. Do not apply them over this candidate. Recheck the candidate against current main and verify all Actions conclusions. No. 10 still needs a private, authorized comparison. The KV name is confirmed. No. 31 cannot use the proposed path on the current direct Pages DNS. No approval to enable a fallback, change DNS or deploy.
+
+## Active handoff · 24 December 2026 · launch-first v4.2
+
+Start with **PHASE 01 — SECURITY & BACKEND FOUNDATION — CONTINUATION**. The owner wants GitHub work across the roadmap batched safely before manual requests. Keep Phase 00 closed. Protect the production environment and follow the [current tracker](KHARCHASAATHI_MASTER_PHASE_TRACKER.md) and [numbered evidence](PHASE01_EXECUTION_CHECKLIST.md).
+
+1. Refresh main, branch protection, open and merged PRs, actual head checks, conflicts, release workflows and deployment history. Verify #103, #123–131 and newer work. Main at this review was `6c4c5b422ffa3cac1d7d71d4192871e8b763b3d6` including #138. #128 and #130 depend on #124. The #131 fixture composes code snapshots for testing only. Check which main and PR revisions it actually used.
+2. Read the current register before the older handoff. Preserve reviewed #95, #96, #97, #103 and #123 material. Do not merge a docs branch as a shortcut. Even a main docs push triggers hosting. Changes to Rules, firebase.json or the rules test file can trigger production Rules deployment.
+3. The [20 December design decision](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/128#issuecomment-7879348194) stands. On 24 December the owner confirmed 4/4 visible Firestore IDs match unique accounts among 12 Auth test accounts. Do not request more UIDs. Eight identities lack a row in that view. Review [remaining private checks and the proposed new-trial guard](PHASE01_WRITE_GRANT_REVIEW.md) before any release. No live configuration, account operations or resets approved. No. 30 already has the owner-supplied KV ID in the draft. Check Workers & Pages in the same account for kharchasaathi-admin-auth before considering any changes.
+4. No. 29 read-only review is complete. The source matches kharchasaathi-web. Keep App Check in monitoring. Keep Nos. 30–32 as the console and release queue. Ask for one current redacted screen at a time only if existing evidence is insufficient. Do not ask for keys, tokens, passwords, verification codes or personal identifiers. Separate console observations, operating approvals, deployment and controlled live tests.
+5. Retain 14-day customer trials. Keep customer accounts and UIDs, Firebase Spark, separate Daily Ledger and Customer Khata modules, and existing GST snapshots. Email verification comes first. WhatsApp needs separate readiness. SMS stays off. No JioMart changes, no #111, no paid infrastructure or data reset.
+6. Give the owner a Telugu update and the same 32 numbered items with counts, links, remaining work and next exact action. Keep UI strings in English. GitHub tests cannot substitute for real delivery, device checks or deployment evidence.
+
+This section supersedes the historical operating instructions below.
+
+---
+
+## Historical record retained below
+
+
 Continue the existing KharchaSaathi repository and product. Never rebuild from scratch.
 
 ## Read first
@@ -197,3 +219,12 @@ Auth audit complete; Rules/UID isolation audit complete; trusted privileged fiel
 Preserve Firebase Spark; no Blaze upgrade. No production destructive action, paid resource, migration or test-user deletion. Do not merge #103 or start OTP delivery in Phase 01. No staging/B2/AWS/advanced backup/DR/multi-cloud work now. Preserve current app, Auth, Firestore, UIDs, business modules and data. Work independently in GitHub for non-destructive audit/code/tests/docs; ask only for genuine owner approvals or required console actions.
 
 **First action: start Phase 01 live audit; inspect PR #95/#96 and current production security source. Phase 00 is closed.**
+
+
+## Latest Phase 01 continuation — 2026-12-17 Admin policy and Spark Worker
+
+Owner-approved Admin rule: Admin access and lifetime-free entitlement remain active only while the email is on the owner-managed allowlist. Removing an email revokes Admin access; adding it again restores access. Ordinary customer trial/subscription rules remain unchanged (existing 14-day trial).
+
+Implementation branch: `feat/phase01-spark-admin-lifetime-access`. It contains Worker source, Admin UI Worker wiring, dashboard live allowlist check, DEV_MODE removal, Worker tests, CI wiring and updated documentation. Worker/KV/DNS are not deployed. Do not merge/deploy frontend until the Worker route and private owner allowlist are configured and tested in Cloudflare.
+
+Important: Cloudflare KV is eventually consistent, so revocation may take a short propagation period. Other Admin-only backend operations still using Firebase custom claims are not migrated; Phase 01 remains incomplete. Firebase Spark remains selected; do not upgrade to Blaze. No production Rules/Auth/App Check/data/secret/billing changes have been made.

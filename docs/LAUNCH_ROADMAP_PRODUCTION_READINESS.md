@@ -1,4 +1,17 @@
 # KHARCHASAATHI — MASTER DEVELOPMENT WORKFLOW
+
+## Launch-first scope · v4.2 · 19 December 2026
+
+Use the [master tracker](KHARCHASAATHI_MASTER_PHASE_TRACKER.md) for current numbering and evidence. Phase 00 is closed. Security and financial integrity gate release. The owner permits isolated GitHub development across phases in parallel. Do not release or integrate unapproved production changes to advance a phase. Use the preferred high-reasoning development model if available. Verify every change independently of the generating model.
+
+Group compatible changes, reproduce failures with isolated fixtures, fix causes, rerun prior suites, review the entire diff and record exact source, CI and rollback evidence. Defer dedicated cloud staging unless safe isolation requires it. Keep basic owner export and recovery before any real customer data. Advanced backup, B2, S3, enterprise disaster recovery and quota infrastructure are deferred. Do not block launch on them.
+
+Require UID isolation, current admin authorization, verified expiry enforcement, safe signup, one verified OTP method, accurate financial reconciliation, recovery and deletion, the actual support and privacy flows, real mobile QA, approved billing, Android packaging and observed Play availability. The 5–10 person internal beta is a product test, with Play requirements to be checked independently at submission. Pricing and a future seven-day trial remain targets only.
+
+---
+
+## Historical record retained below
+
 Last updated: 2026-12-05
 Repository: https://github.com/kharchasaathi/kharchasaathi.github.io
 Website: https://kharchasaathi.in

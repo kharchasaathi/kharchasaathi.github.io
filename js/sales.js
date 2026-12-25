@@ -422,11 +422,11 @@ function renderSales(){
     const statusHTML=
       s.status==="Credit"
         ? `<span class="status-credit">
-             Credit (${mode})
+             Credit (${escSales(mode)})
            </span>
            <button class="small-btn"
            style="background:#16a34a;color:white;padding:3px 8px;font-size:11px"
-           onclick="collectCreditSale('${s.id}')">
+           data-sale-action="collect-credit" data-sale-id="${escSales(s.id)}">
            Collect
            </button>`
         : `<span class="status-paid">
@@ -445,7 +445,7 @@ function renderSales(){
         <td>${window.KSMoney.format(Number(s.gstAmount||0))}</td>
         <td>${window.KSMoney.format(Number(s.profit)||0)}</td>
         <td>${statusHTML}</td>
-        <td><button type="button" class="invoice-row-btn" onclick="openSaleInvoice('${escSales(s.id)}')">🧾 Print Bill</button></td>
+        <td><button type="button" class="invoice-row-btn" data-sale-action="print-invoice" data-sale-id="${escSales(s.id)}">🧾 Print Bill</button></td>
       </tr>`;
   }).join("");
 
@@ -462,6 +462,16 @@ function renderSales(){
 
 }
 window.renderSales=renderSales;
+
+/* Row actions use delegated events and data attributes, never inline JS. */
+document.addEventListener("click",e=>{
+  const button=e.target.closest?.("[data-sale-action]");
+  if(!button)return;
+  const id=button.dataset.saleId;
+  if(!id)return;
+  if(button.dataset.saleAction==="collect-credit")window.collectCreditSale?.(id);
+  else if(button.dataset.saleAction==="print-invoice")window.openSaleInvoice?.(id);
+});
 
 
 

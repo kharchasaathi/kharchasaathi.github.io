@@ -1,29 +1,132 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // User root profile remains owned by the signed-in UID.
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    function own(uid) {
+      return request.auth != null && request.auth.uid == uid
+          && request.auth.token.get("ksLeaseWriter", false) != true;
     }
-
-    // Object metadata is written only by trusted Cloud Functions (Admin SDK).
-    // The owner may read their own metadata but cannot forge provider, bucket,
-    // object key, status, backup replica or file-size fields from the browser.
+    function verified() {
+      return request.auth.token.get("email_verified", false) == true
+          || request.auth.token.get("phoneVerified", false) == true;
+    }
+    // A new session or absent profile is not proof of a new Auth account.
+    // This private, operator-reviewed snapshot must precede trial issuance.
+    function eligibleForFirstTrial(uid) {
+      let policy = get(/databases/$(database)/documents/_trialPolicy/launch).data;
+      return policy.keys().hasOnly(["state","authCount","prelaunch"])
+          && policy.state == "sealed-v1"
+          && policy.authCount is int && policy.authCount > 0
+          && policy.prelaunch is map && policy.prelaunch.size() == policy.authCount
+          && policy.prelaunch.values().hasOnly([true])
+          && !(uid in policy.prelaunch);
+    }
+    match /_trialPolicy/{entry} {
+      allow read, write: if false;
+    }
+    function initialProfile(uid) {
+      let d = request.resource.data;
+      // Server timestamp transforms resolve to request.time. The optional trial
+      // anchor can only be set once, on create. Omitting it grants no plan.
+      return verified()
+        && d.keys().hasAll(["email", "createdAt", "businessSetupRequired"])
+        && d.keys().hasOnly(["email", "createdAt", "businessSetupRequired", "trialStartedAt", "currencySetupVersion"])
+        && (!("currencySetupVersion" in d) || ("trialStartedAt" in d
+            && d.currencySetupVersion is int && d.currencySetupVersion == 1))
+        && d.email is string && d.email == request.auth.token.email
+        && d.businessSetupRequired == true
+        && d.createdAt == request.time
+        // Don't reconnect orphaned access on either enrollment path.
+        && !exists(/databases/$(database)/documents/_customerAccess/$(uid))
+        && !exists(/databases/$(database)/documents/_accessGrants/$(uid))
+        && (!("trialStartedAt" in d) || (d.trialStartedAt == request.time
+            && eligibleForFirstTrial(uid)
+            && getAfter(/databases/$(database)/documents/_customerAccess/$(uid)).data.start == request.time));
+    }
+    function finishSetup() {
+      let d = request.resource.data;
+      return verified()
+        && d.diff(resource.data).affectedKeys().hasOnly(["businessSetupRequired","businessSetupCompletedAt"])
+        && d.businessSetupRequired == false && d.businessSetupCompletedAt == request.time;
+    }
+    // Legacy profile fields were owner-writable. Only independently reviewed
+    // deadlines or an atomic first signup can authorize customer writes.
+    function currentCustomer(d, proof) {
+      let plan = d.get("plan", null);
+      let start = d.get("trialStartedAt", null);
+      let paid = d.get("subscriptionActive", false);
+      let end = proof.get("end", null);
+      return d.get("accountType", "") != "admin" && d.get("subscriptionExempt", false) == false && (
+        (proof.kind == "trial" && plan == null && paid == false
+          && start is timestamp && start == proof.start && start <= request.time
+          && request.time < start + duration.value(14, "d"))
+        || (end is int && end <= 9007199254740991 && request.time.toMillis() < end && (
+          (proof.kind == "legacyTrial" && plan == "free_trial" && paid == false
+            && d.trialEndsAt is int && end == d.trialEndsAt)
+          || (proof.kind == "paid" && plan != "free_trial" && paid == true
+            && d.subscriptionEndsAt is int && end == d.subscriptionEndsAt)
+        ))
+      );
+    }
+    match /_customerAccess/{uid} {
+      allow get: if own(uid) && verified();
+      // Never attach a new trial to an existing profile, even on a retry.
+      allow create: if own(uid) && verified()
+          && request.resource.data.keys().hasOnly(["kind","start"])
+          && request.resource.data.kind == "trial"
+          && request.resource.data.start == request.time
+          && !exists(/databases/$(database)/documents/users/$(uid))
+          && getAfter(/databases/$(database)/documents/users/$(uid)).data.trialStartedAt == request.time;
+      allow update, delete, list: if false;
+    }
+    function currentGrant(uid) {
+      let grant = get(/databases/$(database)/documents/_accessGrants/$(uid)).data;
+      return request.auth.token.email_verified == true
+          && grant.email == request.auth.token.email
+          && grant.authTime == request.auth.token.auth_time
+          && grant.checkedAt <= request.time
+          && request.time < grant.checkedAt + duration.value(75,"s");
+    }
+    function writable(uid) {
+      let profile = /databases/$(database)/documents/users/$(uid);
+      let access = /databases/$(database)/documents/_customerAccess/$(uid);
+      return exists(profile) && (
+        (exists(access) && currentCustomer(get(profile).data, get(access).data))
+        || currentGrant(uid)
+      );
+    }
+    // This service identity may write only a short business-write grant.
+    // No grant permits privileged API access or access to another user's records.
+    match /_accessGrants/{uid} {
+      allow create, update: if request.auth != null
+          && request.auth.token.get("ksLeaseWriter", false) == true
+          && request.auth.uid != uid
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && request.resource.data.keys().hasOnly(["email","authTime","checkedAt"])
+          && request.resource.data.email is string
+          && request.resource.data.authTime is int
+          && request.resource.data.checkedAt == request.time;
+      allow read, delete: if false;
+    }
+    match /users/{userId} {
+      allow get: if own(userId);
+      allow create: if own(userId) && initialProfile(userId);
+      allow update: if own(userId) && finishSetup();
+      allow list, delete: if false;
+    }
     match /users/{userId}/storageObjects/{objectId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if own(userId);
       allow write: if false;
     }
-
-    // Preserve existing user-owned application collections while excluding
-    // the server-managed storage metadata collection above.
+    // Keep the browser's existing data, ledger, receipt and reset transactions.
+    // New trusted collections never inherit the owner's write permissions.
     match /users/{userId}/{collection}/{document=**} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == userId
-                         && collection != "storageObjects";
+      allow write: if own(userId) && verified()
+          && collection in ["data","settings","ledger","ledgerPostings","resetArchives"]
+          && writable(userId);
+      // Keep export access when a plan expires.
+      allow read: if own(userId) && verified()
+          && collection in ["data","settings","ledger","ledgerPostings","resetArchives"];
     }
-
-    // Default-deny every collection outside the authenticated user's namespace.
     match /{document=**} {
       allow read, write: if false;
     }

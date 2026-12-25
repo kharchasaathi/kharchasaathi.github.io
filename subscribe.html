@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Account and data | KharchaSaathi</title>
+  <style>
+    *{box-sizing:border-box}body{background:#f3f6fb;color:#112646;font:1rem/1.55 system-ui;margin:0}
+    main{margin:auto;max-width:42rem;padding:1.25rem}nav{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+    h1{font-size:clamp(1.65rem,6vw,2.3rem);line-height:1.25;letter-spacing:-.03em}
+    h2{font-size:1.2rem;margin-top:0}section{background:white;border:1px solid #d3deed;border-radius:1rem;padding:1.2rem;margin:1rem 0}
+    a{color:#0653ac;overflow-wrap:anywhere}button,input{font:inherit;max-width:100%;min-height:44px}
+    button{cursor:pointer;font-weight:600;color:white;background:#0957ad;border:0;border-radius:.65rem;padding:.6rem 1rem}
+    button:disabled{background:#526779;cursor:default}label{display:block;margin-top:1rem;font-weight:600}input{padding:.4rem 0}
+    small{display:block;margin-top:.5rem}output{display:block;color:#063c72;font-weight:600;overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+<main>
+  <nav><a href="/">KharchaSaathi</a><button id="exit" disabled>Sign out</button></nav>
+  <h1>Account and data</h1>
+  <section>
+    <h2>Account access</h2>
+    <p id="plan" role="status">Waiting for a secure connection. If this continues, reconnect and reload.</p>
+    <p>Online purchases are unavailable here. For renewal or account help, contact <a href="mailto:kharchasaathiadmin@kharchasaathi.in">kharchasaathiadmin@kharchasaathi.in</a>. Keep your password and verification codes private.</p>
+    <a href="/tools/business-dashboard.html">Check dashboard access</a>
+  </section>
+  <section>
+    <h2>Save a private copy</h2>
+    <p>Finish syncing and pause edits on all devices. This reads saved business data, settings, ledger entries, postings and reset archives in pages. Edits during export may be missing. It excludes uploaded files, credentials and account permissions.</p>
+    <p>The JSON file contains sensitive customer records. Save it on a private, protected device. This copy is unencrypted.</p>
+    <button id="save" disabled>Download business records</button>
+    <small>Up to 5,000 documents and 16 MiB per copy. Larger exports stop without downloading a partial file.</small>
+    <label for="copy">Check a saved copy on this device</label>
+    <input id="copy" type="file" accept=".json,application/json" disabled>
+    <output id="result" role="status"></output>
+    <small>Checks the account ID, format and checksum, then previews document counts. The file stays on your device. No records are overwritten. Only use files you saved yourself.</small>
+  </section>
+  <a href="/login.html">Sign in</a>
+</main>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
+<script src="/js/firebase.js"></script>
+<script type="module" src="/js/account-page.mjs"></script>
+</body>
+</html>

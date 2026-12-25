@@ -9,7 +9,7 @@ home = 'https://shop.test/'
 dashboard = home + 'tools/business-dashboard.html'
 sdk = """
 (()=>{
-const user={uid:'sample',email:'owner@example.test',emailVerified:true,getIdTokenResult:async()=>({claims:{}})};
+const user={uid:'sample',email:'owner@example.test',emailVerified:true,getIdToken:async()=>'fixture',getIdTokenResult:async()=>({claims:{}})};
 const data={
   sample:{plan:'free_trial',trialEndsAt:Date.now()+86400000},
   businessProfile:{onboardingCompleted:true,businessName:'Corner Shop',
@@ -23,7 +23,9 @@ const data={
 };
 const fixture=new URLSearchParams(location.search).get("testShop");
 if(fixture==="new"){
-  Object.assign(data.sample,{businessSetupRequired:true,currencySetupVersion:1});
+  const millis=Date.now()-1000;
+  const start={toMillis:()=>millis,isEqual:other=>other===start};
+  data.sample={businessSetupRequired:true,currencySetupVersion:1,trialStartedAt:start};
   delete data.businessProfile;
   delete data.stock;
   delete data.sales;
@@ -32,14 +34,23 @@ if(fixture==="new"){
   data.stock.value[0].currency=fixture;
   data.sales.value[0].currency=fixture;
 }
+// Keep account and proof under separate paths, as in the real SDK.
+const access=new URLSearchParams(location.search).get("access");
+if(access==="expired")data.sample.trialEndsAt=Date.now()-1000;
+if(access!=="no-proof"){
+  data['_customerAccess/sample']=fixture==="new"
+    ? {kind:'trial',start:data.sample.trialStartedAt}
+    : {kind:'legacyTrial',end:data.sample.trialEndsAt};
+}
 const ref=(key='')=>({
   runTransaction:async fn=>fn({get:ref=>ref.get(),set:(ref,value)=>{data[ref.id]=value;if(ref.id==="businessProfile")window.savedProfile=value;}}),
-  id:key,collection:ref,doc:ref,orderBy(){return this},where(){return this},limit(){return this},
+  id:key,collection:ref,doc:id=>ref(key==='_customerAccess'?key+'/'+id:id),orderBy(){return this},where(){return this},limit(){return this},
   get:async()=>({exists:key in data,data:()=>data[key],empty:true,docs:[],forEach(){}}),
   set:async value=>{if(key==='preferences'){data.preferences={...data.preferences,...value};window.mockLanguage=value.language;}},
   update:async()=>{},onSnapshot(){return ()=>{}}
 });
 const session={currentUser:location.pathname.startsWith("/tools")?user:(location.pathname==="/verify-email.html"?{...user,emailVerified:false}:null),onAuthStateChanged(fn){setTimeout(()=>fn(this.currentUser),240);return ()=>{}}};
+ref.FieldValue={serverTimestamp:()=>({seconds:1700000000,nanoseconds:0})};
 window.firebase={apps:[{}],auth:()=>session,firestore:ref,app:()=>({functions:()=>({httpsCallable:()=>()=>{throw Error("No dispatch")}})})};
 })();
 """
@@ -47,6 +58,13 @@ def intercept(route):
     url = urlsplit(route.request.url)
     if url.netloc == 'www.gstatic.com' and url.path.endswith('firebase-app-compat.js'):
         return route.fulfill(body=sdk, content_type='text/javascript')
+    if url.netloc=='shop.test' and url.path=='/api/admin-auth/authorize':
+        assert route.request.method=='POST' and route.request.post_data is None
+        assert route.request.headers['x-ks-write-lease']=='1'
+        return route.fulfill(status=403,json={'error':'No admin access'})
+    if url.netloc=='shop.test' and url.path=='/subscribe.html':
+        # The separate account-page suite exercises the real export UI.
+        return route.fulfill(body='Read-only account',content_type='text/html')
     name = url.path.lstrip('/') or 'index.html'
     if url.netloc == 'shop.test' and '..' not in name and name.startswith(('icons/', 'css/', 'js/', 'fonts/', 'tools/', 'index.html', 'admin.html', 'signup.html', 'reset-password.html', 'verify-email.html','login.html','favicon')):
         return route.fulfill(path=name)
@@ -636,6 +654,11 @@ if __name__=='__main__':
         page.goto(dashboard+'?tool=reset')
         page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
         expect(page.locator('.section.active')).to_have_id('financialOverview')
+        for path in (dashboard,home+'tools/daily-ledger.html'):
+            for reason in ('expired','no-proof'):
+                page.goto(path+'?access='+reason)
+                expect(page).to_have_url(home+'subscribe.html')
+        print('Both protected pages redirect expired and unconfirmed plans to account/export.')
         check_guide(page)
         check_tax(page)
         check_currency(page)

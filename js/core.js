@@ -349,25 +349,7 @@ if(!window.updateEmailTag){
 
 }
 
-/* ===========================================================
-   AUTH BRIDGE
-=========================================================== */
-
-if(typeof window.auth!=="undefined"){
-
-  window.auth.onAuthStateChanged(user=>{
-
-    if(user){
-
-      window.dispatchEvent(
-        new Event("firebase-auth-ready")
-      );
-
-    }
-
-  });
-
-}
+// Only firebase.js emits readiness after account and snapshot checks.
 
 console.log(
 "⚙️ core.js v23 PRODUCTION CLOUD ENGINE READY ✔"

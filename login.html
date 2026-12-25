@@ -181,7 +181,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const cred = await auth.signInWithEmailAndPassword(
         emailEl.value.trim(),
-        pwEl.value.trim()
+        pwEl.value
       );
 
       const user = cred.user;
@@ -195,7 +195,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (err) {
 
       msgEl.style.color = "#d32f2f";
-      msgEl.textContent = err.message || "Login failed.";
+      msgEl.textContent = "Sign-in failed. Check your details and connection, or request a password reset.";
 
     }
 
