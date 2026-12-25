@@ -1,5 +1,15 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 25 December 2026 · Finance integration on [the security candidate](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/91003358a7beb3a7ed3b995d0d860d03fa22fd1f) · Draft, release held
+
+Phase 01 stays at 28/32. Console review confirmed the existing KV target. Do not create a second namespace. A deployed Worker, its bindings and an active route on the intended domain remain unverified. Keep the current hosting, DNS and App Check mode. An inventory outside an enrollment freeze is a point-in-time comparison. Nos. 10 and 30–32 remain open.
+
+Phase 02 builds on #125 and the currency-aware rounding already in #138. Keep Khata, the Collection mirror and the Daily Ledger distinct. The browser checks all linked debits before applying a payment. Sales and Stock validate the complete FIFO selection before deduction. A receipt can only be retried against matching terms. Preserve the posted split for daily reporting. Legacy INR receipts without a prior field retain their original split.
+
+* **Concurrency.** One transaction reads the receipt, one progress row per linked sale and the open ledger before writing them together. The progress row is `users/{uid}/ledgerPostings/credit-progress-{saleId}`, with source `credit-progress`. It is a balance checkpoint, never a receipt. Client reports count payments only. For N linked sales budget N extra document reads and N writes for a new posting, plus contention retries. A matching retry reads just the original receipt. Reassess the Spark budget before rollout.
+* **Boundaries.** A missing checkpoint accepts the recorded prior as the opening balance. No historic amounts are backfilled. Reconcile historical and pending records before cutover. The transaction protects ledger postings from competing clients using this revision. It does not make client-managed Khata, Collection and sales arrays one atomic write, stop a manually modified client or repair old duplicate collections. A conflict remains pending for review. Never collect a second time to clear a pending receipt.
+* **Test scope.** Run `node --test tests/financial-integrity.test.mjs`, the business and currency validators and `npm run test:rules` in the emulator. Include competing client sessions, another UID, duplicate payments, loss sales, historical receipts, closed days and 0/2/3-decimal shops. Live financial verification and Phase 02 sign-off remain open. No production or account changes.
+
 ## 25 December 2026 · [Draft #139](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/139) · HOLD
 
 The authorized Firebase console inventory and published Rules comparison have been performed. The nonblank Rules lines matched the published baseline. The launch roster, restricted issuer, owner identity confirmation and controlled release are still separate steps. The candidate now treats an invitation and UID-specific approval separately. See [private setup](../cloudflare/admin-auth/README.md#owner-managed-admin-list) and the [checklist](PHASE01_EXECUTION_CHECKLIST.md). The count stays at 28 of 32. No production changes.

@@ -56,11 +56,16 @@ function deductStockFIFO(type,product,qty){
     Number((b.batch||"B0").replace("B",""))
   );
 
+  if(!Number.isSafeInteger(qty)||qty<=0)return {error:"Enter a positive whole quantity."};
+  const numeric=n=>(typeof n==="number"||typeof n==="string"&&n.trim()!=="")&&Number.isFinite(Number(n))&&Number(n)>=0;
+  if(batches.some(b=>![b.qty,b.sold??0,b.cost].every(numeric)||
+     !Number.isSafeInteger(Number(b.qty))||!Number.isSafeInteger(Number(b.sold??0))||Number(b.sold??0)>Number(b.qty)))
+    return {error:"Check the purchase batch quantities and costs."};
   if(!batches.length)
     return {error:"Product not found in stock."};
 
   const totalRemain=batches.reduce(
-    (sum,p)=>sum+(Number(p.qty)-Number(p.sold)),0
+    (sum,p)=>sum+(Number(p.qty)-Number(p.sold??0)),0
   );
 
   if(totalRemain<qty)
@@ -71,12 +76,12 @@ let breakdown = [];
 
 for(let p of batches){
 
-  const available = Number(p.qty) - Number(p.sold);
+  const available = Number(p.qty) - Number(p.sold??0);
   if(available <= 0) continue;
 
   const deduct = Math.min(available, remainingQty);
 
-  p.sold += deduct;
+  p.sold = Number(p.sold??0) + deduct;
 
   totalCostUsed += deduct * Number(p.cost);
 
@@ -132,7 +137,7 @@ const isPaid =
   if(!window.gstEngine?.settingsReady())return alert(window.KSLanguage?.phrase("Tax settings unavailable. Reload before selling.")||"Tax settings unavailable. Reload before selling.");
   const owner=window.auth?.currentUser?.uid;
   const sameShop=()=>owner===window.auth?.currentUser?.uid && window.__cloudReady;
-  const remainingBatches=(window.stock||[]).filter(p=>p.type===type&&p.name===product&&Number(p.qty)>Number(p.sold))
+  const remainingBatches=(window.stock||[]).filter(p=>p.type===type&&p.name===product&&Number(p.qty)>Number(p.sold??0))
     .sort((a,b)=>Number((a.batch||"B0").slice(1))-Number((b.batch||"B0").slice(1)));
   const stockProduct=remainingBatches[0];
   let tax;
@@ -279,6 +284,8 @@ async function collectCreditSale(id){
     return;
   }
 
+  const owner=window.auth.currentUser;
+  const active=()=>window.auth?.currentUser===owner && window.__cloudReady;
   const payMode=prompt("Payment Mode? (Cash / UPI)","Cash");
   if(!payMode)return;
   const normalizedMode=String(payMode).trim().toLowerCase();
@@ -316,8 +323,10 @@ async function collectCreditSale(id){
       mode,
       paymentId
     );
+    if(!active())return;
     if(!logged)throw new Error("Collection entry was not accepted.");
   }catch(err){
+    if(!active())return;
     // The Khata payment is already saved; do not pretend the collection mirror succeeded.
     console.error("Credit payment collection mirror failed",err);
     alert("Khata Payment నమోదు అయింది, కానీ Daily Collection mirror విఫలమైంది. ఈ Paymentను మళ్లీ collect చేయవద్దు. Sync పరిశీలించాలి.");
@@ -327,6 +336,7 @@ async function collectCreditSale(id){
   }
 
   const ledgerPosted=typeof window.postCreditPaymentToLedger==="function"&&await window.postCreditPaymentToLedger({paymentId,paymentDate:s.lastCreditPaymentDate,allocations:[{saleId:s.id,amount:outstanding,priorPaid:paidBefore}]});
+  if(!active())return;
   s.lastCreditLedgerPosted=Boolean(ledgerPosted);
   if(!ledgerPosted)alert("Payment Khataలో నమోదు అయింది; Daily Ledger posting pending. Paymentను మళ్లీ collect చేయవద్దు.");
 

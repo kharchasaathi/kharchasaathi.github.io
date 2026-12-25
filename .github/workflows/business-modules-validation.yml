@@ -31,6 +31,7 @@ on:
     branches:
       - main
       - feat/phase01-spark-admin-lifetime-access
+      - security/phase01-current-main
 
 permissions:
   contents: read
@@ -92,6 +93,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Run Firestore Rules Emulator tests
         run: npm run test:rules
+      - name: Verify credit receipts, shop sessions and stock conservation
+        run: node --test tests/financial-integrity.test.mjs
       - name: Test Spark-compatible Admin Worker
         run: npm run test:admin-auth
       - name: Verify session changes and failed cloud reads
