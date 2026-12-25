@@ -58,6 +58,10 @@ def intercept(route):
     url = urlsplit(route.request.url)
     if url.netloc == 'www.gstatic.com' and url.path.endswith('firebase-app-compat.js'):
         return route.fulfill(body=sdk, content_type='text/javascript')
+    if url.netloc=='shop.test' and url.path=='/api/admin-auth/invitation':
+        assert route.request.method=='POST'
+        assert route.request.post_data_json=={'email':'owner@example.test'}
+        return route.fulfill(json={'eligible':True})
     if url.netloc=='shop.test' and url.path=='/api/admin-auth/authorize':
         assert route.request.method=='POST' and route.request.post_data is None
         assert route.request.headers['x-ks-write-lease']=='1'
@@ -632,6 +636,18 @@ if __name__=='__main__':
             for width in widths:
                 page.set_viewport_size({'width':width,'height':800})
                 fits(page, name.split('/')[-1])
+            if name=='admin':
+                page.fill('#inviteEmail','owner@example.test')
+                page.click('#checkBtn')
+                page.click('#existingShopBtn')
+                expect(page.locator('#shopLinkPanel')).to_be_visible()
+                expect(page.locator('#linkPassword')).to_have_attribute('type','password')
+                for width in widths:
+                    page.set_viewport_size({'width':width,'height':800})
+                    fits(page,'link-existing-shop')
+                page.click('#cancelLinkBtn')
+                expect(page.locator('#loginPanel')).to_be_visible()
+                expect(page.locator('#linkPassword')).to_have_value('')
         page.goto(dashboard)
         page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
         for width in widths:

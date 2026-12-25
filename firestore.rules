@@ -1,8 +1,14 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Use the same default-project identity boundary as the Admin Worker.
+    function defaultIdentity() {
+      return request.auth != null
+          && request.auth.token.get(["firebase","tenant"], null) == null
+          && request.auth.token.get("tenant_id", null) == null;
+    }
     function own(uid) {
-      return request.auth != null && request.auth.uid == uid
+      return defaultIdentity() && request.auth.uid == uid
           && request.auth.token.get("ksLeaseWriter", false) != true;
     }
     function verified() {
@@ -97,7 +103,7 @@ service cloud.firestore {
     // This service identity may write only a short business-write grant.
     // No grant permits privileged API access or access to another user's records.
     match /_accessGrants/{uid} {
-      allow create, update: if request.auth != null
+      allow create, update: if defaultIdentity()
           && request.auth.token.get("ksLeaseWriter", false) == true
           && request.auth.uid != uid
           && exists(/databases/$(database)/documents/users/$(uid))

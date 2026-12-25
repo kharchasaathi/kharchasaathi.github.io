@@ -1,5 +1,14 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 25 December 2026 · Phase 01 · Private Worker configuration verified · Release on hold
+
+**28 of 32 scoped checks complete.** The latest [combined draft](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) supersedes the earlier cloud inventory. Compare every final revision with CI. The production site and Rules remain unchanged.
+
+- **10**. The [private comparison](PHASE01_WRITE_GRANT_REVIEW.md) now checks creation and update times on every returned profile, proof and grant between both passes. It fails on changes under the same UID. This is a rehearsal, not a signup freeze. Keep the private pre-launch policy, issuer and recovery verification open.
+- **30**. Verified the existing KV target, separate preview namespace and two rate limits on the private Worker. A new [existing-shop enrollment path](../cloudflare/admin-auth/README.md) checks the intended UID before Google linking. It does not give privileges. Confirm the linked identity, lookup configuration, grant issuer, controlled denial and revocation in the real environment.
+- **31**. The [uploaded module source](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/707c97e97b3e2153b777bfd411c2dfb6928715f3) passed [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51766288152) and [Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51766287949). Its default and preview URLs are off. No public endpoint. An inactive DNS import is not authoritative. Check the registrar inventory, mail records, DNSSEC, TLS and rollback before any approved DNS change.
+- **32**. Default tenant checks now apply to the customer and restricted writer in draft Rules. Test two synthetic IDs with one address, a legacy expired trial and a short grant. Release requires an approved coordinated change, version evidence, real recovery and acceptance. Do not merge the stacked reviews independently.
+
 ## 25 December 2026 · Cloud setup and recovery rehearsal · No public rollout
 
 This checkpoint supersedes the earlier empty resource inventory. The site, Firebase project, Rules, identities and active nameservers remain unchanged. Keep the production release on hold.

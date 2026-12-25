@@ -1,5 +1,15 @@
 # KharchaSaathi Admin Auth Worker (Firebase Spark compatible)
 
+## 25 December 2026 · Private provisioning and existing shops
+
+The private Worker uses the reviewed [module](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/707c97e97b3e2153b777bfd411c2dfb6928715f3). Verified the target for `ADMIN_ALLOWLIST`, independent preview storage, invitation limit of eight per minute per IP and business-write limit of twelve per minute per UID. Default and version URLs are off. No site route is active. Do not treat stored configuration as a successful live request. Older provisioning notes below describe historical checkpoints.
+
+For an invited, existing password account use the **existing shop** choice in the proposed Admin screen. The account owner must privately match the intended shop UID to Firebase Authentication. A local UID comparison guards against accidentally choosing a different login that displays the same email. It does not confer privileges. Never copy the UID into a ticket, logs or a URL.
+
+1. Check that the approved origin is configured for the project's public [Google Web client](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). Keep OAuth secrets out of the browser and repository. The new flow runs only on the intended HTTPS origin. Test in a controlled release before general access.
+2. Use an isolated, memory-only Firebase session to verify the existing password. Compare UID, provider, tenant and email before showing the Google button. No new user is created. Require an unexpired, matching Google response, the original session and a fresh invitation before asking Firebase to [link the credential](https://firebase.google.com/docs/auth/web/account-linking). Firebase validates it. Confirm both providers after reload and close the temporary session.
+3. If linking fails or the response is lost, inspect the original account privately. Do not merge, unlink or repeat a change blindly. Check the original profile, both providers, recovery and the unchanged UID before any separate owner approval. A successful link does not call authorization, create a profile, write a trial, grant access or redirect to the dashboard.
+
 ## 25 December 2026 · Draft UID requirement
 
 An email is an invitation lookup key. Privileged decisions now require the [owner-approved UID](#owner-managed-admin-list). This supersedes all earlier email-only activation instructions. No live setup is included.
@@ -60,7 +70,7 @@ This Worker uses Cloudflare Workers + KV and Firebase's public signing keys. It 
 - Configure Cloudflare rate limiting/WAF for both endpoints before public rollout.
 - Test Firebase token refresh, account switching, revoked email, removed/re-added email, and cross-user isolation.
 - KV is eventually consistent; deletion is not guaranteed to be globally instantaneous.
-- This source has not been deployed to Cloudflare. A source PR is not a live Admin service.
+- A private upload has been verified. Confirm reachability and real authorization separately before rollout.
 
 ## Standalone dashboard review
 

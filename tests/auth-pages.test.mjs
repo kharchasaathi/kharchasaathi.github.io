@@ -129,3 +129,128 @@ test("late Admin approval cannot provision a replacement session even for the sa
   assert.deepEqual(calls,[]);
   assert.equal(context.location.href,undefined);
 });
+
+async function shopLink(){
+  const email="manager@example.test",uid="ShopAccountA",original={uid:"current-session"};
+  const main={currentUser:original};
+  const state={links:0,cleanup:0,checks:0,allow:true,loads:0};
+  const p=page("admin.html",main,async(url,options)=>{
+    assert.equal(url,"/api/admin-auth/invitation");
+    assert.equal(options.redirect,"error");
+    assert.deepEqual(JSON.parse(options.body),{email});
+    state.checks++;
+    return Response.json({eligible:state.allow});
+  });
+  const {el,context:c}=p;
+  const user={uid,email,emailVerified:true,providerData:[{providerId:"password",email}],
+    reload:async()=>{},
+    async linkWithCredential(credential){
+      state.links++;
+      assert.deepEqual(credential,{token:state.issued});
+      if(state.conflict)throw Object.assign(Error("private details"),{code:"auth/credential-already-in-use"});
+      if(!state.missing)user.providerData.push({providerId:"google.com",uid:"google-id",email});
+      return {user};
+    }};
+  const isolated={currentUser:null,setPersistence:async mode=>{assert.equal(mode,"none");state.memory=true;},
+    signInWithEmailAndPassword:async(e,pwd)=>{
+      assert.equal(state.memory,true);
+      assert.equal(e,email);
+      assert.equal(pwd,"  fixture with spaces  ");
+      isolated.currentUser=user;
+      return {user};
+    },signOut:async()=>{isolated.currentUser=null;}};
+  c.crypto=crypto;c.atob=atob;c.TextDecoder=TextDecoder;
+  c.location.origin="https://kharchasaathi.in";
+  c.firebase.app=()=>({options:{projectId:"kharchasaathi-main"}});
+  c.firebase.initializeApp=(opts,name)=>{
+    assert.equal(opts.projectId,"kharchasaathi-main");
+    assert.ok(name && name!=="[DEFAULT]");
+    return {auth:()=>isolated,delete:async()=>{state.cleanup++;}};
+  };
+  c.firebase.auth.Auth={Persistence:{NONE:"none"}};
+  c.firebase.auth.GoogleAuthProvider.credential=token=>({token});
+  c.setTimeout=fn=>{state.timeout=fn;return 1;};
+  c.document.createElement=tag=>{assert.equal(tag,"script");return {};};
+  c.document.head={appendChild:s=>{
+    assert.equal(s.src,"https://accounts.google.com/gsi/client");
+    state.loads++;
+    c.google={accounts:{id:{initialize:o=>{state.options=o;},renderButton:()=>{state.ready=true;}}}};
+    s.onload();
+  }};
+  vm.runInContext(readFileSync("js/admin-link.js","utf8"),c);
+  el("linkGoogle").replaceChildren=()=>{};
+  el("inviteEmail").value=email;
+  await el("checkBtn").onclick();
+  await el("existingShopBtn").onclick();
+  async function start(){
+    el("linkUid").value=uid;
+    el("linkPassword").value="  fixture with spaces  ";
+    await el("verifyShopBtn").onclick();
+    assert.equal(el("linkPassword").value,"");
+    assert.equal(el("linkUid").value,"");
+  }
+  async function finish(change={}){
+    const {nonce,client_id,callback}=state.options;
+    const body={nonce,aud:client_id,iss:"https://accounts.google.com",sub:"google-id",email,
+      email_verified:true,exp:Math.floor(Date.now()/1000)+60,...change};
+    state.issued="synthetic."+Buffer.from(JSON.stringify(body)).toString("base64url")+".fixture";
+    await callback({credential:state.issued});
+  }
+  function safe(){
+    assert.equal(main.currentUser,original);
+    assert.equal(isolated.currentUser,null);
+    assert.equal(state.cleanup,1);
+    assert.deepEqual(p.calls,[]);
+    assert.equal(c.location.href,undefined);
+    assert.doesNotMatch(el("msg").textContent,/private details|manager@|ShopAccountA|synthetic/);
+  }
+  return {...p,user,state,isolated,start,finish,safe};
+}
+
+test("existing shop links only once in temporary Auth without authorizing or creating a profile",async()=>{
+  const a=await shopLink();
+  await a.start();
+  assert.equal(a.state.ready,true);
+  await a.finish();
+  assert.equal(a.state.checks,2);
+  assert.equal(a.state.links,1);
+  assert.match(a.el("msg").textContent,/linked/i);
+  await a.finish();
+  assert.equal(a.state.links,1);
+  a.safe();
+});
+test("same email on another UID, wrong provider and tenant never open Google",async()=>{
+  for(const variant of [{uid:"shopaccounta"},{email:"other@example.test"},{tenantId:"nondefault"},
+    {providerData:[]},{providerData:[{providerId:"password",email:"manager@example.test"},{providerId:"google.com"}]}]){
+    const a=await shopLink();
+    Object.assign(a.user,variant);
+    await a.start();
+    assert.equal(a.state.loads,0);
+    assert.equal(a.state.links,0);
+    a.safe();
+  }
+});
+test("mismatched or unverified Google account, stale response and wrong client stop before linking",async()=>{
+  for(const mismatch of [{email:"other@example.test"},{email_verified:false},{aud:"other"},{nonce:"different"},
+      {exp:1},{iss:"https://example.test"},{sub:""}]){
+    const a=await shopLink();
+    await a.start();await a.finish(mismatch);
+    assert.equal(a.state.links,0);
+    a.safe();
+  }
+});
+test("cancel, expired check, session replacement, withdrawn invitation and provider conflicts grant nothing",async()=>{
+  for(const mode of ["cancel","expire","swap","revoked","conflict","missing"]){
+    const a=await shopLink();
+    await a.start();
+    if(mode==="cancel")await a.el("cancelLinkBtn").onclick();
+    if(mode==="expire")await a.state.timeout();
+    if(mode==="swap")a.isolated.currentUser={...a.user};
+    if(mode==="revoked")a.state.allow=false;
+    a.state.conflict=mode==="conflict";a.state.missing=mode==="missing";
+    await a.finish();
+    assert.equal(a.state.links,["conflict","missing"].includes(mode)?1:0,mode);
+    assert.doesNotMatch(a.el("msg").textContent,/successfully linked/i);
+    a.safe();
+  }
+});

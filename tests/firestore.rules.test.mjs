@@ -590,3 +590,49 @@ test("emulator recovery preserves posting IDs, timestamps, nested history and li
   assert.equal((await getDoc(doc(db,root+"/ledger/"+day))).data().closingBalance,30);
   await assertFails(getDoc(doc(other,root+"/ledgerPostings/recovered")));
 });
+
+test("a matching email or UID in a different tenant cannot use a shop or issue a grant",async()=>{
+  const id="isolatedShop",owner=signedIn(id);
+  await assertSucceeds(signup(owner,id));
+  const item="users/"+id+"/ledger/today";
+  await assertSucceeds(setDoc(doc(owner,item),{amount:1}));
+  for(const extra of [{firebase:{tenant:"other",sign_in_provider:"password"}},{tenant_id:"other"}]){
+    const other=signedIn(id,extra);
+    await assertFails(getDoc(doc(other,"users/"+id)));
+    await assertFails(getDoc(doc(other,"_customerAccess/"+id)));
+    await assertFails(getDoc(doc(other,item)));
+    await assertFails(updateDoc(doc(other,item),{amount:9}));
+    await assertFails(signup(signedIn("otherShop",extra),"otherShop"));
+    const writer=signedIn("otherWriter",{...extra,ksLeaseWriter:true});
+    await assertFails(setDoc(doc(writer,"_accessGrants/"+id),{
+      email:id+"@example.test",authTime:100,checkedAt:serverTimestamp()}));
+  }
+  assert.equal((await getDoc(doc(owner,item))).data().amount,1);
+});
+
+test("expired shop keeps its books and trial when one of two same-email IDs gets a short grant",async()=>{
+  const id="expiredShop", duplicate="otherLogin",email="shop@example.test",auth_time=123;
+  const login=uid=>signedIn(uid,{email,auth_time});
+  const owner=login(id),other=login(duplicate),path="users/"+id,book=path+"/ledger/entries";
+  const profile={email,plan:"free_trial",subscriptionActive:false,trialStartedAt:50,trialEndsAt:50+14*86400000};
+  const grant="_accessGrants/"+id;
+  const writer=signedIn("privateWriter",{ksLeaseWriter:true});
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const db=ctx.firestore();
+    await setDoc(doc(db,path),profile);
+    await setDoc(doc(db,book),{amount:125});
+    await setDoc(doc(db,"users/"+duplicate),{email});
+  });
+  await assertFails(updateDoc(doc(owner,book),{amount:126}));
+  await assertSucceeds(setDoc(doc(writer,grant),{email,authTime:auth_time,checkedAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(doc(owner,book),{amount:126}));
+  await assertFails(getDoc(doc(other,book)));
+  await assertFails(setDoc(doc(other,book),{amount:1}));
+  await assertFails(setDoc(doc(other,"users/"+duplicate+"/ledger/entries"),{amount:1}));
+  await assertFails(updateDoc(doc(owner,path),{subscriptionActive:true}));
+  await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),grant),{
+    email,authTime:auth_time,checkedAt:Timestamp.fromMillis(Date.now()-76000)}));
+  await assertFails(updateDoc(doc(owner,book),{amount:127}));
+  assert.equal((await getDoc(doc(owner,book))).data().amount,126);
+  assert.deepEqual((await getDoc(doc(owner,path))).data(),profile);
+});

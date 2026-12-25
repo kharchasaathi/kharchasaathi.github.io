@@ -309,3 +309,16 @@ test("optional launch check requires the exact private Auth set in both passes, 
     }else await assert.rejects(result,{message:"Account comparison incomplete."});
   }
 });
+
+test("private cutover comparison stops on a document edit even if the UID counts and names match", async()=>{
+  for(const source of ["users","_customerAccess","_accessGrants"]){
+    for(const field of ["createTime","updateTime"]){
+      const d=snapshots(["A"],["A"],["A"],["A"]);
+      let pass=0;
+      await assert.rejects(()=>reconcileCounts(async url=>{
+        if(last(url)===source && ++pass===2) d[source].documents[0][field]="2026-01-01T06:00:00Z";
+        return Response.json(d[last(url)]);
+      }),{message:"Account comparison incomplete."});
+    }
+  }
+});

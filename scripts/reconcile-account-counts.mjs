@@ -25,7 +25,7 @@ async function list(source,request){
   url.searchParams.set("fields",auth?"users(localId),nextPageToken":"documents(name,createTime,updateTime),nextPageToken");
   if(!auth)url.searchParams.set("showMissing","true");
   const key=auth?"users":"documents";
-  const ids=new Set(),missing=new Set(),tokens=new Set();
+  const ids=new Set(),missing=new Set(),tokens=new Set(),versions=new Map();
   // Bound the cost of this pre-launch check even if a resource grows.
   for(let page=0;page<4;page++){
     const response=await request(new URL(url),{
@@ -45,10 +45,11 @@ async function list(source,request){
         missing.add(id); // showMissing can return a path with only subcollections.
       }else{
         if(!auth)check([entry.createTime,entry.updateTime].every(t=>typeof t==="string" && Number.isFinite(Date.parse(t))));
+        if(!auth)versions.set(id,[entry.createTime,entry.updateTime]);
         ids.add(id);
       }
     }
-    if(!("nextPageToken" in data) || data.nextPageToken==="")return {ids,missing};
+    if(!("nextPageToken" in data) || data.nextPageToken==="")return {ids,missing,versions};
     const next=data.nextPageToken;
     check(typeof next==="string" && !tokens.has(next));
     tokens.add(next);
@@ -93,7 +94,13 @@ export async function reconcileCounts(request,{checkLaunchPolicy=false}={}){
     // The two services do not share a transaction. Suppress counts on drift.
     for(const source of sources){
       const current=await list(source,request);
-      check(same(first[source].ids,current.ids) && same(first[source].missing,current.missing));
+      const previous=first[source];
+      check(same(previous.ids,current.ids) && same(previous.missing,current.missing));
+      // Preserve full precision. Two writes can share the same millisecond.
+      for(const [id,[created,updated]] of previous.versions){
+        const version=current.versions.get(id);
+        check(version && version[0]===created && version[1]===updated);
+      }
     }
     const auth=first.auth.ids, profiles=first.users.ids;
     if(checkLaunchPolicy)check(version===await launchVersion(auth,request));
