@@ -1,4 +1,4 @@
-import {verifyFirebaseIdToken,lookupActiveAccount} from "../../admin-auth/src/index.js";
+import {verifyFirebaseIdToken,lookupActiveAccount} from "../../admin-auth/src/firebase-identity.js";
 
 const origin="https://kharchasaathi.in";
 const base="/api/files";
@@ -88,6 +88,7 @@ async function identity(request,env) {
   const uid=claims.sub;
   if(request.method!=="POST" || new URL(request.url).pathname!==base)return {uid};
   const authHeaders={Authorization:"Bearer "+token};
+  /** @type {RequestInit} */
   const options={headers:authHeaders,redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)};
   const root="https://firestore.googleapis.com/v1/projects/kharchasaathi-main/databases/(default)/documents/";
   const profile=await fetch(root+"users/"+uid,options);

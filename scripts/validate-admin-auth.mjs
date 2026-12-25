@@ -2,16 +2,17 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const worker = fs.readFileSync("cloudflare/admin-auth/src/index.js", "utf8");
+const identity = fs.readFileSync("cloudflare/admin-auth/src/firebase-identity.js", "utf8");
 const workerTests = fs.readFileSync("cloudflare/admin-auth/test/index.test.js", "utf8");
 const adminPage = fs.readFileSync("admin.html", "utf8");
 const firebase = fs.readFileSync("js/firebase.js", "utf8");
 const dashboard = fs.readFileSync("tools/business-dashboard.html", "utf8");
 
 assert.match(worker, /ADMIN_ALLOWLIST/);
-assert.match(worker, /securetoken@system\.gserviceaccount\.com/);
-assert.match(worker, /crypto\.subtle\.verify/);
-assert.match(worker, /claims\.aud !== FIREBASE_PROJECT_ID/);
-assert.match(worker, /claims\.iss !== FIREBASE_ISSUER/);
+assert.match(identity, /securetoken@system\.gserviceaccount\.com/);
+assert.match(identity, /crypto\.subtle\.verify/);
+assert.match(identity, /claims\.aud !== FIREBASE_PROJECT_ID/);
+assert.match(identity, /claims\.iss !== FIREBASE_ISSUER/);
 assert.match(worker, /hasVerifiedGoogleIdentity\(claims\)/);
 assert.match(worker, /lifetimeFree: true/);
 assert.match(worker, /const eligible = await isInvited\(env, email\)/);

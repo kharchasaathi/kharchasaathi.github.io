@@ -61,3 +61,9 @@ This Worker uses Cloudflare Workers + KV and Firebase's public signing keys. It 
 - Test Firebase token refresh, account switching, revoked email, removed/re-added email, and cross-user isolation.
 - KV is eventually consistent; deletion is not guaranteed to be globally instantaneous.
 - This source has not been deployed to Cloudflare. A source PR is not a live Admin service.
+
+## Standalone dashboard review
+
+The three dashboard modules can be reproduced from this checkout. Run `node cloudflare/admin-auth/dashboard-module.mjs admin` for the authorization entry point, replacing the last argument with `email` or `files` for the others. The tool reads only the listed source modules. It does not deploy, access cloud accounts or copy configuration. Test the generated entry points before considering an upload. Never supply credentials in the editor.
+
+The file adapter imports identity checks from a shared module. Its standalone build excludes admin entry checks and lease issuance. Confirm that default and preview URLs stay off, that no build or scheduled trigger exists, and that there are no production routes. Private provisioning does not authorize a site rollout. Verify each runtime binding independently in the console. No production namespace should be inherited by a preview.

@@ -28,7 +28,7 @@ async function readInput(request) {
   } finally {
     reader.releaseLock();
   }
-  const payload = JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(data.subarray(0, size)));
+  const payload = JSON.parse(new TextDecoder("utf-8", {fatal:true,ignoreBOM:false}).decode(data.subarray(0, size)));
   if (payload === null || typeof payload !== "object" || Array.isArray(payload)) throw Error("Invalid payload");
   return payload;
 }
