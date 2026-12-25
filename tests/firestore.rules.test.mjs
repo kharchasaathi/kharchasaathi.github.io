@@ -485,3 +485,58 @@ test("a lapsed shop keeps its original currency, tax, receipt and ledger through
   assert.equal((await getDoc(records[0][0])).data().currency,"KWD");
   for(const [ref,value] of records.slice(1))assert.deepEqual((await getDoc(ref)).data(),value);
 });
+
+function device(id,db,day) {
+  // Bridge only the compat SDK shape. Both independent clients use real emulator transactions.
+  const ref=path=>({path,collection:key=>ref(path+"/"+key),doc:key=>ref(path+"/"+key)});
+  const api={collection:ref,runTransaction:work=>runTransaction(db,tx=>work({
+    get:async r=>{
+      const snap=await tx.get(doc(db,r.path));
+      return {exists:snap.exists(),data:()=>snap.data()};
+    },
+    set:(r,data,options)=>{
+      const target=doc(db,r.path),plain=structuredClone(data);
+      if(options)tx.set(target,plain,options);
+      else tx.set(target,plain);
+    }
+  }))};
+  const window={db:api,auth:{currentUser:{uid:id}},__cloudReady:true,todayDate:()=>day,dispatchEvent(){},
+    sales:[{id:"sale",total:100,cost:65,gstAmount:5,currency:"INR",fromCredit:true}]};
+  const ctx={window,console,Event};
+  for(const file of ["currency","credit-payment-accounting"]){
+    vm.runInNewContext(readFileSync(new URL("../js/"+file+".js",import.meta.url),"utf8"),ctx);
+  }
+  return (paymentId,amount,priorPaid)=>window.postCreditPaymentToLedger({
+    paymentId,paymentDate:day,allocations:[{saleId:"sale",amount,priorPaid}]
+  });
+}
+
+test("two emulator clients retry one receipt, reject competing debits and close one ledger",async()=>{
+  const id="twoDevices",one=signedIn(id),two=signedIn(id),day="2026-12-25";
+  await signup(one,id);
+  const root="users/"+id,ledger=doc(one,root+"/ledger/"+day);
+  await setDoc(ledger,{currency:"INR",openingBalance:5,isClosed:false});
+  const a=device(id,one,day),b=device(id,two,day);
+  assert.deepEqual(await Promise.all([a("p1",25,0),b("p1",25,0)]),[true,true]);
+  assert.equal((await getDoc(ledger)).data().closingBalance,30);
+  assert.equal(await b("p1",26,0),false);
+  const result=await Promise.all([a("p2a",35,25),b("p2b",35,25)]);
+  assert.equal(result.filter(Boolean).length,1);
+  const postings=root+"/ledgerPostings/";
+  const missing=doc(one,postings+(result[0]?"p2b":"p2a"));
+  assert.equal((await getDoc(missing)).exists(),false);
+  assert.equal((await getDoc(ledger)).data().closingBalance,65);
+  assert.ok(await b("p3",40,60));
+  assert.ok(await a("p1",25,0));
+  const row=(await getDoc(ledger)).data();
+  assert.equal(row.closingBalance,105);
+  assert.equal(row.salesInvestmentReturn,65);
+  assert.equal(row.salesProfit,30);
+  assert.equal(row.gstCollected,5);
+  const marker=postings+"credit-progress-sale";
+  assert.equal((await getDoc(doc(one,marker))).data().paid,100);
+  const other=signedIn("anotherDeviceOwner");
+  await assertFails(getDoc(doc(other,marker)));
+  await assertFails(setDoc(doc(other,marker),{paid:0}));
+  await assertFails(getDoc(doc(other,postings+"p1")));
+});
