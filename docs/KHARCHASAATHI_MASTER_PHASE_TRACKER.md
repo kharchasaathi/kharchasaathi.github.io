@@ -1,6 +1,6 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
-## 25 December 2026 · Combined test candidate for Phases 01–03, 05, 08, 10 and 11
+## 25 December 2026 · [Combined review #142](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) · release held
 
 This branch combines [security #139](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/139), [financial reconciliation #140](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/140) and [mobile preflight #141](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/141) with the email work from [#103](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/383fcab01f505deed73da2932890c576e98e90e0). The older PRs remain independent evidence. Do not merge the same changes twice.
 
@@ -8,7 +8,9 @@ This branch combines [security #139](https://github.com/kharchasaathi/kharchasaa
 - **02, 08, 10** use #140's transaction checkpoint, currency-aware splits and validation. [Emulator results](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51724405892) cover two concurrent clients and owner isolation. The application still needs end-to-end recovery of separately saved module data.
 - **03, 04** retain [email first](../workers/email-otp/README.md) with a disabled same-origin configuration. WhatsApp stays off. No live identity, D1 binding, scheduled cleanup or mail dispatch. A lost response requires recovery review. Confirm sender, the least-privilege service identity, provider behavior, rate limits and sign-in on a controlled account before rollout.
 - **05, 11** use the existing mobile layout. [Offline and launcher checks](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51724737173) ran with fake authentication. See [device checks](PWA_LAUNCH_CHECKS.md). No application identifier, signing, association or Play release.
-- **06, 07, 09** remain subject to the private storage, entitlement and recovery decisions in the register. No storage migration, checkout or restore.
+- **06** adapts the isolated [#130 private file service](../cloudflare/private-files/README.md) to require a protected customer proof or live, UID-specific admin approval. Test conditional retries, account isolation, ticket expiry, MIME checks and explicit removal in memory. The owner console showed no R2 buckets. No storage migration or provisioning.
+- **07, 09** remain subject to entitlement and recovery decisions. Preserve the existing free-trial length and export after expiry. No checkout or restore.
+- **20 on the security checklist.** The [review](../.github/security/README.md) covers an additional occurrence of generated test material in the port from #103. Test rejection of all unreviewed occurrences. Do not weaken the scan or carry the old totals forward.
 
 All new work is for isolated review. Check CI for this exact branch after each change. The dated notes below record earlier versions.
 
