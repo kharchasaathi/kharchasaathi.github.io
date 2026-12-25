@@ -1,0 +1,39 @@
+name: PWA and Android preflight
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'login.html'
+      - 'signup.html'
+      - 'reset-password.html'
+      - 'admin.html'
+      - 'css/*.css'
+      - 'js/toolkit.js'
+      - 'icons/counter/*'
+      - 'manifest.json'
+      - 'icons/*'
+      - 'service-worker.js'
+      - 'scripts/android-links.mjs'
+      - 'scripts/check-launcher.py'
+      - 'tests/pwa.test.mjs'
+      - '.github/workflows/pwa-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  pwa-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: node --test tests/pwa.test.mjs
+      - name: Exercise the launcher and service worker in isolated Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ks-pwa"
+          "$RUNNER_TEMP/ks-pwa/bin/python" -m pip install playwright==1.55.0
+          CHROME_BIN="$(command -v google-chrome)" "$RUNNER_TEMP/ks-pwa/bin/python" scripts/check-launcher.py
