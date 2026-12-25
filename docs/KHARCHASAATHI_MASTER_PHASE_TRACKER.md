@@ -1,5 +1,17 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 25 December 2026 · Combined test candidate for Phases 01–03, 05, 08, 10 and 11
+
+This branch combines [security #139](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/139), [financial reconciliation #140](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/140) and [mobile preflight #141](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/141) with the email work from [#103](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/383fcab01f505deed73da2932890c576e98e90e0). The older PRs remain independent evidence. Do not merge the same changes twice.
+
+- **01** remains at 28/32. The new signup path verifies a refreshed account before creating its profile and proof. Verify the locked roster, restricted writer, account ownership, Worker routes, recovery and production approvals before release.
+- **02, 08, 10** use #140's transaction checkpoint, currency-aware splits and validation. [Emulator results](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51724405892) cover two concurrent clients and owner isolation. The application still needs end-to-end recovery of separately saved module data.
+- **03, 04** retain [email first](../workers/email-otp/README.md) with a disabled same-origin configuration. WhatsApp stays off. No live identity, D1 binding, scheduled cleanup or mail dispatch. A lost response requires recovery review. Confirm sender, the least-privilege service identity, provider behavior, rate limits and sign-in on a controlled account before rollout.
+- **05, 11** use the existing mobile layout. [Offline and launcher checks](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51724737173) ran with fake authentication. See [device checks](PWA_LAUNCH_CHECKS.md). No application identifier, signing, association or Play release.
+- **06, 07, 09** remain subject to the private storage, entitlement and recovery decisions in the register. No storage migration, checkout or restore.
+
+All new work is for isolated review. Check CI for this exact branch after each change. The dated notes below record earlier versions.
+
 ## 25 December 2026 · Finance integration on [the security candidate](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/91003358a7beb3a7ed3b995d0d860d03fa22fd1f) · Draft, release held
 
 Phase 01 stays at 28/32. Console review confirmed the existing KV target. Do not create a second namespace. A deployed Worker, its bindings and an active route on the intended domain remain unverified. Keep the current hosting, DNS and App Check mode. An inventory outside an enrollment freeze is a point-in-time comparison. Nos. 10 and 30–32 remain open.

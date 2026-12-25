@@ -581,29 +581,48 @@ AUTH HELPERS
 window.fsLogin = (email,password)=>
   auth.signInWithEmailAndPassword(email,password);
 
-window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
+window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail,claimProof)=>{
 
   if(Boolean(verifiedEmail) === Boolean(verifiedPhone)) throw new Error("Choose one verification method.");
+  if(window.__ksSignupInProgress) throw new Error("Signup already in progress.");
+  if(verifiedPhone && window.KS_WHATSAPP_OTP_ENABLED!==true) throw new Error("WhatsApp is unavailable.");
+  const endpoint=verifiedEmail && window.ksEmailEndpoint?.();
+  if(verifiedEmail && (!endpoint || verifiedEmail!==email.trim().toLowerCase() ||
+     typeof claimProof!=="string" || !/^[A-Za-z0-9_-]{43}$/.test(claimProof)))
+    throw new Error("Verify your email first.");
   window.__ksSignupInProgress = true;
   try{
     const result = await auth.createUserWithEmailAndPassword(email,password);
     const user   = result.user;
 
-    // Bind exactly the channel verified before account creation to this Firebase UID.
+    const unchanged=()=>auth.currentUser===user && (!verifiedEmail ||
+      (user.email?.trim().toLowerCase()===verifiedEmail && window.ksEmailEndpoint?.()===endpoint));
+    // Bind the proof only to the original account and reviewed endpoint.
     try{
+      if(!unchanged()) throw new Error("Account changed.");
       if(verifiedPhone){
         const claim = await firebase.app().functions("asia-south1")
           .httpsCallable("claimVerifiedPhone")({phone:verifiedPhone});
         if(!claim.data?.phoneVerified) throw new Error("Mobile verification could not be linked to this account.");
       }else if(verifiedEmail){
-        const claim = await firebase.app().functions("asia-south1")
-          .httpsCallable("claimVerifiedEmail")({email:verifiedEmail});
-        if(!claim.data?.emailVerified) throw new Error("Email verification could not be linked to this account.");
+        const token=await user.getIdToken(true);
+        if(!token || !unchanged()) throw new Error("Account changed.");
+        const response=await fetch(endpoint+"/claim",{
+          method:"POST",redirect:"error",cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",
+          headers:{"content-type":"application/json",authorization:"Bearer "+token},
+          body:JSON.stringify({claimProof})
+        });
+        const claim=await response.json().catch(()=>null);
+        if(!response.ok || claim?.emailVerified!==true || !unchanged())
+          throw new Error("Email verification could not be linked to this account.");
       }else{
         throw new Error("Complete one verification method before creating the account.");
       }
       await user.reload();
+      if(!unchanged() || (verifiedEmail && user.emailVerified!==true))
+        throw new Error("Email verification is not confirmed.");
       await user.getIdToken(true);
+      if(!unchanged()) throw new Error("Account changed.");
       await ensureUserDoc(user);
       if(auth.currentUser !== user) throw new Error("Account changed.");
     }catch(error){

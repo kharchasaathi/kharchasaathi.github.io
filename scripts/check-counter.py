@@ -243,8 +243,17 @@ def check_guide(page):
     page.goto(home+'signup.html?lang=te')
     expect(page.locator('#ksSignupLanguage')).to_have_value('te')
     assert page.locator('#ksSignupLanguage option').all_text_contents() == names
+    expect(page.locator('#sendEmailOtpBtn')).to_be_disabled()
+    expect(page.locator('#signupBtn')).to_be_disabled()
+    expect(page.locator('#phonePanel')).to_be_hidden()
+    # Exercise existing translations with an explicitly enabled test origin. No real messages.
+    config=Path('js/email-otp-config.js').read_text().replace('const approvedOrigin = "";','const approvedOrigin = "https://shop.test";')
+    page.route('**/js/email-otp-config.js',lambda r:r.fulfill(body=config,content_type='application/javascript'))
+    page.reload()
+    expect(page.locator('#ksSignupLanguage')).to_have_value('te')
     page.click('#sendEmailOtpBtn')
     expect(page.locator('#emailMsg')).to_have_text('సరైన ఈమెయిల్ ఇవ్వండి.')
+    page.unroute('**/js/email-otp-config.js')
     page.goto(dashboard)
     page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
     page.click('#topbarToggle')

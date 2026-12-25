@@ -17,12 +17,12 @@ function client(exists = false) {
   const firebase = {apps:[{}],auth:()=>auth,firestore};
   const w = {firebase};
   const scope = {firebase,window:w,location:{pathname:"/login.html"},console,localStorage:{removeItem(){}},setInterval(){},setTimeout(){}};
-  // The isolated #103 integration substitutes the email claim transport.
-  // Both versions must reach the same profile transaction offline.
+  // Exercise the real claim transport and the protected profile transaction offline.
   w.ksEmailEndpoint=()=>"https://mock.example.test";
   scope.fetch=async(url,options)=>{
     assert.equal(url,"https://mock.example.test/claim");
-    assert.deepEqual(JSON.parse(options.body),{claimProof:"fixture-proof"});
+    assert.equal(options.headers.authorization,"Bearer fixture-token");
+    assert.deepEqual(JSON.parse(options.body),{claimProof:"p".repeat(43)});
     return Response.json({emailVerified:true});
   };
   vm.runInNewContext(readFileSync("js/firebase.js","utf8").replace("async function ensureUserDoc(", "window.testInit=ensureUserDoc; async function ensureUserDoc("),scope);
@@ -92,10 +92,10 @@ test("the legacy verification transaction checks pre-launch membership and orpha
 });
 test("verified signup returns only after its first customer transaction succeeds",async()=>{
   const {w,user,writes}=client();
-  user.reload=user.getIdToken=async()=>{};
-  w.firebase.app=()=>({functions:()=>({httpsCallable:()=>async()=>({data:{emailVerified:true}})})});
+  user.reload=async()=>{user.emailVerified=true;};
+  user.getIdToken=async()=>"fixture-token";
   w.auth.createUserWithEmailAndPassword=async()=>({user});
-  assert.equal((await w.fsSignUp(user.email,"fixture",null,user.email,"fixture-proof")).user,user);
+  assert.equal((await w.fsSignUp(user.email,"fixture",null,user.email,"p".repeat(43))).user,user);
   assert.equal(w.__ksSignupInProgress,false);
   assert.equal(writes.length,2);
   assert.equal(writes[0][1].currencySetupVersion,1);
@@ -105,8 +105,8 @@ test("profile creation and denied signup never follow a replacement session, eve
   for(const change of ["none","beforeCommit","afterDenial"]){
     const {w,user,init}=client();
     let exits=0, writes=0;
-    user.reload=user.getIdToken=async()=>{};
-    w.firebase.app=()=>({functions:()=>({httpsCallable:()=>async()=>({data:{emailVerified:true}})})});
+    user.reload=async()=>{user.emailVerified=true;};
+    user.getIdToken=async()=>"fixture-token";
     w.auth.createUserWithEmailAndPassword=async()=>({user});
     w.auth.signOut=async()=>{exits++;};
     w.db.runTransaction=async fn=>{
@@ -117,7 +117,7 @@ test("profile creation and denied signup never follow a replacement session, eve
       if(change==="afterDenial")w.auth.currentUser={...user};
       throw Object.assign(Error("Unavailable"),{code:"permission-denied"});
     };
-    await assert.rejects(w.fsSignUp(user.email,"fixture",null,user.email,"fixture-proof"));
+    await assert.rejects(w.fsSignUp(user.email,"fixture",null,user.email,"p".repeat(43)));
     assert.equal(w.__ksSignupInProgress,false);
     assert.equal(exits,change==="none"?1:0);
     assert.equal(writes,change==="beforeCommit"?0:2);

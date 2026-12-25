@@ -20,7 +20,7 @@ class Handler(BaseHTTPRequestHandler):
             body = b"window.auth={currentUser:null,onAuthStateChanged(fn){ fn(null) }};window.firebase={app:()=>({functions:()=>({httpsCallable:()=>()=>{}})})}"
         elif path in {"/index.html","/login.html","/signup.html","/admin.html","/reset-password.html",
                       "/manifest.json","/service-worker.js","/js/language.js","/js/guide.js",
-                      "/js/shop-copy.js","/js/toolkit.js","/js/login-utils.js","/icons/icon-512.png","/icons/icon-192.png",
+                      "/js/shop-copy.js","/js/toolkit.js","/js/login-utils.js","/js/email-otp-config.js","/icons/icon-512.png","/icons/icon-192.png",
                       "/css/counter.css","/css/toolkit.css","/css/access.css","/css/guide.css",
                       "/fonts/manrope-400.woff","/fonts/manrope-700.woff",
                       "/css/saas-ui-refresh.css","/css/compact-app-ui.css"} or (
