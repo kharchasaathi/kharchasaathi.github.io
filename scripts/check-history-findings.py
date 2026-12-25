@@ -8,7 +8,7 @@ import sys
 def check(rows, status, reviewed):
     if not isinstance(rows, list) or status != (1 if rows else 0):
         raise ValueError("Scan failed or report disagrees with scanner exit status")
-    if len(reviewed) != 20 or len(set(reviewed)) != len(reviewed) or any(
+    if len(reviewed) != 21 or len(set(reviewed)) != len(reviewed) or any(
         not re.fullmatch(r"[a-f0-9]{40}:[^:\n]+:(?:private-key|gcp-api-key):[0-9]+", s)
         for s in reviewed
     ):

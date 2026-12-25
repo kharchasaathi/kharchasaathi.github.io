@@ -1,3 +1,4 @@
+import { KeyObject } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
@@ -165,10 +166,8 @@ test("claim validates Firebase token and never restores caller custom claims", a
   }, true, ["sign", "verify"]);
   const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
   jwk.kid = "test-key";
-  const privateDer = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
-  const privatePem = "-----BEGIN PRIVATE KEY-----\n" +
-    Buffer.from(privateDer).toString("base64").match(/.{1,64}/g).join("\n") +
-    "\n-----END PRIVATE KEY-----";
+  // Encode only this ephemeral test key with the platform PEM serializer.
+  const privatePem = KeyObject.from(pair.privateKey).export({type:"pkcs8",format:"pem"}).toString();
   const now = Math.floor(Date.now() / 1000);
   const claims = {
     aud: "staging-project", iss: "https://securetoken.google.com/staging-project",

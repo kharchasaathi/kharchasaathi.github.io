@@ -7,6 +7,7 @@
 348f3d39d9f0c3c2587e1dc1d866ab855148a1e5:index.html:gcp-api-key:230
 348f3d39d9f0c3c2587e1dc1d866ab855148a1e5:index.html:gcp-api-key:641
 3da0e876d954087c69914e36d8f00cf17ed85fa5:js/firebase.js:gcp-api-key:26
+76a99b7e11d0c5bbb0db0a737e0aea1ff6dfdae5:workers/email-otp/test/worker.test.mjs:private-key:169
 7b2d079e7df1d6db4716727cc9930fa49445b663:tools/business-dashboard.html:gcp-api-key:182
 8104a6fa51d61519fb3848bf25f4d6df59541182:workers/email-otp/test/worker.test.mjs:private-key:166
 9c0394d0712fdadbc2eb58ecc3dd0d097b596746:js/security.js:gcp-api-key:17
