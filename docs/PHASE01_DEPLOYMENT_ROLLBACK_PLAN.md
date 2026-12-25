@@ -1,5 +1,9 @@
 # KharchaSaathi — Phase 01 Deployment & Rollback Plan
 
+## 25 December 2026 · Additional prerequisites for #139
+
+Verify the owner can access the intended profile with a confirmed Firebase UID and linked providers before enabling the protected pages. The [new KV value](../cloudflare/admin-auth/README.md#owner-managed-admin-list) must correspond to that exact identity. An invitation alone cannot authorize access. Verify denial for another UID, for a changed account and for the restricted writer. Preserve private evidence for recovery. Avoid both email-only authorization and a client-side trial override on rollback. The console read did not freeze signup, give anyone access or publish a change.
+
 ## Current main integration · 24 December 2026 · Do not release
 
 Use the [current integration review](https://github.com/kharchasaathi/kharchasaathi.github.io/pulls?q=head%3Asecurity%2Fphase01-current-main) as the candidate. The earlier writer design was approved in principle. The private launch set and any real access, issuer, binding or deployment require separate approval. Keep Firebase on Spark.

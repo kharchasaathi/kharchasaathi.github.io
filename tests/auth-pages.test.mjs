@@ -88,3 +88,44 @@ test("legacy signup helper cannot create accounts on an unverified channel",asyn
   const {context}=page("reset-password.html",auth);
   assert.equal((await context.signupUser("person@example.test","fixture")).success,false);
 });
+
+test("a linked invitation awaiting owner approval clears the session and creates no profile",async()=>{
+  let exits=0;
+  const user={uid:"invited",email:"invited@example.test",emailVerified:true,reload:async()=>{},
+    getIdToken:async()=>"fixture",linkWithCredential:async()=>({user})};
+  const auth={currentUser:user,signInWithPopup:async()=>({user}),signOut:async()=>{exits++;auth.currentUser=null;}};
+  const {el,context,calls}=page("admin.html",auth,async url=>url.endsWith("/invitation")?
+    Response.json({eligible:true}):Response.json({error:"private provider details"},{status:403}));
+  el("inviteEmail").value=user.email;
+  await el("checkBtn").onclick();
+  await el("googleBtn").onclick();
+  el("newPassword").value=el("confirmPassword").value="local-only-fixture";
+  await el("createBtn").onclick();
+  assert.equal(exits,1);
+  assert.equal(auth.currentUser,null);
+  assert.deepEqual(calls,[]);
+  assert.equal(context.location.href,undefined);
+  assert.equal(context.__ksAdminEnrollmentPending,false);
+  assert.equal(el("loginPanel").hidden,false);
+  assert.equal(el("newPassword").value,"");
+  assert.equal(el("confirmPassword").value,"");
+  assert.match(el("msg").textContent,/owner/i);
+  assert.doesNotMatch(el("msg").textContent,/private|invited@example/i);
+});
+
+test("late Admin approval cannot provision a replacement session even for the same UID",async()=>{
+  const old={uid:"admin-session",getIdToken:async()=>"fixture"};
+  const replacement={...old};
+  let exits=0;
+  const auth={currentUser:old,signInWithEmailAndPassword:async()=>({user:old}),signOut:async()=>{exits++;}};
+  const {el,calls,context}=page("admin.html",auth,async()=>{
+    auth.currentUser=replacement;
+    return Response.json({uid:old.uid,admin:true,lifetimeFree:true,entitlementSource:"live-admin-allowlist"});
+  });
+  el("loginEmail").value="manager@example.test";el("loginPassword").value="local-only";
+  await el("loginBtn").onclick();
+  assert.equal(auth.currentUser,replacement);
+  assert.equal(exits,0);
+  assert.deepEqual(calls,[]);
+  assert.equal(context.location.href,undefined);
+});

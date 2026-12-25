@@ -1,5 +1,9 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 25 December 2026 · [Draft #139](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/139) · HOLD
+
+The authorized Firebase console inventory and published Rules comparison have been performed. The nonblank Rules lines matched the published baseline. The launch roster, restricted issuer, owner identity confirmation and controlled release are still separate steps. The candidate now treats an invitation and UID-specific approval separately. See [private setup](../cloudflare/admin-auth/README.md#owner-managed-admin-list) and the [checklist](PHASE01_EXECUTION_CHECKLIST.md). The count stays at 28 of 32. No production changes.
+
 ## 24 December 2026 · Phase 01 integration on the published currency baseline
 
 This [current integration review](https://github.com/kharchasaathi/kharchasaathi.github.io/pulls?q=head%3Asecurity%2Fphase01-current-main) starts from [main 6c4c5b4](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/6c4c5b422ffa3cac1d7d71d4192871e8b763b3d6). Review the final SHA and CI there. Earlier snapshots and check counts below apply only to the cited revisions.

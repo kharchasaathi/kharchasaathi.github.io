@@ -1,5 +1,9 @@
 # KharchaSaathi Admin Auth Worker (Firebase Spark compatible)
 
+## 25 December 2026 · Draft UID requirement
+
+An email is an invitation lookup key. Privileged decisions now require the [owner-approved UID](#owner-managed-admin-list). This supersedes all earlier email-only activation instructions. No live setup is included.
+
 ## 24 December 2026 · Owner console checkpoint · Release on hold
 
 The latest owner view of Workers & Pages showed an empty search and **No projects found**. The account subdomain alone does not establish a Worker, KV binding or route. A later view confirmed the name of the existing `KHARCHASAATHI_ADMIN_ALLOWLIST` under [Workers KV](https://dash.cloudflare.com/?to=/:account/workers/kv/namespaces). Compare identifiers privately. Do not recreate the namespace or share its entries. No binding has been verified. The selected account showed no matching zone. The public apex pointed to GitHub Pages via GoDaddy DNS. The proposed route is blocked. Preserve DNS until the owner reviews and approves a route and recovery plan.
@@ -17,14 +21,20 @@ Required configuration pending review includes ADMIN_ALLOWLIST, the INVITATION_L
 The optional business-write lease in #128 adds a separate trust decision. The owner approved its design on 20 December 2026. Provisioning and deployment still require approval. Use the [rollout plan](../../docs/PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md). Treat older steps below as conditional on approval.
 
 ## Purpose
-Firebase Authentication remains the identity provider. This Cloudflare Worker validates Firebase ID-token signatures and checks the live Admin allowlist on each protected workspace authorization. Admin lifetime-free access exists only while the normalized email key remains present and set to `enabled` in the bound Cloudflare KV namespace.
+Firebase Authentication remains the identity provider. This Cloudflare Worker validates Firebase ID-token signatures and checks the live Admin allowlist on each protected workspace authorization. Admin lifetime-free access requires a current entry that matches both the normalized email and the verified Firebase UID.
 
 ## Owner-managed allowlist
 Use the existing `KHARCHASAATHI_ADMIN_ALLOWLIST` namespace. The [Wrangler configuration](wrangler.toml) uses `ADMIN_ALLOWLIST` to match `env.ADMIN_ALLOWLIST`. The example binding `KV` is ignored. Keep development local and use only synthetic keys for tests. Never use the live namespace for previews.
 
 In Cloudflare Dashboard → Workers & Pages → KV, manage one key per Admin:
 - Key: normalized lowercase email, e.g. `owner@example.com`
-- Value: `enabled`
+- Invitation only — `enabled`. This may start Google linking. It cannot authorize Admin access, create a grant or prove ownership.
+- Approved access — `enabled:<UID>`. Replace the placeholder privately with the exact, case-sensitive Firebase Authentication UID in this project’s default tenant. The UID must contain 1–128 ASCII letters, digits, hyphens or underscores. A record has one approved UID. Do not use a display name, an email, an ID from a caller or an unverified account.
+- Missing or malformed entry — no access. Deleting the key removes eligibility after propagation. To suspend access while retaining the invitation, revert to the invitation-only value.
+
+A first-time invitee can link credentials before approval. The page signs out that enrollment session if authorization fails. Have the owner confirm the UID independently in Firebase Authentication using the intended linked providers and account ownership evidence. Only after private approval should the operator set the exact entry. Then sign in with the existing credentials. Never link, merge, reset, delete or approve a user based on a matching address alone.
+
+This is a draft format change. Existing invitation-only values must be reviewed before rollout. Do not infer approval from first login or fall back to email-only permissions. Check the approved account, a different UID with the same displayed address, revocation, a missing binding, the restricted writer and grant expiry. During rollback, keep access blocked until a compatible Worker and allowlist are available.
 
 To revoke an Admin, delete that key or change its value. The Worker checks KV on each authorization request; do not rely on an old Firebase custom claim. The dashboard and daily ledger both re-check an active Admin session every 60 seconds and when the tab returns to the foreground. KV propagation is eventually consistent, so removal may take a short time to reach every edge location; measure the actual delay during controlled testing. For a strict immediate-revocation requirement, replace KV with a strongly consistent control-plane store before production rollout.
 
@@ -37,9 +47,9 @@ This Worker uses Cloudflare Workers + KV and Firebase's public signing keys. It 
 1. Confirm the account and compare the existing namespace ID privately with the draft. Check for an existing Worker before creating anything.
 2. After approval, verify the deployed binding on `kharchasaathi-admin-auth` is `ADMIN_ALLOWLIST` and targets that exact namespace.
 3. Configure the Worker route `kharchasaathi.in/api/admin-auth/*` in the zone that serves the website.
-4. Deploy Worker source and verify `POST /api/admin-auth/invitation` and `POST /api/admin-auth/authorize`.
+4. After approval, coordinate the private owner entry with the Worker release and verify `POST /api/admin-auth/invitation` and `POST /api/admin-auth/authorize`.
 5. Only after the Worker route is live, deploy the matching website changes. Do not deploy website changes first: Admin login/dashboard would otherwise fail closed.
-6. Add the owner's email through the KV dashboard, not source code.
+6. Recheck authorization and revocation after release. Never commit identity values.
 
 ## API
 - `POST /api/admin-auth/invitation`: JSON `{ "email": "..." }`; checks allowlist without disclosing its contents.

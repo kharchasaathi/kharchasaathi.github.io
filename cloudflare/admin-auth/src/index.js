@@ -8,7 +8,7 @@ import { recordWriteLease } from "./write-lease.js";
  *
  * Route: /api/admin-auth/*
  * Required binding: ADMIN_ALLOWLIST (Cloudflare KV namespace)
- * KV key: normalized email address; value: "enabled"
+ * A normalized email selects the invitation. Approval also requires the exact Firebase UID.
  */
 const FIREBASE_PROJECT_ID = "kharchasaathi-main";
 const FIREBASE_ISSUER = `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`;
@@ -56,11 +56,25 @@ function withCors(response, request) {
   return new Response(response.body, { status: response.status, headers });
 }
 
-async function isAllowedAdmin(env, email) {
+// A bare invitation may start Google linking. Never bind the first caller,
+// infer the owner from an email, or return the approved UID to an invitee.
+const validAdminUid = uid => typeof uid === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(uid);
+
+async function adminEntry(env, email) {
   const normalized = normalizeEmail(email);
-  if (!validEmail(normalized) || !env.ADMIN_ALLOWLIST) return false;
-  const value = await env.ADMIN_ALLOWLIST.get(normalized);
-  return value === "enabled";
+  if (!validEmail(normalized) || !env.ADMIN_ALLOWLIST) return null;
+  return env.ADMIN_ALLOWLIST.get(normalized);
+}
+
+async function isInvited(env, email) {
+  const value = await adminEntry(env, email);
+  return value === "enabled" || (typeof value === "string" && value.startsWith("enabled:") &&
+    validAdminUid(value.slice("enabled:".length)));
+}
+
+async function isAllowedAdmin(env, email, uid) {
+  if (!validAdminUid(uid) || uid === env.LEASE_WRITER_UID) return false;
+  return (await adminEntry(env, email)) === "enabled:" + uid;
 }
 
 function decodeBase64Url(value) {
@@ -198,7 +212,7 @@ async function handle(request, env) {
     if (typeof body?.email !== "string" || body.email.length > 254) return json({error:"Invalid email."},400);
     const email = normalizeEmail(body.email);
     if (!validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
-    const eligible = await isAllowedAdmin(env, email);
+    const eligible = await isInvited(env, email);
     return json(eligible ? { eligible: true } : {
       eligible: false,
       message: "Your email is not on the Admin allowlist. Contact the owner."
@@ -217,8 +231,11 @@ async function handle(request, env) {
     if (!email || !hasVerifiedGoogleIdentity(claims)) {
       return json({ error: "Admin access requires a verified Google identity linked to this account." }, 403);
     }
-    if (!(await isAllowedAdmin(env, email))) {
-      return json({ error: "Your email is no longer on the Admin allowlist. Admin access has been revoked." }, 403);
+    // This project uses the default tenant. Exclude the restricted writer
+    // even if a private entry for it was configured by mistake.
+    if (claims.firebase?.tenant != null || claims.ksLeaseWriter === true ||
+        !(await isAllowedAdmin(env, email, claims.sub))) {
+      return json({ error: "Admin access is unavailable for this account. Contact the owner." }, 403);
     }
     if (!(await activeAccount(env, token, claims))) {
       return json({error:"Please verify your account and sign in again."},403);
@@ -254,6 +271,7 @@ export default {
 export {
   normalizeEmail,
   validEmail,
+  isInvited,
   isAllowedAdmin,
   hasVerifiedGoogleIdentity,
   verifyFirebaseIdToken

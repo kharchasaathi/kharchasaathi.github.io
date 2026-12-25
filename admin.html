@@ -79,7 +79,7 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   const response=await fetch(adminApi+"/authorize",{method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(12000),headers:{Authorization:"Bearer "+token}});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||data.admin!==true||data.lifetimeFree!==true||data.entitlementSource!=="live-admin-allowlist")throw new Error(data.error||"Your email is not on the Admin allowlist.");
-  if(data.uid!==user.uid || auth.currentUser?.uid!==user.uid)throw new Error("Account changed. Sign in again.");
+  if(data.uid!==user.uid || auth.currentUser!==user)throw new Error("Account changed. Sign in again.");
   await window.ksEnsureRestrictedProfile(user);
   if(auth.currentUser!==user)throw new Error("Account changed. Sign in again.");
   return data;
@@ -114,16 +114,29 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   if(p.length<12){message("Use at least 12 characters for your password.","error");return}
   if(p!==q){message("The passwords do not match.","error");return}
   $("createBtn").disabled=true;message("Creating your secure Admin account…");
+  const candidate=googleUser;
+  let linked=false;
   try{
    const credential=firebase.auth.EmailAuthProvider.credential(approvedEmail,p);
-   if(auth.currentUser?.uid!==googleUser.uid) throw new Error("Account changed. Verify again.");
-   await googleUser.linkWithCredential(credential);
-   await googleUser.getIdToken(true);
-   await authorizeAdmin(googleUser);
+   if(auth.currentUser!==candidate) throw new Error("Account changed. Verify again.");
+   await candidate.linkWithCredential(credential);
+   linked=true;
+   if(auth.currentUser!==candidate) throw new Error("Account changed. Verify again.");
+   await authorizeAdmin(candidate);
    window.__ksAdminEnrollmentPending=false;
    message("Admin account created successfully. Redirecting…","success");
-   setTimeout(()=>{if(auth.currentUser===googleUser)location.href="/tools/business-dashboard.html";},700);
-  }catch(e){message(e.code==="auth/provider-already-linked"?"A password is already linked. Use Admin login or Forgot password.":(e.message||"Could not create Admin account."),"error")}
+   setTimeout(()=>{if(auth.currentUser===candidate)location.href="/tools/business-dashboard.html";},700);
+  }catch(e){
+   await signOutIfCurrent(candidate);
+   if(googleUser!==candidate)return;
+   googleUser=null;
+   window.__ksAdminEnrollmentPending=false;
+   const existing=e.code==="auth/provider-already-linked";
+   show(linked||existing?"loginPanel":"checkPanel");
+   message(linked?"Password linked. Ask the owner to confirm this account before signing in as Admin.":
+     existing?"A password is already linked. Use Admin login or Forgot password.":
+     "Could not complete registration. Verify the invited account and try again.","error");
+  }
   finally{$("createBtn").disabled=false;$("newPassword").value="";$("confirmPassword").value="";}
  };
  $("loginBtn").onclick=async()=>{

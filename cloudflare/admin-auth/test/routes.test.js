@@ -21,7 +21,7 @@ async function token(fields={}, header={}) {
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5",pair.privateKey,Buffer.from(input));
   return input+"."+Buffer.from(signature).toString("base64url");
 }
-const env = {FIREBASE_WEB_API_KEY:"test",ADMIN_ALLOWLIST:{get:async key=>key===email?"enabled":null},
+const env = {FIREBASE_WEB_API_KEY:"test",ADMIN_ALLOWLIST:{get:async key=>key===email?"enabled:"+uid:null},
   INVITATION_LIMIT:{limit:async()=>({success:true})}};
 function request(route, t, body, bindings=env, method="POST"){
   const headers={"CF-Connecting-IP":"192.0.2.1"};
@@ -124,7 +124,7 @@ test("grant writes require a fresh allowlist decision, dedicated identity and on
     writes++;
     return fail?new Response(null,{status:403}):Response.json({writeResults:[{updateTime:"ok"}]});
   });
-  const bindings={...env,ADMIN_ALLOWLIST:{get:async()=>revoke?null:"enabled"},
+  const bindings={...env,ADMIN_ALLOWLIST:{get:async()=>revoke?null:"enabled:"+uid},
     LEASE_WRITER_UID:"writer",LEASE_WRITER_REFRESH:"test",LEASE_LIMIT:{limit:async()=>({success:true})}};
   const call=extra=>worker.fetch(new Request("https://unit.invalid/api/admin-auth/authorize",{
     method:"POST",headers:{Authorization:"Bearer "+original,"X-KS-Write-Lease":"1"}
@@ -145,4 +145,58 @@ test("grant writes require a fresh allowlist decision, dedicated identity and on
   assert.equal(writes,1);
   revoke=false;fail=true;
   assert.equal((await call()).status,503);
+});
+
+test("an email invitation alone never authorizes an account or issues a write lease",async t=>{
+  const original=await token();
+  let grants=0;
+  t.mock.method(globalThis,"fetch",async url=>{
+    const host=new URL(url).host;
+    if(host==="www.googleapis.com")return Response.json({keys:[{...publicKey,kid:"key1"}]});
+    if(host==="identitytoolkit.googleapis.com")return Response.json({users:[accounts()]});
+    grants++;
+    throw Error("unexpected writer call");
+  });
+  const invitation={...env,ADMIN_ALLOWLIST:{get:async key=>key===email?"enabled":null}};
+  const result=await request("invitation",null,JSON.stringify({email}),invitation);
+  assert.equal(result.status,200);
+  assert.deepEqual(await result.json(),{eligible:true});
+  const denied=await request("authorize",original,undefined,invitation);
+  assert.equal(denied.status,403);
+  const lease=await worker.fetch(new Request("https://unit.invalid/api/admin-auth/authorize",{
+    method:"POST",headers:{Authorization:"Bearer "+original,"X-KS-Write-Lease":"1"}
+  }),invitation);
+  assert.equal(lease.status,403);
+  assert.equal(grants,0);
+});
+
+test("matching verified emails cannot move approval between two distinct Firebase UIDs",async t=>{
+  let selected=uid;
+  let record="enabled:"+uid;
+  const bindings={...env,ADMIN_ALLOWLIST:{get:async key=>key===email?record:null}};
+  t.mock.method(globalThis,"fetch",async url=>{
+    if(new URL(url).host==="www.googleapis.com")return Response.json({keys:[{...publicKey,kid:"key1"}]});
+    return Response.json({users:[{...accounts(),localId:selected}]});
+  });
+  const authorize=async(id,extra={})=>{
+    selected=id;
+    return request("authorize",await token({sub:id,user_id:id,...extra}),undefined,bindings);
+  };
+  const invitation=await request("invitation",null,JSON.stringify({email}),bindings);
+  assert.deepEqual(await invitation.json(),{eligible:true});
+  const other="local-alternate";
+  assert.equal((await authorize(uid)).status,200);
+  const wrong=await authorize(other);
+  assert.equal(wrong.status,403);
+  const denial=await wrong.text();
+  assert.equal(denial.includes(uid)||denial.includes(other)||denial.includes(email),false);
+  assert.equal((await authorize(uid.toUpperCase())).status,403);
+  assert.equal((await authorize(uid,{ksLeaseWriter:true})).status,403);
+  assert.equal((await authorize(uid,{firebase:{tenant:"other",identities:{email:[email],"google.com":["google-test"]}}})).status,403);
+  record=null;
+  assert.equal((await authorize(uid)).status,403);
+  record="enabled:"+other;
+  assert.equal((await authorize(uid)).status,403);
+  assert.equal((await authorize(other)).status,200);
+  assert.equal((await authorize(uid)).status,403);
 });

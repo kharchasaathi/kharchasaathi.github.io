@@ -1,5 +1,9 @@
 # KharchaSaathi Admin Authentication — Spark-compatible backend
 
+## 25 December 2026 · Draft owner approval by UID
+
+Follow the [current Worker instructions](../cloudflare/admin-auth/README.md#owner-managed-admin-list) instead of the historical email-only setup. A bare `enabled` value supports invitation only. A privileged decision requires the owner to approve one exact Firebase UID privately for that normalized address. If account ownership or linkage is ambiguous, decline activation. No automatic mapping, account changes or production rollout are authorized.
+
 ## Candidate update · 20 December 2026
 
 The [Worker README](../cloudflare/admin-auth/README.md) lists the actual bindings. Require current account lookup, exact verified Google identity, password linkage and an enabled KV email on each privileged request. Existing custom claims alone confer no authority. The owner approved the #128 design only. Live issuer configuration remains pending. Never configure its secrets as part of basic sign-in. Do not deploy these drafts independently.

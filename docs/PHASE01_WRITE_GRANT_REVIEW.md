@@ -1,5 +1,11 @@
 # Business write authorization proposal
 
+## 25 December 2026 · Read-only console comparison in #139
+
+The owner authorized an inventory. The default project and database were checked through Authentication and Firestore. Compared the full displayed UID sets, checked actual root fields and trial durations twice, and ran bounded collection queries for customer proofs, grants and trial policy. No new access follows from a historical plan or the absence of a grant. Keep identity evidence private. No accounts were altered. The console comparison does not replace a fresh comparison at the frozen cutover.
+
+The Worker requires the verified UID to match an owner-approved entry before granting access. See the [private approval procedure](../cloudflare/admin-auth/README.md#owner-managed-admin-list). Review the exact principal independently, including provider links, any ambiguous account records and the excluded writer. Keep the trial policy, approved issuer setup and owner recovery test pending. No root or account may be deleted to resolve mismatches.
+
 This is an isolated review above #124. Production remains on hold. The candidate changes the trust boundary. No identity, secret, binding, custom claim, account or permission has been provisioned.
 
 ## No. 10 · 24 December 2026 · Manual comparison complete, rollout on hold
