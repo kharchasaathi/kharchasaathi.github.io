@@ -1,5 +1,9 @@
 # Private file candidate
 
+## 25 December 2026 · Private storage only
+
+A private Standard bucket now exists in Asia-Pacific. Its public development URL is disabled, with no custom domain or CORS policy. No object transfer or application access was enabled. The prerequisites below still apply. Do not attach a production bucket to a preview or enable unauthenticated delivery.
+
 This is a disabled, independent adapter for new private file objects. The historical Cloud Functions adapter and storageObjects metadata are untouched. No bucket, public hostname, credential, route, lifecycle rule, subscription change or migration is included. Run the Node suite against the in-memory bucket and SDK doubles.
 
 Before considering enablement, review the actual account, R2 configuration, usage and costs. Require an owner-approved private PRIVATE_FILES bucket binding with public access off, FILE_LIMIT edge limiter, a dedicated random FILE_LINK_SECRET of at least 32 bytes and restricted project-specific FIREBASE_WEB_API_KEY for account lookup. Check service origin and Worker route coverage for both the collection and object paths. Use a controlled deployment with separate rollback approval. No service-account key or bucket key belongs in the browser.

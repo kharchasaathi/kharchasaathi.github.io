@@ -8,7 +8,33 @@ const corsHeaders = (origin, env) => ({
 function response(data, status, origin, env) {
   return new Response(JSON.stringify(data), { status, headers: { ...JSON_HEADERS, ...corsHeaders(origin, env) } });
 }
+// Enforce the wire limit even for streamed bodies without a Content-Length.
+async function readInput(request) {
+  const reader = request.body?.getReader();
+  if (!reader) throw Error("Missing payload");
+  const data = new Uint8Array(4096);
+  let size = 0;
+  try {
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      if (size + value.byteLength > data.length) {
+        await reader.cancel();
+        throw Error("Payload too large");
+      }
+      data.set(value, size);
+      size += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const payload = JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(data.subarray(0, size)));
+  if (payload === null || typeof payload !== "object" || Array.isArray(payload)) throw Error("Invalid payload");
+  return payload;
+}
+
 function normalizeEmail(value) {
+  if (typeof value !== "string") throw Error("INVALID_EMAIL");
   const email = String(value || "").trim().toLowerCase();
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("INVALID_EMAIL");
   return email;
@@ -125,8 +151,8 @@ async function incrementLimit(db, key, limit, windowMs) {
     RETURNING hits`).bind(key, now, windowStart, windowStart).first();
   return Number(row?.hits || 0) <= limit;
 }
-async function sendOtp(request, env) {
-  const body = await request.json(), email = normalizeEmail(body.email);
+async function sendOtp(request, env, body) {
+  const email = normalizeEmail(body.email);
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   if (!await incrementLimit(env.DB, "ip:" + await hmac(ip, env.OTP_HASH_SECRET), 20, 3600000)) return [429, { error: "RATE_LIMITED" }];
   if (!await incrementLimit(env.DB, "email:" + await hmac(email, env.OTP_HASH_SECRET), 3, 3600000)) return [429, { error: "RATE_LIMITED" }];
@@ -162,8 +188,8 @@ async function sendOtp(request, env) {
   if (accepted.meta?.changes === 0) return [409, {error:"CHALLENGE_REPLACED"}];
   return [200, { success: true, expiresInSeconds: 300, resendAfterSeconds: 60 }];
 }
-async function verifyOtp(request, env) {
-  const body = await request.json(), email = normalizeEmail(body.email), code = String(body.otp || "").trim();
+async function verifyOtp(body, env) {
+  const email = normalizeEmail(body.email), code = typeof body.otp === "string" ? body.otp.trim() : "";
   if (!/^\d{6}$/.test(code)) return [400, { error: "INVALID_CODE_FORMAT" }];
   const row = await env.DB.prepare("SELECT * FROM email_otp_challenges WHERE email=?").bind(email).first();
   if (!row || row.delivery !== "accepted") return [400, { error: "CODE_NOT_AVAILABLE" }];
@@ -183,12 +209,11 @@ async function verifyOtp(request, env) {
   const claimProof = await signupProof({...row,verified_at:verifiedAt},env.OTP_HASH_SECRET);
   return [200, {success:true,verified:true,claimProof}];
 }
-async function claimOtp(request, env) {
+async function claimOtp(request, env, {claimProof}) {
   const authorization = request.headers.get("authorization") || "";
   if (!/^Bearer [^ ]+$/.test(authorization)) throw new Error("UNAUTHENTICATED");
   const claims = await verifyFirebaseIdToken(authorization.slice(7),env);
   const email = normalizeEmail(claims.email);
-  const {claimProof} = await request.json().catch(()=>({})) || {};
   const denied=[409,{error:"CODE_NOT_AVAILABLE_OR_CLAIMED"}];
   if (typeof claimProof !== "string" || claimProof.length !== 43) return denied;
   const row=await env.DB.prepare("SELECT * FROM email_otp_challenges WHERE email=?").bind(email).first();
@@ -221,19 +246,27 @@ export default {
     ]));
   },
   async fetch(request, env) {
+    const url = new URL(request.url);
+    if (/(^|\.)workers\.dev\.?$/i.test(url.hostname)) {
+      return Response.json({error:"NOT_FOUND"},{status:404,headers:JSON_HEADERS});
+    }
     const origin = request.headers.get("Origin") || "";
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin, env) });
     if (request.method !== "POST") return response({ error: "METHOD_NOT_ALLOWED" }, 405, origin, env);
-    if (!env.DB || !env.OTP_HASH_SECRET || !env.BREVO_API_KEY || !env.EMAIL_FROM || !env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.FIREBASE_PROJECT_ID || !env.ALLOWED_ORIGIN) {
+    if (!env.DB || typeof env.OTP_HASH_SECRET !== "string" ||
+        new TextEncoder().encode(env.OTP_HASH_SECRET).byteLength < 32 || !env.BREVO_API_KEY || !env.EMAIL_FROM || !env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.FIREBASE_PROJECT_ID || !env.ALLOWED_ORIGIN) {
       return response({ error: "SERVICE_NOT_CONFIGURED" }, 503, origin, env);
     }
     if (origin !== env.ALLOWED_ORIGIN) return response({ error: "ORIGIN_NOT_ALLOWED" }, 403, origin, env);
+    const route = url.pathname;
+    const path = route.startsWith("/api/email-otp/") ? route.slice("/api/email-otp".length) : route;
+    if (!["/send","/verify","/claim"].includes(path)) return response({error:"NOT_FOUND"},404,origin,env);
+    let body;
+    try { body = await readInput(request); }
+    catch { return response({error:"INVALID_REQUEST"},400,origin,env); }
     try {
-      const route = new URL(request.url).pathname;
-      const path = route.startsWith("/api/email-otp/") ? route.slice("/api/email-otp".length) : route;
-      const result = path === "/send" ? await sendOtp(request, env) :
-        path === "/verify" ? await verifyOtp(request, env) :
-        path === "/claim" ? await claimOtp(request, env) : [404, { error: "NOT_FOUND" }];
+      const result = path === "/send" ? await sendOtp(request,env,body) :
+        path === "/verify" ? await verifyOtp(body,env) : await claimOtp(request,env,body);
       return response(result[1], result[0], origin, env);
     } catch (error) {
       const status = error.message === "INVALID_EMAIL" ? 400 : error.message === "UNAUTHENTICATED" ? 401 : 503;

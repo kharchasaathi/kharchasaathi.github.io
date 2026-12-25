@@ -540,3 +540,53 @@ test("two emulator clients retry one receipt, reject competing debits and close 
   await assertFails(setDoc(doc(other,marker),{paid:0}));
   await assertFails(getDoc(doc(other,postings+"p1")));
 });
+
+import {exportOwner, checkCopy} from "../js/account-export.mjs";
+import {documentId} from "firebase/firestore";
+
+test("emulator recovery preserves posting IDs, timestamps, nested history and limits writes to the owner", async()=>{
+  // Synthetic only. Never consume an external file or copy a protected root.
+  const uid="recoveryFixture", db=signedIn(uid), other=signedIn("otherRecovery");
+  await assertSucceeds(signup(db,uid));
+  const root="users/"+uid, day="2026-12-25";
+  const first=device(uid,db,day);
+  const seed=writeBatch(db);
+  for(const [path,data] of [
+    ["ledger/"+day,{currency:"INR",openingBalance:5,isClosed:false}],
+    ["settings/businessProfile",{currency:"INR",businessName:"పరీక్ష"}],
+    ["data/sales",{value:[{id:"sale",total:100,paid:25,currency:"INR"}]}],
+    ["resetArchives/session",{when:Timestamp.fromMillis(1765000000123)}],
+    ["resetArchives/session/ledger/old",{closingBalance:27.75}]
+  ])seed.set(doc(db,root+"/"+path),data);
+  await assertSucceeds(seed.commit());
+  assert.ok(await first("recovered",25,0));
+  const owner={uid,root:db.doc(root),idField:documentId(),Timestamp,check(){}};
+  const original=await exportOwner(owner);
+  const copy=await checkCopy(original,owner);
+  assert.equal(copy.size,7);
+  assert.equal(copy.get("ledger/"+day).closingBalance,30);
+  assert.equal(copy.get("ledgerPostings/credit-progress-sale").paid,25);
+  assert.equal(copy.get("resetArchives/session").when.toMillis(),1765000000123);
+  assert.equal(copy.get("resetArchives/session/ledger/old").closingBalance,27.75);
+  await assert.rejects(checkCopy(original,{...owner,uid:"otherRecovery"}));
+  await assert.rejects(checkCopy(original.replace("27.75","27.74"),owner));
+  const proof=await getDoc(doc(db,"_customerAccess/"+uid));
+  const clear=writeBatch(db);
+  for(const path of copy.keys())clear.delete(doc(db,root+"/"+path));
+  await assertSucceeds(clear.commit());
+  const restore=client=>{
+    const batch=writeBatch(client);
+    for(const [path,value] of copy)batch.set(doc(client,root+"/"+path),value);
+    return batch.commit();
+  };
+  await assertFails(restore(other));
+  assert.equal((await checkCopy(await exportOwner(owner),owner)).size,0);
+  await assertSucceeds(restore(db));
+  const recovered=await checkCopy(await exportOwner(owner),owner);
+  assert.deepEqual(recovered,copy);
+  assert.deepEqual((await getDoc(doc(db,"_customerAccess/"+uid))).data(),proof.data());
+  // A lost acknowledgement before backup must not cause a new credit posting on retry.
+  assert.ok(await device(uid,signedIn(uid),day)("recovered",25,0));
+  assert.equal((await getDoc(doc(db,root+"/ledger/"+day))).data().closingBalance,30);
+  await assertFails(getDoc(doc(other,root+"/ledgerPostings/recovered")));
+});

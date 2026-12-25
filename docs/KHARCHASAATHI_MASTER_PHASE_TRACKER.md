@@ -1,5 +1,16 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 25 December 2026 · Cloud setup and recovery rehearsal · No public rollout
+
+This checkpoint supersedes the earlier empty resource inventory. The site, Firebase project, Rules, identities and active nameservers remain unchanged. Keep the production release on hold.
+
+- **01**. Free zone added for review. The registrar still serves DNS. Before changing delegation, compare all 13 imported records with the authoritative inventory, including mail, verification records and any records missed by the scan. Check DNSSEC and rollback first. The admin Worker was provisioned without a site route. Its default and preview URLs are disabled. The existing KV identifier matches the reviewed configuration. Use an independent empty preview namespace. A provisioned Worker or a matching name does not establish a working authorization service. Verify bindings, source version, rate limits, live linked owner UID, restricted writer, cutover policy and revocation independently. Firebase App Check remains in Monitoring with no provider on either app.
+- **03**. A separate staging Worker has the isolated D1 database bound as `DB`. Confirmed the two table definitions, expiry index and successful quick checks on both targets. No real mail, legacy binding, retention job, domain, credentials or public deployment. The new ingress tests reject default hosts before binding access and reject malformed or excessive requests before processing.
+- **06**. Private Standard R2 storage was provisioned in Asia-Pacific. Confirmed public access off and no browser CORS policy. No link to the live app or upload. Real transfer, recovery and access checks remain.
+- **02, 08, 09, 10**. A synthetic same-owner emulator rehearsal exercises the actual export and validation functions, nested archive, currency, timestamp, restoration, cross-user denial and replay of a previously posted credit receipt. Verify CI on this commit. This fixture does not enable real restores, provide a consistent multi-device snapshot or cover unknown legacy paths.
+
+Do not expose account details, user identifiers, credentials, TXT contents or provider secrets in review artifacts.
+
 ## 25 December 2026 · [Combined review #142](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) · release held
 
 This branch combines [security #139](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/139), [financial reconciliation #140](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/140) and [mobile preflight #141](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/141) with the email work from [#103](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/383fcab01f505deed73da2932890c576e98e90e0). The older PRs remain independent evidence. Do not merge the same changes twice.

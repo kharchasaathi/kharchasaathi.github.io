@@ -1,5 +1,13 @@
 # KharchaSaathi Cloudflare Email OTP Worker
 
+## 25 December 2026 · Private staging checkpoint
+
+A separate staging Worker now has `DB` connected only to the isolated target named in the Wrangler template. The default and preview addresses are disabled. No mail, live identity, scheduled job or public route is configured. The template still omits the database ID intentionally. Supply the verified isolated ID privately only during an approved rollout.
+
+The two D1 targets each matched the two tables and the expiry index in `schema.sql` and returned `ok` for `PRAGMA quick_check`. The earlier target was read only. A quick check does not establish a full integrity or recovery result. Treat the deployment notes below as prerequisites, not evidence that the reviewed module or live delivery has been enabled.
+
+The Worker refuses workers.dev and preview hosts before consulting bindings. It accepts up to 4,096 bytes of UTF-8 JSON per request and requires an object, a string email for send and verify, a six-character numeric string for verification and at least 32 bytes for the OTP secret. Exercise `npm test` before any release.
+
 This review ports #103 onto the current authentication, trial and currency code. The browser has a blank approved origin. Email and WhatsApp registration stay closed, and existing sign-in remains available. Firebase stays on Spark. No new project is needed for local checks.
 
 ## Boundaries
