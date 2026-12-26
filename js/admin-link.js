@@ -1,4 +1,4 @@
-// Existing shop enrollment never signs in the default app or creates a profile.
+// Existing shops use isolated Auth. New invitees prove Google ownership before Firebase sign-in.
 // This public Web client ID belongs to the project's enabled Google provider.
 (() => {
   "use strict";
@@ -34,6 +34,77 @@
       document.head.appendChild(script);
     });
   }
+  const newNonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,"0")).join("");
+  async function verifyInvitation(token,email,nonce){
+    const subject=googleSubject(token,email,nonce);
+    const check=await fetch("/api/admin-auth/invitation",{
+      method:"POST",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000),
+      headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({email})
+    });
+    requireMatch(check.ok);
+    const result=await check.json();
+    requireMatch(result.verified===true && result.eligible===true);
+    return subject;
+  }
+
+  window.ksStartInvitedGoogle=async(email,auth,ready,back,message)=>{
+    const container=element("newGoogle"), cancel=element("cancelGoogleBtn");
+    const original=auth.currentUser, deadline=Date.now()+180000;
+    const failure="Could not confirm this invitation. Check with the owner before trying again.";
+    let closed=false,busy=false,timer;
+    const active=()=>!closed && Date.now()<deadline && auth.currentUser===original;
+    function finish(){
+      closed=true;
+      clearTimeout(timer);
+      container.replaceChildren();
+      cancel.disabled=true;
+    }
+    function end(note){
+      if(closed)return;
+      finish();
+      back();
+      message(note);
+    }
+    cancel.disabled=false;
+    cancel.onclick=()=>end("Setup cancelled.");
+    timer=setTimeout(()=>end("Verification expired. Start again."),180000);
+    try{
+      requireMatch(location.origin==="https://kharchasaathi.in" && firebase.app().options.projectId==="kharchasaathi-main");
+      const nonce=newNonce();
+      await googleLibrary();
+      requireMatch(active());
+      const callback=async response=>{
+        if(closed || busy)return;
+        busy=true;
+        let user,started=false;
+        try{
+          requireMatch(active());
+          const subject=await verifyInvitation(response.credential,email,nonce);
+          requireMatch(active());
+          // Do not start a Firebase session for an unknown or unverified address.
+          finish();
+          started=true;
+          window.__ksAdminEnrollmentPending=true;
+          const credential=firebase.auth.GoogleAuthProvider.credential(response.credential);
+          user=(await auth.signInWithCredential(credential)).user;
+          await user.reload();
+          requireMatch(auth.currentUser===user && user.tenantId==null && user.emailVerified===true &&
+            normalize(user.email)===email && hasProvider(user,"google.com",email,subject));
+          ready(user);
+        }catch{
+          if(!closed)return end(failure);
+          if(!started)return;
+          if(user && auth.currentUser===user)try{await auth.signOut();}catch{}
+          window.__ksAdminEnrollmentPending=false;
+          back();
+          message(failure,"error");
+        }
+      };
+      window.google.accounts.id.initialize({client_id:webClient,nonce,callback,auto_select:false});
+      window.google.accounts.id.renderButton(container,{type:"standard",text:"continue_with",size:"large"});
+    }catch{end(failure);}
+  };
+
   window.ksLinkExistingShop=(email,back,message)=>{
     const uidBox=element("linkUid"), password=element("linkPassword"),button=element("verifyShopBtn");
     const cancel=element("cancelLinkBtn"),container=element("linkGoogle");
@@ -69,7 +140,7 @@
       try{
         const options=firebase.app().options;
         requireMatch(location.origin==="https://kharchasaathi.in" && options.projectId==="kharchasaathi-main");
-        const nonce=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,"0")).join("");
+        const nonce=newNonce();
         const deadline=Date.now()+180000;
         timer=setTimeout(()=>close("Verification expired. Start again.","error"),180000);
         app=firebase.initializeApp(options,"shop-link-"+nonce);
@@ -97,12 +168,8 @@
           cancel.disabled=true;
           try{
             sameAccount();
-            const subject=googleSubject(response.credential,email,nonce);
-            const check=await fetch("/api/admin-auth/invitation",{
-              method:"POST",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000),
-              headers:{"Content-Type":"application/json"},body:JSON.stringify({email})
-            });
-            requireMatch(check.ok && (await check.json()).eligible===true);
+            const subject=await verifyInvitation(response.credential,email,nonce);
+            sameAccount();
             await user.reload();
             sameAccount();
             clearTimeout(timer);

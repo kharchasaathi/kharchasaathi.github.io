@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {pathToFileURL} from "node:url";
 
 const modules={
-  admin:["src/firebase-identity.js","src/write-lease.js","src/index.js"],
+  admin:["src/firebase-identity.js","src/write-lease.js","src/invitation-identity.js","src/index.js"],
   files:["src/firebase-identity.js","../private-files/src/worker.mjs"],
   email:["../../workers/email-otp/src/index.js"]
 };

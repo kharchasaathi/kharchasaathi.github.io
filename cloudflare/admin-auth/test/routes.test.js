@@ -91,7 +91,7 @@ test("only invitations consume JSON and require the edge limit",async()=>{
   const body=JSON.stringify({email});
   for(const bad of ["", "[]", "null", "{", JSON.stringify({email:1})," ".repeat(4200)+body])
     assert.equal((await request("invitation",null,bad)).status,400);
-  assert.equal((await request("invitation",null,body)).status,200);
+  assert.equal((await request("invitation",null,body)).status,401);
   assert.equal((await request("invitation",null,body,{...env,INVITATION_LIMIT:null})).status,503);
   assert.equal((await request("invitation",null,body,{...env,INVITATION_LIMIT:{limit:async()=>({success:false})}})).status,429);
   for(const success of ["false","true",1,{},undefined]){
@@ -159,8 +159,8 @@ test("an email invitation alone never authorizes an account or issues a write le
   });
   const invitation={...env,ADMIN_ALLOWLIST:{get:async key=>key===email?"enabled":null}};
   const result=await request("invitation",null,JSON.stringify({email}),invitation);
-  assert.equal(result.status,200);
-  assert.deepEqual(await result.json(),{eligible:true});
+  assert.equal(result.status,401);
+  assert.equal((await result.json()).eligible,undefined);
   const denied=await request("authorize",original,undefined,invitation);
   assert.equal(denied.status,403);
   const lease=await worker.fetch(new Request("https://unit.invalid/api/admin-auth/authorize",{
@@ -183,7 +183,8 @@ test("matching verified emails cannot move approval between two distinct Firebas
     return request("authorize",await token({sub:id,user_id:id,...extra}),undefined,bindings);
   };
   const invitation=await request("invitation",null,JSON.stringify({email}),bindings);
-  assert.deepEqual(await invitation.json(),{eligible:true});
+  assert.equal(invitation.status,401);
+  assert.equal((await invitation.json()).eligible,undefined);
   const other="local-alternate";
   assert.equal((await authorize(uid)).status,200);
   const wrong=await authorize(other);

@@ -1,5 +1,12 @@
 # KharchaSaathi — Phase 01 Deployment & Rollback Plan
 
+## 26 December 2026 · Controlled Admin route checks
+
+1. Record the current Worker revision, scope, binding names and route privately. Keep the four proxied apex records, valid origin certificate, Full (strict), DNS-only mail records, fail-closed HTTPS route and disabled alternate URLs. The Access sign-in screen on the ordinary API path prevents app acceptance.
+2. Keep Access in place during any approved module update. Verify deployed code and bindings. Confirm the new invitation endpoint denies anonymous valid email requests without reading KV. Retain the separate preview namespace. Do not expose the previous email-only invitation handler.
+3. Only with explicit authorization for the specific Admin Worker, change the scope for controlled live tests. Require JSON or empty responses without redirects. Check GET authorization 405, preflight 204, bodyless POST without a token 401, invalid token 401 and anonymous invitation 401. Use synthetic data. Stop on unexpected results, restore Access first and inspect the prior revision before any rollback.
+4. Separately verify the existing shop, linked providers, approved UID, a wrong UID, current authorization, denial after removal and recovery. Verify the restricted issuer before any business writes. Never restore email-only privileges. This sequence does not authorize a main merge, Rules release, grant issuance or customer changes.
+
 ## 26 December 2026 · DNS handover and recovery order
 
 The initial zone import missed two mail branding aliases. The pending copy was corrected and reread. All 15 transferable names, types and targets matched the authoritative provider in the reviewed snapshot. Exclude provider-managed NS and SOA from the copy. Preserve TXT values exactly. Provider verification covered the domain, both DKIM records, DMARC and all three branding targets. This evidence does not establish message delivery.

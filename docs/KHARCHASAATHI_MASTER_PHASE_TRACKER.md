@@ -1,5 +1,14 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 26 December 2026 · Phase 01 · Admin route and invitation privacy
+
+**28/32 scoped checks complete. Production on hold.** Use [#142](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) over #139. Its [previous head](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/7924d3785cd3069d0583e6b89e985cff7df20e3d) passed [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51916383375), [Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51916383431), [UI](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51916383562) and [history scan](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51916379134). Check every subsequent commit separately.
+
+- **13** — The draft starts with sign-in. Google proof must match the requested address before invitation lookup. The retired callable gives one response without database writes. Bodyless authorization still checks Firebase, the exact UID and live linked providers. See [tests](../cloudflare/admin-auth/test/invitation-privacy.test.js).
+- **30** — An invitation alone confers no rights. Confirm both providers on the original shop UID, verify the private binding and exercise denial, approval, removal and re-entry. Keep operator evidence private.
+- **31** — All four apex records are proxied. TLS is Full (strict). The HTTPS Admin path is routed with fail-closed behavior. Ordinary requests reach a Cloudflare Access sign-in page. Keep the guard until a reviewed Worker and controlled verification are approved. See the [recovery plan](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md).
+- **10 and 32** — The frozen policy, restricted grant issuer and coordinated release tests remain open. Main, Rules and business data are outside this change.
+
 ## 26 December 2026 · Cloudflare delegation active · Phase 01 release held
 
 This supersedes the earlier DNS snapshot. **28 of 32** scoped items verified. See the [checklist](PHASE01_EXECUTION_CHECKLIST.md).

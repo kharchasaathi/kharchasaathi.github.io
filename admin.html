@@ -29,16 +29,23 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   <div class="language-choice"><label for="ksAuthLanguage">Language</label><select id="ksAuthLanguage" data-ks-language-select aria-label="Choose your language"></select></div>
   <button type="button" id="ksGuideOpen" aria-haspopup="dialog" aria-controls="ksGuide" data-topic="admin"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>User guide</button>
 <div class="brand"><div><h1>KharchaSaathi</h1><p>Secure Admin Access</p></div></div>
-<section id="checkPanel" class="panel">
+<section id="checkPanel" class="panel" hidden>
 <h2>Admin registration</h2><p class="intro">Enter the email address approved by the owner. Only invited email addresses can continue.</p>
 <label for="inviteEmail">Admin email</label><input id="inviteEmail" type="email" autocomplete="email" placeholder="name@gmail.com">
-<button id="checkBtn" type="button">Check invitation</button>
+<button id="checkBtn" type="button">Continue</button>
 <button id="showLoginBtn" class="secondary" type="button">Already registered? Login with password</button>
 </section>
 <section id="googlePanel" class="panel" hidden>
 <h2>Verify Google account</h2><p class="intro">If you have a shop, link its existing password account. For a new account, continue with Google. Choose the invited email in either case.</p>
 <button id="existingShopBtn" type="button">Link Google to my existing shop</button>
 <button id="googleBtn" class="secondary" type="button">Continue with Google</button>
+<button id="backLoginBtn" class="secondary" type="button">Back to Admin login</button>
+</section>
+<section id="newGooglePanel" class="panel" hidden>
+<h2>Verify Google account</h2>
+<p class="intro">Use the Gmail or Google Workspace account the owner invited. If you already have a shop, go back and link it instead.</p>
+<div id="newGoogle"></div>
+<button id="cancelGoogleBtn" type="button" class="secondary">Cancel</button>
 </section>
 <section id="shopLinkPanel" class="panel" hidden>
 <h2>Keep your existing shop</h2>
@@ -57,16 +64,16 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
 <label for="confirmPassword">Re-enter password</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" placeholder="Enter the same password again">
 <button id="createBtn" type="button">Create Admin account</button>
 </section>
-<section id="loginPanel" class="panel" hidden>
+<section id="loginPanel" class="panel">
 <h2>Admin login</h2><p class="intro">Sign in using your registered Admin email and personal password.</p>
 <label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username">
 <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password">
 <button id="loginBtn" type="button">Login securely</button>
 <a href="#" id="forgotLink" class="link">Forgot password?</a>
-<button id="showRegisterBtn" class="secondary" type="button">New Admin? Register here</button>
+<button id="showRegisterBtn" class="secondary" type="button">I have an invitation</button>
 </section>
 <div id="msg" role="status" aria-live="polite">Admin registration is invitation-only.</div>
-<div class="note">Admin access is separate from customer subscriptions. Google verifies your identity. KharchaSaathi does not read your Gmail inbox. Fingerprint/passkey sign-in will be added in a later security-tested release.</div>
+<div class="note">Admin access is separate from customer subscriptions. Google verifies your identity. KharchaSaathi does not read your Gmail inbox. Only the owner can approve an Admin account.</div>
 <a class="link" href="/login.html">Back to user login</a>
 </main>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>
@@ -79,7 +86,7 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
 <script src="/js/admin-link.js"></script>
 <script>
 (function(){
- const $=id=>document.getElementById(id), panels=["checkPanel","googlePanel","passwordPanel","loginPanel","shopLinkPanel"];
+ const $=id=>document.getElementById(id), panels=["checkPanel","googlePanel","passwordPanel","loginPanel","shopLinkPanel","newGooglePanel"];
  const show=id=>panels.forEach(p=>$(p).hidden=p!==id);
  const message=(text,type="")=>{$("msg").textContent=text;$("msg").className=type};
  const normalize=s=>String(s||"").trim().toLowerCase();
@@ -91,40 +98,38 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   const token=await user.getIdToken(true);
   const response=await fetch(adminApi+"/authorize",{method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(12000),headers:{Authorization:"Bearer "+token}});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok||data.admin!==true||data.lifetimeFree!==true||data.entitlementSource!=="live-admin-allowlist")throw new Error(data.error||"Your email is not on the Admin allowlist.");
+  if(!response.ok||data.admin!==true||data.lifetimeFree!==true||data.entitlementSource!=="live-admin-allowlist")throw new Error("Admin access could not be verified.");
   if(data.uid!==user.uid || auth.currentUser!==user)throw new Error("Account changed. Sign in again.");
   await window.ksEnsureRestrictedProfile(user);
   if(auth.currentUser!==user)throw new Error("Account changed. Sign in again.");
   return data;
  };
  let approvedEmail="",googleUser=null;
- $("checkBtn").onclick=async()=>{
+ // The typed email only selects a local flow. It cannot reveal membership.
+ $("checkBtn").onclick=()=>{
+  if($("checkPanel").hidden)return;
   approvedEmail=normalize($("inviteEmail").value);
-  if(!approvedEmail){message("Enter your Admin email.","error");return}
-  $("checkBtn").disabled=true;message("Checking invitation…");
-  try{
-   const response=await fetch(adminApi+"/invitation",{method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(12000),headers:{"Content-Type":"application/json"},body:JSON.stringify({email:approvedEmail})});
-   const result=await response.json().catch(()=>({}));
-   if(!response.ok||result.eligible!==true){message(result.message||result.error||"Your email is not on the Admin allowlist. Contact the owner.","error");return}
-   $("loginEmail").value=approvedEmail;show("googlePanel");message("Invitation confirmed. Verify the matching Google account.","success");
-  }catch(e){message(e.message||"Could not check invitation. Please try later.","error")}
-  finally{$("checkBtn").disabled=false}
+  if(!approvedEmail || !$("inviteEmail").checkValidity() || approvedEmail.length>254){
+   message("Enter your Admin email.","error");return;
+  }
+  $("loginEmail").value=approvedEmail;
+  show("googlePanel");
+  message("Verify your own Google account to continue.");
  };
+ $("backLoginBtn").onclick=()=>show("loginPanel");
  $("existingShopBtn").onclick=()=>{
   if(!approvedEmail || $("googlePanel").hidden)return;
   show("shopLinkPanel");
   window.ksLinkExistingShop(approvedEmail,()=>show("loginPanel"),message);
  };
  $("googleBtn").onclick=async()=>{
-  $("googleBtn").disabled=true;window.__ksAdminEnrollmentPending=true;message("Opening Google verification…");
-  try{
-   const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({login_hint:approvedEmail,prompt:"select_account"});
-   const result=await auth.signInWithPopup(provider);googleUser=result.user;
-   await googleUser.reload();
-   if(auth.currentUser!==googleUser || normalize(googleUser.email)!==approvedEmail||!googleUser.emailVerified)throw new Error("The verified Google account must exactly match the approved Admin email.");
-   $("loginEmail").value=approvedEmail;show("passwordPanel");message("Google email verified. Create your personal password.","success");
-  }catch(e){await signOutIfCurrent(googleUser);window.__ksAdminEnrollmentPending=false;googleUser=null;message(e.message||"Google verification failed.","error")}
-  finally{$("googleBtn").disabled=false}
+  if(!approvedEmail || $("googlePanel").hidden)return;
+  show("newGooglePanel");
+  await window.ksStartInvitedGoogle(approvedEmail,auth,user=>{
+   googleUser=user;
+   show("passwordPanel");
+   message("Google email verified. Create your personal password.","success");
+  },()=>show("loginPanel"),message);
  };
  $("createBtn").onclick=async()=>{
   const p=$("newPassword").value,q=$("confirmPassword").value;
@@ -160,7 +165,7 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
  $("loginBtn").onclick=async()=>{
   const email=normalize($("loginEmail").value),password=$("loginPassword").value;
   if(!email||!password){message("Enter your email and password.","error");return}
-  $("loginBtn").disabled=true;window.__ksAdminEnrollmentPending=true;message("Signing in…");
+  $("loginBtn").disabled=$("showRegisterBtn").disabled=true;window.__ksAdminEnrollmentPending=true;message("Signing in…");
   let candidate;
   try{
    const result=await auth.signInWithEmailAndPassword(email,password);
@@ -168,7 +173,7 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
    await authorizeAdmin(candidate);
    location.href="/tools/business-dashboard.html";
   }catch(e){await signOutIfCurrent(candidate);window.__ksAdminEnrollmentPending=false;message("Admin access could not be verified. Check your sign-in details or contact the owner.","error")}
-  finally{$("loginBtn").disabled=false;$("loginPassword").value="";}
+  finally{$("loginBtn").disabled=$("showRegisterBtn").disabled=false;$("loginPassword").value="";}
  };
  $("showLoginBtn").onclick=()=>{
   $("loginEmail").value=normalize($("inviteEmail").value)||$("loginEmail").value;
@@ -178,8 +183,9 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
  };
  $("showRegisterBtn").onclick=()=>{
   $("inviteEmail").value=normalize($("loginEmail").value)||$("inviteEmail").value;
+  $("loginPassword").value="";
   show("checkPanel");
-  message("New Admin registration starts with a one-time invitation and Google verification.");
+  message("Use the account the owner invited. Never send anyone a password or verification code.");
  };
  $("forgotLink").onclick=async e=>{
   e.preventDefault();const email=normalize($("loginEmail").value);
@@ -192,6 +198,6 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
   }
  };
  $("inviteEmail").addEventListener("keydown",e=>{if(e.key==="Enter")$("checkBtn").click()});
- show("checkPanel");
+ show("loginPanel");
 })();
 </script></body></html>

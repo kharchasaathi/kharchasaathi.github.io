@@ -42,3 +42,21 @@ test("only the declared operations can use this boundary",async()=>{
     if(name!=="createStorageUploadUrl")assert.match(src,/ownerUid !== uid/);
   }
 });
+
+test("retired invitation callable gives one failure without reading the address, secrets or Firestore",async()=>{
+  const vm=require("node:vm");
+  const handlerSource=source.slice(source.indexOf("exports.checkAdminInvitation ="),
+    source.indexOf("exports.activateAdminAccount ="));
+  const sandbox={exports:{},onCall:(settings,fn)=>{
+    assert.equal(settings.secrets,undefined);
+    return fn;
+  },HttpsError:class extends Error{
+    constructor(code,message){super(message);this.code=code;}
+  }};
+  vm.runInNewContext(handlerSource,sandbox);
+  for(const request of [undefined,{}, {get data(){throw Error("No email lookup expected");}},req]){
+    await assert.rejects(sandbox.exports.checkAdminInvitation(request),{
+      code:"failed-precondition",message:"Use the current Admin sign-in page."
+    });
+  }
+});

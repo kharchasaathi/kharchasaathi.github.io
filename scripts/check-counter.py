@@ -59,9 +59,7 @@ def intercept(route):
     if url.netloc == 'www.gstatic.com' and url.path.endswith('firebase-app-compat.js'):
         return route.fulfill(body=sdk, content_type='text/javascript')
     if url.netloc=='shop.test' and url.path=='/api/admin-auth/invitation':
-        assert route.request.method=='POST'
-        assert route.request.post_data_json=={'email':'owner@example.test'}
-        return route.fulfill(json={'eligible':True})
+        raise AssertionError('No invitation request is allowed before Google verification')
     if url.netloc=='shop.test' and url.path=='/api/admin-auth/authorize':
         assert route.request.method=='POST' and route.request.post_data is None
         assert route.request.headers['x-ks-write-lease']=='1'
@@ -637,6 +635,8 @@ if __name__=='__main__':
                 page.set_viewport_size({'width':width,'height':800})
                 fits(page, name.split('/')[-1])
             if name=='admin':
+                expect(page.locator('#loginPanel')).to_be_visible()
+                page.click('#showRegisterBtn')
                 page.fill('#inviteEmail','owner@example.test')
                 page.click('#checkBtn')
                 page.click('#existingShopBtn')

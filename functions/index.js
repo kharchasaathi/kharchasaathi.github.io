@@ -24,31 +24,12 @@ function hashKey(value) {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
 
-// Public callable: only reports whether the submitted address is on the
-// private owner-managed allowlist. It never returns the allowlist.
+// Retain the legacy name for stale clients, but never consult an email
+// list or write a throttle document for an anonymous address lookup.
 exports.checkAdminInvitation = onCall(
-  { region: "asia-south1", secrets: [adminEmailAllowlist], enforceAppCheck: false },
-  async (request) => {
-    const email = normalizeEmail(request.data?.email);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw new HttpsError("invalid-argument", "Enter a valid email address.");
-    }
-    const ip = String(request.rawRequest?.ip || "unknown");
-    const db = getFirestore();
-    const throttleRef = db.collection("_adminEnrollmentThrottle").doc(hashKey(ip + ":" + email));
-    const now = Date.now();
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(throttleRef);
-      const state = snap.exists ? snap.data() : {};
-      const windowStart = Number(state.windowStart || now);
-      const count = windowStart + 15 * 60 * 1000 < now ? 0 : Number(state.count || 0);
-      if (count >= 8) throw new HttpsError("resource-exhausted", "Too many attempts. Please try again later.");
-      tx.set(throttleRef, { windowStart: count ? windowStart : now, count: count + 1, updatedAt: FieldValue.serverTimestamp() });
-    });
-    if (!allowedEmails().includes(email)) {
-      return { eligible: false, message: "Your email is not registered as an admin." };
-    }
-    return { eligible: true };
+  { region: "asia-south1" },
+  async () => {
+    throw new HttpsError("failed-precondition", "Use the current Admin sign-in page.");
   }
 );
 

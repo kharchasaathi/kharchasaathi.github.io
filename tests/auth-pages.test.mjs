@@ -21,6 +21,7 @@ function page(file,auth,fetch){
     for(const f of ["js/firebase.js","js/login-utils.js"])vm.runInContext(readFileSync(f,"utf8"),context);
   }
   for(const [,code] of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi))vm.runInContext(code,context);
+  if(file==="admin.html")vm.runInContext(readFileSync("js/admin-link.js","utf8"),context);
   return {el,context,calls};
 }
 test("password reset initializes with the supplied Auth SDK and discloses no account membership",async()=>{
@@ -35,18 +36,78 @@ test("password reset initializes with the supplied Auth SDK and discloses no acc
   }
   assert.equal(states[0],states[1]);
 });
+async function newInvite(account,authorize,{eligible=true}={}){
+  const state={queries:0,signins:0};
+  const auth={currentUser:null,signInWithCredential:async credential=>{
+    state.signins++;
+    assert.equal(state.queries,1);
+    assert.equal(credential.token,state.proof);
+    auth.currentUser=account;
+    return {user:account};
+  },signOut:async()=>{state.exits=(state.exits||0)+1;auth.currentUser=null;}};
+  account.providerData=[{providerId:"google.com",uid:"subject",email:account.email}];
+  const p=page("admin.html",auth,async (url,options)=>{
+    assert.equal(options.redirect,"error");
+    if(url.endsWith("/invitation")){
+      state.queries++;
+      assert.equal(options.headers.Authorization,"Bearer "+state.proof);
+      assert.deepEqual(JSON.parse(options.body),{email:account.email});
+      return Response.json({eligible,verified:true},{status:eligible?200:403});
+    }
+    return authorize(url,options);
+  });
+  const {el,context:c}=p;
+  Object.assign(c,{crypto,atob,TextDecoder});
+  c.location.origin="https://kharchasaathi.in";
+  c.firebase.app=()=>({options:{projectId:"kharchasaathi-main"}});
+  c.firebase.auth.GoogleAuthProvider.credential=token=>({token});
+  c.google={accounts:{id:{initialize:o=>{state.options=o;},renderButton:()=>{}}}};
+  c.setTimeout=fn=>{state.timeout=fn;return 1;};
+  el("newGoogle").replaceChildren=()=>{};
+  assert.equal(el("loginPanel").hidden,false);
+  el("showRegisterBtn").onclick();
+  el("inviteEmail").value=account.email;
+  await el("checkBtn").onclick();
+  assert.equal(state.queries,0);
+  assert.equal(el("googlePanel").hidden,false);
+  await el("googleBtn").onclick();
+  assert.equal(state.queries,0);
+  async function verify(extra={}){
+    const {nonce,client_id,callback}=state.options;
+    const claims={nonce,aud:client_id,iss:"https://accounts.google.com",sub:"subject",
+      email:account.email,email_verified:true,exp:Math.floor(Date.now()/1000)+120,...extra};
+    state.proof="mock."+Buffer.from(JSON.stringify(claims)).toString("base64url")+".proof";
+    await callback({credential:state.proof});
+  }
+  return {...p,verify,state,auth};
+}
+test("invitation setup never discloses a typed address or starts Firebase before Google and owner checks",async()=>{
+  for(const scenario of ["uninvited","other","cancel","timeout","replacement"]){
+    const p=await newInvite({email:"invited@example.test"},()=>assert.fail("unexpected authorization"),{eligible:scenario!=="uninvited"});
+    if(scenario==="cancel")p.el("cancelGoogleBtn").onclick();
+    if(scenario==="timeout")p.state.timeout();
+    if(scenario==="replacement")p.auth.currentUser={uid:"another"};
+    await p.verify(scenario==="other"?{email:"someone@example.test"}:{});
+    assert.equal(p.state.queries,scenario==="uninvited"?1:0,scenario);
+    assert.equal(p.state.signins,0);
+    assert.equal(p.el("passwordPanel").hidden,true);
+    assert.deepEqual(p.calls,[]);
+    assert.doesNotMatch(p.el("msg").textContent,/invited@|someone@|mock\./);
+  }
+});
 test("admin invitation, Google linking and authorization retain exactly the signed-in UID",async()=>{
   const account={uid:"uid-A",email:"admin@example.test",emailVerified:true,reload:async()=>{},getIdToken:async()=>"fixture"};
   let linked;
   account.linkWithCredential=async c=>{linked=c;return {user:account};};
-  const auth={currentUser:account,signInWithPopup:async()=>({user:account})};
-  const {el,context,calls}=page("admin.html",auth,async(url,options)=>{
-    assert.equal(options.redirect,"error");
-    if(url.endsWith("/invitation"))return Response.json({eligible:true});
+  const {el,context,calls,verify,state}=await newInvite(account,async(url,options)=>{
+    assert.equal(options.headers.Authorization,"Bearer fixture");
+    assert.equal(options.body,undefined);
     return Response.json({uid:"uid-A",admin:true,lifetimeFree:true,entitlementSource:"live-admin-allowlist"});
   });
-  el("inviteEmail").value=account.email;await el("checkBtn").onclick();
-  await el("googleBtn").onclick();
+  await verify();
+  await verify();
+  assert.equal(state.signins,1);
+  context.setTimeout=fn=>fn();
   el("newPassword").value=el("confirmPassword").value="  local-only-fixture  ";
   await el("createBtn").onclick();
   assert.equal(linked.email,account.email);
@@ -90,18 +151,14 @@ test("legacy signup helper cannot create accounts on an unverified channel",asyn
 });
 
 test("a linked invitation awaiting owner approval clears the session and creates no profile",async()=>{
-  let exits=0;
   const user={uid:"invited",email:"invited@example.test",emailVerified:true,reload:async()=>{},
     getIdToken:async()=>"fixture",linkWithCredential:async()=>({user})};
-  const auth={currentUser:user,signInWithPopup:async()=>({user}),signOut:async()=>{exits++;auth.currentUser=null;}};
-  const {el,context,calls}=page("admin.html",auth,async url=>url.endsWith("/invitation")?
-    Response.json({eligible:true}):Response.json({error:"private provider details"},{status:403}));
-  el("inviteEmail").value=user.email;
-  await el("checkBtn").onclick();
-  await el("googleBtn").onclick();
+  const {el,context,calls,verify,state,auth}=await newInvite(user,async()=>
+    Response.json({error:"private provider details"},{status:403}));
+  await verify();
   el("newPassword").value=el("confirmPassword").value="local-only-fixture";
   await el("createBtn").onclick();
-  assert.equal(exits,1);
+  assert.equal(state.exits,1);
   assert.equal(auth.currentUser,null);
   assert.deepEqual(calls,[]);
   assert.equal(context.location.href,undefined);
@@ -138,8 +195,9 @@ async function shopLink(){
     assert.equal(url,"/api/admin-auth/invitation");
     assert.equal(options.redirect,"error");
     assert.deepEqual(JSON.parse(options.body),{email});
+    assert.equal(options.headers.Authorization,"Bearer "+state.issued);
     state.checks++;
-    return Response.json({eligible:state.allow});
+    return Response.json({eligible:state.allow,verified:true});
   });
   const {el,context:c}=p;
   const user={uid,email,emailVerified:true,providerData:[{providerId:"password",email}],
@@ -177,7 +235,7 @@ async function shopLink(){
     c.google={accounts:{id:{initialize:o=>{state.options=o;},renderButton:()=>{state.ready=true;}}}};
     s.onload();
   }};
-  vm.runInContext(readFileSync("js/admin-link.js","utf8"),c);
+  el("showRegisterBtn").onclick();
   el("linkGoogle").replaceChildren=()=>{};
   el("inviteEmail").value=email;
   await el("checkBtn").onclick();
@@ -212,7 +270,7 @@ test("existing shop links only once in temporary Auth without authorizing or cre
   await a.start();
   assert.equal(a.state.ready,true);
   await a.finish();
-  assert.equal(a.state.checks,2);
+  assert.equal(a.state.checks,1);
   assert.equal(a.state.links,1);
   assert.match(a.el("msg").textContent,/linked/i);
   await a.finish();

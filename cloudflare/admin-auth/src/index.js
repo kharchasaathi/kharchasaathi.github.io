@@ -1,3 +1,4 @@
+import { verifiedInvitationEmail } from "./invitation-identity.js";
 import { FIREBASE_PROJECT_ID, normalizeEmail, verifyFirebaseIdToken, lookupActiveAccount } from "./firebase-identity.js";
 import { recordWriteLease } from "./write-lease.js";
 /**
@@ -129,13 +130,15 @@ async function handle(request, env) {
     try { body = await readJson(request); }
     catch (_) { return json({error:"Invalid request."}, 400); }
     if (typeof body?.email !== "string" || body.email.length > 254) return json({error:"Invalid email."},400);
-    const email = normalizeEmail(body.email);
-    if (!validEmail(email)) return json({ error: "Enter a valid email address." }, 400);
+    const requested = normalizeEmail(body.email);
+    if (!validEmail(requested)) return json({error:"Invalid email."},400);
+    // No KV lookup on an email alone, a mismatched identity or stale proof.
+    // Never use the submitted string as the lookup key.
+    const email = await verifiedInvitationEmail(request.headers.get("Authorization"));
+    if (!email || email !== requested) return json({error:"Verify your Google account."},401);
+    if (!env.ADMIN_ALLOWLIST) return json({error:"Invitation check unavailable."},503);
     const eligible = await isInvited(env, email);
-    return json(eligible ? { eligible: true } : {
-      eligible: false,
-      message: "Your email is not on the Admin allowlist. Contact the owner."
-    }, eligible ? 200 : 403);
+    return json({eligible,verified:true}, eligible ? 200 : 403);
   }
 
   if (url.pathname === "/api/admin-auth/authorize") {

@@ -1,5 +1,11 @@
 # KharchaSaathi Admin Auth Worker (Firebase Spark compatible)
 
+## 26 December 2026 · Protected route and invitation privacy
+
+The site route now exists. Cloudflare Access intercepts ordinary requests before the Worker. Use the [live test and rollback sequence](../../docs/PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) before changing that guard. The changes below apply to the draft module and client. The public site still uses the legacy flow.
+
+The sign-in page offers setup to invited users. Entering an address only selects the next local step. A verified [Google ID token](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token) for the configured Web client must prove ownership of the same address before any invitation read. Require an authoritative Gmail address or verified Workspace domain. Do not infer authority over other third-party email addresses from Google sign-in. A Google credential cannot authorize a workspace. Only a Firebase ID token can enter that separate path. Do not log request headers, bodies, private IDs or invitation outcomes.
+
 ## 25 December 2026 · Private provisioning and existing shops
 
 The private Worker uses the reviewed [module](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/707c97e97b3e2153b777bfd411c2dfb6928715f3). Verified the target for `ADMIN_ALLOWLIST`, independent preview storage, invitation limit of eight per minute per IP and business-write limit of twelve per minute per UID. Default and version URLs are off. No site route is active. Do not treat stored configuration as a successful live request. Older provisioning notes below describe historical checkpoints.
@@ -62,7 +68,7 @@ This Worker uses Cloudflare Workers + KV and Firebase's public signing keys. It 
 6. Recheck authorization and revocation after release. Never commit identity values.
 
 ## API
-- `POST /api/admin-auth/invitation`: JSON `{ "email": "..." }`; checks allowlist without disclosing its contents.
+- `POST /api/admin-auth/invitation`: Send JSON `{ "email": "..." }` with `Authorization: Bearer <Google ID token>`. An unverified request returns 401 for any well-formed email. A verified match receives 200 or 403 for its own invitation only. Keep the existing IP limit and fail closed on outages.
 - `POST /api/admin-auth/authorize`: requires `Authorization: Bearer <Firebase ID token>`; verifies token signature, issuer, audience, expiry, verified email, linked Google identity and current allowlist membership. Returns `admin: true` and `lifetimeFree: true` only while currently allowlisted.
 
 ## Security boundaries and remaining production gates

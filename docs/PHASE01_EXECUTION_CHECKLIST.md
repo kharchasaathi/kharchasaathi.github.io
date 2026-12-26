@@ -1,5 +1,9 @@
 # PHASE 01 — EXECUTION CHECKLIST (GitHub vs Owner Console)
 
+## 26 December 2026 · Admin route protected · 28 of 32
+
+This [draft](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) closes the email-only invitation lookup in source. Real activation remains open. Distinguish invitation eligibility, linked identity, approved UID, current authorization and the separate short business-write grant. The [tracker](KHARCHASAATHI_MASTER_PHASE_TRACKER.md) records the proxy and route checks. Items 10 and 30–32 remain open.
+
 ## 26 December 2026 · [#142](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) · Release on hold
 
 Delegation is active. Both HTTPS names and seven mail DNS checks passed. The Admin Web configuration and isolated OTP challenge setting were encrypted separately. A new private first-creation command supplements the read-only recovery check. No change in scope or count. Items 10, 30, 31 and 32 remain open.
@@ -16,7 +20,7 @@ No. 10 now has a [read-only console comparison](PHASE01_WRITE_GRANT_REVIEW.md). 
 
 Review the [current integration review](https://github.com/kharchasaathi/kharchasaathi.github.io/pulls?q=head%3Asecurity%2Fphase01-current-main) and its commit checks for the exact SHA. The working tree starts at #138, not the earlier #131 simulation. The 32-item scope remains 28 verified or tested, 4 open. The source and mocked sessions cover the joint access and currency path. No live roster, credentials, Worker, hosting, DNS or Rules changes are included.
 
-## Current task register · 25 December 2026 · v4.2
+## Current task register · 26 December 2026 · v4.2
 
 No. 10 update on #128. The owner privately searched all four displayed Firestore IDs and confirmed a distinct Authentication match for each (4/4). Of 12 test logins, eight have no corresponding row in that view. This closes the manual lookup. No further personal screenshots are needed. It does not verify every root document, orphaned records or a right to a trial. The [trial review](PHASE01_WRITE_GRANT_REVIEW.md) describes the proposed private pre-launch list, its release dependency and the remaining checks. No live list, data or settings changed.
 
@@ -63,14 +67,14 @@ Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PH
 | 28 | Email templates and account linking | DONE | Prior capture. Real reset delivery, verified Google link and UID retention still require controlled accounts. |
 | 29 | App Check app and metrics | DONE | No. 15. Owner screenshots reviewed 20 Dec 2026. Project Settings in kharchasaathi-main identifies the Hosting-linked kharchasaathi-web as the exact [source App ID](../js/firebase.js#L34) match on main and #124. KharchaSaathi Web shares the last six characters but differs earlier. [Both apps](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124#issuecomment-7873001810) show Register without a provider. [Firestore and Authentication](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124#issuecomment-7873027456) each show Monitoring, 0% verified and 100% unverified at capture. Read-only review complete. Keep monitoring. Provider setup, SDK integration and verified traffic checks remain prerequisites for any separately approved enforcement. |
 | 30 | Private KV and bindings | IN_PROGRESS | Existing target verified, preview isolated, both limits configured, encrypted Web configuration saved. [Existing-shop link](../cloudflare/admin-auth/README.md) requires an exact UID match. Verify the actual Google and password link, lookup, authorization, removal and re-addition. Keep operator evidence private. |
-| 31 | Worker deployment and route | IN_PROGRESS | Private module deployed and checked. Default and preview URLs off. Verified active delegation, TLS certificate, HTTPS and provider DNS after the 15-record copy. Review [rollback](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) before public routing. Test the exact endpoint, dependency failures and recovery. |
+| 31 | Worker deployment and route | IN_PROGRESS | Private module deployed and checked. Default and preview URLs off. Verified active delegation, TLS certificate, HTTPS and provider DNS after the 15-record copy. Four proxied apex records, Full (strict) and the fail-closed HTTPS route verified. Access intercepts ordinary traffic. Follow [rollback](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) and test denial, success and recovery before release. |
 | 32 | Production and live acceptance | BLOCKED | Nos. 10, 11, 22–24, 29–31. Require explicit approval, protected merge, hosting and Rules versions, controlled admin revoke and re-add, disabled session, paid, expired and normal accounts, cross-user isolation, ledger regression and owner acceptance. |
 
 ### Review of elevated entry points
 
 | Entry point | Trusted decision and boundary |
 |---|---|
-| Worker invitation and authorize | Invitation parses a bounded JSON body with an edge limiter. Bodyless authorization validates signature, project, time, UID, Google linkage, verified provider account, disabled state, validSince and current KV. An invitation alone never grants a role. |
+| Worker invitation and authorize | The rate-limited invitation request requires a signed Google credential matching the address before any KV read. The legacy callable is retired in the draft. Bodyless authorization validates signature, project, time, UID, Google linkage, verified provider account, disabled state, validSince and current KV. An invitation alone never grants a role. |
 | activateAdminAccount | Legacy path requires a live matching decision and its original provider checks. Do not enable legacy claim issuance on Spark. |
 | getStorageProviderStatus | Live decision for the caller. Expose only configuration booleans. |
 | backupStorageObject and restoreStorageObjectFromBackup | Live decision and caller UID match, followed by ownership checks. Leave external providers disabled and retain owner approval for any real restoration. |
