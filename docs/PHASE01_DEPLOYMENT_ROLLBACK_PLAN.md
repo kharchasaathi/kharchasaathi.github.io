@@ -1,5 +1,13 @@
 # KharchaSaathi — Phase 01 Deployment & Rollback Plan
 
+## 27 December 2026 · Verified API recovery
+
+The controlled API check returned 403 before approval, then 200 after approval. On the standard Worker the same signed-in session returned 200, retained an earlier success briefly after suspension, then returned 403. After restoration it returned 200 again. A synthetic wrong UID failed locally. Separate tests cover two distinct signed identities. This exercise did not use another live account or request a business-write lease.
+
+1. For an approved pause, preserve the original private value and retain the invitation only. A successful KV edit alone cannot prove that denial has propagated. [Cloudflare documents eventual consistency](https://developers.cloudflare.com/kv/concepts/how-kv-works/). Record the decision from a fresh authorization request. Do not infer an immediate or global cutoff from a single location.
+2. If the dashboard reports an error, read the saved value again before retrying. A recovery save failed once in this test. The private reread still showed a suspended entry. Reapplying the approved value, refreshing the record and verifying a fresh 200 confirmed recovery. Stop on any changed identity or unexpected value.
+3. If continued access is unsafe, use the approved Worker Access guard and verify the denial. Keep new grants paused until the actual stored state, identity and route agree. At release, repeat with active write deadlines, separate devices and the final client. A no-write check cannot establish these outcomes.
+
 ## 26 December 2026 · Controlled Admin route checks
 
 1. Record the current Worker revision, scope, binding names and route privately. Keep the four proxied apex records, valid origin certificate, Full (strict), DNS-only mail records, fail-closed HTTPS route and disabled alternate URLs. The Access sign-in screen on the ordinary API path prevents app acceptance.

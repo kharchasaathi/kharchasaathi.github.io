@@ -1,5 +1,9 @@
 # PHASE 01 — EXECUTION CHECKLIST (GitHub vs Owner Console)
 
+## 27 December 2026 · Phase 01 · 30 of 32
+
+The [Admin API](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/febdb53263a3863a89ed50e024a97eb2b16350c0) passed its controlled live test. The [register](#current-task-register--27-december-2026--v42) below supersedes dated snapshots. Review the [recovery sequence](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) before any future change. The remaining release gates are No. 10 and No. 32.
+
 ## 26 December 2026 · Admin route protected · 28 of 32
 
 This [draft](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) closes the email-only invitation lookup in source. Real activation remains open. Distinguish invitation eligibility, linked identity, approved UID, current authorization and the separate short business-write grant. The [tracker](KHARCHASAATHI_MASTER_PHASE_TRACKER.md) records the proxy and route checks. Items 10 and 30–32 remain open.
@@ -20,13 +24,13 @@ No. 10 now has a [read-only console comparison](PHASE01_WRITE_GRANT_REVIEW.md). 
 
 Review the [current integration review](https://github.com/kharchasaathi/kharchasaathi.github.io/pulls?q=head%3Asecurity%2Fphase01-current-main) and its commit checks for the exact SHA. The working tree starts at #138, not the earlier #131 simulation. The 32-item scope remains 28 verified or tested, 4 open. The source and mocked sessions cover the joint access and currency path. No live roster, credentials, Worker, hosting, DNS or Rules changes are included.
 
-## Current task register · 26 December 2026 · v4.2
+## Current task register · 27 December 2026 · v4.2
 
 No. 10 update on #128. The owner privately searched all four displayed Firestore IDs and confirmed a distinct Authentication match for each (4/4). Of 12 test logins, eight have no corresponding row in that view. This closes the manual lookup. No further personal screenshots are needed. It does not verify every root document, orphaned records or a right to a trial. The [trial review](PHASE01_WRITE_GRANT_REVIEW.md) describes the proposed private pre-launch list, its release dependency and the remaining checks. No live list, data or settings changed.
 
-P0 release hold. The scope stays at 32 numbered items. The earlier snapshot counted 24. Items 11, 12 and 13 now have branch-level implementation and test evidence. No. 29 brings the 19 December count of 27 to **28 scoped items verified, 4 open**. No. 10 has a preliminary inventory and still needs an approved cutover, No. 30 needs linked identity, key configuration and runtime verification, and Nos. 31–32 are blocked by prerequisites. The count includes prior audits, screenshots and the documented HOLD decision. It is not a release percentage. No. 25 is a historical capture, with exact deployed revision verification carried by No. 32.
+P0 release hold. Of 32 items, 24 were complete at the first review. Branch tests for 11–13 and the App Check review at 29 brought the count to 28. Controlled live checks for 30 and 31 bring it to **30 scoped items verified, 2 open**. This includes historical audits, screenshots and the decision to hold release. Reconfirm the published Rules at No. 32.
 
-Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PHASE_TRACKER.md). No new draft has been merged or published on the site. Private Worker deployment is covered below. A completed audit does not complete its remediation. For legacy historical details see the dated sections below. All rows are P0. Owner actions are grouped last.
+Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PHASE_TRACKER.md). No new draft has been merged or published on the site. The separately deployed Admin API is covered below. A completed audit does not complete its remediation. For legacy historical details see the dated sections below. All rows are P0. Owner actions are grouped last.
 
 ### GitHub and isolated testing
 
@@ -64,11 +68,11 @@ Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PH
 | 25 | Published Rules screenshot | DONE | [Owner evidence](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/120#issuecomment-7777206512) shows the Dec 8 release. The console matched all nonblank Rules lines in main on Dec 25. Recheck the release ID and source at No. 32. |
 | 26 | Firebase Auth providers | DONE | Confirmed Email/Password and Google enabled in the Firebase console on 25 December. Preserve accounts. |
 | 27 | Authorized domains and password policy | DONE | Historical configuration review only. Review any changes against actual release domains. |
-| 28 | Email templates and account linking | DONE | Prior capture. Real reset delivery, verified Google link and UID retention still require controlled accounts. |
+| 28 | Email templates and account linking | DONE | Prior capture. No. 30 verified Google linking and UID retention for an existing shop. Confirm real reset delivery during release acceptance. |
 | 29 | App Check app and metrics | DONE | No. 15. Owner screenshots reviewed 20 Dec 2026. Project Settings in kharchasaathi-main identifies the Hosting-linked kharchasaathi-web as the exact [source App ID](../js/firebase.js#L34) match on main and #124. KharchaSaathi Web shares the last six characters but differs earlier. [Both apps](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124#issuecomment-7873001810) show Register without a provider. [Firestore and Authentication](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124#issuecomment-7873027456) each show Monitoring, 0% verified and 100% unverified at capture. Read-only review complete. Keep monitoring. Provider setup, SDK integration and verified traffic checks remain prerequisites for any separately approved enforcement. |
-| 30 | Private KV and bindings | IN_PROGRESS | Existing target verified, preview isolated, both limits configured, encrypted Web configuration saved. [Existing-shop link](../cloudflare/admin-auth/README.md) requires an exact UID match. Verify the actual Google and password link, lookup, authorization, removal and re-addition. Keep operator evidence private. |
-| 31 | Worker deployment and route | IN_PROGRESS | Private module deployed and checked. Default and preview URLs off. Verified active delegation, TLS certificate, HTTPS and provider DNS after the 15-record copy. Four proxied apex records, Full (strict) and the fail-closed HTTPS route verified. Access intercepts ordinary traffic. Follow [rollback](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) and test denial, success and recovery before release. |
-| 32 | Production and live acceptance | BLOCKED | Nos. 10, 11, 22–24, 29–31. Require explicit approval, protected merge, hosting and Rules versions, controlled admin revoke and re-add, disabled session, paid, expired and normal accounts, cross-user isolation, ledger regression and owner acceptance. |
+| 30 | Private KV and bindings | TESTED | Verified production target, separate preview, both limits and encrypted Web configuration. [Existing shop](../cloudflare/admin-auth/README.md) retained the original UID and both providers. Verified pre-approval denial and the 200 → 403 → 200 suspension and recovery sequence after propagation. Operator records stay private. |
+| 31 | Worker deployment and route | TESTED | Active delegation, four proxied apex records, Full (strict), HTTPS, mail DNS and fail-closed Worker route verified. Default and preview URLs off. API-only build in place. Anonymous, bodyless, linked-account and [recovery checks](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) passed in the controlled scope. |
+| 32 | Production and live acceptance | BLOCKED | Nos. 10, 11, 22–24, 29–31. Require explicit approval, protected merge, hosting and Rules versions, repeat suspension and recovery with the release client and write grants, disabled sessions, paid, expired and normal accounts, cross-user isolation, ledger regression and owner acceptance. |
 
 ### Review of elevated entry points
 
@@ -83,7 +87,7 @@ Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PH
 
 ### Review scope
 
-No. 11 verifies a candidate independently of the issuer approval in No. 10. Nos. 12 and 13 cover current source and simulated failures. They do not prove a deployed endpoint list, actual KV propagation or complete live revocation. No. 32 includes those obligations. The dated checklists below record earlier states including pending findings, previous failures and their review context.
+No. 11 verifies a candidate independently of the issuer approval in No. 10. Nos. 12 and 13 cover current source and simulated failures. Nos. 30–31 cover one API session. No. 32 still includes the full deployed endpoint inventory, other sessions and locations, existing write-grant expiry and final client behavior. The dated checklists below record earlier states including pending findings, previous failures and their review context.
 
 ---
 

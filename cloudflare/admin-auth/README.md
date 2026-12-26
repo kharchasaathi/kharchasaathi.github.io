@@ -1,5 +1,11 @@
 # KharchaSaathi Admin Auth Worker (Firebase Spark compatible)
 
+## 27 December 2026 · API-only Worker active
+
+The standard `admin` module is active on the reviewed route. Access protects previews. The temporary setup page was removed after the approved live check and GET now receives the normal method denial. Keep the optional build out of regular releases. The [rollout record](../../docs/PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) describes the propagation delay and recovery. Hold general client release pending the trial policy, restricted writer and final acceptance.
+
+The [Firebase popup](https://firebase.google.com/docs/auth/web/account-linking) verified an existing shop while preserving its UID. This exercises a separate path from general Google Web onboarding. Verify the latter's JavaScript origin independently. The earlier route and setup entries below are historical.
+
 ## 26 December 2026 · Protected route and invitation privacy
 
 The site route now exists. Cloudflare Access intercepts ordinary requests before the Worker. Use the [live test and rollback sequence](../../docs/PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) before changing that guard. The changes below apply to the draft module and client. The public site still uses the legacy flow.
