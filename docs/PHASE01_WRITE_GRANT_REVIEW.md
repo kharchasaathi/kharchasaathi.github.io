@@ -1,5 +1,25 @@
 # Business write authorization proposal
 
+## 26 December 2026 · Initial policy creation
+
+[prepare-launch-policy.mjs](../scripts/prepare-launch-policy.mjs) is a private operator command for the first launch only. The CI suite exercises it with synthetic data and an injected transport. It does not provision an issuer, assign privileges, change Auth settings, deploy Rules, erase records or open registration.
+
+1. Use a protected operator environment with the existing Functions dependencies and approved Application Default Credentials. Limit permissions to project config and account reads, required document reads and creation on the reviewed database. Never put a service-account file or bearer token in a Worker, a chat or the repository. Keep request and shell tracing off.
+2. Keep signup, account deletion, other privileged account creation and legacy profile writes paused through comparison and activation. Verify protected Rules, IAM and the recovery procedure independently. Obtain and retain the original private three-field roster before creation. Include the identities without a shop. Have the protected reader pipe that same JSON into each invocation. Do not use credentials or identifiers in command arguments.
+3. First run the preview below. It requires both client restrictions in the [project configuration](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v2/Config#Permissions), and two matching inventory reads. Reconcile the aggregate counts privately. An existing grant or customer proof, missing parent, orphan profile, changed account set, denied read or malformed roster stops creation. No client setting is changed by these commands.
+
+```sh
+node scripts/prepare-launch-policy.mjs --preview=kharchasaathi-main --writes-paused
+```
+
+4. Only at the approved first cutover, repeat with the following arguments. This repeats the preview checks. It makes a single [createDocument](https://firebase.google.com/docs/firestore/reference/rest/v1/projects.databases.documents/createDocument) request with the fixed ID `_trialPolicy/launch`. An existing policy cannot be overwritten. The tool verifies the returned version with two policy reads, compares both full inventories again, checks exact pre/post profile versions and verifies the freeze once more.
+
+```sh
+node scripts/prepare-launch-policy.mjs --create-only=kharchasaathi-main --writes-paused
+```
+
+5. If any step fails, maintain the pause. A failed response can follow a successful write. Inspect the existing policy privately with the read-only verification commands below. Never rerun creation to repair a policy. Record only aggregate results. Even a successful check cannot guarantee atomicity across two services. Keep the separate writer, approval and release checks in place before reopening registration. Restore the reviewed user-action settings only as part of a compatible rollout or rollback.
+
 ## 26 December 2026 · Verify recovery after registration reopens
 
 The frozen comparison and restoration answer different questions. The initial comparison must cover the complete pre-launch Auth inventory, even accounts with no profile. After launch, new customers must stay out of that list. Rebuilding it from current Auth could disqualify legitimate new customers.

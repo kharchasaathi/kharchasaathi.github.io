@@ -90,7 +90,7 @@ async function launchVersion(expected,request){
 // Keep the original private copy off the command line, disk and logs. The
 // operator supplies the plain three-field document over a protected pipe.
 // This verifies a restore; it can neither create a policy nor grant access.
-export async function verifyPolicyRecovery(input,request){
+export async function readProtectedRoster(input){
   try{
     const chunks=[];
     let bytes=0;
@@ -109,6 +109,15 @@ export async function verifyPolicyRecovery(input,request){
     const ids=new Set(Object.keys(map));
     check(ids.size===copy.authCount);
     for(const id of ids)check(id.length>0 && id.length<=128 && !id.includes("/") && map[id]===true);
+    return ids;
+  }catch{
+    throw Error(failure);
+  }
+}
+
+export async function verifyPolicyRecovery(input,request){
+  try{
+    const ids=await readProtectedRoster(input);
     const previous=await launchVersion(ids,request);
     check(previous===await launchVersion(ids,request));
     return {recoveryMatched:ids.size};
@@ -116,11 +125,15 @@ export async function verifyPolicyRecovery(input,request){
     throw Error(failure);
   }
 }
-export async function reconcileCounts(request,{checkLaunchPolicy=false}={}){
+export async function reconcileCounts(request,{
+  checkLaunchPolicy=false, expectedRoster, createdVersion, checkProfileVersions
+}={}){
   try{
     const first={};
     for(const source of sources)first[source]=await list(source,request);
+    if(expectedRoster!==undefined)check(same(expectedRoster,first.auth.ids));
     const version=checkLaunchPolicy?await launchVersion(first.auth.ids,request):null;
+    if(createdVersion!==undefined)check(checkLaunchPolicy && createdVersion===version);
     // The two services do not share a transaction. Suppress counts on drift.
     for(const source of sources){
       const current=await list(source,request);
@@ -132,6 +145,7 @@ export async function reconcileCounts(request,{checkLaunchPolicy=false}={}){
         check(version && version[0]===created && version[1]===updated);
       }
     }
+    if(checkProfileVersions)check(checkProfileVersions(first.users.versions));
     const auth=first.auth.ids, profiles=first.users.ids;
     if(checkLaunchPolicy)check(version===await launchVersion(auth,request));
     const proofs=first._customerAccess.ids, grants=first._accessGrants.ids;

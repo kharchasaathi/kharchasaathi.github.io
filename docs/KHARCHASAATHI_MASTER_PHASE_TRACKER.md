@@ -1,5 +1,14 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 26 December 2026 · Cloudflare delegation active · Phase 01 release held
+
+This supersedes the earlier DNS snapshot. **28 of 32** scoped items verified. See the [checklist](PHASE01_EXECUTION_CHECKLIST.md).
+
+- **10** — The [first-launch tool](PHASE01_WRITE_GRANT_REVIEW.md) checks a privately reviewed roster, a real signup and deletion pause, profile versions and existing access records. It has an explicit create-only mode. No policy has been created by the tests. Registration remains open on the existing project. Issuer provisioning and the frozen production check remain open.
+- **30** — The reviewed Admin module matched the deployed source. The project-matched Firebase Web key was stored as an encrypted Worker setting. The invitation remains unprivileged. The live provider link, server call permissions, restricted issuer and approval, revoke and re-entry checks remain open.
+- **31** — Registrar and zone agree on Cloudflare. All 15 copied entries were DNS only at this check. The universal certificate was active for the root and wildcard. Both HTTPS names reached the original site. All seven provider DNS checks passed. The separate isolated email Worker has an encrypted challenge secret and a verified sender address. Verify the exact public API route and denial behavior before relying on it. DNS verification alone cannot establish mail delivery.
+- **32** — Main and published Rules were unchanged at this check. Do not release either stacked PR by itself. [Previous commit](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/9a1b23cbe52097aeb621c3a6a9a01d350c63fe33) passed [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51885767326), [26 Rules tests](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51885767334) and [history scanning](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51885760624). Check the new head separately.
+
 ## 26 December 2026 · Phase 01 · DNS copy verified and recovery checks added
 
 The [combined draft](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) still has **28 of 32** scoped items verified. Production remains on hold. This checkpoint supersedes the earlier incomplete import and supplements the [task register](PHASE01_EXECUTION_CHECKLIST.md).
