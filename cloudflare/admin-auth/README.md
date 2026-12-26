@@ -6,6 +6,14 @@ The site route now exists. Cloudflare Access intercepts ordinary requests before
 
 The sign-in page offers setup to invited users. Entering an address only selects the next local step. A verified [Google ID token](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token) for the configured Web client must prove ownership of the same address before any invitation read. Require an authoritative Gmail address or verified Workspace domain. Do not infer authority over other third-party email addresses from Google sign-in. A Google credential cannot authorize a workspace. Only a Firebase ID token can enter that separate path. Do not log request headers, bodies, private IDs or invitation outcomes.
 
+### Optional controlled check for an existing shop
+
+The normal `admin` build excludes this page. A separate `node cloudflare/admin-auth/dashboard-module.mjs admin-check` build adds three exact HTTPS GET paths under `/api/admin-auth/shop-check`. It leaves the normal API handler in charge of every other request. Use it only during an approved test. Review the deployed version and bindings before opening traffic. Restore the approved API-only build afterwards. Do not expose the old email-only version.
+
+1. On the canonical domain open `/api/admin-auth/shop-check` and run the five anonymous checks. A redirect, HTML response, unexpected status or extra field stops the flow. The client then loads the original [public Hosting metadata](https://firebase.google.com/docs/hosting/reserved-urls). A project, auth domain or app mismatch blocks setup. Keep the server lookup key and privileged bindings separate.
+2. Use the original site's login page in the same browser. Verify the intended UID privately in Firebase. The comparison stays on the device. A password login within five minutes is required before adding Google. Google ownership and a current invitation are checked twice, including immediately before a separate confirmation takes effect. Recheck the original Firebase account if the response is lost.
+3. After independently approving the linked identity, repeat the shop check. The authorization button requests a current decision without asking for a write grant. Check denial and recovery separately. A pass covers only this identity check. The main client, business-write issuer and Firestore Rules still need coordinated release approval.
+
 ## 25 December 2026 · Private provisioning and existing shops
 
 The private Worker uses the reviewed [module](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/707c97e97b3e2153b777bfd411c2dfb6928715f3). Verified the target for `ADMIN_ALLOWLIST`, independent preview storage, invitation limit of eight per minute per IP and business-write limit of twelve per minute per UID. Default and version URLs are off. No site route is active. Do not treat stored configuration as a successful live request. Older provisioning notes below describe historical checkpoints.

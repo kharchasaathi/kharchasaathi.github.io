@@ -20,7 +20,7 @@ assert.match(worker, /isAllowedAdmin\(env, email, claims\.sub\)/);
 assert.match(worker, /=== "enabled:" \+ uid/);
 assert.match(workerTests, /deleting a KV key revokes access/);
 assert.match(workerTests, /requires a verified linked Google identity/);
-const link = fs.readFileSync("js/admin-link.js","utf8");
+const link = fs.readFileSync("js/admin-invitation.js","utf8");
 assert.doesNotMatch(adminPage,/Check invitation|\/invitation|signInWithPopup/);
 assert.match(link,/Authorization:"Bearer "\+token/);
 assert.match(link,/result\.verified===true && result\.eligible===true/);

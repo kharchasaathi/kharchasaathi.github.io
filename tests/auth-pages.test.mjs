@@ -21,7 +21,7 @@ function page(file,auth,fetch){
     for(const f of ["js/firebase.js","js/login-utils.js"])vm.runInContext(readFileSync(f,"utf8"),context);
   }
   for(const [,code] of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi))vm.runInContext(code,context);
-  if(file==="admin.html")vm.runInContext(readFileSync("js/admin-link.js","utf8"),context);
+  if(file==="admin.html")for(const f of ["js/admin-invitation.js","js/admin-link.js"])vm.runInContext(readFileSync(f,"utf8"),context);
   return {el,context,calls};
 }
 test("password reset initializes with the supplied Auth SDK and discloses no account membership",async()=>{

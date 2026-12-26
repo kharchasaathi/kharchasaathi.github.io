@@ -1,0 +1,147 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import {dashboardModule} from "../dashboard-module.mjs";
+
+const base="https://kharchasaathi.in/api/admin-auth/";
+const page=base+"shop-check";
+const bundle=dashboardModule("admin-check");
+const service=(await import("data:text/javascript;base64,"+Buffer.from(bundle).toString("base64"))).default;
+const request=url=>service.fetch(new Request(url),{});
+const html=await (await request(page)).text();
+const js=await (await request(page+".js")).text();
+const config={projectId:"kharchasaathi-main",authDomain:"kharchasaathi-main.firebaseapp.com",
+  appId:"1:116390837159:web:a9c45a99d933849f4c9482",apiKey:"public-test"};
+test("controlled build isolates setup, denies alternate hosts and forwards normal API traffic",async()=>{
+  assert.doesNotMatch(dashboardModule("admin"),/shop-check|shopHtml|shopClient/);
+  assert.match(html,/Run five safety checks/);
+  assert.doesNotMatch(html,/type="password"|<form/);
+  assert.doesNotMatch(js,/signInWith|createUser|firestore|LEASE_WRITER|FIREBASE_WEB_API_KEY|X-KS-Write-Lease|ADMIN_ALLOWLIST/);
+  for(const suffix of ["",".js","/config"]){
+    for(const other of [page.replace("https:","http:"),page.replace("kharchasaathi.in","demo.workers.dev"),page.replace("kharchasaathi.in","www.kharchasaathi.in")]){
+      assert.ok([404,405].includes((await request(other+suffix)).status));
+    }
+    assert.equal((await request(page+suffix+"?debug=1")).status,405);
+  }
+  const result=await request(page);
+  assert.match(result.headers.get("content-security-policy"),/frame-ancestors 'none'/);
+  assert.match(result.headers.get("cache-control"),/no-store/);
+  assert.equal((await service.fetch(new Request(base+"authorize",{method:"POST"}),{})).status,401);
+  assert.equal((await request(base+"authorize")).status,405);
+});
+test("public configuration is restricted to the existing Hosting app and excludes private values",async t=>{
+  let response;
+  t.mock.method(globalThis,"fetch",async(url,opts)=>{
+    assert.equal(url,"https://kharchasaathi-main.web.app/__/firebase/init.json");
+    assert.equal(opts.redirect,"error");
+    assert.equal(opts.credentials,"omit");
+    return response;
+  });
+  const read=()=>service.fetch(new Request(page+"/config"),{FIREBASE_WEB_API_KEY:"server-test"});
+  for(const change of [{appId:"wrong"},{apiKey:null},{projectId:"wrong"},{authDomain:"other.invalid"}]){
+    response=Response.json({...config,...change});
+    assert.equal((await read()).status,503);
+  }
+  response=Response.json({...config,otherKey:"private"});
+  assert.deepEqual(await (await read()).json(),config);
+});
+const email="owner@example.test",uid="shopA";
+async function client(change={}){
+  const nodes=new Map([...html.matchAll(/id="([^"]+)"/g)].map(([,id])=>[id,{value:"",textContent:"",replaceChildren(){}}]));
+  const el=id=>nodes.get(id);
+  const state={reads:0,links:0,decisions:0,allowed:true,requested:[],...change};
+  const user={uid,email,emailVerified:true,tenantId:null,providerData:[{providerId:"password",email}],
+    reload:async()=>{},getIdToken:async()=>"session",
+    getIdTokenResult:async()=>({claims:{auth_time:Math.floor(Date.now()/1000)-(state.age||15)},signInProvider:"password"}),
+    async linkWithCredential(){
+      state.links++;
+      user.providerData.push({providerId:"google.com",email,uid:"linked-google"});
+      return {user};
+    }};
+  const auth={currentUser:user,onAuthStateChanged(fn){state.observe=fn;fn(this.currentUser);}};
+  const api=()=>auth;
+  api.GoogleAuthProvider={credential:()=>({})};
+  const context=vm.createContext({location:new URL(page),atob,TextDecoder,AbortSignal,crypto,
+    document:{getElementById:el,createElement:()=>({}),head:{appendChild(tag){tag.onload();}}},
+    google:{accounts:{id:{initialize:options=>state.google=options,renderButton(){}}}},
+    firebase:{initializeApp(){},auth:api},addEventListener(){},clearTimeout(){},setTimeout(fn){state.timeout=fn;},
+    async fetch(path,options){
+      assert.equal(options.redirect,"error");
+      assert.ok(!path.includes(uid)&&!path.includes("@"));
+      state.requested.push(path);
+      if(state.redirect)return new Response(null,{status:302});
+      if(path.endsWith("/config"))return Response.json(config);
+      if(options.headers?.Authorization==="Bearer session"){
+        state.decisions++;
+        assert.equal(options.body,undefined);
+        assert.ok(!options.headers["X-KS-Write-Lease"]);
+        if(state.denied)return Response.json({error:"denied"},{status:403});
+        return Response.json({uid:state.wrong?"shopB":uid,admin:true,lifetimeFree:true,writeLease:false,
+          entitlementSource:"live-admin-allowlist"});
+      }
+      if(path.endsWith("/invitation")&&options.headers?.Authorization){
+        state.reads++;
+        assert.deepEqual(JSON.parse(options.body),{email});
+        return Response.json({eligible:state.allowed,verified:true},{status:state.allowed?200:403});
+      }
+      const headers=new Headers(options.headers);
+      headers.set("CF-Connecting-IP","192.0.2.1");
+      return service.fetch(new Request(new URL(path,base),{...options,headers}),
+        {INVITATION_LIMIT:{limit:async()=>({success:true})}});
+    }});
+  context.window=context;
+  vm.runInContext(js,context);
+  await el("probe").onclick();
+  const inspect=async(id=uid)=>{el("expected").value=id;await el("inspect").onclick();};
+  const verify=async()=>{
+    const {nonce,client_id,callback}=state.google;
+    const payload={nonce,aud:client_id,iss:"https://accounts.google.com",sub:"linked-google",email,
+      email_verified:true,exp:Math.floor(Date.now()/1000)+90};
+    await callback({credential:"header."+Buffer.from(JSON.stringify(payload)).toString("base64url")+".signature"});
+  };
+  return {el,state,user,auth,inspect,verify};
+}
+test("a sign-in redirect stops the checks before initializing any shop action",async()=>{
+  const {el,state}=await client({redirect:true});
+  assert.equal(state.requested.length,1);
+  assert.match(el("results").textContent,/Stopped/);
+  assert.equal(state.observe,undefined);
+});
+test("five public checks pass without a session and a different UID or stale session cannot start linking",async()=>{
+  for(const [id,age] of [["shopB",20],[uid,301]]){
+    const {el,state,inspect}=await client({age});
+    assert.match(el("results").textContent,/5\/5 passed/);
+    await inspect(id);
+    assert.equal(state.google,undefined);
+    assert.equal(state.links+state.decisions+state.reads,0);
+    assert.equal(el("expected").value,"");
+  }
+});
+test("a separate consent, unchanged shop and fresh invitation are required before linking",async()=>{
+  for(const reason of ["withdraw","cancel","switch","expire","allow"]){
+    const {el,state,user,auth,inspect,verify}=await client();
+    await inspect();
+    await verify();
+    assert.equal(state.links,0);
+    const confirm=el("link").onclick;
+    if(reason==="withdraw")state.allowed=false;
+    if(reason==="cancel")el("cancel").onclick();
+    if(reason==="switch")auth.currentUser={...user};
+    if(reason==="expire")state.timeout();
+    await confirm();
+    assert.equal(state.links,reason==="allow"?1:0);
+    assert.equal(state.decisions,0);
+    if(reason==="allow")assert.match(el("status").textContent,/original shop/);
+  }
+});
+test("read-only live decision must match the same linked shop and no write grant",async()=>{
+  for(const response of [{denied:true},{wrong:true},{}]){
+    const {el,user,state,inspect}=await client(response);
+    user.providerData.push({providerId:"google.com",email,uid:"linked-google"});
+    await inspect();
+    await el("authorize").onclick();
+    assert.equal(state.links,0);
+    assert.equal(state.decisions,1);
+    assert.match(el("status").textContent,response.denied?/denied \(403\)/:response.wrong?/Could not verify/:/confirmed.*200/);
+  }
+});

@@ -6,7 +6,7 @@ import {dashboardModule} from "../dashboard-module.mjs";
 
 const email="approved@example.test";
 const target="https://kharchasaathi.in/api/admin-auth/";
-const audience=readFileSync(new URL("../../../js/admin-link.js",import.meta.url),"utf8").match(/webClient="([^"]+)"/)[1];
+const audience=readFileSync(new URL("../../../js/admin-invitation.js",import.meta.url),"utf8").match(/webClient="([^"]+)"/)[1];
 const body=JSON.stringify({email});
 const bindings=(get)=>({ADMIN_ALLOWLIST:{get},INVITATION_LIMIT:{limit:async()=>({success:true})}});
 const post=(env,token,input=body,service=worker)=>service.fetch(new Request(target+"invitation",{

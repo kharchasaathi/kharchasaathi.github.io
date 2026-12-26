@@ -9,7 +9,14 @@ const modules={
   email:["../../workers/email-otp/src/index.js"]
 };
 export function dashboardModule(target) {
-  if(!Object.hasOwn(modules,target)) throw Error("Choose admin, files or email");
+  if(target==="admin-check"){
+    const read=p=>readFileSync(new URL(p,import.meta.url),"utf8").replace(/\r\n/g,"\n");
+    const service=dashboardModule("admin").replace(/^export default \{/m,"const adminService={");
+    const client=read("../../js/admin-invitation.js")+"\n"+read("controlled/shop-client.js");
+    return [service,"const shopHtml="+JSON.stringify(read("controlled/shop.html"))+";",
+      "const shopClient="+JSON.stringify(client)+";",read("controlled/handler.js")].join("\n");
+  }
+  if(!Object.hasOwn(modules,target)) throw Error("Choose admin, admin-check, files or email");
   const loaded=new Set();
   const chunks=modules[target].map(path=>{
     const file=new URL(path,import.meta.url);
