@@ -2,6 +2,8 @@ import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { strict as assert } from "node:assert";
+import { verifyPolicyRecovery } from "../scripts/reconcile-account-counts.mjs";
+import { recordWriteLease } from "../cloudflare/admin-auth/src/write-lease.js";
 import {
   initializeTestEnvironment,
   assertFails,
@@ -635,4 +637,101 @@ test("expired shop keeps its books and trial when one of two same-email IDs gets
   await assertFails(updateDoc(doc(owner,book),{amount:127}));
   assert.equal((await getDoc(doc(owner,book))).data().amount,126);
   assert.deepEqual((await getDoc(doc(owner,path))).data(),profile);
+});
+
+test("restore the original exclusion list without restarting trials or enrolling newer shops in it",async()=>{
+  const enrolled="beforeRecovery", fresh="afterRecovery", old=oldIds[10];
+  const existing=signedIn(enrolled), newcomer=signedIn(fresh);
+  const proof=doc(existing,"_customerAccess/"+enrolled), book=doc(existing,"users/"+enrolled+"/ledger/day");
+  await assertSucceeds(signup(existing,enrolled));
+  const start=(await getDoc(proof)).data().start;
+  await setDoc(book,{amount:75});
+  const backup=JSON.stringify(sealed);
+  // The privileged read runs only inside the emulator. Convert the SDK snapshot
+  // to the projected REST document used by the private recovery verifier.
+  const readPolicy=async (url,options)=>{
+    assert.equal(options.method,"GET");
+    const name="projects/kharchasaathi-main/databases/(default)/documents/"+launchPath;
+    assert.equal(String(url),"https://firestore.googleapis.com/v1/"+name);
+    let current;
+    await env.withSecurityRulesDisabled(async ctx=>{
+      current=(await getDoc(doc(ctx.firestore(),launchPath))).data();
+    });
+    if(!current)return new Response(null,{status:404});
+    const members=Object.entries(current.prelaunch).map(([id,member])=>[id,{booleanValue:member}]);
+    return Response.json({name,updateTime:"2026-01-01T00:00:00Z",fields:{
+      state:{stringValue:current.state},authCount:{integerValue:String(current.authCount)},
+      prelaunch:{mapValue:{fields:Object.fromEntries(members)}}
+    }});
+  };
+  try{
+    await setPolicy(null);
+    await assert.rejects(verifyPolicyRecovery([backup],readPolicy),/comparison incomplete/);
+    await assertFails(signup(newcomer,fresh));
+    assert.equal((await getDoc(doc(newcomer,"users/"+fresh))).exists(),false);
+    assert.equal((await getDoc(book)).data().amount,75);
+    const wrong=JSON.parse(backup);
+    delete wrong.prelaunch[old];
+    wrong.prelaunch[enrolled]=true;
+    await setPolicy(wrong);
+    await assert.rejects(verifyPolicyRecovery([backup],readPolicy),/comparison incomplete/);
+    await setPolicy(JSON.parse(backup));
+    assert.deepEqual(await verifyPolicyRecovery([backup],readPolicy),{recoveryMatched:oldIds.length});
+    await assertFails(signup(signedIn(old),old));
+    await assertFails(signup(existing,enrolled));
+    await assertSucceeds(signup(newcomer,fresh));
+    assert.ok((await getDoc(proof)).data().start.isEqual(start));
+    assert.equal((await getDoc(book)).data().amount,75);
+    await assertSucceeds(updateDoc(book,{amount:76}));
+  }finally{await setPolicy(sealed);}
+});
+
+test("the Worker grant payload matches Rules across writer loss, renewal and session changes",async t=>{
+  const id="grantRoundTrip",email=id+"@example.test",auth_time=24680;
+  const owner=signedIn(id,{auth_time}), root="users/"+id, ledger=root+"/ledger/day";
+  const restricted=initial(id);
+  delete restricted.trialStartedAt;
+  await assertSucceeds(setDoc(doc(owner,root),restricted));
+  await assertFails(setDoc(doc(owner,ledger),{amount:80}));
+  const config={LEASE_WRITER_UID:"isolatedIssuer",LEASE_WRITER_REFRESH:"fixture",FIREBASE_WEB_API_KEY:"fixture"};
+  let write;
+  // Capture the actual Worker serializer. Both provider calls are synthetic.
+  // Restore fetch before starting any Firestore SDK operations.
+  const transport=t.mock.method(globalThis,"fetch",async (url,opts)=>{
+    const {host,pathname}=new URL(url);
+    assert.equal(opts.method,"POST");
+    if(host==="securetoken.googleapis.com"){
+      assert.equal(pathname,"/v1/token");
+      return Response.json({user_id:config.LEASE_WRITER_UID,id_token:"fixture-session"});
+    }
+    assert.equal(host,"firestore.googleapis.com");
+    assert.equal(pathname,"/v1/projects/"+projectId+"/databases/(default)/documents:commit");
+    assert.equal(opts.headers.authorization,"Bearer fixture-session");
+    const body=JSON.parse(opts.body);
+    assert.equal(body.writes.length,1);
+    [write]=body.writes;
+    return Response.json({writeResults:[{updateTime:"2026-01-01T00:00:00Z"}]});
+  });
+  try{await recordWriteLease(config,{sub:id,email,auth_time},projectId);}
+  finally{transport.mock.restore();}
+  const path="_accessGrants/"+id;
+  assert.equal(write.update.name,"projects/"+projectId+"/databases/(default)/documents/"+path);
+  assert.deepEqual(write.updateTransforms,[{fieldPath:"checkedAt",setToServerValue:"REQUEST_TIME"}]);
+  const fields=write.update.fields;
+  assert.deepEqual(Object.keys(fields).sort(),["authTime","email"]);
+  const data={email:fields.email.stringValue,authTime:Number(fields.authTime.integerValue),checkedAt:serverTimestamp()};
+  const issue=claim=>setDoc(doc(signedIn(config.LEASE_WRITER_UID,{ksLeaseWriter:claim}),path),data);
+  await assertFails(issue(false));
+  await assertSucceeds(issue(true));
+  await assertSucceeds(setDoc(doc(owner,ledger),{amount:80}));
+  await assertFails(updateDoc(doc(signedIn(id,{auth_time:auth_time+1}),ledger),{amount:81}));
+  await assertFails(issue(false));
+  await env.withSecurityRulesDisabled(ctx=>updateDoc(doc(ctx.firestore(),path),{
+    checkedAt:Timestamp.fromMillis(Date.now()-76000)
+  }));
+  await assertFails(updateDoc(doc(owner,ledger),{amount:82}));
+  assert.equal((await getDoc(doc(owner,ledger))).data().amount,80);
+  await assertSucceeds(issue(true));
+  await assertSucceeds(updateDoc(doc(owner,ledger),{amount:83}));
+  assert.equal((await getDoc(doc(owner,root))).data().trialStartedAt,undefined);
 });

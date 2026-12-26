@@ -1,5 +1,14 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 26 December 2026 · Phase 01 · DNS copy verified and recovery checks added
+
+The [combined draft](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) still has **28 of 32** scoped items verified. Production remains on hold. This checkpoint supersedes the earlier incomplete import and supplements the [task register](PHASE01_EXECUTION_CHECKLIST.md).
+
+- **10** — A read-only restore verifier compares the original frozen enrollment list against two policy reads. It avoids rebuilding the list from newer customers. Complete the approved freeze, policy creation, real writer setup and private restore verification before rollout.
+- **30** — Added emulator coverage for the actual grant serialization, missing writer claim, expiration and session change. Verify linked providers on the same shop identity and exercise revocation and re-entry on the live route. Keep private enrollment decisions out of source control.
+- **31** — Two missing mail aliases were staged without changing live delegation. The 15 transferable DNS entries matched after reload. The private Workers have no public route. Follow the [handover procedure](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) and verify certificates, credentials and routing separately.
+- **32** — The current public HTTPS redirect reached the original site. An actual release still requires coordinated approval and protected client, Rules, accounting and recovery tests. No delivery or production grant is inferred from a passing test.
+
 ## 25 December 2026 · Phase 01 · Private Worker configuration verified · Release on hold
 
 **28 of 32 scoped checks complete.** The latest [combined draft](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) supersedes the earlier cloud inventory. Compare every final revision with CI. The production site and Rules remain unchanged.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import {readFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
-import {reconcileCounts} from "../scripts/reconcile-account-counts.mjs";
+import {reconcileCounts,verifyPolicyRecovery} from "../scripts/reconcile-account-counts.mjs";
 
 function client(exists = false) {
   const writes = [];
@@ -264,7 +264,8 @@ test("no partial comparison on denied, redirected, malformed, duplicate, changin
 });
 test("the CLI refuses implicit live reads and ignores private input",()=>{
   for(const args of [[],["--unexpected"],["--read-only=kharchasaathi-main"],
-      ["--read-only=kharchasaathi-main","--check-launch-policy"]]){
+      ["--read-only=kharchasaathi-main","--check-launch-policy"],
+      ["--read-only=kharchasaathi-main","--verify-policy-recovery"]]){
     const result=spawnSync(process.execPath,["scripts/reconcile-account-counts.mjs",...args],
       {env:{CI:"true"},input:"private message",encoding:"utf8"});
     assert.equal(result.status,2);
@@ -321,4 +322,48 @@ test("private cutover comparison stops on a document edit even if the UID counts
       }),{message:"Account comparison incomplete."});
     }
   }
+});
+
+test("recovery compares two private policy reads to the original snapshot without listing new signups",async()=>{
+  const ids=Array.from({length:12},(_,i)=>"oldTest"+i);
+  const original={state:"sealed-v1",authCount:ids.length,prelaunch:Object.fromEntries(ids.map(id=>[id,true]))};
+  const text=JSON.stringify(original),name=resource+"_trialPolicy/launch";
+  for(const mode of ["ok","changed","wrong","version","miss","extra","shape","outage","unavailable"]){
+    const calls=[];
+    const result=verifyPolicyRecovery([text.slice(0,9),text.slice(9)],async(url,opts)=>{
+      calls.push([String(url),opts.method,opts.redirect,opts.cache]);
+      if(mode==="unavailable")throw Error("private message");
+      if(mode==="outage" && calls.length===2)return new Response("private message",{status:503});
+      const members=Object.fromEntries(ids.map(id=>[id,{booleanValue:true}]));
+      if(mode==="wrong" || (mode==="changed" && calls.length===2)){
+        delete members.oldTest1;
+        members.newCustomer={booleanValue:true};
+      }
+      if(mode==="miss")delete members.oldTest2;
+      if(mode==="extra")members.newCustomer={booleanValue:true};
+      if(mode==="shape")members.oldTest1={booleanValue:"true"};
+      const updateTime=mode==="version" && calls.length===2?
+        "2026-12-01T00:00:00.000002Z":"2026-12-01T00:00:00.000001Z";
+      return Response.json({name,updateTime,fields:{state:{stringValue:"sealed-v1"},
+        authCount:{integerValue:"12"},prelaunch:{mapValue:{fields:members}}}});
+    });
+    if(mode==="ok"){
+      assert.deepEqual(await result,{recoveryMatched:12});
+      assert.equal(calls.length,2);
+    }else await assert.rejects(result,{message:"Account comparison incomplete."});
+    for(const call of calls)assert.deepEqual(call,["https://firestore.googleapis.com/v1/"+name,"GET","error","no-store"]);
+  }
+});
+
+test("bad recovery input is rejected before any request and never printed",async()=>{
+  let reads=0;
+  const valid={state:"sealed-v1",authCount:1,prelaunch:{old:true}};
+  for(const bad of [null,{},[],{...valid,state:"draft"},{...valid,authCount:"1"},
+    {...valid,authCount:2},{...valid,prelaunch:{old:false}},{...valid,prelaunch:[true]},
+    {...valid,prelaunch:{"":true}},{...valid,prelaunch:{"old/shop":true}},
+    {...valid,unexpected:"private message"},"private message","x".repeat(65537),Buffer.from([255])]){
+    const part=typeof bad==="string"||Buffer.isBuffer(bad)?bad:JSON.stringify(bad);
+    await assert.rejects(verifyPolicyRecovery([part],async()=>{reads++;}),{message:"Account comparison incomplete."});
+  }
+  assert.equal(reads,0);
 });

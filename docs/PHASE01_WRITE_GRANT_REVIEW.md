@@ -1,5 +1,19 @@
 # Business write authorization proposal
 
+## 26 December 2026 · Verify recovery after registration reopens
+
+The frozen comparison and restoration answer different questions. The initial comparison must cover the complete pre-launch Auth inventory, even accounts with no profile. After launch, new customers must stay out of that list. Rebuilding it from current Auth could disqualify legitimate new customers.
+
+For an approved restoration, pause registration and preserve the current database state. Use the original independently protected, operator-reviewed copy. Have the private backup reader pipe just the original three-field document (plain JSON, without a Firestore REST envelope) to the following read-only command on the approved host.
+
+```sh
+node scripts/reconcile-account-counts.mjs --read-only=kharchasaathi-main --verify-policy-recovery
+```
+
+- Keep the input out of terminal arguments, logs, the repository and chat. The tool requires noninteractive standard input and rejects CI. It makes two GET requests to the single default-database policy document. It never lists current Auth users in this mode. The existing 100-account cutover limit and a 64 KiB input ceiling apply.
+- Expect only an aggregate `recoveryMatched` count after exact, case-sensitive membership, boolean values, state, count and both update versions agree. Exit 2 means verification failed. Keep issuance paused on any mismatch, missing copy, lost access or changed version. Independently verify the protected copy's provenance and the release versions. The tool cannot write, restore or attest to the authority of the supplied copy.
+- The synthetic emulator rehearsal removes the policy, checks denied issuance and retained book access, detects a same-count substitution, then restores the original set. It checks both a pre-launch account without a profile and a post-launch customer. A separate exercise maps the actual Worker write payload to the emulator, including writer claim loss, a changed session, expiration and recovery. The exchange and transport are simulated. Real writer provisioning, token exchange, propagation and the live recovery drill remain separate.
+
 ## 25 December 2026 · Read-only console comparison in #139
 
 The owner authorized an inventory. The default project and database were checked through Authentication and Firestore. Compared the full displayed UID sets, checked actual root fields and trial durations twice, and ran bounded collection queries for customer proofs, grants and trial policy. No new access follows from a historical plan or the absence of a grant. Keep identity evidence private. No accounts were altered. The console comparison does not replace a fresh comparison at the frozen cutover.
