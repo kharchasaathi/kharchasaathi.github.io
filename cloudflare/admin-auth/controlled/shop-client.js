@@ -46,6 +46,14 @@
         }
       }
       el("results").textContent="5/5 passed · "+lines.join(" · ");
+      // Exercise the same request transport, with no credentials, before asking
+      // anyone to refresh their session. No invitation or account read occurs.
+      const transport=await send("shop-check/ready",{method:"POST"});
+      if(transport.status!==401||(await transport.json()).step!=="SESSION"){
+        status("Request verification failed. No linking started.");
+        return;
+      }
+      el("results").textContent+=" · Empty POST verified";
       const config=await send("shop-check/config");
       check(config.ok);
       const options=await config.json();
@@ -74,6 +82,7 @@
       check(active()&&!linked());
       const result=await user.getIdTokenResult(true);
       const age=Date.now()/1000-result.claims.auth_time;
+      if(age>300&&ticket===run)stop("Sign in with your shop password again within five minutes.");
       check(active()&&!linked()&&result.signInProvider==="password"&&age>=0&&age<=300);
       return result.token;
     };
@@ -107,7 +116,11 @@
       }
       const token=await fresh();
       const gate=await send("shop-check/ready",{method:"POST",headers:{Authorization:"Bearer "+token}});
-      if(!gate.ok)return stop("Shop verification stopped ("+gate.status+"). Check the original verified password login and invitation.");
+      if(!gate.ok){
+        const step=(await gate.json()).step;
+        const known=["ORIGIN","PAYLOAD","IDENTITY","RECENT_LOGIN","ACCOUNT","PROVIDER","INVITATION","SESSION","LIMIT"];
+        return stop("Shop verification stopped ("+gate.status+"). "+(known.includes(step)?step:"CHECK"));
+      }
       check((await gate.json()).ready===true&&active()&&!linked());
       // Never start a new login here. The original password account owns
       // the link. Google shows its account chooser before committing it.

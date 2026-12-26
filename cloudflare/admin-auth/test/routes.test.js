@@ -240,4 +240,20 @@ test("shop popup preparation is limited to a fresh, verified password login with
   assert.deepEqual(await answer.json(),{ready:true});
   for(record of [null,"enabled:"+uid,"enabled:other","true"])assert.equal((await send()).status,403);
   assert.equal(reads,5);
+  record="enabled";
+  // Some runtimes expose a stream for a POST containing zero bytes.
+  assert.equal((await send({},host,"")).status,200);
+  assert.equal((await send({},host," ")).status,403);
+  assert.equal((await send({},host,new Uint8Array(0))).status,200);
+  const expired=await send({auth_time:now-301});
+  assert.equal(expired.status,403);
+  assert.deepEqual(await expired.json(),{error:"Shop check unavailable.",step:"RECENT_LOGIN"});
+  assert.equal(reads,7);
+  for(const [origin,body] of [["null",undefined],[host,"{}"]]){
+    const rejection=await send({},origin,body);
+    assert.equal(rejection.status,403);
+    const info=await rejection.json();
+    assert.equal(info.step,body?"PAYLOAD":"ORIGIN");
+    assert.doesNotMatch(JSON.stringify(info),/@|local-fixture|enabled|Bearer/);
+  }
 });

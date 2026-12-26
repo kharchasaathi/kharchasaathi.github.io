@@ -17,29 +17,43 @@ function controlledResponse(body,type,status=200){
 // Firebase popup linking starts only from a verified, recent shop password
 // session. No submitted address, cross-origin requests or binding by first use.
 async function confirmShop(request,env){
-  const deny=(status)=>controlledResponse('{"error":"Shop check unavailable."}',"application/json",status);
-  if(request.headers.get("origin")!==ALLOWED_ORIGIN||request.body!==null)return deny(403);
+  const deny=(status,step="CHECK")=>controlledResponse(
+    JSON.stringify({error:"Shop check unavailable.",step}),"application/json",status);
+  if(request.headers.get("origin")!==ALLOWED_ORIGIN)return deny(403,"ORIGIN");
+  // Empty POSTs may arrive as a stream. Check actual bytes without buffering
+  // or parsing user data. A stream error must never permit a link.
+  if(request.body!==null){
+    try{
+      const reader=request.body.getReader();
+      while(true){
+        const {value,done}=await reader.read();
+        if(done)break;
+        if(value.byteLength>0){await reader.cancel();return deny(403,"PAYLOAD");}
+      }
+    }catch{return deny(403,"PAYLOAD");}
+  }
   const auth=request.headers.get("authorization")||"";
-  if(!auth.startsWith("Bearer "))return deny(401);
+  if(!auth.startsWith("Bearer "))return deny(401,"SESSION");
   const ip=request.headers.get("CF-Connecting-IP");
   if(!ip||!env.INVITATION_LIMIT||!env.ADMIN_ALLOWLIST)return deny(503);
   try{
-    if(!await withinLimit(env.INVITATION_LIMIT,ip))return deny(429);
+    if(!await withinLimit(env.INVITATION_LIMIT,ip))return deny(429,"LIMIT");
     let claims;
     const token=auth.slice(7);
-    try{claims=await verifyFirebaseIdToken(token);}catch{return deny(401);}
+    try{claims=await verifyFirebaseIdToken(token);}catch{return deny(401,"SESSION");}
     const email=normalizeEmail(claims.email);
     if(!validAdminUid(claims.sub)||claims.sub===env.LEASE_WRITER_UID||claims.ksLeaseWriter===true||
       claims.firebase?.tenant!=null||claims.tenant_id!=null||claims.firebase?.sign_in_provider!=="password"||
       !email.endsWith("@gmail.com")||!Array.isArray(claims.firebase.identities?.email)||
-      !claims.firebase.identities.email.map(normalizeEmail).includes(email)||
-      Math.floor(Date.now()/1000)-claims.auth_time>300)return deny(403);
+      !claims.firebase.identities.email.map(normalizeEmail).includes(email))return deny(403,"IDENTITY");
+    if(Math.floor(Date.now()/1000)-claims.auth_time>300)return deny(403,"RECENT_LOGIN");
     const user=await lookupActiveAccount(env,token,claims);
-    if(!user||!Array.isArray(user.providerUserInfo)||
+    if(!user)return deny(403,"ACCOUNT");
+    if(!Array.isArray(user.providerUserInfo)||
         !user.providerUserInfo.some(p=>p.providerId==="password"&&normalizeEmail(p.email)===email)||
-        user.providerUserInfo.some(p=>p.providerId==="google.com"))return deny(403);
+        user.providerUserInfo.some(p=>p.providerId==="google.com"))return deny(403,"PROVIDER");
     const record=await adminEntry(env,email);
-    if(record!=="enabled")return deny(403);
+    if(record!=="enabled")return deny(403,"INVITATION");
     return controlledResponse('{"ready":true}',"application/json");
   }catch{return deny(503);}
 }

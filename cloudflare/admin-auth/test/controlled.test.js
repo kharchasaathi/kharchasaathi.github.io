@@ -81,6 +81,9 @@ async function client(change={}){
         return Response.json({uid:state.wrong?"shopB":uid,admin:true,lifetimeFree:true,writeLease:false,
           entitlementSource:"live-admin-allowlist"});
       }
+      if(path.endsWith("/ready")&&!options.headers?.Authorization){
+        return service.fetch(new Request(new URL(path,base),{...options,headers:{origin:"https://kharchasaathi.in"}}),{});
+      }
       if(path.endsWith("/ready")){
         state.reads++;
         assert.equal(options.body,undefined);
@@ -107,7 +110,7 @@ test("a sign-in redirect stops the checks before initializing any shop action",a
 test("five public checks pass without a session and a different UID or stale session cannot start linking",async()=>{
   for(const [id,age] of [["shopB",20],[uid,301]]){
     const {el,state,inspect}=await client({age});
-    assert.match(el("results").textContent,/5\/5 passed/);
+    assert.match(el("results").textContent,/5\/5 passed.*Empty POST verified/);
     await inspect(id);
     assert.equal(state.google,undefined);
     assert.equal(state.links+state.decisions+state.reads,0);
