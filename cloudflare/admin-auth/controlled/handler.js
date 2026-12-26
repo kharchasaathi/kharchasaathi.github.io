@@ -5,7 +5,7 @@ function controlledResponse(body,type,status=200){
     "Content-Type":type+"; charset=utf-8","Cache-Control":"private, no-store",
     "Content-Security-Policy":[
       "default-src 'none'","base-uri 'none'","form-action 'none'","frame-ancestors 'none'",
-      "script-src 'self' https://www.gstatic.com/firebasejs/9.6.11/ https://accounts.google.com/gsi/client",
+      "script-src 'self' https://www.gstatic.com/firebasejs/9.6.11/ https://apis.google.com",
       "style-src 'unsafe-inline' https://accounts.google.com/gsi/style",
       "connect-src 'self' https://accounts.google.com/gsi/ https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com",
       "frame-src https://accounts.google.com/gsi/ https://kharchasaathi-main.firebaseapp.com/__/auth/"
@@ -14,8 +14,39 @@ function controlledResponse(body,type,status=200){
     "X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","X-Robots-Tag":"noindex, nofollow"
   }});
 }
+// Firebase popup linking starts only from a verified, recent shop password
+// session. No submitted address, cross-origin requests or binding by first use.
+async function confirmShop(request,env){
+  const deny=(status)=>controlledResponse('{"error":"Shop check unavailable."}',"application/json",status);
+  if(request.headers.get("origin")!==ALLOWED_ORIGIN||request.body!==null)return deny(403);
+  const auth=request.headers.get("authorization")||"";
+  if(!auth.startsWith("Bearer "))return deny(401);
+  const ip=request.headers.get("CF-Connecting-IP");
+  if(!ip||!env.INVITATION_LIMIT||!env.ADMIN_ALLOWLIST)return deny(503);
+  try{
+    if(!await withinLimit(env.INVITATION_LIMIT,ip))return deny(429);
+    let claims;
+    const token=auth.slice(7);
+    try{claims=await verifyFirebaseIdToken(token);}catch{return deny(401);}
+    const email=normalizeEmail(claims.email);
+    if(!validAdminUid(claims.sub)||claims.sub===env.LEASE_WRITER_UID||claims.ksLeaseWriter===true||
+      claims.firebase?.tenant!=null||claims.tenant_id!=null||claims.firebase?.sign_in_provider!=="password"||
+      !email.endsWith("@gmail.com")||!Array.isArray(claims.firebase.identities?.email)||
+      !claims.firebase.identities.email.map(normalizeEmail).includes(email)||
+      Math.floor(Date.now()/1000)-claims.auth_time>300)return deny(403);
+    const user=await lookupActiveAccount(env,token,claims);
+    if(!user||!Array.isArray(user.providerUserInfo)||
+        !user.providerUserInfo.some(p=>p.providerId==="password"&&normalizeEmail(p.email)===email)||
+        user.providerUserInfo.some(p=>p.providerId==="google.com"))return deny(403);
+    const record=await adminEntry(env,email);
+    if(record!=="enabled")return deny(403);
+    return controlledResponse('{"ready":true}',"application/json");
+  }catch{return deny(503);}
+}
+
 export default {
   async fetch(request,env){
+    if(request.method==="POST"&&request.url===checkRoot+"/ready")return confirmShop(request,env);
     if(request.method==="GET"){
       if(request.url===checkRoot)return controlledResponse(shopHtml,"text/html");
       if(request.url===checkRoot+".js")return controlledResponse(shopClient,"text/javascript");

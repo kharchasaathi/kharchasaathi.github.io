@@ -2,8 +2,7 @@
 // session. No signup, password collection, account switch, grant or business data.
 (() => {
   "use strict";
-  const {element:el,normalize,requireMatch:check,hasProvider,webClient,googleLibrary,
-    newNonce,verifyInvitation}=window.ksAdminProof;
+  const {element:el,normalize,requireMatch:check,hasProvider}=window.ksAdminProof;
   const root="/api/admin-auth/";
   const status=message=>{el("status").textContent=message;};
   const send=(path,opts={})=>fetch(root+path,{redirect:"error",cache:"no-store",credentials:"omit",
@@ -76,6 +75,7 @@
       const result=await user.getIdTokenResult(true);
       const age=Date.now()/1000-result.claims.auth_time;
       check(active()&&!linked()&&result.signInProvider==="password"&&age>=0&&age<=300);
+      return result.token;
     };
     el("inspect").disabled=true;
     el("expected").value="";
@@ -105,47 +105,38 @@
         };
         return;
       }
-      await fresh();
-      const deadline=Date.now()+180000,nonce=newNonce();
-      const current=()=>active()&&!linked()&&Date.now()<deadline;
-      timer=setTimeout(()=>{if(ticket===run)stop("Verification expired.");},180000);
-      await googleLibrary();
-      check(current());
-      let busy=false;
-      const callback=async result=>{
-        if(busy||!current())return;
-        busy=true;
+      const token=await fresh();
+      const gate=await send("shop-check/ready",{method:"POST",headers:{Authorization:"Bearer "+token}});
+      if(!gate.ok)return stop("Shop verification stopped ("+gate.status+"). Check the original verified password login and invitation.");
+      check((await gate.json()).ready===true&&active()&&!linked());
+      // Never start a new login here. The original password account owns
+      // the link. Google shows its account chooser before committing it.
+      const provider=new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({login_hint:email,prompt:"select_account"});
+      const deadline=Date.now()+60000;
+      timer=setTimeout(()=>{if(ticket===run)stop("Verification expired.");},60000);
+      el("google").textContent=email;
+      el("choose").hidden=el("link").hidden=false;
+      status("Original shop and invitation verified. Select only this Google account.");
+      el("link").onclick=async()=>{
+        if(!active()||linked()||el("link").hidden||Date.now()>=deadline)return;
+        clearTimeout(timer);
+        el("link").hidden=el("choose").hidden=true;
+        el("google").textContent="";
+        status("Complete Google verification, then return here.");
         try{
-          const subject=await verifyInvitation(result.credential,email,nonce);
-          check(current());
-          el("google").replaceChildren();
-          status("Invitation verified. Confirm below to link Google, or cancel.");
-          el("link").hidden=false;
-          el("link").onclick=async()=>{
-            if(!current()||el("link").hidden)return;
-            el("link").hidden=true;
-            try{
-              await user.reload();
-              await fresh();
-              check(current());
-              check(await verifyInvitation(result.credential,email,nonce)===subject);
-              check(current());
-              clearTimeout(timer);
-              el("choose").hidden=true;
-              status("Linking Google…");
-              const credential=firebase.auth.GoogleAuthProvider.credential(result.credential);
-              const attached=await user.linkWithCredential(credential);
-              await user.reload();
-              check(active()&&attached.user.uid===uid&&user.emailVerified===true&&hasProvider(user,"google.com",email,subject));
-              stop("Google linked to the original shop. Separate owner approval is still required.");
-            }catch{fail();}
-          };
-        }catch{fail();}
+          const attached=await user.linkWithPopup(provider);
+          await user.reload();
+          check(active()&&attached.user.uid===uid&&user.emailVerified===true&&hasProvider(user,"google.com",email));
+          stop("Google linked to the original shop. Separate owner approval is still required.");
+        }catch(error){
+          const known=["auth/unauthorized-domain","auth/popup-blocked","auth/popup-closed-by-user",
+            "auth/requires-recent-login","auth/credential-already-in-use","auth/provider-already-linked",
+            "auth/operation-not-allowed","auth/network-request-failed","auth/internal-error"];
+          if(ticket===run&&known.includes(error?.code))stop("Check the original account before retrying. "+error.code);
+          else fail();
+        }
       };
-      el("choose").hidden=false;
-      status("Original shop matched. Verify Google to continue.");
-      window.google.accounts.id.initialize({client_id:webClient,nonce,auto_select:false,callback});
-      window.google.accounts.id.renderButton(el("google"),{type:"standard",text:"continue_with",size:"large"});
     }catch{fail();}
   };
 })();

@@ -201,3 +201,43 @@ test("matching verified emails cannot move approval between two distinct Firebas
   assert.equal((await authorize(other)).status,200);
   assert.equal((await authorize(uid)).status,403);
 });
+
+test("shop popup preparation is limited to a fresh, verified password login with a current invitation",async t=>{
+  const {dashboardModule}=await import("../dashboard-module.mjs");
+  const source=dashboardModule("admin-check");
+  const service=(await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"))).default;
+  const host="https://kharchasaathi.in",mail="shop-fixture@gmail.com";
+  const auth={identities:{email:[mail]},sign_in_provider:"password"};
+  const profile={...accounts(),email:mail,providerUserInfo:[{providerId:"password",email:mail}]};
+  let user=profile,record="enabled",reads=0;
+  const bindings={...env,ADMIN_ALLOWLIST:{get:async key=>{assert.equal(key,mail);reads++;return record;}}};
+  t.mock.method(globalThis,"fetch",async url=>{
+    if(new URL(url).host==="www.googleapis.com")return Response.json({keys:[{...publicKey,kid:"key1"}]});
+    assert.equal(new URL(url).pathname,"/v1/accounts:lookup");
+    return Response.json({users:[user]});
+  });
+  const send=async (extra={},origin=host,body=undefined,config=bindings)=>{
+    const credential=await token({email:mail,firebase:auth,...extra});
+    return service.fetch(new Request(host+"/api/admin-auth/shop-check/ready",{method:"POST",body,
+      headers:{origin,"CF-Connecting-IP":"192.0.2.1",authorization:"Bearer "+credential}}),config);
+  };
+  for(const info of [{email_verified:false},{email:"third@example.test"},{firebase:{...auth,tenant:"other"}},
+    {auth_time:now-600},{ksLeaseWriter:true},{firebase:{...auth,sign_in_provider:"custom"}}]){
+    assert.ok([401,403].includes((await send(info)).status));
+  }
+  assert.equal((await send({},"https://other.invalid")).status,403);
+  assert.equal((await send({},host,"{}")).status,403);
+  assert.equal((await send({},host,undefined,{...bindings,INVITATION_LIMIT:{limit:async()=>({success:false})}})).status,429);
+  for(const profileChange of [{disabled:true},{localId:"other"},{emailVerified:false},
+    {providerUserInfo:[...profile.providerUserInfo,{providerId:"google.com",email:mail}]}]){
+    user={...profile,...profileChange};
+    assert.equal((await send()).status,403);
+  }
+  user=profile;
+  assert.equal(reads,0);
+  const answer=await send();
+  assert.equal(answer.status,200);
+  assert.deepEqual(await answer.json(),{ready:true});
+  for(record of [null,"enabled:"+uid,"enabled:other","true"])assert.equal((await send()).status,403);
+  assert.equal(reads,5);
+});

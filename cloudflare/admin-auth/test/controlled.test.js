@@ -52,15 +52,17 @@ async function client(change={}){
   const state={reads:0,links:0,decisions:0,allowed:true,requested:[],...change};
   const user={uid,email,emailVerified:true,tenantId:null,providerData:[{providerId:"password",email}],
     reload:async()=>{},getIdToken:async()=>"session",
-    getIdTokenResult:async()=>({claims:{auth_time:Math.floor(Date.now()/1000)-(state.age||15)},signInProvider:"password"}),
-    async linkWithCredential(){
+    getIdTokenResult:async()=>({claims:{auth_time:Math.floor(Date.now()/1000)-(state.age||15)},signInProvider:"password",token:"shop-session"}),
+    async linkWithPopup(provider){
+      assert.equal(provider.options.login_hint,email);
+      assert.equal(provider.options.prompt,"select_account");
       state.links++;
       user.providerData.push({providerId:"google.com",email,uid:"linked-google"});
       return {user};
     }};
   const auth={currentUser:user,onAuthStateChanged(fn){state.observe=fn;fn(this.currentUser);}};
   const api=()=>auth;
-  api.GoogleAuthProvider={credential:()=>({})};
+  api.GoogleAuthProvider=class{setCustomParameters(options){this.options=options;}};
   const context=vm.createContext({location:new URL(page),atob,TextDecoder,AbortSignal,crypto,
     document:{getElementById:el,createElement:()=>({}),head:{appendChild(tag){tag.onload();}}},
     google:{accounts:{id:{initialize:options=>state.google=options,renderButton(){}}}},
@@ -79,10 +81,11 @@ async function client(change={}){
         return Response.json({uid:state.wrong?"shopB":uid,admin:true,lifetimeFree:true,writeLease:false,
           entitlementSource:"live-admin-allowlist"});
       }
-      if(path.endsWith("/invitation")&&options.headers?.Authorization){
+      if(path.endsWith("/ready")){
         state.reads++;
-        assert.deepEqual(JSON.parse(options.body),{email});
-        return Response.json({eligible:state.allowed,verified:true},{status:state.allowed?200:403});
+        assert.equal(options.body,undefined);
+        assert.equal(options.headers.Authorization,"Bearer shop-session");
+        return Response.json({ready:state.allowed},{status:state.allowed?200:403});
       }
       const headers=new Headers(options.headers);
       headers.set("CF-Connecting-IP","192.0.2.1");
@@ -93,13 +96,7 @@ async function client(change={}){
   vm.runInContext(js,context);
   await el("probe").onclick();
   const inspect=async(id=uid)=>{el("expected").value=id;await el("inspect").onclick();};
-  const verify=async()=>{
-    const {nonce,client_id,callback}=state.google;
-    const payload={nonce,aud:client_id,iss:"https://accounts.google.com",sub:"linked-google",email,
-      email_verified:true,exp:Math.floor(Date.now()/1000)+90};
-    await callback({credential:"header."+Buffer.from(JSON.stringify(payload)).toString("base64url")+".signature"});
-  };
-  return {el,state,user,auth,inspect,verify};
+  return {el,state,user,auth,inspect};
 }
 test("a sign-in redirect stops the checks before initializing any shop action",async()=>{
   const {el,state}=await client({redirect:true});
@@ -119,12 +116,12 @@ test("five public checks pass without a session and a different UID or stale ses
 });
 test("a separate consent, unchanged shop and fresh invitation are required before linking",async()=>{
   for(const reason of ["withdraw","cancel","switch","expire","allow"]){
-    const {el,state,user,auth,inspect,verify}=await client();
+    const {el,state,user,auth,inspect}=await client({allowed:reason!=="withdraw"});
     await inspect();
-    await verify();
+    if(reason==="withdraw"){assert.ok(!el("link").onclick);assert.equal(state.links,0);continue;}
     assert.equal(state.links,0);
     const confirm=el("link").onclick;
-    if(reason==="withdraw")state.allowed=false;
+    assert.equal(state.reads,1);
     if(reason==="cancel")el("cancel").onclick();
     if(reason==="switch")auth.currentUser={...user};
     if(reason==="expire")state.timeout();

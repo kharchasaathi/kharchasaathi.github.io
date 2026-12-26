@@ -1,5 +1,13 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 26 December 2026 · Controlled route verified · Approval still gated
+
+**28/32 scoped items verified.** The approved [controlled Worker](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/02d512e6e6f67a056952efd626acc767e8c3546d) passed [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51955932011), [Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51955932135), [UI](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51955932047), four more PR checks and the [history scan](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51955925917).
+
+- **31** — Verified the uploaded module and bindings before the scoped route test. The live GET returned 405, OPTIONS returned 204, missing and invalid sessions returned 401, and anonymous invitation lookup returned 401. The protected route was restored and verified after a Google Web origin error. Preserve the tested invitation privacy fix.
+- **30** — The separate controlled build now proposes a native Firebase provider popup for existing verified Gmail shops. It does not create a Firebase account. Verify the exact original UID, matching linked providers, owner decision, authorization and withdrawal separately. The regular Google Web client flow still needs a verified JavaScript origin before general release.
+- **10 and 32** — No new policy, privileged writer, public client release, Rules deployment or approval of production readiness.
+
 ## 26 December 2026 · Phase 01 · Admin route and invitation privacy
 
 **28/32 scoped checks complete. Production on hold.** The [invitation privacy change](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/4ccb4808fda895bf628f2069071a473afd10f50e) passed [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51955339449), [Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51955339487), [responsive UI](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51955339516), the other four PR checks and the [history scan](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51955334054). The [optional shop check](../cloudflare/admin-auth/README.md#optional-controlled-check-for-an-existing-shop) adds an isolated rehearsal for the same identity. It does not activate an account or change the live Worker. Check its own revision separately.
