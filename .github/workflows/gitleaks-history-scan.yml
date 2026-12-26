@@ -34,6 +34,9 @@ jobs:
           git fetch --force --prune origin '+refs/heads/*:refs/remotes/origin/*'
           git fetch --force --tags origin
 
+      - name: Test new and duplicate detection handling
+        run: python3 scripts/test-history-findings.py
+
       - name: Scan every reachable commit on every fetched ref
         shell: bash
         run: |

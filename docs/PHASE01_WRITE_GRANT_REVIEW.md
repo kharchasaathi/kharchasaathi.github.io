@@ -1,5 +1,39 @@
 # Business write authorization proposal
 
+## 26 December 2026 · Initial policy creation
+
+[prepare-launch-policy.mjs](../scripts/prepare-launch-policy.mjs) is a private operator command for the first launch only. The CI suite exercises it with synthetic data and an injected transport. It does not provision an issuer, assign privileges, change Auth settings, deploy Rules, erase records or open registration.
+
+1. Use a protected operator environment with the existing Functions dependencies and approved Application Default Credentials. Limit permissions to project config and account reads, required document reads and creation on the reviewed database. Never put a service-account file or bearer token in a Worker, a chat or the repository. Keep request and shell tracing off.
+2. Keep signup, account deletion, other privileged account creation and legacy profile writes paused through comparison and activation. Verify protected Rules, IAM and the recovery procedure independently. Obtain and retain the original private three-field roster before creation. Include the identities without a shop. Have the protected reader pipe that same JSON into each invocation. Do not use credentials or identifiers in command arguments.
+3. First run the preview below. It requires both client restrictions in the [project configuration](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v2/Config#Permissions), and two matching inventory reads. Reconcile the aggregate counts privately. An existing grant or customer proof, missing parent, orphan profile, changed account set, denied read or malformed roster stops creation. No client setting is changed by these commands.
+
+```sh
+node scripts/prepare-launch-policy.mjs --preview=kharchasaathi-main --writes-paused
+```
+
+4. Only at the approved first cutover, repeat with the following arguments. This repeats the preview checks. It makes a single [createDocument](https://firebase.google.com/docs/firestore/reference/rest/v1/projects.databases.documents/createDocument) request with the fixed ID `_trialPolicy/launch`. An existing policy cannot be overwritten. The tool verifies the returned version with two policy reads, compares both full inventories again, checks exact pre/post profile versions and verifies the freeze once more.
+
+```sh
+node scripts/prepare-launch-policy.mjs --create-only=kharchasaathi-main --writes-paused
+```
+
+5. If any step fails, maintain the pause. A failed response can follow a successful write. Inspect the existing policy privately with the read-only verification commands below. Never rerun creation to repair a policy. Record only aggregate results. Even a successful check cannot guarantee atomicity across two services. Keep the separate writer, approval and release checks in place before reopening registration. Restore the reviewed user-action settings only as part of a compatible rollout or rollback.
+
+## 26 December 2026 · Verify recovery after registration reopens
+
+The frozen comparison and restoration answer different questions. The initial comparison must cover the complete pre-launch Auth inventory, even accounts with no profile. After launch, new customers must stay out of that list. Rebuilding it from current Auth could disqualify legitimate new customers.
+
+For an approved restoration, pause registration and preserve the current database state. Use the original independently protected, operator-reviewed copy. Have the private backup reader pipe just the original three-field document (plain JSON, without a Firestore REST envelope) to the following read-only command on the approved host.
+
+```sh
+node scripts/reconcile-account-counts.mjs --read-only=kharchasaathi-main --verify-policy-recovery
+```
+
+- Keep the input out of terminal arguments, logs, the repository and chat. The tool requires noninteractive standard input and rejects CI. It makes two GET requests to the single default-database policy document. It never lists current Auth users in this mode. The existing 100-account cutover limit and a 64 KiB input ceiling apply.
+- Expect only an aggregate `recoveryMatched` count after exact, case-sensitive membership, boolean values, state, count and both update versions agree. Exit 2 means verification failed. Keep issuance paused on any mismatch, missing copy, lost access or changed version. Independently verify the protected copy's provenance and the release versions. The tool cannot write, restore or attest to the authority of the supplied copy.
+- The synthetic emulator rehearsal removes the policy, checks denied issuance and retained book access, detects a same-count substitution, then restores the original set. It checks both a pre-launch account without a profile and a post-launch customer. A separate exercise maps the actual Worker write payload to the emulator, including writer claim loss, a changed session, expiration and recovery. The exchange and transport are simulated. Real writer provisioning, token exchange, propagation and the live recovery drill remain separate.
+
 ## 25 December 2026 · Read-only console comparison in #139
 
 The owner authorized an inventory. The default project and database were checked through Authentication and Firestore. Compared the full displayed UID sets, checked actual root fields and trial durations twice, and ran bounded collection queries for customer proofs, grants and trial policy. No new access follows from a historical plan or the absence of a grant. Keep identity evidence private. No accounts were altered. The console comparison does not replace a fresh comparison at the frozen cutover.

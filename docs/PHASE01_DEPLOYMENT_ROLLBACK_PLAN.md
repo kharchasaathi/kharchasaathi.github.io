@@ -1,5 +1,16 @@
 # KharchaSaathi — Phase 01 Deployment & Rollback Plan
 
+## 26 December 2026 · DNS handover and recovery order
+
+The initial zone import missed two mail branding aliases. The pending copy was corrected and reread. All 15 transferable names, types and targets matched the authoritative provider in the reviewed snapshot. Exclude provider-managed NS and SOA from the copy. Preserve TXT values exactly. Provider verification covered the domain, both DKIM records, DMARC and all three branding targets. This evidence does not establish message delivery.
+
+1. Before an approved delegation, repeat the comparison and keep the original export and delegation privately. Recheck DNSSEC and any parent DS. Preserve the existing origin, domain configuration, mail aliases and any current forwarding. Record proxy and TTL separately. Stop on drift.
+2. During an approved DNS-only transition keep the site pointed directly at its current origin. Leave all mail aliases DNS only. Recheck both HTTPS names and mail after delegation. [Universal SSL](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/enable-universal-ssl/) can provision after activation while the site stays DNS only.
+3. Require certificate coverage, verified origin TLS and the correct [proxy and zone state](https://developers.cloudflare.com/workers/configuration/routing/routes/) before routing. Use the exact reviewed HTTPS paths. Verify redirects, public assets, login and negative responses before dependent clients. A zone, an uploaded module and a working API require separate checks.
+4. If routing fails, stop new grants, remove only the affected route under the approved recovery plan and restore the previous proxy state if the origin still serves valid HTTPS. If delegation itself fails, verify the previous provider still has the saved records before restoring its original nameservers. Preserve both copies until caches expire and confirm mail and HTTPS again. Never revert to client-editable plan fields. Follow the [private policy restore check](PHASE01_WRITE_GRANT_REVIEW.md) after a policy recovery.
+
+No production switch is authorized by this document.
+
 ## 25 December 2026 · Additional prerequisites for #139
 
 Verify the owner can access the intended profile with a confirmed Firebase UID and linked providers before enabling the protected pages. The [new KV value](../cloudflare/admin-auth/README.md#owner-managed-admin-list) must correspond to that exact identity. An invitation alone cannot authorize access. Verify denial for another UID, for a changed account and for the restricted writer. Preserve private evidence for recovery. Avoid both email-only authorization and a client-side trial override on rollback. The console read did not freeze signup, give anyone access or publish a change.

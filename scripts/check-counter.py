@@ -58,6 +58,10 @@ def intercept(route):
     url = urlsplit(route.request.url)
     if url.netloc == 'www.gstatic.com' and url.path.endswith('firebase-app-compat.js'):
         return route.fulfill(body=sdk, content_type='text/javascript')
+    if url.netloc=='shop.test' and url.path=='/api/admin-auth/invitation':
+        assert route.request.method=='POST'
+        assert route.request.post_data_json=={'email':'owner@example.test'}
+        return route.fulfill(json={'eligible':True})
     if url.netloc=='shop.test' and url.path=='/api/admin-auth/authorize':
         assert route.request.method=='POST' and route.request.post_data is None
         assert route.request.headers['x-ks-write-lease']=='1'
@@ -243,8 +247,17 @@ def check_guide(page):
     page.goto(home+'signup.html?lang=te')
     expect(page.locator('#ksSignupLanguage')).to_have_value('te')
     assert page.locator('#ksSignupLanguage option').all_text_contents() == names
+    expect(page.locator('#sendEmailOtpBtn')).to_be_disabled()
+    expect(page.locator('#signupBtn')).to_be_disabled()
+    expect(page.locator('#phonePanel')).to_be_hidden()
+    # Exercise existing translations with an explicitly enabled test origin. No real messages.
+    config=Path('js/email-otp-config.js').read_text().replace('const approvedOrigin = "";','const approvedOrigin = "https://shop.test";')
+    page.route('**/js/email-otp-config.js',lambda r:r.fulfill(body=config,content_type='application/javascript'))
+    page.reload()
+    expect(page.locator('#ksSignupLanguage')).to_have_value('te')
     page.click('#sendEmailOtpBtn')
     expect(page.locator('#emailMsg')).to_have_text('సరైన ఈమెయిల్ ఇవ్వండి.')
+    page.unroute('**/js/email-otp-config.js')
     page.goto(dashboard)
     page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
     page.click('#topbarToggle')
@@ -623,6 +636,18 @@ if __name__=='__main__':
             for width in widths:
                 page.set_viewport_size({'width':width,'height':800})
                 fits(page, name.split('/')[-1])
+            if name=='admin':
+                page.fill('#inviteEmail','owner@example.test')
+                page.click('#checkBtn')
+                page.click('#existingShopBtn')
+                expect(page.locator('#shopLinkPanel')).to_be_visible()
+                expect(page.locator('#linkPassword')).to_have_attribute('type','password')
+                for width in widths:
+                    page.set_viewport_size({'width':width,'height':800})
+                    fits(page,'link-existing-shop')
+                page.click('#cancelLinkBtn')
+                expect(page.locator('#loginPanel')).to_be_visible()
+                expect(page.locator('#linkPassword')).to_have_value('')
         page.goto(dashboard)
         page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
         for width in widths:

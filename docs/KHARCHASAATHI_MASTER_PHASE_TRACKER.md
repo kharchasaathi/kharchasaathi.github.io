@@ -1,5 +1,67 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 26 December 2026 · Cloudflare delegation active · Phase 01 release held
+
+This supersedes the earlier DNS snapshot. **28 of 32** scoped items verified. See the [checklist](PHASE01_EXECUTION_CHECKLIST.md).
+
+- **10** — The [first-launch tool](PHASE01_WRITE_GRANT_REVIEW.md) checks a privately reviewed roster, a real signup and deletion pause, profile versions and existing access records. It has an explicit create-only mode. No policy has been created by the tests. Registration remains open on the existing project. Issuer provisioning and the frozen production check remain open.
+- **30** — The reviewed Admin module matched the deployed source. The project-matched Firebase Web key was stored as an encrypted Worker setting. The invitation remains unprivileged. The live provider link, server call permissions, restricted issuer and approval, revoke and re-entry checks remain open.
+- **31** — Registrar and zone agree on Cloudflare. All 15 copied entries were DNS only at this check. The universal certificate was active for the root and wildcard. Both HTTPS names reached the original site. All seven provider DNS checks passed. The separate isolated email Worker has an encrypted challenge secret and a verified sender address. Verify the exact public API route and denial behavior before relying on it. DNS verification alone cannot establish mail delivery.
+- **32** — Main and published Rules were unchanged at this check. Do not release either stacked PR by itself. [Previous commit](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/9a1b23cbe52097aeb621c3a6a9a01d350c63fe33) passed [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51885767326), [26 Rules tests](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51885767334) and [history scanning](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51885760624). Check the new head separately.
+
+## 26 December 2026 · Phase 01 · DNS copy verified and recovery checks added
+
+The [combined draft](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) still has **28 of 32** scoped items verified. Production remains on hold. This checkpoint supersedes the earlier incomplete import and supplements the [task register](PHASE01_EXECUTION_CHECKLIST.md).
+
+- **10** — A read-only restore verifier compares the original frozen enrollment list against two policy reads. It avoids rebuilding the list from newer customers. Complete the approved freeze, policy creation, real writer setup and private restore verification before rollout.
+- **30** — Added emulator coverage for the actual grant serialization, missing writer claim, expiration and session change. Verify linked providers on the same shop identity and exercise revocation and re-entry on the live route. Keep private enrollment decisions out of source control.
+- **31** — Two missing mail aliases were staged without changing live delegation. The 15 transferable DNS entries matched after reload. The private Workers have no public route. Follow the [handover procedure](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) and verify certificates, credentials and routing separately.
+- **32** — The current public HTTPS redirect reached the original site. An actual release still requires coordinated approval and protected client, Rules, accounting and recovery tests. No delivery or production grant is inferred from a passing test.
+
+## 25 December 2026 · Phase 01 · Private Worker configuration verified · Release on hold
+
+**28 of 32 scoped checks complete.** The latest [combined draft](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) supersedes the earlier cloud inventory. Compare every final revision with CI. The production site and Rules remain unchanged.
+
+- **10**. The [private comparison](PHASE01_WRITE_GRANT_REVIEW.md) now checks creation and update times on every returned profile, proof and grant between both passes. It fails on changes under the same UID. This is a rehearsal, not a signup freeze. Keep the private pre-launch policy, issuer and recovery verification open.
+- **30**. Verified the existing KV target, separate preview namespace and two rate limits on the private Worker. A new [existing-shop enrollment path](../cloudflare/admin-auth/README.md) checks the intended UID before Google linking. It does not give privileges. Confirm the linked identity, lookup configuration, grant issuer, controlled denial and revocation in the real environment.
+- **31**. The [uploaded module source](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/707c97e97b3e2153b777bfd411c2dfb6928715f3) passed [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51766288152) and [Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51766287949). Its default and preview URLs are off. No public endpoint. An inactive DNS import is not authoritative. Check the registrar inventory, mail records, DNSSEC, TLS and rollback before any approved DNS change.
+- **32**. Default tenant checks now apply to the customer and restricted writer in draft Rules. Test two synthetic IDs with one address, a legacy expired trial and a short grant. Release requires an approved coordinated change, version evidence, real recovery and acceptance. Do not merge the stacked reviews independently.
+
+## 25 December 2026 · Cloud setup and recovery rehearsal · No public rollout
+
+This checkpoint supersedes the earlier empty resource inventory. The site, Firebase project, Rules, identities and active nameservers remain unchanged. Keep the production release on hold.
+
+- **01**. Free zone added for review. The registrar still serves DNS. Before changing delegation, compare all 13 imported records with the authoritative inventory, including mail, verification records and any records missed by the scan. Check DNSSEC and rollback first. The admin Worker was provisioned without a site route. Its default and preview URLs are disabled. The existing KV identifier matches the reviewed configuration. Use an independent empty preview namespace. A provisioned Worker or a matching name does not establish a working authorization service. Verify bindings, source version, rate limits, live linked owner UID, restricted writer, cutover policy and revocation independently. Firebase App Check remains in Monitoring with no provider on either app.
+- **03**. A separate staging Worker has the isolated D1 database bound as `DB`. Confirmed the two table definitions, expiry index and successful quick checks on both targets. No real mail, legacy binding, retention job, domain, credentials or public deployment. The new ingress tests reject default hosts before binding access and reject malformed or excessive requests before processing.
+- **06**. Private Standard R2 storage was provisioned in Asia-Pacific. Confirmed public access off and no browser CORS policy. No link to the live app or upload. Real transfer, recovery and access checks remain.
+- **02, 08, 09, 10**. A synthetic same-owner emulator rehearsal exercises the actual export and validation functions, nested archive, currency, timestamp, restoration, cross-user denial and replay of a previously posted credit receipt. Verify CI on this commit. This fixture does not enable real restores, provide a consistent multi-device snapshot or cover unknown legacy paths.
+
+Do not expose account details, user identifiers, credentials, TXT contents or provider secrets in review artifacts.
+
+## 25 December 2026 · [Combined review #142](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) · release held
+
+This branch combines [security #139](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/139), [financial reconciliation #140](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/140) and [mobile preflight #141](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/141) with the email work from [#103](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/383fcab01f505deed73da2932890c576e98e90e0). The older PRs remain independent evidence. Do not merge the same changes twice.
+
+- **01** remains at 28/32. The new signup path verifies a refreshed account before creating its profile and proof. Verify the locked roster, restricted writer, account ownership, Worker routes, recovery and production approvals before release.
+- **02, 08, 10** use #140's transaction checkpoint, currency-aware splits and validation. [Emulator results](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51724405892) cover two concurrent clients and owner isolation. The application still needs end-to-end recovery of separately saved module data.
+- **03, 04** retain [email first](../workers/email-otp/README.md) with a disabled same-origin configuration. WhatsApp stays off. No live identity, D1 binding, scheduled cleanup or mail dispatch. A lost response requires recovery review. Confirm sender, the least-privilege service identity, provider behavior, rate limits and sign-in on a controlled account before rollout.
+- **05, 11** use the existing mobile layout. [Offline and launcher checks](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51724737173) ran with fake authentication. See [device checks](PWA_LAUNCH_CHECKS.md). No application identifier, signing, association or Play release.
+- **06** adapts the isolated [#130 private file service](../cloudflare/private-files/README.md) to require a protected customer proof or live, UID-specific admin approval. Test conditional retries, account isolation, ticket expiry, MIME checks and explicit removal in memory. The owner console showed no R2 buckets. No storage migration or provisioning.
+- **07, 09** remain subject to entitlement and recovery decisions. Preserve the existing free-trial length and export after expiry. No checkout or restore.
+- **20 on the security checklist.** The [review](../.github/security/README.md) covers an additional occurrence of generated test material in the port from #103. Test rejection of all unreviewed occurrences. Do not weaken the scan or carry the old totals forward.
+
+All new work is for isolated review. Check CI for this exact branch after each change. The dated notes below record earlier versions.
+
+## 25 December 2026 · Finance integration on [the security candidate](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/91003358a7beb3a7ed3b995d0d860d03fa22fd1f) · Draft, release held
+
+Phase 01 stays at 28/32. Console review confirmed the existing KV target. Do not create a second namespace. A deployed Worker, its bindings and an active route on the intended domain remain unverified. Keep the current hosting, DNS and App Check mode. An inventory outside an enrollment freeze is a point-in-time comparison. Nos. 10 and 30–32 remain open.
+
+Phase 02 builds on #125 and the currency-aware rounding already in #138. Keep Khata, the Collection mirror and the Daily Ledger distinct. The browser checks all linked debits before applying a payment. Sales and Stock validate the complete FIFO selection before deduction. A receipt can only be retried against matching terms. Preserve the posted split for daily reporting. Legacy INR receipts without a prior field retain their original split.
+
+* **Concurrency.** One transaction reads the receipt, one progress row per linked sale and the open ledger before writing them together. The progress row is `users/{uid}/ledgerPostings/credit-progress-{saleId}`, with source `credit-progress`. It is a balance checkpoint, never a receipt. Client reports count payments only. For N linked sales budget N extra document reads and N writes for a new posting, plus contention retries. A matching retry reads just the original receipt. Reassess the Spark budget before rollout.
+* **Boundaries.** A missing checkpoint accepts the recorded prior as the opening balance. No historic amounts are backfilled. Reconcile historical and pending records before cutover. The transaction protects ledger postings from competing clients using this revision. It does not make client-managed Khata, Collection and sales arrays one atomic write, stop a manually modified client or repair old duplicate collections. A conflict remains pending for review. Never collect a second time to clear a pending receipt.
+* **Test scope.** Run `node --test tests/financial-integrity.test.mjs`, the business and currency validators and `npm run test:rules` in the emulator. Include competing client sessions, another UID, duplicate payments, loss sales, historical receipts, closed days and 0/2/3-decimal shops. Live financial verification and Phase 02 sign-off remain open. No production or account changes.
+
 ## 25 December 2026 · [Draft #139](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/139) · HOLD
 
 The authorized Firebase console inventory and published Rules comparison have been performed. The nonblank Rules lines matched the published baseline. The launch roster, restricted issuer, owner identity confirmation and controlled release are still separate steps. The candidate now treats an invitation and UID-specific approval separately. See [private setup](../cloudflare/admin-auth/README.md#owner-managed-admin-list) and the [checklist](PHASE01_EXECUTION_CHECKLIST.md). The count stays at 28 of 32. No production changes.

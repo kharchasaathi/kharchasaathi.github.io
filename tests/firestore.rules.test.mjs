@@ -2,6 +2,8 @@ import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { strict as assert } from "node:assert";
+import { verifyPolicyRecovery } from "../scripts/reconcile-account-counts.mjs";
+import { recordWriteLease } from "../cloudflare/admin-auth/src/write-lease.js";
 import {
   initializeTestEnvironment,
   assertFails,
@@ -484,4 +486,252 @@ test("a lapsed shop keeps its original currency, tax, receipt and ledger through
   await assertSucceeds(updateDoc(records[0][0],{businessName:"Updated shop"}));
   assert.equal((await getDoc(records[0][0])).data().currency,"KWD");
   for(const [ref,value] of records.slice(1))assert.deepEqual((await getDoc(ref)).data(),value);
+});
+
+function device(id,db,day) {
+  // Bridge only the compat SDK shape. Both independent clients use real emulator transactions.
+  const ref=path=>({path,collection:key=>ref(path+"/"+key),doc:key=>ref(path+"/"+key)});
+  const api={collection:ref,runTransaction:work=>runTransaction(db,tx=>work({
+    get:async r=>{
+      const snap=await tx.get(doc(db,r.path));
+      return {exists:snap.exists(),data:()=>snap.data()};
+    },
+    set:(r,data,options)=>{
+      const target=doc(db,r.path),plain=structuredClone(data);
+      if(options)tx.set(target,plain,options);
+      else tx.set(target,plain);
+    }
+  }))};
+  const window={db:api,auth:{currentUser:{uid:id}},__cloudReady:true,todayDate:()=>day,dispatchEvent(){},
+    sales:[{id:"sale",total:100,cost:65,gstAmount:5,currency:"INR",fromCredit:true}]};
+  const ctx={window,console,Event};
+  for(const file of ["currency","credit-payment-accounting"]){
+    vm.runInNewContext(readFileSync(new URL("../js/"+file+".js",import.meta.url),"utf8"),ctx);
+  }
+  return (paymentId,amount,priorPaid)=>window.postCreditPaymentToLedger({
+    paymentId,paymentDate:day,allocations:[{saleId:"sale",amount,priorPaid}]
+  });
+}
+
+test("two emulator clients retry one receipt, reject competing debits and close one ledger",async()=>{
+  const id="twoDevices",one=signedIn(id),two=signedIn(id),day="2026-12-25";
+  await signup(one,id);
+  const root="users/"+id,ledger=doc(one,root+"/ledger/"+day);
+  await setDoc(ledger,{currency:"INR",openingBalance:5,isClosed:false});
+  const a=device(id,one,day),b=device(id,two,day);
+  assert.deepEqual(await Promise.all([a("p1",25,0),b("p1",25,0)]),[true,true]);
+  assert.equal((await getDoc(ledger)).data().closingBalance,30);
+  assert.equal(await b("p1",26,0),false);
+  const result=await Promise.all([a("p2a",35,25),b("p2b",35,25)]);
+  assert.equal(result.filter(Boolean).length,1);
+  const postings=root+"/ledgerPostings/";
+  const missing=doc(one,postings+(result[0]?"p2b":"p2a"));
+  assert.equal((await getDoc(missing)).exists(),false);
+  assert.equal((await getDoc(ledger)).data().closingBalance,65);
+  assert.ok(await b("p3",40,60));
+  assert.ok(await a("p1",25,0));
+  const row=(await getDoc(ledger)).data();
+  assert.equal(row.closingBalance,105);
+  assert.equal(row.salesInvestmentReturn,65);
+  assert.equal(row.salesProfit,30);
+  assert.equal(row.gstCollected,5);
+  const marker=postings+"credit-progress-sale";
+  assert.equal((await getDoc(doc(one,marker))).data().paid,100);
+  const other=signedIn("anotherDeviceOwner");
+  await assertFails(getDoc(doc(other,marker)));
+  await assertFails(setDoc(doc(other,marker),{paid:0}));
+  await assertFails(getDoc(doc(other,postings+"p1")));
+});
+
+import {exportOwner, checkCopy} from "../js/account-export.mjs";
+import {documentId} from "firebase/firestore";
+
+test("emulator recovery preserves posting IDs, timestamps, nested history and limits writes to the owner", async()=>{
+  // Synthetic only. Never consume an external file or copy a protected root.
+  const uid="recoveryFixture", db=signedIn(uid), other=signedIn("otherRecovery");
+  await assertSucceeds(signup(db,uid));
+  const root="users/"+uid, day="2026-12-25";
+  const first=device(uid,db,day);
+  const seed=writeBatch(db);
+  for(const [path,data] of [
+    ["ledger/"+day,{currency:"INR",openingBalance:5,isClosed:false}],
+    ["settings/businessProfile",{currency:"INR",businessName:"పరీక్ష"}],
+    ["data/sales",{value:[{id:"sale",total:100,paid:25,currency:"INR"}]}],
+    ["resetArchives/session",{when:Timestamp.fromMillis(1765000000123)}],
+    ["resetArchives/session/ledger/old",{closingBalance:27.75}]
+  ])seed.set(doc(db,root+"/"+path),data);
+  await assertSucceeds(seed.commit());
+  assert.ok(await first("recovered",25,0));
+  const owner={uid,root:db.doc(root),idField:documentId(),Timestamp,check(){}};
+  const original=await exportOwner(owner);
+  const copy=await checkCopy(original,owner);
+  assert.equal(copy.size,7);
+  assert.equal(copy.get("ledger/"+day).closingBalance,30);
+  assert.equal(copy.get("ledgerPostings/credit-progress-sale").paid,25);
+  assert.equal(copy.get("resetArchives/session").when.toMillis(),1765000000123);
+  assert.equal(copy.get("resetArchives/session/ledger/old").closingBalance,27.75);
+  await assert.rejects(checkCopy(original,{...owner,uid:"otherRecovery"}));
+  await assert.rejects(checkCopy(original.replace("27.75","27.74"),owner));
+  const proof=await getDoc(doc(db,"_customerAccess/"+uid));
+  const clear=writeBatch(db);
+  for(const path of copy.keys())clear.delete(doc(db,root+"/"+path));
+  await assertSucceeds(clear.commit());
+  const restore=client=>{
+    const batch=writeBatch(client);
+    for(const [path,value] of copy)batch.set(doc(client,root+"/"+path),value);
+    return batch.commit();
+  };
+  await assertFails(restore(other));
+  assert.equal((await checkCopy(await exportOwner(owner),owner)).size,0);
+  await assertSucceeds(restore(db));
+  const recovered=await checkCopy(await exportOwner(owner),owner);
+  assert.deepEqual(recovered,copy);
+  assert.deepEqual((await getDoc(doc(db,"_customerAccess/"+uid))).data(),proof.data());
+  // A lost acknowledgement before backup must not cause a new credit posting on retry.
+  assert.ok(await device(uid,signedIn(uid),day)("recovered",25,0));
+  assert.equal((await getDoc(doc(db,root+"/ledger/"+day))).data().closingBalance,30);
+  await assertFails(getDoc(doc(other,root+"/ledgerPostings/recovered")));
+});
+
+test("a matching email or UID in a different tenant cannot use a shop or issue a grant",async()=>{
+  const id="isolatedShop",owner=signedIn(id);
+  await assertSucceeds(signup(owner,id));
+  const item="users/"+id+"/ledger/today";
+  await assertSucceeds(setDoc(doc(owner,item),{amount:1}));
+  for(const extra of [{firebase:{tenant:"other",sign_in_provider:"password"}},{tenant_id:"other"}]){
+    const other=signedIn(id,extra);
+    await assertFails(getDoc(doc(other,"users/"+id)));
+    await assertFails(getDoc(doc(other,"_customerAccess/"+id)));
+    await assertFails(getDoc(doc(other,item)));
+    await assertFails(updateDoc(doc(other,item),{amount:9}));
+    await assertFails(signup(signedIn("otherShop",extra),"otherShop"));
+    const writer=signedIn("otherWriter",{...extra,ksLeaseWriter:true});
+    await assertFails(setDoc(doc(writer,"_accessGrants/"+id),{
+      email:id+"@example.test",authTime:100,checkedAt:serverTimestamp()}));
+  }
+  assert.equal((await getDoc(doc(owner,item))).data().amount,1);
+});
+
+test("expired shop keeps its books and trial when one of two same-email IDs gets a short grant",async()=>{
+  const id="expiredShop", duplicate="otherLogin",email="shop@example.test",auth_time=123;
+  const login=uid=>signedIn(uid,{email,auth_time});
+  const owner=login(id),other=login(duplicate),path="users/"+id,book=path+"/ledger/entries";
+  const profile={email,plan:"free_trial",subscriptionActive:false,trialStartedAt:50,trialEndsAt:50+14*86400000};
+  const grant="_accessGrants/"+id;
+  const writer=signedIn("privateWriter",{ksLeaseWriter:true});
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const db=ctx.firestore();
+    await setDoc(doc(db,path),profile);
+    await setDoc(doc(db,book),{amount:125});
+    await setDoc(doc(db,"users/"+duplicate),{email});
+  });
+  await assertFails(updateDoc(doc(owner,book),{amount:126}));
+  await assertSucceeds(setDoc(doc(writer,grant),{email,authTime:auth_time,checkedAt:serverTimestamp()}));
+  await assertSucceeds(updateDoc(doc(owner,book),{amount:126}));
+  await assertFails(getDoc(doc(other,book)));
+  await assertFails(setDoc(doc(other,book),{amount:1}));
+  await assertFails(setDoc(doc(other,"users/"+duplicate+"/ledger/entries"),{amount:1}));
+  await assertFails(updateDoc(doc(owner,path),{subscriptionActive:true}));
+  await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),grant),{
+    email,authTime:auth_time,checkedAt:Timestamp.fromMillis(Date.now()-76000)}));
+  await assertFails(updateDoc(doc(owner,book),{amount:127}));
+  assert.equal((await getDoc(doc(owner,book))).data().amount,126);
+  assert.deepEqual((await getDoc(doc(owner,path))).data(),profile);
+});
+
+test("restore the original exclusion list without restarting trials or enrolling newer shops in it",async()=>{
+  const enrolled="beforeRecovery", fresh="afterRecovery", old=oldIds[10];
+  const existing=signedIn(enrolled), newcomer=signedIn(fresh);
+  const proof=doc(existing,"_customerAccess/"+enrolled), book=doc(existing,"users/"+enrolled+"/ledger/day");
+  await assertSucceeds(signup(existing,enrolled));
+  const start=(await getDoc(proof)).data().start;
+  await setDoc(book,{amount:75});
+  const backup=JSON.stringify(sealed);
+  // The privileged read runs only inside the emulator. Convert the SDK snapshot
+  // to the projected REST document used by the private recovery verifier.
+  const readPolicy=async (url,options)=>{
+    assert.equal(options.method,"GET");
+    const name="projects/kharchasaathi-main/databases/(default)/documents/"+launchPath;
+    assert.equal(String(url),"https://firestore.googleapis.com/v1/"+name);
+    let current;
+    await env.withSecurityRulesDisabled(async ctx=>{
+      current=(await getDoc(doc(ctx.firestore(),launchPath))).data();
+    });
+    if(!current)return new Response(null,{status:404});
+    const members=Object.entries(current.prelaunch).map(([id,member])=>[id,{booleanValue:member}]);
+    return Response.json({name,updateTime:"2026-01-01T00:00:00Z",fields:{
+      state:{stringValue:current.state},authCount:{integerValue:String(current.authCount)},
+      prelaunch:{mapValue:{fields:Object.fromEntries(members)}}
+    }});
+  };
+  try{
+    await setPolicy(null);
+    await assert.rejects(verifyPolicyRecovery([backup],readPolicy),/comparison incomplete/);
+    await assertFails(signup(newcomer,fresh));
+    assert.equal((await getDoc(doc(newcomer,"users/"+fresh))).exists(),false);
+    assert.equal((await getDoc(book)).data().amount,75);
+    const wrong=JSON.parse(backup);
+    delete wrong.prelaunch[old];
+    wrong.prelaunch[enrolled]=true;
+    await setPolicy(wrong);
+    await assert.rejects(verifyPolicyRecovery([backup],readPolicy),/comparison incomplete/);
+    await setPolicy(JSON.parse(backup));
+    assert.deepEqual(await verifyPolicyRecovery([backup],readPolicy),{recoveryMatched:oldIds.length});
+    await assertFails(signup(signedIn(old),old));
+    await assertFails(signup(existing,enrolled));
+    await assertSucceeds(signup(newcomer,fresh));
+    assert.ok((await getDoc(proof)).data().start.isEqual(start));
+    assert.equal((await getDoc(book)).data().amount,75);
+    await assertSucceeds(updateDoc(book,{amount:76}));
+  }finally{await setPolicy(sealed);}
+});
+
+test("the Worker grant payload matches Rules across writer loss, renewal and session changes",async t=>{
+  const id="grantRoundTrip",email=id+"@example.test",auth_time=24680;
+  const owner=signedIn(id,{auth_time}), root="users/"+id, ledger=root+"/ledger/day";
+  const restricted=initial(id);
+  delete restricted.trialStartedAt;
+  await assertSucceeds(setDoc(doc(owner,root),restricted));
+  await assertFails(setDoc(doc(owner,ledger),{amount:80}));
+  const config={LEASE_WRITER_UID:"isolatedIssuer",LEASE_WRITER_REFRESH:"fixture",FIREBASE_WEB_API_KEY:"fixture"};
+  let write;
+  // Capture the actual Worker serializer. Both provider calls are synthetic.
+  // Restore fetch before starting any Firestore SDK operations.
+  const transport=t.mock.method(globalThis,"fetch",async (url,opts)=>{
+    const {host,pathname}=new URL(url);
+    assert.equal(opts.method,"POST");
+    if(host==="securetoken.googleapis.com"){
+      assert.equal(pathname,"/v1/token");
+      return Response.json({user_id:config.LEASE_WRITER_UID,id_token:"fixture-session"});
+    }
+    assert.equal(host,"firestore.googleapis.com");
+    assert.equal(pathname,"/v1/projects/"+projectId+"/databases/(default)/documents:commit");
+    assert.equal(opts.headers.authorization,"Bearer fixture-session");
+    const body=JSON.parse(opts.body);
+    assert.equal(body.writes.length,1);
+    [write]=body.writes;
+    return Response.json({writeResults:[{updateTime:"2026-01-01T00:00:00Z"}]});
+  });
+  try{await recordWriteLease(config,{sub:id,email,auth_time},projectId);}
+  finally{transport.mock.restore();}
+  const path="_accessGrants/"+id;
+  assert.equal(write.update.name,"projects/"+projectId+"/databases/(default)/documents/"+path);
+  assert.deepEqual(write.updateTransforms,[{fieldPath:"checkedAt",setToServerValue:"REQUEST_TIME"}]);
+  const fields=write.update.fields;
+  assert.deepEqual(Object.keys(fields).sort(),["authTime","email"]);
+  const data={email:fields.email.stringValue,authTime:Number(fields.authTime.integerValue),checkedAt:serverTimestamp()};
+  const issue=claim=>setDoc(doc(signedIn(config.LEASE_WRITER_UID,{ksLeaseWriter:claim}),path),data);
+  await assertFails(issue(false));
+  await assertSucceeds(issue(true));
+  await assertSucceeds(setDoc(doc(owner,ledger),{amount:80}));
+  await assertFails(updateDoc(doc(signedIn(id,{auth_time:auth_time+1}),ledger),{amount:81}));
+  await assertFails(issue(false));
+  await env.withSecurityRulesDisabled(ctx=>updateDoc(doc(ctx.firestore(),path),{
+    checkedAt:Timestamp.fromMillis(Date.now()-76000)
+  }));
+  await assertFails(updateDoc(doc(owner,ledger),{amount:82}));
+  assert.equal((await getDoc(doc(owner,ledger))).data().amount,80);
+  await assertSucceeds(issue(true));
+  await assertSucceeds(updateDoc(doc(owner,ledger),{amount:83}));
+  assert.equal((await getDoc(doc(owner,root))).data().trialStartedAt,undefined);
 });

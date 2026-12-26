@@ -16,3 +16,13 @@ on scanner faults, malformed output, unexpected duplicates or a new finding.
 It then independently runs the scanner with only these exact reviewed fingerprints.
 Keep this file and any changes to the review list under code review.
 Google Cloud key application/API restrictions remain a separate live check.
+
+## 25 December 2026 · one additional historical test occurrence
+
+[The scanner](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51725514721)
+reported the previous 20 locations plus one new private-key finding. [Lines 162–171](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/76a99b7e11d0c5bbb0db0a737e0aea1ff6dfdae5/workers/email-otp/test/worker.test.mjs#L162-L171)
+create a new test key pair in memory and build a PEM envelope around the exported test bytes.
+The detected line is the envelope header. There is no embedded key material.
+The review adds only that immutable commit, path, rule and line. The full list
+now contains 18 web configuration locations and three generated test fixtures.
+No path or detection rule is exempt. Maintainer review is still required.

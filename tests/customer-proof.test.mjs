@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import {readFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
-import {reconcileCounts} from "../scripts/reconcile-account-counts.mjs";
+import {reconcileCounts,verifyPolicyRecovery} from "../scripts/reconcile-account-counts.mjs";
 
 function client(exists = false) {
   const writes = [];
@@ -17,12 +17,12 @@ function client(exists = false) {
   const firebase = {apps:[{}],auth:()=>auth,firestore};
   const w = {firebase};
   const scope = {firebase,window:w,location:{pathname:"/login.html"},console,localStorage:{removeItem(){}},setInterval(){},setTimeout(){}};
-  // The isolated #103 integration substitutes the email claim transport.
-  // Both versions must reach the same profile transaction offline.
+  // Exercise the real claim transport and the protected profile transaction offline.
   w.ksEmailEndpoint=()=>"https://mock.example.test";
   scope.fetch=async(url,options)=>{
     assert.equal(url,"https://mock.example.test/claim");
-    assert.deepEqual(JSON.parse(options.body),{claimProof:"fixture-proof"});
+    assert.equal(options.headers.authorization,"Bearer fixture-token");
+    assert.deepEqual(JSON.parse(options.body),{claimProof:"p".repeat(43)});
     return Response.json({emailVerified:true});
   };
   vm.runInNewContext(readFileSync("js/firebase.js","utf8").replace("async function ensureUserDoc(", "window.testInit=ensureUserDoc; async function ensureUserDoc("),scope);
@@ -92,10 +92,10 @@ test("the legacy verification transaction checks pre-launch membership and orpha
 });
 test("verified signup returns only after its first customer transaction succeeds",async()=>{
   const {w,user,writes}=client();
-  user.reload=user.getIdToken=async()=>{};
-  w.firebase.app=()=>({functions:()=>({httpsCallable:()=>async()=>({data:{emailVerified:true}})})});
+  user.reload=async()=>{user.emailVerified=true;};
+  user.getIdToken=async()=>"fixture-token";
   w.auth.createUserWithEmailAndPassword=async()=>({user});
-  assert.equal((await w.fsSignUp(user.email,"fixture",null,user.email,"fixture-proof")).user,user);
+  assert.equal((await w.fsSignUp(user.email,"fixture",null,user.email,"p".repeat(43))).user,user);
   assert.equal(w.__ksSignupInProgress,false);
   assert.equal(writes.length,2);
   assert.equal(writes[0][1].currencySetupVersion,1);
@@ -105,8 +105,8 @@ test("profile creation and denied signup never follow a replacement session, eve
   for(const change of ["none","beforeCommit","afterDenial"]){
     const {w,user,init}=client();
     let exits=0, writes=0;
-    user.reload=user.getIdToken=async()=>{};
-    w.firebase.app=()=>({functions:()=>({httpsCallable:()=>async()=>({data:{emailVerified:true}})})});
+    user.reload=async()=>{user.emailVerified=true;};
+    user.getIdToken=async()=>"fixture-token";
     w.auth.createUserWithEmailAndPassword=async()=>({user});
     w.auth.signOut=async()=>{exits++;};
     w.db.runTransaction=async fn=>{
@@ -117,7 +117,7 @@ test("profile creation and denied signup never follow a replacement session, eve
       if(change==="afterDenial")w.auth.currentUser={...user};
       throw Object.assign(Error("Unavailable"),{code:"permission-denied"});
     };
-    await assert.rejects(w.fsSignUp(user.email,"fixture",null,user.email,"fixture-proof"));
+    await assert.rejects(w.fsSignUp(user.email,"fixture",null,user.email,"p".repeat(43)));
     assert.equal(w.__ksSignupInProgress,false);
     assert.equal(exits,change==="none"?1:0);
     assert.equal(writes,change==="beforeCommit"?0:2);
@@ -264,7 +264,8 @@ test("no partial comparison on denied, redirected, malformed, duplicate, changin
 });
 test("the CLI refuses implicit live reads and ignores private input",()=>{
   for(const args of [[],["--unexpected"],["--read-only=kharchasaathi-main"],
-      ["--read-only=kharchasaathi-main","--check-launch-policy"]]){
+      ["--read-only=kharchasaathi-main","--check-launch-policy"],
+      ["--read-only=kharchasaathi-main","--verify-policy-recovery"]]){
     const result=spawnSync(process.execPath,["scripts/reconcile-account-counts.mjs",...args],
       {env:{CI:"true"},input:"private message",encoding:"utf8"});
     assert.equal(result.status,2);
@@ -307,5 +308,159 @@ test("optional launch check requires the exact private Auth set in both passes, 
       assert.equal(counts.authOnly,8);
       assert.doesNotMatch(JSON.stringify(counts),/synthetic|private|2026/);
     }else await assert.rejects(result,{message:"Account comparison incomplete."});
+  }
+});
+
+test("private cutover comparison stops on a document edit even if the UID counts and names match", async()=>{
+  for(const source of ["users","_customerAccess","_accessGrants"]){
+    for(const field of ["createTime","updateTime"]){
+      const d=snapshots(["A"],["A"],["A"],["A"]);
+      let pass=0;
+      await assert.rejects(()=>reconcileCounts(async url=>{
+        if(last(url)===source && ++pass===2) d[source].documents[0][field]="2026-01-01T06:00:00Z";
+        return Response.json(d[last(url)]);
+      }),{message:"Account comparison incomplete."});
+    }
+  }
+});
+
+test("recovery compares two private policy reads to the original snapshot without listing new signups",async()=>{
+  const ids=Array.from({length:12},(_,i)=>"oldTest"+i);
+  const original={state:"sealed-v1",authCount:ids.length,prelaunch:Object.fromEntries(ids.map(id=>[id,true]))};
+  const text=JSON.stringify(original),name=resource+"_trialPolicy/launch";
+  for(const mode of ["ok","changed","wrong","version","miss","extra","shape","outage","unavailable"]){
+    const calls=[];
+    const result=verifyPolicyRecovery([text.slice(0,9),text.slice(9)],async(url,opts)=>{
+      calls.push([String(url),opts.method,opts.redirect,opts.cache]);
+      if(mode==="unavailable")throw Error("private message");
+      if(mode==="outage" && calls.length===2)return new Response("private message",{status:503});
+      const members=Object.fromEntries(ids.map(id=>[id,{booleanValue:true}]));
+      if(mode==="wrong" || (mode==="changed" && calls.length===2)){
+        delete members.oldTest1;
+        members.newCustomer={booleanValue:true};
+      }
+      if(mode==="miss")delete members.oldTest2;
+      if(mode==="extra")members.newCustomer={booleanValue:true};
+      if(mode==="shape")members.oldTest1={booleanValue:"true"};
+      const updateTime=mode==="version" && calls.length===2?
+        "2026-12-01T00:00:00.000002Z":"2026-12-01T00:00:00.000001Z";
+      return Response.json({name,updateTime,fields:{state:{stringValue:"sealed-v1"},
+        authCount:{integerValue:"12"},prelaunch:{mapValue:{fields:members}}}});
+    });
+    if(mode==="ok"){
+      assert.deepEqual(await result,{recoveryMatched:12});
+      assert.equal(calls.length,2);
+    }else await assert.rejects(result,{message:"Account comparison incomplete."});
+    for(const call of calls)assert.deepEqual(call,["https://firestore.googleapis.com/v1/"+name,"GET","error","no-store"]);
+  }
+});
+
+test("bad recovery input is rejected before any request and never printed",async()=>{
+  let reads=0;
+  const valid={state:"sealed-v1",authCount:1,prelaunch:{old:true}};
+  for(const bad of [null,{},[],{...valid,state:"draft"},{...valid,authCount:"1"},
+    {...valid,authCount:2},{...valid,prelaunch:{old:false}},{...valid,prelaunch:[true]},
+    {...valid,prelaunch:{"":true}},{...valid,prelaunch:{"old/shop":true}},
+    {...valid,unexpected:"private message"},"private message","x".repeat(65537),Buffer.from([255])]){
+    const part=typeof bad==="string"||Buffer.isBuffer(bad)?bad:JSON.stringify(bad);
+    await assert.rejects(verifyPolicyRecovery([part],async()=>{reads++;}),{message:"Account comparison incomplete."});
+  }
+  assert.equal(reads,0);
+});
+
+import {prepareLaunch} from "../scripts/prepare-launch-policy.mjs";
+
+function launchFixture(mode="ok"){
+  const ids=Array.from({length:12},(_,i)=>"old-shop-"+i);
+  const roster={state:"sealed-v1",authCount:ids.length,prelaunch:Object.fromEntries(ids.map(id=>[id,true]))};
+  const data=snapshots(ids,ids.slice(0,4));
+  const log={created:0,checks:0,inventory:0,reads:0};
+  let policy;
+  const request=async(url,options)=>{
+    assert.equal(options.redirect,"error");
+    assert.equal(options.cache,"no-store");
+    if(options.method==="POST"){
+      assert.equal(url.href,"https://firestore.googleapis.com/v1/"+resource+"_trialPolicy?documentId=launch");
+      assert.equal(options.headers["Content-Type"],"application/json");
+      assert.equal(log.checks,2);
+      assert.equal(log.inventory,2);
+      assert.equal(++log.created,1);
+      const {fields}=JSON.parse(options.body);
+      assert.deepEqual(fields,{state:{stringValue:"sealed-v1"},authCount:{integerValue:"12"},
+        prelaunch:{mapValue:{fields:Object.fromEntries(ids.map(id=>[id,{booleanValue:true}]))}}});
+      policy={name:resource+"_trialPolicy/launch",fields,updateTime:"2026-12-26T00:00:00.000001Z"};
+      if(mode==="lost")throw Error("private failure");
+      if(mode==="exists")return new Response("private",{status:409});
+      if(mode==="denied")return new Response("private",{status:403});
+      if(mode==="wrongResponse")return Response.json({...policy,name:resource+"other"});
+      return Response.json(policy);
+    }
+    assert.equal(options.method,"GET");
+    assert.equal(options.body,undefined);
+    if(last(url)==="config"){
+      assert.equal(url.origin+url.pathname,"https://identitytoolkit.googleapis.com/admin/v2/projects/kharchasaathi-main/config");
+      assert.equal(url.searchParams.get("fields"),"name,client(permissions)");
+      log.checks++;
+      const signup=mode!=="open" && !(mode==="unfrozen" && log.checks===2) && !(mode==="late" && log.created);
+      return Response.json({name:mode==="tenant"?"projects/other/config":"projects/kharchasaathi-main/config",
+        client:{permissions:{disabledUserSignup:signup,disabledUserDeletion:mode!=="deletion"}}});
+    }
+    if(last(url)==="launch"){
+      assert.ok(policy);
+      log.reads++;
+      if(mode==="replaced")return Response.json({...policy,updateTime:"2026-12-26T00:00:00.000002Z"});
+      return Response.json(policy);
+    }
+    if(last(url)==="accounts:batchGet"){
+      log.inventory++;
+      if(mode==="swap" || mode==="lateSwap" && log.created)
+        data["accounts:batchGet"].users[11].localId="other-id";
+    }
+    if(mode==="orphan")data.users.documents[0].name=resource+"users/unknown";
+    if(log.created && mode==="lateProfile")data.users.documents[0].name=resource+"users/"+ids.at(-1);
+    if(log.created && mode==="lateVersion")data.users.documents[0].updateTime="2026-01-02T00:00:00.000001Z";
+    if(mode==="proof")data._customerAccess.documents=rows("_customerAccess",[ids[0]]);
+    if(mode==="grant")data._accessGrants.documents=rows("_accessGrants",[ids[0]]);
+    if(mode==="parent")data.users.documents.push({name:resource+"users/missing"});
+    return Response.json(data[last(url)]);
+  };
+  return {request,log,copy:[JSON.stringify(roster)]};
+}
+
+test("trial cutover is read only by default, verifies a frozen roster and never returns identities",async()=>{
+  const {copy,request,log}=launchFixture();
+  assert.deepEqual(await prepareLaunch(copy,request),{mode:"preview",auth:12,profiles:4,authOnly:8});
+  assert.deepEqual(log,{created:0,checks:2,inventory:2,reads:0});
+});
+test("first launch creates only the fixed private document, verifying both inventories and its exact version",async()=>{
+  const {copy,request,log}=launchFixture();
+  assert.deepEqual(await prepareLaunch(copy,request,{create:true}),
+    {mode:"created-and-checked",auth:12,profiles:4,authOnly:8});
+  assert.deepEqual(log,{created:1,checks:3,inventory:4,reads:2});
+});
+test("missing freezes, equal-count roster swaps or unexpected records cannot reach a write",async()=>{
+  for(const mode of ["open","deletion","unfrozen","tenant","swap","orphan","parent","grant","proof"]){
+    const {copy,request,log}=launchFixture(mode);
+    await assert.rejects(prepareLaunch(copy,request,{create:true}),{message:"Launch check failed before creation."});
+    assert.equal(log.created,0);
+  }
+});
+test("after an ambiguous creation, never retry, replace or delete the policy",async()=>{
+  for(const mode of ["exists","denied","lost","wrongResponse","replaced","lateSwap","lateProfile","lateVersion","late"]){
+    const {copy,request,log}=launchFixture(mode);
+    await assert.rejects(prepareLaunch(copy,request,{create:true}),{message:"Check the existing policy privately. Keep issuance paused."});
+    assert.equal(log.created,1);
+  }
+});
+test("creation CLI refuses CI, wrong projects, extra arguments and no operator acknowledgement",()=>{
+  const create="--create-only=kharchasaathi-main",frozen="--writes-paused";
+  for(const [args,env] of [[[create,frozen],{CI:"true"}],[[create,frozen],{GITHUB_ACTIONS:"true"}],
+    [[],{}],[[create],{}],[["--create-only=other",frozen],{}],[[create,frozen,"extra"],{}]]){
+    const r=spawnSync(process.execPath,["scripts/prepare-launch-policy.mjs",...args],
+      {input:"private message",encoding:"utf8",env});
+    assert.equal(r.status,2);
+    assert.equal(r.stdout,"");
+    assert.match(r.stderr,/No request made/);
+    assert.doesNotMatch(r.stderr,/private message|node_modules|credentials/);
   }
 });

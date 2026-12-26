@@ -62,26 +62,30 @@ function addSale(sale){
 }
 function markSalePaid(saleId,mode,collectionAmount,paymentId){
  const sale=(window.sales||[]).find(s=>s.id===saleId);if(!sale)return false;
- let e=entries().find(x=>x.saleId===saleId);
+ const id=String(paymentId||("legacy-credit-clear:"+saleId));
+ const duplicate=entries().find(x=>x&&x.kind==="payment"&&(x.paymentId===id||x.id===id));
+ if(duplicate){
+  // Replaying a known reference cannot change a previously saved balance.
+  return duplicate.saleId===saleId && (duplicate.currency??"INR")===window.KSMoney.code &&
+    (collectionAmount===undefined || (window.KSMoney.valid(collectionAmount) && round(collectionAmount)===duplicate.amount)) &&
+    (!duplicate.paymentMode || duplicate.paymentMode===(mode||sale.paymentMode||"Cash"));
+ }
+ let recovered=false;
+ let e=entries().find(x=>x.saleId===saleId && x.kind!=="payment");
  if(!e){
   const name=String(sale.customer||"").trim(),phone=normPhone(sale.phone);
   if(!name||phone.length!==10)return false;
   const cid=sale.creditCustomerId||customerIdFor(name,phone);
   e={id:uid(),customerId:cid,customerName:name,phone,currency:window.KSMoney.code,kind:"sale",source:"sale",saleId,description:[sale.product||"Product",sale.type||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",qty:Number(sale.qty)||0,amount:round(sale.total||sale.subtotal||0),paidAmount:round(sale.creditPaidAmount||0),note:"Recovered from credit sale",createdAt:Date.now()};
-  entries().push(e);
+  recovered=true;
  }
  const total=round(Number(e.amount)||Number(sale.total)||0);
- const id=String(paymentId||("legacy-credit-clear:"+saleId));
- const duplicate=entries().find(x=>x&&x.kind==="payment"&&(x.paymentId===id||x.id===id));
- if(duplicate){
-  e.paidAmount=Math.min(total,Math.max(Number(e.paidAmount)||0,Number(sale.creditPaidAmount)||0));
-  sale.creditPaidAmount=e.paidAmount;sale.creditBookSynced=true;sale.fromCredit=true;
-  sale.status=e.paidAmount>=total?"Paid":"Credit";
-  save();return true;
- }
+ if((sale.currency??"INR")!==window.KSMoney.code || (e.currency??"INR")!==window.KSMoney.code ||
+    !window.KSMoney.valid(total) || total<=0 || round(sale.total)!==total)return false;
  if(paymentId===undefined){
   const legacyRows=entries().filter(x=>x&&x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===saleId);
   if(legacyRows.length){
+   if(recovered)entries().push(e);
    const recorded=round(legacyRows.reduce((sum,x)=>sum+(Number(x.amount)||0),0));
    e.paidAmount=Math.min(total,Math.max(Number(e.paidAmount)||0,recorded));
    sale.creditPaidAmount=e.paidAmount;sale.creditBookSynced=true;sale.fromCredit=true;
@@ -94,6 +98,7 @@ function markSalePaid(saleId,mode,collectionAmount,paymentId){
  if(collectionAmount!==undefined&&!window.KSMoney.valid(collectionAmount))return false;
  const amount=collectionAmount===undefined?outstanding:round(collectionAmount);
  if(amount<=0||amount>outstanding)return false;
+ if(recovered)entries().push(e);
  const nextPaid=round(Math.min(total,paidBefore+amount));
  e.paidAmount=nextPaid;e.lastPaymentDate=today();e.status=nextPaid>=total?"paid":"partial";
  sale.creditPaidAmount=nextPaid;sale.creditBookSynced=true;sale.fromCredit=true;
@@ -172,31 +177,51 @@ async function allocatePayment(cid,amount,date,mode,note){
   if(!window.KSMoney.valid(amount)){alert("Invalid payment amount.");return false;}
   amount=round(amount);
   if(!Number.isFinite(amount)||!window.KSMoney.valid(amount)||amount<=0||amount>c.balance){alert("Payment cannot exceed the current outstanding balance.");return false;}
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date||""))||Number.isNaN(new Date(date+"T00:00:00").getTime())){alert("Enter a valid payment date.");return false;}
+  if(!validDate(date)){alert("Enter a valid payment date.");return false;}
   if(!["Cash","UPI"].includes(mode)){alert("Choose Cash or UPI.");return false;}
   if(!window.auth?.currentUser||!window.__cloudReady){alert("Cloud connection is not ready. No payment was recorded.");return false;}
+  const owner=window.auth.currentUser,book=entries();
+  const active=()=>window.auth?.currentUser===owner && window.__cloudReady && window.creditBookEntries===book;
   const paymentId=uid(),allocations=[];
+  if(!paymentId||book.some(e=>e&&(e.paymentId===paymentId||e.id===paymentId))){
+   alert("This payment reference is already in use. Refresh and check the receipt.");return false;
+  }
   let remaining=amount;
   const due=c.entries.filter(e=>e.kind!=="payment"&&e.kind!=="customer"&&(Number(e.amount)||0)>(Number(e.paidAmount)||0)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.createdAt||0)-Number(b.createdAt||0));
   const allocatable=round(due.reduce((sum,e)=>sum+Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0)),0));
   if(amount>allocatable){alert("Payment exceeds the allocatable outstanding balance. No records were changed.");return false;}
-  due.forEach(e=>{
-   if(remaining<=0)return;
-   const open=Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0));
+  // Plan all debits first. A missing sale late in the allocation must leave earlier balances untouched.
+  const changes=[],seen=new Set();
+  const inconsistent=()=>{alert("Payment details changed. Refresh and check the linked sales before collecting.");return false;};
+  for(const e of due){
+   if(remaining<=0)break;
+   if((e.currency??"INR")!==window.KSMoney.code || !window.KSMoney.valid(e.amount) ||
+      !window.KSMoney.valid(e.paidAmount??0) || Number(e.paidAmount??0)<0)return inconsistent();
+   const priorPaid=round(e.paidAmount??0),open=round(Number(e.amount)-priorPaid);
    const take=Math.min(open,remaining);
-   const priorPaid=round(Number(e.paidAmount)||0);
-   e.paidAmount=round(priorPaid+take);e.lastPaymentDate=date;remaining=round(remaining-take);
+   if(take<=0)return inconsistent();
+   let sale;
    if(e.saleId){
-    const sale=(window.sales||[]).find(s=>s.id===e.saleId);
-    if(sale){
-     sale.creditPaidAmount=e.paidAmount;sale.fromCredit=true;
-     sale.status=e.paidAmount>=Number(e.amount)?"Paid":"Credit";
-     sale.paymentMode=mode;sale.creditBookSynced=true;
-     allocations.push({saleId:e.saleId,amount:take,priorPaid});
-    }
+    sale=(window.sales||[]).find(s=>s.id===e.saleId);
+    if(!sale || seen.has(e.saleId) || (sale.currency??"INR")!==window.KSMoney.code ||
+       !window.KSMoney.valid(sale.total) || round(sale.total)!==round(e.amount) ||
+       (sale.creditPaidAmount!=null && round(sale.creditPaidAmount)!==priorPaid) ||
+       (sale.creditCustomerId && sale.creditCustomerId!==cid))return inconsistent();
+    seen.add(e.saleId);
+    allocations.push({saleId:e.saleId,amount:take,priorPaid});
+   }else if(e.kind==="sale")return inconsistent();
+   changes.push({e,sale,next:round(priorPaid+take)});
+   remaining=round(remaining-take);
+  }
+  if(remaining!==0)return inconsistent();
+  for(const {e,sale,next} of changes){
+   e.paidAmount=next;e.lastPaymentDate=date;
+   if(sale){
+    sale.creditPaidAmount=next;sale.fromCredit=true;
+    sale.status=next>=Number(e.amount)?"Paid":"Credit";
+    sale.paymentMode=mode;sale.creditBookSynced=true;
    }
-  });
-  if(remaining>0){alert("Payment allocation could not be completed. No payment record was saved.");return false;}
+  }
   const paymentEntry={id:paymentId,paymentId,customerId:cid,customerName:c.name,phone:c.phone,currency:window.KSMoney.code,kind:"payment",source:"payment",description:"Payment received",date,time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode+(note?" · "+note:""),paymentMode:mode,allocations,accountingPostingVersion:1,ledgerPosted:false,createdAt:Date.now()};
   entries().push(paymentEntry);
   window.saveSales?.();save();
@@ -204,9 +229,11 @@ async function allocatePayment(cid,amount,date,mode,note){
   try{
    if(typeof window.addCollectionEntry==="function")collectionLogged=await window.addCollectionEntry("Credit Book Payment",c.name+" — "+mode,amount,mode,paymentId,date);
   }catch(error){console.error("Khata payment collection mirror failed:",error);}
+  if(!active())return false;
   let ledgerPosted=true;
   if(allocations.length&&typeof window.postCreditPaymentToLedger==="function"){
    ledgerPosted=await window.postCreditPaymentToLedger({paymentId,paymentDate:date,allocations});
+   if(!active())return false;
    paymentEntry.ledgerPosted=ledgerPosted;paymentEntry.ledgerPostingPending=!ledgerPosted;save();
   }else if(allocations.length){ledgerPosted=false;paymentEntry.ledgerPostingPending=true;save();}
   window.dispatchEvent(new Event("ledger-updated"));closeAction();showCustomer(cid);render();
