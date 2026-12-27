@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KharchaSaathi · Owner access check</title>
+<style>body{margin:10vh auto;padding:0 20px;max-width:36rem;color:#103a32;font:17px/1.5 system-ui}button{background:#08664f;color:white;border:0;padding:14px;border-radius:8px;font:inherit}button:disabled{opacity:.6}pre{white-space:pre-wrap;font-size:.94em}</style>
+<h1>Owner access check</h1>
+<p>This checks your current session, requests a 75-second write grant, waits for expiry and checks renewal. It does not edit shop data. Keep this page open.</p>
+<button id="verify">Check expiry and renewal</button><pre id="result" role="status"></pre>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>
+<script src="/api/admin-auth/grant-check.js"></script></html>

@@ -891,7 +891,9 @@ test("limited writer is privately pinned, cannot use a shop and issues only boun
       await assertFails(setDoc(doc(self,trial),{...admit,...patch}));
     await assertSucceeds(setDoc(doc(self,trial),admit));
     await assertSucceeds(setDoc(doc(self,path),grant));
-    assert.equal((await assertSucceeds(getDoc(doc(shop,probe)))).exists(),false);
+    const freshShop=stage.authenticatedContext(owner,who).firestore();
+    const inspected=await runTransaction(freshShop,tx=>tx.get(doc(freshShop,probe)));
+    assert.equal(inspected.exists(),false);
     await assertFails(getDoc(doc(stage.authenticatedContext(owner,{...who,auth_time:who.auth_time-2}).firestore(),probe)));
     await operator(path,{...grant,checkedAt:Timestamp.fromMillis(now-76000)});
     await assertFails(getDoc(doc(shop,probe)));

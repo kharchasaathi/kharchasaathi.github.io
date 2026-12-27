@@ -9,9 +9,19 @@ const modules={
   email:["../../workers/email-otp/src/index.js"]
 };
 export function dashboardModule(target) {
-  if(target==="admin-check"){
+  if(target==="admin-check" || target==="grant-check"){
     const read=p=>readFileSync(new URL(p,import.meta.url),"utf8").replace(/\r\n/g,"\n");
     const service=dashboardModule("admin").replace(/^export default \{/m,"const adminService={");
+    if(target==="grant-check"){
+      const handler=read("controlled/handler.js")
+        .replace("/api/admin-auth/shop-check","/api/admin-auth/grant-check")
+        .replace("connect-src 'self' ","connect-src 'self' https://firestore.googleapis.com ")
+        .replace(/\/\/ Firebase popup[\s\S]*?export default \{/,"export default {")
+        .replace(/^    if\(request.method==="POST".*confirmShop.*$/m,"");
+      if(handler.includes("confirmShop") || handler.includes("shop-check"))throw Error("Unexpected setup code");
+      return [service,"const shopHtml="+JSON.stringify(read("controlled/grant.html"))+";",
+        "const shopClient="+JSON.stringify(read("controlled/grant-check.js"))+";",handler].join("\n");
+    }
     const client=read("../../js/admin-invitation.js")+"\n"+read("controlled/shop-client.js");
     return [service,"const shopHtml="+JSON.stringify(read("controlled/shop.html"))+";",
       "const shopClient="+JSON.stringify(client)+";",read("controlled/handler.js")].join("\n");

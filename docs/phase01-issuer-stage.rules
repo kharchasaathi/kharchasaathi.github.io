@@ -108,7 +108,7 @@ service cloud.firestore {
     // A nonexistent target gives the owner a side-effect-free check of the
     // same lease predicate, without reading a business document or the grant.
     match /_grantChecks/{uid} {
-      allow get: if profileOwner(uid) && resource == null && liveGrant(uid);
+      allow get: if profileOwner(uid) && !exists(/databases/$(database)/documents/_grantChecks/$(uid)) && liveGrant(uid);
       allow list, write: if false;
     }
 

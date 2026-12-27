@@ -145,3 +145,46 @@ test("read-only live decision must match the same linked shop and no write grant
     assert.match(el("status").textContent,response.denied?/denied \(403\)/:response.wrong?/Could not verify/:/confirmed.*200/);
   }
 });
+
+test("temporary grant verification checks expiry and recovery without any business data",async()=>{
+  const code=dashboardModule("grant-check");
+  const live=(await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"))).default;
+  const root=base+"grant-check",visit=path=>live.fetch(new Request(path),{});
+  const screen=await visit(root);
+  assert.equal(screen.status,200);
+  assert.match(screen.headers.get("content-security-policy"),/frame-ancestors 'none'/);
+  assert.match(await screen.text(),/Check expiry and renewal/);
+  assert.equal((await visit(page)).status,405);
+  assert.equal((await visit(root+"?x=1")).status,405);
+  assert.doesNotMatch(dashboardModule("admin"),/grant-check|shopClient/);
+  const source=await (await visit(root+".js")).text();
+  assert.doesNotMatch(source,/users\/|signInWith|createUser|ADMIN_ALLOWLIST|KS_LIMITED_WRITER|localStorage/);
+  for(const fail of ["","grant","stale","blocked"]){
+    let checks=0,issued=0;
+    const button={},log={},who={uid:"current",getIdToken:async()=>"test"};
+    const auth={currentUser:who,onAuthStateChanged(cb){queueMicrotask(cb);return ()=>{};}};
+    const win={};
+    win.self=win.top=win;
+    const urls=[];
+    vm.runInNewContext(source,{window:win,location:{href:root},AbortSignal,
+      setTimeout:(cb,ms)=>{assert.equal(ms,80000);cb();},document:{getElementById:k=>k==="verify"?button:log},
+      firebase:{initializeApp(){},auth:()=>auth},fetch:async(url,opt)=>{
+        assert.equal(opt.redirect,"error");urls.push(url);
+        if(url==="/api/admin-auth/grant-check/config")return Response.json(config);
+        if(url==="/api/admin-auth/trial-admission")return Response.json({},{status:opt.headers.Authorization?403:401});
+        if(url==="/api/admin-auth/authorize"){
+          const pending=!!opt.headers["X-KS-Write-Lease"];
+          if(pending)issued++;
+          return Response.json({uid:who.uid,writeLease:pending,admin:true,lifetimeFree:true,
+            entitlementSource:"live-admin-allowlist"},{status:pending&&fail==="grant"?503:200});
+        }
+        assert.ok(url.endsWith("/_grantChecks/current"));
+        const denied=[true,fail==="blocked",fail!=="stale",false][checks++];
+        return Response.json({error:{status:denied?"PERMISSION_DENIED":"NOT_FOUND"}},{status:denied?403:404});
+      }});
+    await button.onclick();
+    assert.equal(log.textContent.includes("PASS"),!fail);
+    assert.equal(issued,fail?1:2);
+    assert.equal(checks,fail==="grant"?1:fail==="blocked"?2:fail==="stale"?3:4);
+  }
+});
