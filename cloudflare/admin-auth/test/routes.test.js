@@ -273,3 +273,103 @@ test("shop popup preparation is limited to a fresh, verified password login with
     assert.doesNotMatch(JSON.stringify(info),/@|local-fixture|enabled|Bearer/);
   }
 });
+
+test("console-pinned writer requires both owner approvals, signed session and a fresh narrow receipt",async t=>{
+  const service={uid:"writerA",owner:uid,email:"ksw-"+"a".repeat(32)+"@service.invalid",
+    password:"example-only".repeat(4),since:(now-300)*1000};
+  const conf={...env,KS_LIMITED_WRITER:JSON.stringify(service),LEASE_LIMIT:{limit:async()=>({success:true})}};
+  const original=await token();
+  let user=accounts(), result={}, stamp=true, login=0, commits=[], fail=false, allow=true;
+  const make=async(bind=conf)=>worker.fetch(new Request("https://kharchasaathi.in/api/admin-auth/authorize",{
+    method:"POST",headers:{Authorization:"Bearer "+original,"X-KS-Write-Lease":"1"}}),bind);
+  conf.ADMIN_ALLOWLIST={get:async()=>allow?"enabled:"+uid:null};
+  t.mock.method(globalThis,"fetch",async (url,opts)=>{
+    const u=new URL(url);
+    if(u.host==="www.googleapis.com")return Response.json({keys:[{...publicKey,kid:"key1"}]});
+    if(u.pathname==="/v1/accounts:lookup")return Response.json({users:[user]});
+    assert.equal(opts.redirect,"error");
+    if(u.pathname==="/v1/accounts:signInWithPassword"){
+      login++;
+      assert.deepEqual(JSON.parse(opts.body),{email:service.email,password:service.password,returnSecureToken:true});
+      return Response.json({email:service.email,localId:service.uid,idToken:"service-only",expiresIn:"3600",...result});
+    }
+    assert.equal(u.host,"firestore.googleapis.com");
+    assert.equal(opts.headers.authorization,"Bearer service-only");
+    commits.push(JSON.parse(opts.body));
+    if(fail)return new Response(null,{status:403});
+    const iso=new Date().toISOString();
+    return Response.json({commitTime:iso,writeResults:stamp?[{updateTime:iso,transformResults:[{timestampValue:iso}]}]:[]});
+  });
+  allow=false;
+  assert.equal((await make()).status,403);
+  allow=true;
+  user={...user,disabled:true};
+  assert.equal((await make()).status,403);
+  user=accounts();
+  for(const patch of [{KS_LIMITED_WRITER:"{}"},{LEASE_WRITER_REFRESH:"mixed"},
+    {KS_LIMITED_WRITER:JSON.stringify({...service,owner:"different"})}]){
+    assert.equal((await make({...conf,...patch})).status,503);
+  }
+  assert.equal(login,0);
+  for(result of [{email:"different@example.test"},{localId:"different"},{tenantId:"other"},{expiresIn:30}]){
+    const res=await make();
+    assert.equal(res.status,503);
+    assert.doesNotMatch(await res.text(),/example-only|service-only|@service/);
+  }
+  result={};
+  assert.equal(commits.length,0);
+  const yes=await make();
+  assert.equal(yes.status,200);
+  assert.equal((await yes.json()).writeLease,true);
+  const row=commits[0].writes[0];
+  assert.equal(commits[0].writes.length,1);
+  assert.ok(row.update.name.endsWith("/_accessGrants/"+uid));
+  assert.deepEqual(row.update.fields,{authTime:{integerValue:String(now-10)},email:{stringValue:email}});
+  assert.deepEqual(row.updateTransforms,[{fieldPath:"checkedAt",setToServerValue:"REQUEST_TIME"}]);
+  allow=false;
+  assert.equal((await make()).status,403);
+  assert.equal(commits.length,1);
+  allow=true;stamp=false;
+  assert.equal((await make()).status,503);
+  stamp=true;fail=true;
+  assert.equal((await make()).status,503);
+  assert.equal(commits.length,3);
+});
+
+test("trial admission takes its UID and exact signup time only from Firebase",async t=>{
+  const service={uid:"writerB",owner:"owner",email:"ksw-"+"b".repeat(32)+"@service.invalid",
+    password:"local-test-only".repeat(3),since:(now-300)*1000};
+  let info={},issued=[],denied=false;
+  const live={...env,KS_LIMITED_WRITER:JSON.stringify(service),LEASE_LIMIT:{limit:async()=>({success:!denied})}};
+  const issue=async (body=undefined,fields={},origin="https://kharchasaathi.in")=>worker.fetch(new Request(
+    "https://kharchasaathi.in/api/admin-auth/trial-admission",
+    {method:"POST",body,headers:{Origin:origin,Authorization:"Bearer "+await token(fields)}}),live);
+  const born=String((now-100)*1000);
+  t.mock.method(globalThis,"fetch",async (url,opts)=>{
+    const u=new URL(url);
+    if(u.host==="www.googleapis.com")return Response.json({keys:[{...publicKey,kid:"key1"}]});
+    if(u.pathname==="/v1/accounts:lookup")return Response.json({users:[{...accounts(),createdAt:born,...info}]});
+    if(u.pathname==="/v1/accounts:signInWithPassword")return Response.json({
+      email:service.email,localId:service.uid,idToken:"trial-service-only",expiresIn:"3600"});
+    assert.equal(u.host,"firestore.googleapis.com");
+    assert.equal(opts.headers.authorization,"Bearer trial-service-only");
+    issued.push(...JSON.parse(opts.body).writes);
+    const iso=new Date().toISOString();
+    return Response.json({commitTime:iso,writeResults:[{updateTime:iso,transformResults:[{timestampValue:iso}]}]});
+  });
+  assert.equal((await request("trial-admission")).status,401);
+  assert.equal((await issue('{"uid":"owner"}')).status,400);
+  assert.equal((await issue(undefined,{},"https://other.invalid")).status,403);
+  for(const fields of [{email_verified:false},{admin:true},{tenant_id:"x"},{ksLeaseWriter:true}]){
+    assert.ok([401,403].includes((await issue(undefined,fields)).status));
+  }
+  denied=true;assert.equal((await issue()).status,429);denied=false;
+  for(info of [{disabled:true},{emailVerified:false},{localId:"different"},{createdAt:undefined},
+    {createdAt:String(service.since-1)},{createdAt:String((now+500)*1000)}])assert.equal((await issue()).status,403);
+  assert.equal(issued.length,0);
+  info={};
+  assert.deepEqual(await (await issue()).json(),{eligible:true,uid});
+  assert.equal(issued.length,1);
+  assert.ok(issued[0].update.name.endsWith("/_trialAdmissions/"+uid));
+  assert.deepEqual(issued[0].update.fields,{email:{stringValue:email},createdMs:{integerValue:born}});
+});

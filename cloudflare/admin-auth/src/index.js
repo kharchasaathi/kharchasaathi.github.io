@@ -1,3 +1,4 @@
+import { writerSettings, issueLimitedRecord } from "./limited-writer.js";
 import { verifiedInvitationEmail } from "./invitation-identity.js";
 import { FIREBASE_PROJECT_ID, normalizeEmail, verifyFirebaseIdToken, lookupActiveAccount } from "./firebase-identity.js";
 import { recordWriteLease } from "./write-lease.js";
@@ -141,6 +142,38 @@ async function handle(request, env) {
     return json({eligible,verified:true}, eligible ? 200 : 403);
   }
 
+  if (url.pathname === "/api/admin-auth/trial-admission") {
+    // No client UID, email, signup date or entitlement fields are accepted.
+    const auth=request.headers.get("Authorization") || "";
+    if (!auth.startsWith("Bearer ") || !auth.slice(7)) return json({error:"Sign in first."},401);
+    if (url.origin!==ALLOWED_ORIGIN || url.search || request.headers.get("Origin")!==ALLOWED_ORIGIN)
+      return json({error:"Origin denied."},403);
+    if (request.body !== null) {
+      const reader=request.body.getReader();
+      while (true) {
+        const {value,done}=await reader.read();
+        if (done) break;
+        if (value?.length) { await reader.cancel(); return json({error:"No body expected."},400); }
+      }
+    }
+    let claims;
+    try { claims=await verifyFirebaseIdToken(auth.slice(7)); }
+    catch { return json({error:"Invalid sign-in."},401); }
+    const p=writerSettings(env);
+    const denied=()=>json({error:"Trial unavailable."},403);
+    if (!validAdminUid(claims.sub) || claims.sub===p.uid || claims.sub===p.owner ||
+        claims.admin===true || claims.ksLeaseWriter===true || claims.tenant_id!=null ||
+        claims.firebase?.tenant!=null || !validEmail(claims.email)) return denied();
+    if (!env.LEASE_LIMIT || !await withinLimit(env.LEASE_LIMIT,"trial:"+claims.sub))
+      return json({error:"Try later."},429);
+    const user=await lookupActiveAccount(env,auth.slice(7),claims);
+    if (!user || !/^[0-9]{13}$/.test(String(user.createdAt)) ||
+        Number(user.createdAt)<p.since || Number(user.createdAt)>Date.now() ||
+        Number(user.createdAt)>claims.auth_time*1000+999) return denied();
+    await issueLimitedRecord(env,claims,Number(user.createdAt));
+    return json({eligible:true,uid:claims.sub});
+  }
+
   if (url.pathname === "/api/admin-auth/authorize") {
     const authorization = request.headers.get("Authorization") || "";
     const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
@@ -166,7 +199,8 @@ async function handle(request, env) {
     if (writeLease) {
       if (!env.LEASE_LIMIT) throw Error("Write limit unavailable");
       if (!await withinLimit(env.LEASE_LIMIT, claims.sub)) return json({error:"Try again later."},429);
-      await recordWriteLease(env,claims,FIREBASE_PROJECT_ID);
+      if (env.KS_LIMITED_WRITER !== undefined) await issueLimitedRecord(env,claims);
+      else await recordWriteLease(env,claims,FIREBASE_PROJECT_ID);
     }
     return json({
       writeLease,

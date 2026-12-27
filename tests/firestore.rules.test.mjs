@@ -843,3 +843,62 @@ test("numeric-date release preserves onboarding while locking legacy plan and ad
     }
   }finally{await stage.cleanup();}
 });
+
+test("limited writer is privately pinned, cannot use a shop and issues only bounded records",async()=>{
+  const stage=await initializeTestEnvironment({
+    projectId:"kharchasaathi-issuer-stage-test",
+    firestore:{rules:readFileSync(new URL("../docs/phase01-issuer-stage.rules",import.meta.url),"utf8")}
+  });
+  try {
+    const mail="ksw-"+"a".repeat(32)+"@service.invalid",uid="isolated",owner="approved",now=Date.now();
+    const session={email:mail,email_verified:false,firebase:{sign_in_provider:"password",identities:{email:[mail]}}};
+    const service=(extra={},id=uid)=>stage.authenticatedContext(id,{...session,...extra}).firestore();
+    const self=service(),who={email:"owner@example.test",email_verified:true,auth_time:Math.floor(now/1000)-10};
+    const shop=stage.authenticatedContext(owner,who).firestore();
+    const operator=(path,data)=>stage.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),path),data));
+    const key="_trialWriters/"+uid,policy={owner,since:now-60000,enabled:true};
+    const path="_accessGrants/"+owner,probe="_grantChecks/"+owner;
+    const grant={email:who.email,authTime:who.auth_time,checkedAt:serverTimestamp()};
+    const trial="_trialAdmissions/new",admit={email:"new@example.test",createdMs:now-5000,checkedAt:serverTimestamp()};
+    await operator("users/"+owner,{email:who.email});
+    await assertFails(setDoc(doc(shop,key),policy));
+    await assertFails(setDoc(doc(self,path),grant));
+    await operator(key,policy);
+    for (const x of [shop,self]) {
+      for(const loc of [key,path,trial]) await assertFails(getDoc(doc(x,loc)));
+      await assertFails(setDoc(doc(x,key),policy));
+      await assertFails(setDoc(doc(x,"_customerAccess/new"),{kind:"paid",end:now+1e6}));
+      await assertFails(setDoc(doc(x,probe),{x:true}));
+    }
+    for(const loc of ["users/"+uid,"users/"+owner,"users/"+uid+"/data/sales","users/"+owner+"/settings/profile"]){
+      await assertFails(getDoc(doc(self,loc)));
+      await assertFails(setDoc(doc(self,loc),{x:true}));
+    }
+    await assertFails(setDoc(doc(shop,path),grant));
+    await assertFails(setDoc(doc(shop,trial),admit));
+    await assertFails(getDoc(doc(shop,probe)));
+    await assertFails(setDoc(doc(service({},"lookalike"),path),grant));
+    for(const extra of [{email_verified:true},{admin:true},{tenant_id:"other"},{phone_number:"x"},
+      {firebase:{...session.firebase,sign_in_provider:"custom"}},
+      {firebase:{...session.firebase,identities:{email:[mail],"google.com":["x"]}}}])
+      await assertFails(setDoc(doc(service(extra),path),grant));
+    for(const patch of [{role:"admin"},{authTime:0},{authTime:4102444800},{checkedAt:Timestamp.fromMillis(now-1000)}])
+      await assertFails(setDoc(doc(self,path),{...grant,...patch}));
+    await operator("users/other",{email:"other@example.test"});
+    await assertFails(setDoc(doc(self,"_accessGrants/other"),grant));
+    await assertFails(setDoc(doc(self,"_trialAdmissions/other"),admit));
+    for(const patch of [{admin:true},{createdMs:policy.since-1},{createdMs:now+1e6},{checkedAt:Timestamp.fromMillis(now-1000)}])
+      await assertFails(setDoc(doc(self,trial),{...admit,...patch}));
+    await assertSucceeds(setDoc(doc(self,trial),admit));
+    await assertSucceeds(setDoc(doc(self,path),grant));
+    assert.equal((await assertSucceeds(getDoc(doc(shop,probe)))).exists(),false);
+    await assertFails(getDoc(doc(stage.authenticatedContext(owner,{...who,auth_time:who.auth_time-2}).firestore(),probe)));
+    await operator(path,{...grant,checkedAt:Timestamp.fromMillis(now-76000)});
+    await assertFails(getDoc(doc(shop,probe)));
+    await assertSucceeds(setDoc(doc(self,path),grant));
+    await operator(key,{...policy,enabled:false});
+    await assertFails(setDoc(doc(self,path),grant));
+    await assertFails(setDoc(doc(self,trial),admit));
+    await assertFails(deleteDoc(doc(self,path)));
+  } finally { await stage.cleanup(); }
+});
