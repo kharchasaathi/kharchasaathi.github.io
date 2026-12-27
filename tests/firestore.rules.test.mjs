@@ -64,9 +64,18 @@ const getSource=readFileSync(new URL("../js/firebase.js",import.meta.url),"utf8"
 const code=getSource.slice(getSource.indexOf("function verificationOnly("),getSource.indexOf("let sessionEpoch"));
 async function initialize(id,db,denied=false){
   const user={uid:id,email:email(id),emailVerified:true,getIdToken:async()=>"fixture"};
-  const compat={collection:n=>({doc:key=>doc(db,n+"/"+key)}),runTransaction:cb=>runTransaction(db,tx=>cb(tx))};
-  return vm.runInNewContext(code+"\nensureUserDoc(user)",{user,db:compat,auth:{currentUser:user},
-    firebase:{firestore:{FieldValue:{serverTimestamp}}},AbortSignal,fetch:async(url,opts)=>{
+  // The website uses the compat SDK: snapshot.exists is a boolean, whereas
+  // the modular emulator SDK exposes a method. Keep values in the SDK realm.
+  const compat={collection:n=>({doc:key=>doc(db,n+"/"+key)}),runTransaction:cb=>runTransaction(db,tx=>cb({
+    get:async ref=>{
+      const snap=await tx.get(ref);
+      return {exists:snap.exists(),data:()=>snap.data(),metadata:snap.metadata};
+    },
+    set:(...args)=>tx.set(...args)
+  }))};
+  const init=vm.compileFunction(code+"\nreturn ensureUserDoc(user);",["user","db","auth","firebase","AbortSignal","fetch"]);
+  return init(user,compat,{currentUser:user},
+    {firestore:{FieldValue:{serverTimestamp}}},AbortSignal,async(url,opts)=>{
       assert.equal(url,"/api/admin-auth/trial-admission");
       assert.equal(opts.method,"POST");assert.equal(opts.body,undefined);
       assert.equal(opts.headers.Authorization,"Bearer fixture");
@@ -74,7 +83,7 @@ async function initialize(id,db,denied=false){
       if(denied)return Response.json({},{status:403});
       await admit(id);
       return Response.json({uid:id,eligible:true});
-    }});
+    });
 }
 
 test("the active service registration has a single target and cannot read or modify books",async()=>{
