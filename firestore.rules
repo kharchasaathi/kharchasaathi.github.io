@@ -2,59 +2,173 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Transitional compatibility for the numeric dates used by the published site.
-    // These records are never a trusted entitlement for the final release.
     function profileOwner(uid) {
       return request.auth != null && request.auth.uid == uid
         && request.auth.token.get(["firebase","tenant"],null) == null
         && request.auth.token.get("tenant_id",null) == null
-        && request.auth.token.get("ksLeaseWriter",false) != true;
+        && request.auth.token.get("ksLeaseWriter",false) != true
+        && !exists(/databases/$(database)/documents/_trialWriters/$(uid));
     }
-    function pendingSignup(d) {
-      let now = request.time.toMillis();
-      return d.keys().hasOnly(["email","createdAt","businessSetupRequired",
-          "currencySetupVersion","plan","trialStartedAt","trialEndsAt","subscriptionActive"])
+    function verified() {
+      return request.auth.token.get("email_verified",false) == true
+        || request.auth.token.get("phoneVerified",false) == true;
+    }
+    // Support the old, trusted email verifier which may write verification
+    // fields before browser setup. Existing profiles cannot use this branch.
+    function placeholder(d,email) {
+      return d.keys().hasOnly(["email","emailVerified","emailVerificationChannel","emailVerifiedAt"])
+        && d.email == email && d.emailVerified == true
+        && d.emailVerificationChannel == "numeric_email_otp" && d.emailVerifiedAt is timestamp;
+    }
+    function uninitialized(uid,email) {
+      let ref = /databases/$(database)/documents/users/$(uid);
+      return !exists(ref) || placeholder(get(ref).data,email);
+    }
+    function admitted(uid) {
+      let a = get(/databases/$(database)/documents/_trialAdmissions/$(uid)).data;
+      return a.keys().hasOnly(["email","createdMs","checkedAt"])
+        && a.email == request.auth.token.email
+        && a.createdMs is int && a.createdMs >= 1798329600000
+        && a.createdMs <= request.auth.token.auth_time * 1000 + 999
+        && a.checkedAt <= request.time && request.time < a.checkedAt + duration.value(5,"m");
+    }
+    function startTrial(uid,fields) {
+      let d = request.resource.data;
+      return request.auth.token.email_verified == true
+        && fields.hasOnly(["email","createdAt","businessSetupRequired","trialStartedAt","currencySetupVersion"])
         && d.email is string && d.email == request.auth.token.email
-        && d.businessSetupRequired == true && d.currencySetupVersion == 1
-        && d.plan == "free_trial" && d.subscriptionActive == false
-        && d.createdAt is int && d.trialStartedAt is int && d.trialEndsAt is int
-        && d.createdAt >= now - 300000 && d.createdAt <= now + 300000
-        && d.trialStartedAt >= d.createdAt && d.trialStartedAt <= d.createdAt + 1000
-        && d.trialEndsAt >= d.trialStartedAt + 1209600000
-        && d.trialEndsAt <= d.trialStartedAt + 1209601000;
+        && d.createdAt == request.time && d.trialStartedAt == request.time
+        && d.currencySetupVersion is int && d.currencySetupVersion == 1
+        && d.businessSetupRequired == true && admitted(uid)
+        && !exists(/databases/$(database)/documents/_customerAccess/$(uid))
+        && !exists(/databases/$(database)/documents/_accessGrants/$(uid))
+        && getAfter(/databases/$(database)/documents/_customerAccess/$(uid)).data.start == request.time;
+    }
+    function finishSetup() {
+      let d = request.resource.data;
+      return verified() && d.diff(resource.data).affectedKeys()
+             .hasOnly(["businessSetupRequired","businessSetupCompletedAt"])
+        && d.businessSetupRequired == false && d.businessSetupCompletedAt == request.time;
     }
     match /users/{userId} {
       allow get: if profileOwner(userId);
-      allow create: if profileOwner(userId) && pendingSignup(request.resource.data);
-      allow update: if profileOwner(userId)
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(["businessSetupRequired","businessSetupCompletedAt"])
-        && request.resource.data.businessSetupRequired == false
-        && request.resource.data.businessSetupCompletedAt is int;
-      // Preserve cleanup of the just-created, still unverified signup on main.
-      allow delete: if profileOwner(userId) && pendingSignup(resource.data)
-        && request.auth.token.get("email_verified",false) == false
-        && request.auth.token.get("phoneVerified",false) == false
-        && request.auth.token.auth_time * 1000 >= request.time.toMillis() - 300000;
+      allow create: if profileOwner(userId) && startTrial(userId,request.resource.data.keys());
+      allow update: if profileOwner(userId) && (
+        (placeholder(resource.data,request.auth.token.email)
+          && startTrial(userId,request.resource.data.diff(resource.data).affectedKeys()))
+        || (finishSetup() && writable(userId)));
+      allow list, delete: if false;
+    }
+    match /_customerAccess/{uid} {
+      allow get: if profileOwner(uid) && verified();
+      allow create: if profileOwner(uid) && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(["kind","start"])
+        && request.resource.data.kind == "trial" && request.resource.data.start == request.time
+        && uninitialized(uid,request.auth.token.email)
+        && getAfter(/databases/$(database)/documents/users/$(uid)).data.trialStartedAt == request.time;
+      allow update, delete, list: if false;
+    }
+    // Only a private console operator may pin or withdraw this identity.
+    function issuerPolicy() {
+      return get(/databases/$(database)/documents/_trialWriters/$(request.auth.uid)).data;
+    }
+    function permittedWriter(uid) {
+      let t = request.auth.token;
+      let f = t.get("firebase",{});
+      let p = issuerPolicy();
+      let d = request.resource.data;
+      return request.auth.uid != uid && p.keys().hasOnly(["owner","since","enabled"])
+        && p.enabled == true && p.owner is string && p.owner.size() > 0
+        && p.since is int && p.since >= 1798329600000
+        && t.email is string && t.email.matches('ksw-[a-f0-9]{32}@service[.]invalid')
+        && t.email_verified == false && f.sign_in_provider == "password"
+        && f.identities.keys().hasOnly(["email"]) && f.identities.email == [t.email]
+        && !f.keys().hasAny(["tenant"])
+        && !t.keys().hasAny(["tenant_id","phone_number","admin","ksLeaseWriter","phoneVerified"])
+        && d.email is string && d.email.size() > 0 && d.email.size() <= 254
+        && d.checkedAt == request.time;
+    }
+    match /_trialWriters/{id} {
+      allow read, write: if false;
+    }
+    match /_trialAdmissions/{uid} {
+      allow create, update: if request.auth != null && permittedWriter(uid)
+        && uid != issuerPolicy().owner
+        && request.resource.data.keys().hasOnly(["email","createdMs","checkedAt"])
+        && request.resource.data.createdMs is int
+        && request.resource.data.createdMs >= issuerPolicy().since
+        && request.resource.data.createdMs <= request.time.toMillis()
+        && uninitialized(uid,request.resource.data.email)
+        && !exists(/databases/$(database)/documents/_customerAccess/$(uid))
+        && !exists(/databases/$(database)/documents/_accessGrants/$(uid));
+      allow read, delete: if false;
+    }
+    match /_accessGrants/{uid} {
+      allow create, update: if request.auth != null && permittedWriter(uid)
+        && uid == issuerPolicy().owner
+        && exists(/databases/$(database)/documents/users/$(uid))
+        && request.resource.data.keys().hasOnly(["email","authTime","checkedAt"])
+        && request.resource.data.authTime is int && request.resource.data.authTime > 0
+        && request.resource.data.authTime * 1000 <= request.time.toMillis();
+      allow read, delete: if false;
+    }
+    function liveGrant(uid) {
+      let g = get(/databases/$(database)/documents/_accessGrants/$(uid)).data;
+      return request.auth.token.email_verified == true
+        && g.keys().hasOnly(["email","authTime","checkedAt"])
+        && g.email == request.auth.token.email && g.authTime == request.auth.token.auth_time
+        && g.checkedAt <= request.time && request.time < g.checkedAt + duration.value(75,"s");
+    }
+    // A nonexistent target gives the owner a side-effect-free check of the
+    // same lease predicate, without reading a business document or the grant.
+    match /_grantChecks/{uid} {
+      allow get: if profileOwner(uid) && !exists(/databases/$(database)/documents/_grantChecks/$(uid)) && liveGrant(uid);
+      allow list, write: if false;
     }
 
-    // Object metadata is written only by trusted Cloud Functions (Admin SDK).
-    // The owner may read their own metadata but cannot forge provider, bucket,
-    // object key, status, backup replica or file-size fields from the browser.
+    // Legacy profile fields were owner-writable. Only independently reviewed
+    // deadlines or an atomic first signup can authorize customer writes.
+    function currentCustomer(d, proof) {
+      let plan = d.get("plan", null);
+      let start = d.get("trialStartedAt", null);
+      let paid = d.get("subscriptionActive", false);
+      let end = proof.get("end", null);
+      return d.get("accountType", "") != "admin" && d.get("subscriptionExempt", false) == false && (
+        (proof.kind == "trial" && proof.keys().hasOnly(["kind","start"])
+          && plan == null && paid == false
+          && start is timestamp && start == proof.start && start <= request.time
+          && request.time < start + duration.value(14, "d"))
+        || (proof.keys().hasOnly(["kind","end"]) && end is int
+          && end <= 9007199254740991 && request.time.toMillis() < end && (
+          (proof.kind == "legacyTrial" && plan == "free_trial" && paid == false
+            && d.trialEndsAt is int && end == d.trialEndsAt)
+          || (proof.kind == "paid" && plan != "free_trial" && paid == true
+            && d.subscriptionEndsAt is int && end == d.subscriptionEndsAt)
+        ))
+      );
+    }
+    function writable(uid) {
+      let profile = /databases/$(database)/documents/users/$(uid);
+      let access = /databases/$(database)/documents/_customerAccess/$(uid);
+      return exists(profile) && (
+        (exists(access) && currentCustomer(get(profile).data, get(access).data))
+        || (exists(/databases/$(database)/documents/_accessGrants/$(uid)) && liveGrant(uid))
+      );
+    }
     match /users/{userId}/storageObjects/{objectId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
+      allow read: if profileOwner(userId);
       allow write: if false;
     }
-
-    // Preserve existing user-owned application collections while excluding
-    // the server-managed storage metadata collection above.
+    // Keep the browser's existing data, ledger, receipt and reset transactions.
+    // New trusted collections never inherit the owner's write permissions.
     match /users/{userId}/{collection}/{document=**} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == userId
-                         && collection != "storageObjects";
+      allow write: if profileOwner(userId) && verified()
+          && collection in ["data","settings","ledger","ledgerPostings","resetArchives"]
+          && writable(userId);
+      // Keep export access when a plan expires.
+      allow read: if profileOwner(userId) && verified()
+          && collection in ["data","settings","ledger","ledgerPostings","resetArchives"];
     }
-
-    // Default-deny every collection outside the authenticated user's namespace.
     match /{document=**} {
       allow read, write: if false;
     }

@@ -1,5 +1,5 @@
 // =======================================================
-// KharchaSaathi — Service Worker v8 (ENTERPRISE SAFE)
+// KharchaSaathi — Service Worker v9 (ENTERPRISE SAFE)
 // -------------------------------------------------------
 // ⭐ STRICT ONLINE-FIRST
 // ⭐ Dashboard = NETWORK ONLY
@@ -10,7 +10,7 @@
 // ⭐ SaaS + Payments production safe
 // =======================================================
 
-const CACHE_NAME = "ks-cache-v8";
+const CACHE_NAME = "ks-cache-v9";
 
 /* -------------------------------------------------------
    STATIC FILES — SAFE BEFORE LOGIN
@@ -32,7 +32,7 @@ const CORE_ASSETS = [
 
   // Base auth utilities
   "/css/base.css",
-  "/js/firebase.js",
+
   "/js/login-utils.js"
 ];
 
@@ -42,7 +42,7 @@ const CORE_ASSETS = [
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async cache => {
-      console.log("[SW] Installing v8…");
+      console.log("[SW] Installing v9…");
 
       for (const asset of CORE_ASSETS) {
         try {
@@ -67,13 +67,13 @@ self.addEventListener("activate", event => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(k => k !== CACHE_NAME)
+          .filter(k => /^ks-cache-v[0-9]+$/.test(k) && k !== CACHE_NAME)
           .map(k => caches.delete(k))
       )
     )
   );
   self.clients.claim();
-  console.log("[SW] Active v8");
+  console.log("[SW] Active v9");
 });
 
 /* -------------------------------------------------------
@@ -91,8 +91,12 @@ self.addEventListener("fetch", event => {
   /* ---------------------------------------------------
      1️⃣ HARD NETWORK ONLY — DASHBOARD & TOOLS
   --------------------------------------------------- */
+  if (url.origin===self.location.origin && /^\/(?:api\/|__\/|js\/(?:firebase\.js|account-[^/]+\.mjs)$|subscribe\.html$)/.test(url.pathname)) {
+    event.respondWith(fetch(req,{cache:"no-store"}));
+    return;
+  }
   if (url.pathname.startsWith("/tools/")) {
-    event.respondWith(fetch(req));
+    event.respondWith(fetch(req,{cache:"no-store"}));
     return;
   }
 
