@@ -32,13 +32,16 @@ if(fixture==="new"){
   data.stock.value[0].currency=fixture;
   data.sales.value[0].currency=fixture;
 }
+// Keep the independent entitlement separate from the legacy profile.
+data.reviewedAccess={kind:'legacyTrial',end:data.sample.trialEndsAt};
 const ref=(key='')=>({
   runTransaction:async fn=>fn({get:ref=>ref.get(),set:(ref,value)=>{data[ref.id]=value;if(ref.id==="businessProfile")window.savedProfile=value;}}),
-  id:key,collection:ref,doc:ref,orderBy(){return this},where(){return this},limit(){return this},
+  id:key,collection:ref,doc:id=>ref(key==='_customerAccess' && id==='sample'?'reviewedAccess':id),orderBy(){return this},where(){return this},limit(){return this},
   get:async()=>({exists:key in data,data:()=>data[key],empty:true,docs:[],forEach(){}}),
   set:async value=>{if(key==='preferences'){data.preferences={...data.preferences,...value};window.mockLanguage=value.language;}},
   update:async()=>{},onSnapshot(){return ()=>{}}
 });
+ref.FieldValue={serverTimestamp:()=>({seconds:Math.floor(Date.now()/1000)})};
 const session={currentUser:location.pathname.startsWith("/tools")?user:(location.pathname==="/verify-email.html"?{...user,emailVerified:false}:null),onAuthStateChanged(fn){setTimeout(()=>fn(this.currentUser),240);return ()=>{}}};
 window.firebase={apps:[{}],auth:()=>session,firestore:ref,app:()=>({functions:()=>({httpsCallable:()=>()=>{throw Error("No dispatch")}})})};
 })();

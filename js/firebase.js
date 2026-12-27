@@ -2,8 +2,8 @@
 firebase.js — V31 PRODUCTION MERGE (CLOUD + AUTO USER SAFE)
 
 ✔ Full cloud engine retained
-✔ Auto Firestore user document creation
-✔ 14 days free trial auto start
+✔ Read-only profile check during ordinary sign-in
+✔ 14-day trial on verified signup
 ✔ Email verification compulsory
 ✔ No login loop
 ✔ No "Account setup incomplete"
@@ -20,6 +20,19 @@ if (window.__firebase_loaded){
   return;
 }
 window.__firebase_loaded = true;
+
+// Admission and short write grants are same-origin services on the apex.
+// Start authentication there, even from a bookmarked production mirror.
+// Never relay credentials, redirects, action codes or fragments to another host.
+if (["kharchasaathi-main.web.app","kharchasaathi-main.firebaseapp.com",
+     "kharchasaathi.github.io","www.kharchasaathi.in"].includes(location.hostname) &&
+    ["/signup.html","/login.html","/tools/business-dashboard.html","/tools/daily-ledger.html"].includes(location.pathname)) {
+  const lang=new URLSearchParams(location.search).get("lang");
+  const suffix=lang && /^[a-zA-Z-]{2,15}$/.test(lang) ? "?lang="+lang : "";
+  document.body.inert=true;
+  location.replace("https://kharchasaathi.in"+location.pathname+suffix);
+  return;
+}
 
 /* ===========================================================
 CONFIG
@@ -39,10 +52,13 @@ if (!firebase.apps.length){
 }
 
 const auth = firebase.auth();
-const db   = firebase.firestore();
-
 window.auth = auth;
+// The recovery form loads only the Firebase App and Auth SDKs.
+if(location.pathname==="/reset-password.html")return;
+const db   = firebase.firestore();
 window.db   = db;
+// This page has its own read-only auth observer and never initializes user records.
+if (location.pathname === "/subscribe.html") return;
 
 // One-time retirement of legacy browser-side application data.
 // No business data or preferences are read from browser storage anymore.
@@ -83,73 +99,112 @@ function safeCall(fn){
 ENSURE USER DOCUMENT EXISTS
 =========================================================== */
 
-async function ensureUserDoc(user){
-
-  // Admin enrollment uses Google proof before the backend grants the claim.
-  // Avoid creating a customer trial while that controlled flow is in progress.
-  if(window.__ksAdminEnrollmentPending === true) return;
-
-  const ref  = db.collection("users").doc(user.uid);
-  const snap = await ref.get();
-
-  if(!snap.exists){
-
-    const tokenResult = await user.getIdTokenResult(true);
-    const isAdmin = tokenResult?.claims?.admin === true;
-
-    console.log("🆕 Creating Firestore user document...");
-
-    const accountData = {
-      email: user.email,
-      businessSetupRequired: true,
-      currencySetupVersion: 1,
-      createdAt: Date.now()
-    };
-
-    // Admin accounts are exempt from customer trial/subscription.
-    // The Admin claim is issued only by the trusted Cloud Function.
-    if(isAdmin){
-      accountData.accountType = "admin";
-      accountData.subscriptionExempt = true;
-    }else{
-      accountData.plan = "free_trial";
-      accountData.trialStartedAt = Date.now();
-      accountData.trialEndsAt = Date.now() + (14*24*60*60*1000);
-      accountData.subscriptionActive = false;
-    }
-
-    await ref.set(accountData);
-    console.log("✅ User document created");
-    return accountData;
+// New profiles have no browser-writable plan, expiry, role or verification
+// flags. Security Rules require the immutable anchor to equal request.time.
+const TRIAL_MS = 14*24*60*60*1000;
+window.ksTrialEnd = function(data) {
+  if (data.plan === "free_trial") {
+    return Number.isSafeInteger(data.trialEndsAt) ? data.trialEndsAt : 0;
   }
-  return snap.data();
+  if (data.plan != null || data.subscriptionActive === true) return null;
+  const start = data.trialStartedAt?.toMillis?.();
+  return Number.isFinite(start) ? start + TRIAL_MS : null;
+};
+
+// Display guard only. Firestore Rules enforce the independent record and time.
+window.ksCustomerWriteReady = function(data, proof, now) {
+  if (!proof || typeof proof !== "object" || Array.isArray(proof) ||
+      Object.keys(proof).length !== 2 || !Object.hasOwn(proof,"kind") ||
+      !Object.hasOwn(proof,proof.kind === "trial" ? "start" : "end") ||
+      data.accountType === "admin" ||
+      ("subscriptionExempt" in data && data.subscriptionExempt !== false)) return false;
+  const paid = "subscriptionActive" in data ? data.subscriptionActive : false;
+  if (proof.kind === "trial") {
+    const start = data.trialStartedAt;
+    return data.plan == null && paid === false && start?.isEqual?.(proof.start) === true &&
+      start.toMillis() <= now && now < start.toMillis() + TRIAL_MS;
+  }
+  if (!Number.isSafeInteger(proof.end) || now >= proof.end) return false;
+  return proof.kind === "paid"
+    ? paid === true && data.plan !== "free_trial" && data.subscriptionEndsAt === proof.end
+    : proof.kind === "legacyTrial" && paid === false && data.plan === "free_trial" && data.trialEndsAt === proof.end;
+};
+
+// The published legacy email verifier can write these four fields first.
+// Never reinterpret any previously initialized profile as a signup.
+function verificationOnly(d, user) {
+  return !!d && Object.keys(d).length===4 && d.email===user.email &&
+    d.emailVerified===true && d.emailVerificationChannel==="numeric_email_otp" &&
+    typeof d.emailVerifiedAt?.toMillis==="function";
+}
+async function ensureUserDoc(user){
+  const current=()=>{ if(!user?.uid || auth.currentUser!==user || !user.emailVerified)
+    throw Error("A verified email session is required."); };
+  current();
+  const ref=db.collection("users").doc(user.uid);
+  const proof=db.collection("_customerAccess").doc(user.uid);
+  const read=()=>db.runTransaction(tx=>tx.get(ref));
+  const first=await read();
+  current();
+  if(first.exists && !verificationOnly(first.data(),user)) return first;
+  const token=await user.getIdToken(true);
+  current();
+  const response=await fetch("/api/admin-auth/trial-admission",{
+    method:"POST",redirect:"error",cache:"no-store",credentials:"omit",
+    signal:AbortSignal.timeout(18000),headers:{Authorization:"Bearer "+token}
+  });
+  const decision=await response.json().catch(()=>null);
+  current();
+  if(!response.ok || decision?.eligible!==true || decision.uid!==user.uid){
+    // A second tab could have completed the approved pair in the meantime.
+    const snap=await read();
+    current();
+    if(snap.exists && !verificationOnly(snap.data(),user))return snap;
+    throw Error("No new trial could be confirmed for this account.");
+  }
+  try {
+    await db.runTransaction(async tx=>{
+      const snap=await tx.get(ref);
+      current();
+      if(snap.exists && !verificationOnly(snap.data(),user))return;
+      const start=firebase.firestore.FieldValue.serverTimestamp();
+      const profile={email:user.email,businessSetupRequired:true,currencySetupVersion:1,
+        createdAt:start,trialStartedAt:start};
+      tx.set(ref,profile,{merge:true});
+      tx.set(proof,{kind:"trial",start});
+    });
+  } catch(error) {
+    if(error.code!=="permission-denied")throw error;
+    current();
+    const prior=await db.runTransaction(async tx=>[(await tx.get(ref)).data(),(await tx.get(proof)).data()]);
+    if(!prior[0]?.createdAt?.isEqual?.(prior[0]?.trialStartedAt) || prior[0]?.email!==user.email ||
+       prior[1]?.kind!=="trial" || !prior[0]?.trialStartedAt?.isEqual?.(prior[1]?.start))throw error;
+  }
+  current();
+  const snap=await read();
+  current();
+  if(!snap.exists || verificationOnly(snap.data(),user))throw Error("Unable to confirm your trial.");
+  return snap;
 }
 
 /* ===========================================================
 CLOUD LOAD
 =========================================================== */
 
+let sessionEpoch=0;
 async function cloudLoad(key){
+  const epoch=sessionEpoch;
   const user = auth.currentUser;
   if(!user) return null;
 
-  try{
-    const snap = await db
-      .collection("users")
-      .doc(user.uid)
-      .collection("data")
-      .doc(key)
-      .get();
-
-    if(key==="gstSettings" && snap.exists)return snap.data()?.value??false;
-    return snap.exists ? snap.data().value : null;
-  }catch(e){
-    console.warn("Cloud load failed:",key,e);
-    if(window.KSMoney?.canChoose && key!=="gstSettings")throw e;
-    // A failed tax read must not silently switch a taxable shop to tax-free.
-    if(key==="gstSettings")return false;
-    return null;
-  }
+  const snap=await db.collection("users").doc(user.uid)
+    .collection("data").doc(key).get({source:"server"});
+  if(epoch!==sessionEpoch || auth.currentUser!==user) throw Error("Account changed.");
+  if(snap.metadata?.fromCache || snap.metadata?.hasPendingWrites) throw Error("Sync incomplete.");
+  if(!snap.exists) return null;
+  const data=snap.data();
+  if(!data || !Object.prototype.hasOwnProperty.call(data,"value")) throw Error("Unreadable record.");
+  return key==="gstSettings" ? (data.value ?? false) : data.value;
 }
 window.cloudLoad = cloudLoad;
 
@@ -166,6 +221,7 @@ function cloudSaveDebounced(key,value){
   const user = auth.currentUser;
   if(!user) return;
 
+  const epoch=sessionEpoch;
   if(__debounceTimers[key]){
     clearTimeout(__debounceTimers[key]);
     delete __debounceTimers[key];
@@ -177,9 +233,10 @@ function cloudSaveDebounced(key,value){
     try{
       // Re-check the lock when the debounce fires, not only when scheduled.
       if(window.__cloudResetInProgress) return;
+      if(!window.__cloudReady) return;
       // A debounce created under one session must never write after the
       // browser has authenticated a different UID.
-      if(auth.currentUser?.uid !== user.uid) return;
+      if(epoch!==sessionEpoch || auth.currentUser !== user) return;
       const safeValue = JSON.parse(JSON.stringify(value));
       writePromise = db
         .collection("users")
@@ -194,7 +251,7 @@ function cloudSaveDebounced(key,value){
       await writePromise;
     }catch(e){
       console.error("Cloud save failed:",key,e);
-      if(key==="gstSettings" && auth.currentUser?.uid===user.uid &&
+      if(key==="gstSettings" && epoch===sessionEpoch && auth.currentUser===user &&
          !__debounceTimers[key] && __cloudPendingWrites[key]===writePromise){
         window.dispatchEvent(new CustomEvent("gst-settings-loaded",{detail:false}));
       }
@@ -230,6 +287,7 @@ FULL CLOUD PULL
 async function cloudPullAll(){
 
   if(window.__cloudPulled) return;
+  const epoch=sessionEpoch;
   const pullUser = auth.currentUser;
   if(!pullUser) return;
 
@@ -244,7 +302,7 @@ async function cloudPullAll(){
 
   // Discard a response if the active Firebase account changed while the
   // Firestore reads were in flight.
-  if(auth.currentUser?.uid !== pullUser.uid) return;
+  if(epoch!==sessionEpoch || auth.currentUser !== pullUser) return;
 
   const [
     types,stock,sales,wanting,
@@ -254,14 +312,11 @@ async function cloudPullAll(){
   ] = results;
 
   if(window.KSMoney){
-    try{
-      window.KSMoney.checkBooks([stock,sales,expenses,services,collections,creditBookEntries,withdrawals]);
-    }catch(error){window.KSMoney.pauseBooks(error);return;}
-    if(window.KSMoney.canChoose && currentPath().includes("/tools/daily-ledger.html")){
+    window.KSMoney.checkBooks([stock,sales,expenses,services,collections,creditBookEntries,withdrawals]);
+    if(window.KSMoney.canChoose && currentPath()==="/tools/daily-ledger.html"){
       location.replace("/tools/business-dashboard.html");
       return;
     }
-    document.body.inert=false;
   }
 
   // Every pull starts from the active UID's cloud snapshot. A missing
@@ -319,26 +374,125 @@ function currentPath(){
 AUTH STATE HANDLER
 =========================================================== */
 
+// Both the dashboard and the standalone ledger must pass this check before
+// pulling books, starting listeners or attempting the first ledger write.
+// Rules independently enforce customer deadlines and the short admin grant.
+let stopAccessWatch = () => {};
+async function authorizeWorkspace(user, profile, active) {
+  const stop = message => {
+    if (!active()) return false;
+    stopAccessWatch();
+    ++sessionEpoch;
+    window.__cloudPulled = window.__cloudReady = false;
+    document.body.inert = true;
+    document.body.replaceChildren();
+    alert(message);
+    location.replace("/subscribe.html");
+    return false;
+  };
+  async function requestGrant(refresh) {
+    try {
+      const token = await user.getIdToken(refresh);
+      if (!active()) return false;
+      const response = await fetch("/api/admin-auth/authorize", {
+        method:"POST", redirect:"error", cache:"no-store", signal:AbortSignal.timeout(12000),
+        headers:{Authorization:"Bearer "+token, "X-KS-Write-Lease":"1"}
+      });
+      if (!response.ok) return false;
+      const result = await response.json();
+      return active() && result?.uid === user.uid && result.admin === true &&
+        result.lifetimeFree === true && result.writeLease === true &&
+        result.entitlementSource === "live-admin-allowlist";
+    } catch {
+      return false;
+    }
+  }
+  const granted = await requestGrant(true);
+  if (!active()) return false;
+  if (granted) {
+    let checking = false;
+    const recheckLiveAdmin = async () => {
+      if (!active() || checking) return;
+      checking = true;
+      try {
+        if (!await requestGrant(false)) stop("Admin access could not be renewed. Please sign in again.");
+      } finally {
+        checking = false;
+      }
+    };
+    const foreground = () => { if (!document.hidden) recheckLiveAdmin(); };
+    const timer = window.setInterval(recheckLiveAdmin, 60 * 1000);
+    document.addEventListener("visibilitychange", foreground);
+    stopAccessWatch = () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", foreground);
+    };
+    return true;
+  }
+  if (profile.accountType === "admin" || profile.subscriptionExempt === true)
+    return stop("Admin access could not be verified. Please contact the owner.");
+
+  const proof = await db.collection("_customerAccess").doc(user.uid).get({source:"server"});
+  if (!active()) return false;
+  const trialEnd = window.ksTrialEnd(profile);
+  if (trialEnd !== null && trialEnd <= Date.now()) return stop("Free trial expired. Please subscribe.");
+  if (!proof.exists || proof.metadata?.fromCache || proof.metadata?.hasPendingWrites ||
+      !window.ksCustomerWriteReady(profile, proof.data(), Date.now()))
+    return stop("Account access needs verification. Check your subscription or contact support.");
+
+  const end = trialEnd ?? profile.subscriptionEndsAt;
+  let timer;
+  const checkTime = () => {
+    if (!active()) return;
+    const remaining = end - Date.now();
+    if (remaining <= 0) return stop("Your access period has ended. Check your subscription.");
+    clearTimeout(timer);
+    timer = setTimeout(checkTime, Math.min(remaining, 2147483647));
+  };
+  stopAccessWatch = () => {
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", checkTime);
+  };
+  document.addEventListener("visibilitychange", checkTime);
+  checkTime();
+  return active();
+}
+
 auth.onAuthStateChanged(async user=>{
+  stopAccessWatch();
+  stopAccessWatch = () => {};
+  const epoch=++sessionEpoch;
 
   const p = currentPath();
-  if(window.__currentUser?.uid!==user?.uid){
-    window.__cloudReady=false;
-    if(window.KSMoney){
-      document.body.inert=true;
-      if(window.__currentUser && user){
-        location.reload();
-        return;
-      }
+  const protectedPage = PROTECTED.includes(p);
+  if (protectedPage) {
+    window.__cloudReady = false;
+    if (typeof document !== "undefined") document.body.inert = true;
+  }
+  const previous = window.__currentUser;
+  if(previous && previous.uid !== user?.uid) {
+    window.__cloudReady = false;
+    window.__cloudPulled = false;
+    for(const id of Object.keys(__debounceTimers)){
+      clearTimeout(__debounceTimers[id]); delete __debounceTimers[id];
     }
+    for(const name of ["stock","types","sales","wanting","expenses","services","collections","creditBookEntries","__withdrawals"])window[name]=[];
+    for(const name of ["__unMetrics","__offsets","__dashboardOffset","ksBusinessProfile","__cloudGstSettings","gstSettings"])delete window[name];
+    window.__cloudGstSettingsLoaded=false;
     delete window.__pendingTaxSettings;
     window.dispatchEvent(new CustomEvent("gst-settings-loaded",{detail:null}));
+    // Do not reuse the previous account's already-rendered DOM or ledger state.
+    if(protectedPage && user){
+      location.reload();
+      return;
+    }
   }
   window.__currentUser = user || null;
 
   if(user){
 
-    console.log("%c🔐 Logged in:","color:#03a9f4;font-weight:bold;",user.email);
+    if(window.__ksAdminEnrollmentPending === true || window.__ksSignupInProgress === true || p === "/admin.html") return;
+    const active = () => epoch === sessionEpoch && auth.currentUser === user;
 
     if(!user.emailVerified){
       if(window.__ksSignupInProgress === true) return;
@@ -347,6 +501,7 @@ auth.onAuthStateChanged(async user=>{
         const tokenResult = await user.getIdTokenResult();
         phoneVerified = tokenResult?.claims?.phoneVerified === true;
       } catch (_) {}
+      if(!active()) return;
       if(!phoneVerified){
         if(!p.includes("/verify-email.html")){
           location.replace("/verify-email.html");
@@ -355,39 +510,75 @@ auth.onAuthStateChanged(async user=>{
       }
     }
 
-    let account;
-    try{account=await ensureUserDoc(user);}
-    catch(error){
-      if(!window.KSMoney)throw error;
-      if(auth.currentUser?.uid===user.uid)window.KSMoney.pauseBooks(error);
-      return;
-    }
-    if(auth.currentUser?.uid!==user.uid)return;
-    if(window.KSMoney){
-      try{
-        if(!await window.KSMoney.load(user,account))return;
-      }catch(error){
-        if(auth.currentUser?.uid===user.uid)window.KSMoney.pauseBooks(error);
-        return;
-      }
-    }
-
+    if(!active()) return;
     window.__cloudPulled = false;
     window.__cloudReady  = false;
 
-    try{await cloudPullAll();}
-    catch(error){
-      if(!window.KSMoney)throw error;
-      if(auth.currentUser?.uid===user.uid)window.KSMoney.pauseBooks(error);
+    // Landing and verification pages have no use for private business records.
+    if(!protectedPage && !AUTH_PAGES.includes(p)) return;
+
+    // A missing profile may belong to a pre-launch account. Always read first.
+    let profile;
+    try {
+      const ref = db.collection("users").doc(user.uid);
+      profile = await db.runTransaction(tx => tx.get(ref));
+      // A verified signup interrupted before its final commit can recover. The
+      // Worker rechecks the actual Auth creation time. Login alone grants nothing.
+      if(active() && protectedPage && user.emailVerified && !profile.metadata?.fromCache &&
+        !profile.metadata?.hasPendingWrites && (!profile.exists || verificationOnly(profile.data(),user))) {
+        profile=await ensureUserDoc(user);
+      }
+    } catch { /* A failed read must never be interpreted as a new account. */ }
+    if(!active()) return;
+    if(profile?.exists !== true || profile.metadata?.fromCache || profile.metadata?.hasPendingWrites){
+      if(protectedPage){
+        alert("Account access could not be confirmed. Your saved records have not been changed.");
+        if(active()) location.replace("/subscribe.html");
+      }
       return;
     }
-    if(!window.__cloudReady || auth.currentUser?.uid!==user.uid)return;
 
-    window.dispatchEvent(new Event("firebase-auth-ready"));
-
-    if(AUTH_PAGES.some(x=>p.includes(x))){
-      location.replace("/tools/business-dashboard.html");
+    // A successful sign-in can navigate, but only the destination may load books.
+    if(!protectedPage){
+      location.replace(window.KSLanguage?.url?.("/tools/business-dashboard.html") || "/tools/business-dashboard.html");
+      return;
     }
+    try {
+      const data = profile.data();
+      if(!await authorizeWorkspace(user, data, active) || !active()) return;
+      if(!await window.KSMoney.load(user, data, active) || !active()) return;
+      await cloudPullAll();
+    } catch {
+      if(!active()) return;
+      window.__cloudReady=false;
+      window.__cloudPulled=false;
+      stopAccessWatch();
+      window.dispatchEvent(new Event("cloud-load-failed"));
+      if(typeof document!=="undefined"){
+        const main=document.createElement("main");
+        main.setAttribute("role","alert");
+        main.style.cssText="max-width:32rem;margin:12vh auto;padding:24px;font:1rem/1.5 system-ui";
+        const title=document.createElement("h1");
+        title.textContent="Records unavailable";
+        const text=document.createElement("p");
+        text.textContent="Some records could not be verified. Reconnect and retry before entering new transactions.";
+        const retry=document.createElement("button");
+        retry.textContent="Retry sync";
+        retry.onclick=()=>location.reload();
+        const exit=document.createElement("button");
+        exit.textContent="Sign out";
+        exit.onclick=()=>window.fsLogout();
+        main.append(title,text,retry,exit);
+        document.body.replaceChildren(main);
+        document.body.inert = false;
+      }
+      return;
+    }
+    if(!active() || !window.__cloudReady) return;
+    const tag = document.getElementById("emailTag");
+    if(tag) tag.textContent=user.email || "";
+    document.body.inert=false;
+    window.dispatchEvent(new Event("firebase-auth-ready"));
 
   }else{
 
@@ -425,11 +616,13 @@ window.fsLogin = (email,password)=>
 
 window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
 
+  if(window.__ksSignupInProgress || Boolean(verifiedPhone)===Boolean(verifiedEmail))
+    throw Error("Choose one verification method and try again.");
   window.__ksSignupInProgress = true;
   try{
     const result = await auth.createUserWithEmailAndPassword(email,password);
     const user   = result.user;
-    await ensureUserDoc(user);
+
 
     // Bind exactly the channel verified before account creation to this Firebase UID.
     try{
@@ -445,15 +638,17 @@ window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
         throw new Error("Complete one verification method before creating the account.");
       }
       await user.reload();
+      if(auth.currentUser!==user)throw Error("Account changed.");
       await user.getIdToken(true);
+      if(verifiedEmail) await ensureUserDoc(user);
     }catch(error){
-      // A just-created UID has no business data yet; remove its empty profile and Auth user.
-      try{ await db.collection("users").doc(user.uid).delete(); }catch(_){}
-      try{ await user.delete(); }catch(_){}
+      // A lost receipt does not prove that a verification or signup failed.
+      // Preserve the account and any committed records. Never reset the clock.
+      if(auth.currentUser===user)await auth.signOut();
       throw error;
     }
 
-    if(!verifiedEmail && !verifiedPhone) await user.sendEmailVerification();
+    if(verifiedPhone && auth.currentUser===user && !user.emailVerified)await user.sendEmailVerification();
     return result;
   }finally{
     window.__ksSignupInProgress = false;

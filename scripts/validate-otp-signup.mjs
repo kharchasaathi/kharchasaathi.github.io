@@ -30,5 +30,42 @@ assert.match(controller, /httpsCallable\(["']sendPhoneOtp["']\)/);
 assert.match(controller, /httpsCallable\(["']verifyEmailOtp["']\)/);
 assert.match(controller, /httpsCallable\(["']verifyPhoneOtp["']\)/);
 assert.match(firebaseAuth, /claims\?\.phoneVerified === true/);
-assert.match(firebaseAuth, /if\(!verifiedEmail && !verifiedPhone\) await user\.sendEmailVerification\(\)/);
+assert.match(firebaseAuth, /if\(verifiedPhone && auth\.currentUser===user && !user\.emailVerified\)await user\.sendEmailVerification\(\)/);
+assert.doesNotMatch(firebaseAuth, /user\.delete\(|deleteUser\(/, "A lost response cannot roll back an account");
+const signup=firebaseAuth.slice(firebaseAuth.indexOf("window.fsSignUp ="),firebaseAuth.indexOf("window.fsSendPasswordReset ="));
+assert.ok(signup.startsWith("window.fsSignUp ="));
+for (const mode of ["neither","both","denied","lost","phone","email"]){
+  const calls=[], phone=mode==="phone"||mode==="both", email=mode!=="neither"&&mode!=="phone";
+  const window={};
+  const user={
+    emailVerified:false,
+    reload:async()=>{calls.push("reload");user.emailVerified=email;},
+    getIdToken:async refresh=>{assert.equal(refresh,true);calls.push("refresh");},
+    sendEmailVerification:async()=>calls.push("verify")
+  };
+  const auth={currentUser:user,createUserWithEmailAndPassword:async()=>{calls.push("create");return {user};},
+    signOut:async()=>calls.push("exit")};
+  const firebase={app:()=>({functions:()=>({httpsCallable:name=>async()=>{
+    calls.push(name);
+    return {data:{emailVerified:mode!=="denied",phoneVerified:phone}};
+  }})})};
+  const trial=async current=>{
+    assert.equal(current,user);assert.equal(user.emailVerified,true);
+    calls.push("trial");
+    if(mode==="lost")throw Error("No receipt");
+  };
+  new Function("window","auth","firebase","ensureUserDoc",signup)(window,auth,firebase,trial);
+  const submit=window.fsSignUp("fixture@example.test","fixture",phone,email);
+  if(mode==="neither"||mode==="both"){
+    await assert.rejects(submit,/one verification/);assert.deepEqual(calls,[]);
+  }else if(mode==="denied"){
+    await assert.rejects(submit,/could not be linked/);
+    assert.deepEqual(calls,["create","claimVerifiedEmail","exit"]);
+  }else{
+    if(mode==="lost")await assert.rejects(submit,/No receipt/);else await submit;
+    assert.deepEqual(calls,["create",phone?"claimVerifiedPhone":"claimVerifiedEmail","reload","refresh",
+      phone?"verify":"trial",...(mode==="lost"?["exit"]:[])]);
+  }
+  assert.ok(!window.__ksSignupInProgress);
+}
 console.log("Signup Email/WhatsApp OTP UI validation passed.");
