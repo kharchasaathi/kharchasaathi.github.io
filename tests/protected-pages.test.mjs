@@ -154,3 +154,14 @@ test("a late renewal cannot redirect a replacement session with the same UID",as
   await pending;
   assert.equal(w.redirect,undefined);
 });
+
+test("returning browsers request the released access, currency and setup scripts together",()=>{
+  for(const path of [...pages,"/","/login.html","/signup.html","/reset-password.html","/admin.html","/verify-email.html","/subscribe.html"]){
+    const html=readFileSync(path==="/"?"index.html":path.slice(1),"utf8");
+    const scripts=Array.from(html.matchAll(/<script\b[^>]*\bsrc="(?:\.\.)?\/js\/(firebase|currency|business-setup)\.js([^"]*)"/g));
+    const expected=pages.includes(path)?["currency","firebase"]:["firebase"];
+    if(path===pages[0])expected.push("business-setup");
+    assert.deepEqual(scripts.map(m=>m[1]),expected,path);
+    for(const [,name,version] of scripts)assert.equal(version,"?v=fcb51e7d",path+" "+name);
+  }
+});
