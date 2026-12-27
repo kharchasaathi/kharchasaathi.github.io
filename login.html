@@ -150,9 +150,9 @@ a{
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
 
-<script src="/js/firebase.js?v=fcb51e7d"></script>
+<script src="/js/firebase.js?v=eb907d328a15"></script>
 <script src="/js/shop-copy.js"></script>
-<script src="/js/language.js"></script>
+<script src="/js/language.js?v=ff35e9ca96e8"></script>
 <script src="/js/guide.js"></script>
 
 <script>
@@ -181,21 +181,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const cred = await auth.signInWithEmailAndPassword(
         emailEl.value.trim(),
-        pwEl.value.trim()
+        pwEl.value
       );
 
       const user = cred.user;
-      await window.KSLanguage?.saveChoice();
-
-      
-
-      /* ✅ SUCCESS → Dashboard handles subscription check */
-      window.location.href = window.KSLanguage?.url("/tools/business-dashboard.html") || "/tools/business-dashboard.html";
+      if(auth.currentUser!==user) return;
+      if(user.emailVerified) await window.KSLanguage?.saveChoice();
+      if(auth.currentUser!==user) return;
+      const path=user.emailVerified?"/tools/business-dashboard.html":"/verify-email.html";
+      window.location.replace(window.KSLanguage?.url?.(path) || path);
 
     } catch (err) {
 
       msgEl.style.color = "#d32f2f";
-      msgEl.textContent = err.message || "Login failed.";
+      msgEl.textContent = "Login failed. Check your email and password or try again.";
 
     }
 

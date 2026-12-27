@@ -91,7 +91,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
   text-align:center;
   font-size:13px;
 }
-.verification-choice{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 12px}.verification-option{display:flex;align-items:center;gap:8px;padding:11px;border:1px solid #cbd5e1;border-radius:12px;cursor:pointer;background:#f8fafc}.verification-option:has(input:checked){border-color:#2563eb;background:#eff6ff}.verification-option input{width:auto;margin:0;accent-color:#2563eb}.verification-option span{display:flex;flex-direction:column;gap:2px}.verification-option strong{font-size:12px;color:#1e293b}.verification-option small{font-size:10px;color:#64748b}#emailOtpPanel[hidden],#phonePanel[hidden]{display:none}.language-choice{margin:0 0 18px}.language-choice label{display:block;font-size:13px;font-weight:650;margin-bottom:7px;color:#475569}.language-choice select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font:inherit;font-size:14px}.login-link{
+.instructions{line-height:1.55;color:#475569;font-size:14px;margin:0 0 20px}
+.language-choice{margin:0 0 18px}.language-choice label{display:block;font-size:13px;font-weight:650;margin-bottom:7px;color:#475569}.language-choice select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font:inherit;font-size:14px}.login-link{
   margin-top:14px;
   font-size:14px;
   text-align:center;
@@ -122,43 +123,21 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
   <button type="button" id="ksGuideOpen" aria-haspopup="dialog" aria-controls="ksGuide" data-topic="start"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>User guide</button>
   <h2>Create Account</h2>
 
+  <p class="instructions" id="steps">Use your shop email. Open the link we send you, then return here to finish setup.</p>
+  <form id="signupForm" novalidate>
   <label class="field-name" for="email">Email address</label>
     <input id="email" type="email" autocomplete="email" placeholder="Email" required>
 
-  <div class="verification-choice" role="group" aria-label="Choose signup verification method">
-    <label class="verification-option">
-      <input type="radio" name="verificationChannel" value="whatsapp">
-      <span><strong>WhatsApp OTP</strong><small>Verify your mobile number</small></span>
-    </label>
-    <label class="verification-option">
-      <input type="radio" name="verificationChannel" value="email" checked>
-      <span><strong>Email OTP</strong><small>Verify your email address</small></span>
-    </label>
-  </div>
-
-  <section id="phonePanel" hidden>
-    <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number (India)">
-    <button id="sendOtpBtn" type="button">Send WhatsApp OTP</button>
-    <input id="phoneOtp" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" placeholder="6-digit WhatsApp code" aria-label="Six-digit WhatsApp OTP" disabled>
-    <button id="verifyOtpBtn" type="button" disabled>Verify mobile number</button>
-    <div id="phoneMsg" aria-live="polite"></div>
-  </section>
-
-  <section id="emailOtpPanel" hidden>
-    <button id="sendEmailOtpBtn" type="button">Send Email OTP</button>
-    <input id="emailOtp" type="text" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" placeholder="6-digit email code" aria-label="Six-digit Email OTP" disabled>
-    <button id="verifyEmailOtpBtn" type="button" disabled>Verify email address</button>
-    <div id="emailMsg" aria-live="polite"></div>
-  </section>
-
+  <label class="field-name" for="password">Password</label>
   <div class="pass-wrap">
-    <input id="password" aria-label="Password" autocomplete="new-password" type="password" placeholder="Password (min 6 chars)">
+    <input id="password" aria-label="Password" autocomplete="new-password" type="password" required minlength="6" placeholder="Password (min 6 chars)">
     <button type="button" class="eye" id="pwEye" aria-label="Show or hide password"><svg class="ks-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </div>
 
-  <button id="signupBtn">Create Account</button>
+  <button id="signupBtn" type="submit" disabled>Create Account</button>
+  </form>
 
-  <div id="msg"></div>
+  <div id="msg" role="status" aria-live="polite"></div>
 
   <div class="login-link">
     Already have an account? <a href="/login.html">Login</a>
@@ -169,99 +148,54 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-functions-compat.js"></script>
 
-<script src="/js/firebase.js?v=fcb51e7d"></script>
+<script src="/js/firebase.js?v=eb907d328a15"></script>
 <script src="/js/shop-copy.js"></script>
-<script src="/js/language.js"></script>
+<script src="/js/language.js?v=ff35e9ca96e8"></script>
 <script src="/js/guide.js"></script>
 
 <script>
-const qs = s => document.querySelector(s);
-const functions = firebase.app().functions("asia-south1");
-let phoneVerified = false, otpPhone = "", emailVerified = false, verifiedEmail = "", fallbackTimer = null, emailResendTimer = null;
-const channelInputs=[...document.querySelectorAll('input[name="verificationChannel"]')];
-function selectedChannel(){return channelInputs.find(x=>x.checked)?.value||"email";}
-channelInputs.forEach(x=>x.addEventListener("change",()=>{
- const emailMode=selectedChannel()==="email";
- if(fallbackTimer)clearTimeout(fallbackTimer);if(emailResendTimer)clearTimeout(emailResendTimer);
- qs("#emailOtpPanel").hidden=!emailMode;qs("#phonePanel").hidden=emailMode;
- phoneVerified=false;otpPhone="";emailVerified=false;verifiedEmail="";
- qs("#phoneOtp").value="";qs("#phoneOtp").disabled=true;qs("#verifyOtpBtn").disabled=true;
- qs("#emailOtp").value="";qs("#emailOtp").disabled=true;qs("#verifyEmailOtpBtn").disabled=true;
- qs("#phoneMsg").textContent="";qs("#emailMsg").textContent="";
- qs("#sendOtpBtn").disabled=false;qs("#sendOtpBtn").textContent="Send WhatsApp OTP";
- qs("#sendEmailOtpBtn").disabled=false;qs("#sendEmailOtpBtn").textContent="Send Email OTP";
-}));
-qs("#emailOtp").addEventListener("input",()=>{qs("#emailOtp").value=qs("#emailOtp").value.replace(/[^0-9]/g,"").slice(0,6);});
-function emailMessage(t,color="#475569"){qs("#emailMsg").textContent=t;qs("#emailMsg").style.color=color;}
-qs("#sendEmailOtpBtn").addEventListener("click",async()=>{
- const email=qs("#email").value.trim().toLowerCase();
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){emailMessage("Enter a valid email address.","red");return;}
- const b=qs("#sendEmailOtpBtn");b.disabled=true;emailMessage("Sending numeric code…");
- try{
-  await functions.httpsCallable("sendEmailOtp")({email});
-  verifiedEmail=email;emailVerified=false;qs("#emailOtp").value="";qs("#emailOtp").disabled=false;
-  qs("#verifyEmailOtpBtn").disabled=false;b.textContent="Code sent";
-  emailMessage("A six-digit code was sent to your email. It expires in 5 minutes. You can request another after 60 seconds.");
-  if(emailResendTimer)clearTimeout(emailResendTimer);
-  emailResendTimer=setTimeout(()=>{b.disabled=false;b.textContent="Resend Email OTP";},60000);
- }
- catch(e){emailMessage(e.message||"Could not send email code.","red");b.disabled=false;}
-});
-qs("#verifyEmailOtpBtn").addEventListener("click",async()=>{
- const email=qs("#email").value.trim().toLowerCase(),otp=qs("#emailOtp").value.trim();
- if(!verifiedEmail||email!==verifiedEmail){emailMessage("Email changed. Request a new code.","red");return;}
- if(!/^\d{6}$/.test(otp)){emailMessage("Enter the six-digit code.","red");return;}
- const b=qs("#verifyEmailOtpBtn");b.disabled=true;emailMessage("Verifying email…");
- try{await functions.httpsCallable("verifyEmailOtp")({email,otp});emailVerified=true;emailMessage("Email verified. You can now create your account.","#15803d");b.textContent="Email verified";}
- catch(e){emailMessage(e.message||"Email verification failed.","red");b.disabled=false;}
-});
-
-qs("#pwEye").addEventListener("click", () => { const p=qs("#password"); p.type=p.type==="password"?"text":"password"; });
-function normalizePhone(v){const d=String(v||"").replace(/\D/g,"");const n=d.startsWith("91")&&d.length===12?d.slice(2):d;return "91"+n;}
-qs("#phoneOtp").addEventListener("input",()=>{qs("#phoneOtp").value=qs("#phoneOtp").value.replace(/[^0-9]/g,"").slice(0,6);});
-function phoneMessage(t,color="#475569"){qs("#phoneMsg").textContent=t;qs("#phoneMsg").style.color=color;}
-qs("#sendOtpBtn").addEventListener("click",async()=>{
- const phone=normalizePhone(qs("#phone").value);
- if(!/^91[6-9]\d{9}$/.test(phone)){phoneMessage("Enter a valid Indian mobile number.","red");return;}
- const b=qs("#sendOtpBtn");b.disabled=true;phoneMessage("Sending WhatsApp OTP…");
- try{
-  const r=await functions.httpsCallable("sendPhoneOtp")({phone});otpPhone=phone;phoneVerified=false;
-  qs("#phoneOtp").disabled=false;qs("#verifyOtpBtn").disabled=false;
-  b.textContent="WhatsApp OTP sent";qs("#phoneOtp").value="";
-  phoneMessage("OTP sent on WhatsApp. You can request another after 45 seconds. SMS fallback is disabled.");
-  if(fallbackTimer)clearTimeout(fallbackTimer);
-  fallbackTimer=setTimeout(()=>{b.disabled=false;b.textContent="Resend WhatsApp OTP";},45000);
- }catch(e){phoneMessage(e.message||"Could not send OTP.","red");b.disabled=false;}
-});
-qs("#verifyOtpBtn").addEventListener("click",async()=>{
- const otp=qs("#phoneOtp").value.trim();if(!otpPhone||!/^\d{6}$/.test(otp)){phoneMessage("Enter the six-digit OTP.","red");return;}
- const b=qs("#verifyOtpBtn");b.disabled=true;phoneMessage("Verifying OTP…");
- try{await functions.httpsCallable("verifyPhoneOtp")({phone:otpPhone,otp});phoneVerified=true;if(fallbackTimer)clearTimeout(fallbackTimer);phoneMessage("Mobile number verified.","#15803d");b.textContent="Mobile verified";qs("#sendOtpBtn").disabled=true;qs("#phone").readOnly=true;}
- catch(e){phoneMessage(e.message||"OTP verification failed.","red");b.disabled=false;}
-});
-qs("#signupBtn").addEventListener("click",async()=>{
- const email=qs("#email").value.trim(),pass=qs("#password").value,msg=qs("#msg"),b=qs("#signupBtn");msg.textContent="";
- if(!email||!pass){msg.style.color="red";msg.textContent="Enter email and password.";return;}
- if(pass.length<6){msg.style.color="red";msg.textContent="Password must be at least 6 characters.";return;}
- if(selectedChannel()==="whatsapp"&&(!phoneVerified||!otpPhone)){msg.style.color="red";msg.textContent="Verify your mobile number before creating the account.";return;}
- if(selectedChannel()==="email"&&(!emailVerified||!verifiedEmail||verifiedEmail!==email.toLowerCase())){msg.style.color="red";msg.textContent="Verify your email using the numeric code before creating the account.";return;}
- b.disabled=true;b.textContent="Creating…";
- try{
-  await fsSignUp(email,pass,selectedChannel()==="whatsapp"?otpPhone:null,selectedChannel()==="email"?verifiedEmail:null);
-  await window.KSLanguage?.save(document.getElementById("ksSignupLanguage")?.value||"en");
-  msg.style.color="green";msg.textContent=selectedChannel()==="email"?"Account created. Email verified with numeric OTP.":"Account created. Mobile number verified with WhatsApp OTP.";b.textContent="Account Created";setTimeout(()=>location.replace("/tools/business-dashboard.html"),1200);
- }catch(e){msg.style.color="red";msg.textContent=e.message||"Account creation failed.";b.disabled=false;b.textContent="Create Account";}
-});</script>
-
-<script>
-// Match the selected option on initial load and after browser form restoration.
-window.addEventListener("pageshow", () => {
-  const email = document.querySelector('input[name="verificationChannel"]:checked')?.value === "email";
-  document.getElementById("emailOtpPanel").hidden = !email;
-  document.getElementById("phonePanel").hidden = email;
-});
+(() => {
+  const $=id=>document.getElementById(id);
+  const btn=$("signupBtn"), email=$("email"), password=$("password"), msg=$("msg");
+  const go=path=>location.replace(window.KSLanguage?.url?.(path) || path);
+  let sending=false;
+  $("pwEye").onclick=()=>{password.type=password.type==="password"?"text":"password";};
+  $("signupForm").onsubmit=async event=>{
+    event.preventDefault();
+    if(btn.disabled || sending || !window.auth || auth.currentUser) return;
+    if(!email.checkValidity() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())){
+      msg.textContent="Enter a valid email address.";
+      email.focus();
+      return;
+    }
+    if(password.value.length<6){
+      msg.textContent="Password must be at least 6 characters.";
+      password.focus();
+      return;
+    }
+    sending=btn.disabled=true;
+    msg.textContent="Please wait...";
+    try {
+      const {user,mailSent}=await window.fsSignUp(email.value.trim(),password.value);
+      password.value="";
+      if(auth.currentUser!==user) throw Error("Account changed.");
+      go(mailSent?"/verify-email.html?sent=1":"/verify-email.html?retry=1");
+    } catch(error) {
+      sending=false;
+      btn.disabled=!!auth.currentUser;
+      msg.textContent=error.code==="auth/weak-password"
+        ?"Please choose a stronger password."
+        :"Could not complete registration. Try signing in or use the password reset link.";
+    }
+  };
+  if(!window.auth){msg.textContent="Connection unavailable. Please reload.";return;}
+  auth.onAuthStateChanged(user=>{
+    btn.disabled=sending || !!user;
+    if(!sending && user) go(user.emailVerified?"/tools/business-dashboard.html":"/verify-email.html");
+  });
+})();
 </script>
+
 </body>
 </html>

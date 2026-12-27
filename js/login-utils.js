@@ -44,20 +44,8 @@ async function signupUser(email, password) {
     if (!email || !password)
       throw new Error("Missing email or password");
 
-    const a = _getAuth();
-    if (!a)
-      throw new Error("Auth not ready. Reload page.");
-
-    const r =
-      await a.createUserWithEmailAndPassword(
-        email,
-        password
-      );
-
-    // 🔐 Send email verification
-    await r.user.sendEmailVerification();
-
-    return { success: true };
+    const {mailSent} = await window.fsSignUp(email,password);
+    return { success:true, mailSent };
 
   } catch (err) {
     return {
@@ -79,14 +67,10 @@ async function resetPassword(email) {
       throw new Error("Auth not ready. Reload page.");
 
     await a.sendPasswordResetEmail(email);
-
-    return { success: true };
-
+    return { success:true };
   } catch (err) {
-    return {
-      success: false,
-      error: err?.message || String(err)
-    };
+    // The recovery UI must not disclose whether this address has an account.
+    return { success:err?.code==="auth/user-not-found" };
   }
 }
 window.resetPassword = resetPassword;

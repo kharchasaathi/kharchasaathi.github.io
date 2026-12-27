@@ -170,8 +170,68 @@ function showError(container,code) {
 }
 const oldKeys = new Map(Object.entries(en).map(([key,value])=>[value.toLowerCase(),key]));
 let active = "en";
+// The live Spark flow checks the signed-in shop. Retired invitation and
+// enrollment instructions from older help packs must not be displayed.
+const accessText = {
+  "Use your shop email. Open the link we send you, then return here to finish setup.":"మీ షాపు ఈమెయిల్ ఇవ్వండి. మెయిల్‌లో వచ్చిన లింక్ తెరిచి, ఇక్కడికి తిరిగి వచ్చి నమోదు పూర్తి చేయండి.",
+  "Open the link in your email, then come back and tap I Have Verified. Check Spam if the message is missing.":"ఈమెయిల్‌లో వచ్చిన లింక్ తెరిచి, ఇక్కడికి తిరిగి వచ్చి నిర్ధారించాను నొక్కండి. మెయిల్ రాకపోతే స్పామ్ ఫోల్డర్ చూడండి.",
+  "Delivery could not be confirmed. Please resend the verification email.":"మెయిల్ వెళ్లినట్లు నిర్ధారణ కాలేదు. మళ్లీ పంపండి.",
+  "Delivery could not be confirmed. Check your inbox or retry in one minute.":"మెయిల్ వచ్చిందో చూడండి. రాకపోతే ఒక నిమిషం తర్వాత మళ్లీ పంపండి.",
+  "Could not complete registration. Try signing in or use the password reset link.":"నమోదు పూర్తి కాలేదు. లాగిన్ ప్రయత్నించండి లేదా పాస్‌వర్డ్ మార్చుకునే లింక్ వాడండి.",
+  "If eligible, check your email for a reset link.":"అర్హత ఉంటే పాస్‌వర్డ్ మార్చే లింక్ మీ ఈమెయిల్‌కు వస్తుంది.",
+  "Only the owner can enable admin access. Sign in with your existing shop account to check your access.":"యజమాని మాత్రమే అడ్మిన్ హక్కు ఇవ్వగలరు. మీ షాపు ఖాతాతో లాగిన్ అయి మీ హక్కు తనిఖీ చేయండి.",
+  "This check applies only to the signed-in shop. It cannot create an admin account or change permissions.":"లాగిన్ అయిన షాపునే తనిఖీ చేస్తాం. ఇక్కడ కొత్త అడ్మిన్ ఖాతా సృష్టించడం లేదా హక్కులు మార్చడం కుదరదు.",
+  "Sign in to check your access.":"మీ హక్కు చూడటానికి లాగిన్ అవండి.",
+  "Ready to check this shop.":"ఈ షాపు హక్కు తనిఖీ చేయవచ్చు.",
+  "Checking admin access…":"అడ్మిన్ హక్కును తనిఖీ చేస్తున్నాం…",
+  "Admin access confirmed for this shop.":"ఈ షాపుకు అడ్మిన్ హక్కు ఉంది.",
+  "Admin access is unavailable for this shop.":"ఈ షాపుకు అడ్మిన్ హక్కు అందుబాటులో లేదు.",
+  "Could not confirm access. Please sign in again or retry.":"హక్కును నిర్ధారించలేకపోయాం. మళ్లీ లాగిన్ అవండి లేదా తిరిగి ప్రయత్నించండి.",
+  "Verify your shop email before continuing.":"ముందు మీ షాపు ఈమెయిల్ నిర్ధారించండి.",
+  "Open dashboard":"డ్యాష్‌బోర్డ్ తెరవండి"
+};
+for(const [text,translation] of Object.entries(accessText)){
+  catalog.set(text.toLowerCase(),[text,translation]);
+}
+const adminSteps={
+  en:["Check my admin access", "Only the owner can enable admin access for your shop."],
+  te:["నా అడ్మిన్ హక్కు తనిఖీ చేయండి", "మీ షాపుకు అడ్మిన్ హక్కు యజమాని మాత్రమే ఇవ్వగలరు."],
+  hi:["मेरा एडमिन अधिकार जाँचें", "सिर्फ़ मालिक आपकी दुकान को एडमिन अधिकार दे सकते हैं।"],
+  ta:["என் நிர்வாகி அனுமதியைச் சரிபார்க்கவும்", "உங்கள் கடைக்கு உரிமையாளர் மட்டுமே நிர்வாகி அனுமதி வழங்க முடியும்."],
+  es:["Consultar mi acceso de administrador", "Solo el propietario puede autorizar el acceso de administrador de tu tienda."],
+  fr:["Vérifier mon accès administrateur", "Seul le propriétaire peut accorder cet accès à votre boutique."],
+  kn:["ನನ್ನ ಅಡ್ಮಿನ್ ಪ್ರವೇಶ ಪರಿಶೀಲಿಸಿ", "ಮಾಲೀಕರು ಮಾತ್ರ ನಿಮ್ಮ ಅಂಗಡಿಗೆ ಅಡ್ಮಿನ್ ಪ್ರವೇಶ ನೀಡಬಹುದು."],
+  ml:["എന്റെ അഡ്മിൻ അനുമതി പരിശോധിക്കുക", "ഉടമയ്ക്ക് മാത്രമേ നിങ്ങളുടെ കടയ്ക്ക് അഡ്മിൻ അനുമതി നൽകാനാകൂ."],
+  mr:["माझा अॅडमिन प्रवेश तपासा", "फक्त मालक तुमच्या दुकानाला अॅडमिन अधिकार देऊ शकतात."],
+  bn:["আমার অ্যাডমিন অধিকার যাচাই করুন", "শুধু মালিক আপনার দোকানকে অ্যাডমিন অধিকার দিতে পারেন।"],
+  pt:["Verificar meu acesso de administrador", "Somente o proprietário pode dar acesso de administrador à sua loja."],
+  id:["Periksa akses admin saya", "Hanya pemilik yang dapat memberikan akses admin untuk toko Anda."],
+  gu:["મારો એડમિન અધિકાર તપાસો", "ફક્ત માલિક તમારી દુકાનને એડમિન અધિકાર આપી શકે છે."],
+  pa:["ਮੇਰਾ ਐਡਮਿਨ ਅਧਿਕਾਰ ਜਾਂਚੋ", "ਸਿਰਫ਼ ਮਾਲਕ ਤੁਹਾਡੀ ਦੁਕਾਨ ਨੂੰ ਐਡਮਿਨ ਅਧਿਕਾਰ ਦੇ ਸਕਦਾ ਹੈ।"],
+  or:["ମୋର ଆଡମିନ୍ ଅଧିକାର ଯାଞ୍ଚ କରନ୍ତୁ", "କେବଳ ମାଲିକ ଆପଣଙ୍କ ଦୋକାନକୁ ଆଡମିନ୍ ଅଧିକାର ଦେଇପାରିବେ।"],
+  as:["মোৰ এডমিন অধিকাৰ পৰীক্ষা কৰক", "কেৱল মালিকেহে আপোনাৰ দোকানক এডমিন অধিকাৰ দিব পাৰে।"],
+  ne:["मेरो एडमिन अधिकार जाँच गर्नुहोस्", "मालिकले मात्र तपाईंको पसललाई एडमिन अधिकार दिन सक्नुहुन्छ।"],
+  ur:["میری ایڈمن رسائی چیک کریں", "صرف مالک آپ کی دکان کو ایڈمن رسائی دے سکتا ہے۔"],
+  ar:["تحقق من صلاحية المشرف لحسابي", "يمكن للمالك وحده منح صلاحية المشرف لمتجرك."],
+  de:["Meinen Adminzugriff prüfen", "Nur der Inhaber kann Ihrem Geschäft Adminzugriff gewähren."],
+  it:["Verifica il mio accesso amministratore", "Solo il proprietario può concedere al tuo negozio l’accesso come amministratore."],
+  tr:["Yönetici erişimimi kontrol et", "Mağazanıza yalnızca işletme sahibi yönetici erişimi verebilir."],
+  ms:["Semak akses pentadbir saya", "Hanya pemilik boleh memberi akses pentadbir kepada kedai anda."],
+  vi:["Kiểm tra quyền quản trị của tôi", "Chỉ chủ sở hữu mới có thể cấp quyền quản trị cho cửa hàng của bạn."],
+  doi:["मेरा एडमिन अधिकार जाँचो", "सिर्फ मालक गै तुंदी दुकान गी एडमिन अधिकार देई सकदा ऐ।"],
+  kok:["म्हजो अॅडमिन अधिकार तपासात", "फकत मालक तुमच्या दुकानाक अॅडमिन अधिकार दिवंक शकता."],
+  mai:["हमर एडमिन अधिकार जाँचू", "मात्र मालिक अहाँक दोकान केँ एडमिन अधिकार दऽ सकैत छथि।"],
+  sa:["मम प्रशासकाधिकारं परीक्षध्वम्", "केवलं स्वामी एव भवतः आपणाय प्रशासकाधिकारं दातुं शक्नोति।"],
+  brx:["आंनि एडमिन मोनथाइखौ आनजाद खालाम", "बिगोमाल' नोंथांनि गलायाव एडमिन मोनथाइ होनो हायो।"],
+  ks:["میٛون ایڈمِن اختیار چیک کٔرِو", "صرف مالِک ہیکہِ تُہندِس دۄکانس ایڈمِن اختیار دِتھ۔"],
+  sd:["منهنجو ايڊمن اختيار چيڪ ڪريو", "صرف مالڪ توهان جي دڪان کي ايڊمن اختيار ڏئي سگهي ٿو."],
+  mni:["ঐগী এডমিন এক্সেস চেক তৌরো", "মপু খক্তনা নখোয়গী দোকানদা এডমিন এক্সেস পীবা য়াই।"],
+  sat:["ᱤᱧᱟᱜ ᱮᱰᱢᱤᱱ ᱟᱹᱭᱫᱟᱹᱨ ᱧᱮᱞ ᱢᱮ", "ᱢᱟᱹᱞᱤᱠ ᱜᱮ ᱟᱢᱟᱜ ᱫᱚᱠᱟᱱ ᱨᱮ ᱮᱰᱢᱤᱱ ᱟᱹᱭᱫᱟᱹᱨ ᱮ ᱮᱢ ᱫᱟᱲᱮᱭᱟᱜᱼᱟ᱾"]
+};
+catalog.set("check my admin access",codes.map(code=>adminSteps[code][0]));
 function topic(id,code=active) {
   const parts=(codes.includes(code) && guides[code] ? guides[code] : guides.en)[id];
+  if(id==="admin" && parts) return [...parts.slice(0,3),...(adminSteps[code] || adminSteps.en)];
   return parts?.map(line=>line.replace(/\{money:(\d+)\}/g,(_,amount)=>
     window.KSMoney?.format(amount)??amount));
 }
