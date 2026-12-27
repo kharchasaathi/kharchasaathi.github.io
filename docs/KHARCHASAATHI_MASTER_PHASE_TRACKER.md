@@ -1,6 +1,15 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
-## 27 December 2026 · No. 10 · Trial, subscription and issuer checks
+## 27 December 2026 · No. 10 · Profile protection live, expiry checks pending
+
+**30 of 32 scoped Phase 01 tasks verified.** Phase 00 stays closed. [No. 10](PHASE01_EXECUTION_CHECKLIST.md) remains in progress. No. 32 stays blocked.
+
+- [Live profile policy](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/3b0128a99234c685805b441bc01b1d1f1c2ad4fb/docs/phase01-profile-guard.rules) verified in a fresh console view at 08:06 IST. [Seven simulation results and rollback](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md). Signup allows a bounded numeric free trial. Existing plan, date, verification and admin fields are protected. Client setup completion remains available. The current app still permits business writes without the final deadline check.
+- [Draft #143](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/143) isolates the published policy and current signup compatibility tests from the combined candidate. Its [nine emulator cases](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52046144348) and [business modules](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52046144321) passed. Keep main and hosting on hold. Check source drift before any automatic or manual Rules deploy.
+- [Draft #142](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) retains the full server-time client and Rules, [isolated writer and private inventory tooling](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/50e3d8427c9bf8693d3ddcf600e5dc754c9a9e10). At [3b0128a](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/3b0128a99234c685805b441bc01b1d1f1c2ad4fb), all eight checks passed including [29 emulator cases](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52044864195), [business modules](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52044864194) and [history scan](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52044862266). Counts from separate suites overlap.
+- Next, verify [operator access, backup and controlled activation](PHASE01_WRITE_GRANT_REVIEW.md). The restricted service identity, frozen exclusion list, independent proofs and short write grants still require private activation and recovery checks. Preserve previous accounts. Screenshots cannot establish these authorizations.
+
+## 27 December 2026 · Before publication · Trial, subscription and issuer checks
 
 [No. 10 code](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/866feff2f89795e787cf1a331e00958da14977e0) passed [28 Rules cases](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52043919008), [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52043918972), [UI](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52043918976), four more PR checks and the [history scan](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52043916958). The client and Rules now reject mixed proof formats. The Rules and legacy callable match the 100-entry guard in the private tooling. Only the isolated custom provider may issue short grants. The Worker checks its token exchange and commit receipt.
 

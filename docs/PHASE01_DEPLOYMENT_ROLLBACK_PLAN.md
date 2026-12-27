@@ -1,5 +1,24 @@
 # KharchaSaathi — Phase 01 Deployment & Rollback Plan
 
+## 27 December 2026 · Published profile protection
+
+The owner approved this limited Rules change. The site and its nested business collections continue to use their current contract. No application release, migration, account change, paid resource or Worker deployment accompanied it.
+
+| Check | Evidence |
+|---|---|
+| Before | The active 8 December source matched [the previous main file](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/6c4c5b422ffa3cac1d7d71d4192871e8b763b3d6/firestore.rules). SHA-256 of the trimmed text was `ed16a2a16e57570b220bd340ba7434872de310c22280948a34e3f80697b866eb`. |
+| Candidate | [Reviewed numeric-date Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/3b0128a99234c685805b441bc01b1d1f1c2ad4fb/docs/phase01-profile-guard.rules) passed [the 29-case suite](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52044864195). The staging editor matched the entire source before Publish. |
+| After | The default database showed the starred 27 December release at 08:06 IST. An independent console view returned all 3,130 bytes. SHA-256 `9d0231b4c693582547f8eb8e036d913cfa65ab0402ae8c8df235f78b21d00d4e`. The part starting with the storage metadata comment was unchanged. The console timestamp and code hash identify the observed revision. No provider release ID was captured. |
+| Rules Playground | The same synthetic owner could read the root and create a normal 14-day profile. Anonymous and cross-account reads were denied. Changing one field at a time denied a 30-day end date, active subscription and self-assigned admin. Seven simulations, no customer record writes. |
+| Published client | [Draft #143](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/143) pairs [the same Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/96fc73cd177b538af27f406796d5a5ea285c7dea/firestore.rules) with tests that execute the current signup initializer. [All nine emulator cases passed](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52046144348). No client files changed. |
+
+### Protect the published version
+
+1. Check the active Firebase project, default database, source and release again before any deployment. The main branch at the revision above still holds the older policy. A [CLI Rules deployment](https://firebase.google.com/docs/rules/manage-deploy) can replace console changes. Check all automatic triggers even for test changes. Do not deploy that older tree or deploy the final Rules in isolation. Keep the draft mirror under review. When reconciling the final candidate, preserve the final proof, expiry and grant checks.
+2. Use a synthetic owner and another UID for simulation. Repeat the two allowed and five denied outcomes above. In a controlled test verify signup, setup completion, reads and failed-signup cleanup. A successful Rules simulation does not establish end-to-end delivery, session propagation or the behavior of installed old clients.
+3. On a confirmed regression, preserve the active source and impact evidence. Prefer a reviewed compatible fix. If immediate rollback is required under the specific approval, first verify no intervening deployment and compare the previous source against the pinned copy. Restoring the former policy reopens owner changes to sensitive fields. Restore only for the accepted incident, verify the active source and affected paths again, and reapply tested protection promptly. Do not erase records or treat old plan values as verified. If the active revision has changed, pause and reconcile it first.
+4. For the later combined release retain the appropriate protected recovery version, rehearse the operator procedure and verify real grant expiry and recovery. This limited release does not authorize that cutover.
+
 ## 27 December 2026 · Verified API recovery
 
 The controlled API check returned 403 before approval, then 200 after approval. On the standard Worker the same signed-in session returned 200, retained an earlier success briefly after suspension, then returned 403. After restoration it returned 200 again. A synthetic wrong UID failed locally. Separate tests cover two distinct signed identities. This exercise did not use another live account or request a business-write lease.

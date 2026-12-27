@@ -2,7 +2,11 @@
 
 ## 27 December 2026 · Trusted launch procedure for No. 10
 
-The public client still saves legacy dates. The published Rules still permit owner profile writes. The separately deployed API proved a read-only Admin decision. It has no configured writer pair. Publishing the final Rules alone now could interrupt legitimate writes. Keep enrollment open until the release window has all prerequisites. Never treat a legacy plan field or a screenshot as authorization.
+The [published profile policy](phase01-profile-guard.rules) protects existing top-level entitlement, verification and role fields. It accepts the current numeric-date signup shape, permits setup completion and preserves a short failed-signup cleanup path. New numeric dates must start within the five-minute clock window, with up to one second between adjacent client time calls. Incorrect device time can block setup. The historical admin creation payload is denied. A verified existing admin decision remains separate from the profile.
+
+The policy does not establish the original Auth creation date, verify old subscription values or gate nested business writes on plan expiry. An identity without a root can still create a correctly formed numeric profile. Do not derive trusted legacy access from that record. The [release record](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) describes the active version and rollback. The draft's root `firestore.rules` is for the coordinated cutover.
+
+The public client still saves legacy dates. The separately deployed API proved a read-only Admin decision. It has no configured writer pair. Publishing the final Rules alone now could interrupt legitimate writes. Keep enrollment open until the release window has all prerequisites. Never treat a legacy plan field or a screenshot as authorization.
 
 ### Confirm the environment before changing anything
 
