@@ -4,6 +4,21 @@ import vm from "node:vm";
 import {readFileSync} from "node:fs";
 
 const pages=["/tools/business-dashboard.html","/tools/daily-ledger.html"];
+test("the production mirrors begin access on the Worker origin without passing session material",()=>{
+  const source=readFileSync("js/firebase.js","utf8");
+  for (const hostname of ["kharchasaathi-main.web.app","kharchasaathi-main.firebaseapp.com",
+      "kharchasaathi.github.io","www.kharchasaathi.in"]){
+    for (const pathname of [...pages,"/login.html","/signup.html"]){
+      const targets=[];
+      const location={hostname,pathname,search:"?lang=te&next=invalid&code=fixture",hash:"#fixture",
+        replace:url=>targets.push(url)};
+      const document={body:{}};
+      vm.runInNewContext(source,{window:{},console:{log(){}},location,document,URLSearchParams});
+      assert.deepEqual(targets,["https://kharchasaathi.in"+pathname+"?lang=te"]);
+      assert.equal(document.body.inert,true);
+    }
+  }
+});
 const live={admin:true,uid:"A",lifetimeFree:true,writeLease:true,entitlementSource:"live-admin-allowlist"};
 function boot(pathname,{currency="KWD",missing=false,proofMeta={},role,proofEnd,decision=()=>({}),onRead,empty=false}={}){
   const user={uid:"A",email:"owner@example.test",emailVerified:true,getIdToken:async()=>"fixture"};

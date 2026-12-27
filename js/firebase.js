@@ -21,6 +21,19 @@ if (window.__firebase_loaded){
 }
 window.__firebase_loaded = true;
 
+// Admission and short write grants are same-origin services on the apex.
+// Start authentication there, even from a bookmarked production mirror.
+// Never relay credentials, redirects, action codes or fragments to another host.
+if (["kharchasaathi-main.web.app","kharchasaathi-main.firebaseapp.com",
+     "kharchasaathi.github.io","www.kharchasaathi.in"].includes(location.hostname) &&
+    ["/signup.html","/login.html","/tools/business-dashboard.html","/tools/daily-ledger.html"].includes(location.pathname)) {
+  const lang=new URLSearchParams(location.search).get("lang");
+  const suffix=lang && /^[a-zA-Z-]{2,15}$/.test(lang) ? "?lang="+lang : "";
+  document.body.inert=true;
+  location.replace("https://kharchasaathi.in"+location.pathname+suffix);
+  return;
+}
+
 /* ===========================================================
 CONFIG
 =========================================================== */

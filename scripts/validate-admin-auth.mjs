@@ -23,7 +23,10 @@ assert.match(adminPage, /sendPasswordResetEmail\(/, "Forgot password must use Fi
 assert.match(firebase, /window\.__ksAdminEnrollmentPending === true/, "Admin enrollment must not start a customer trial");
 assert.match(firebase, /14\*24\*60\*60\*1000/, "Ordinary customer 14-day trial must remain unchanged");
 assert.match(dashboard, /id="ksAdminEntry"/, "Dashboard floating Admin entry point is missing");
-assert.match(dashboard, /claims\?\.admin === true/, "Dashboard bypass must depend on server-issued Admin claim");
+assert.doesNotMatch(dashboard, /DEV_MODE|claims\?\.admin/, "No cached role or trial bypass in the dashboard");
+assert.match(firebase, /result\?\.uid === user\.uid && result\.admin === true/, "Require the current UID and an admin decision");
+assert.match(firebase, /result\.writeLease === true &&\s*result\.entitlementSource === "live-admin-allowlist"/, "Require the live allowlist and an issued lease");
+assert.match(firebase, /await authorizeWorkspace\(user, data, active\)[\s\S]*?await cloudPullAll\(\)/, "Gate book reads on authorization");
 assert.equal(firebaseConfig.functions?.runtime, "nodejs22", "Cloud Functions runtime must remain Node.js 22");
 
 console.log("KharchaSaathi Admin authentication source checks passed.");
