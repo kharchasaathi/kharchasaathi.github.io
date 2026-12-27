@@ -1,5 +1,11 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 27 December 2026 · No. 10 · Trial, subscription and issuer checks
+
+[No. 10 code](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/866feff2f89795e787cf1a331e00958da14977e0) passed [28 Rules cases](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52043919008), [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52043918972), [UI](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52043918976), four more PR checks and the [history scan](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52043916958). The client and Rules now reject mixed proof formats. The Rules and legacy callable match the 100-entry guard in the private tooling. Only the isolated custom provider may issue short grants. The Worker checks its token exchange and commit receipt.
+
+The [operator procedure](PHASE01_WRITE_GRANT_REVIEW.md) adds a private two-pass roster capture and a first-use issuer setup. Validate these changes on their own revision. No live settings, user accounts, credentials, business records, site or Rules were changed in this batch. The current site, Rules and missing issuer prevent a safe independent Rules release. **30 of 32 in scope.** No. 10 requires an authorized operator, verified frozen policy, isolated issuer and live recovery. No. 32 remains blocked.
+
 ## 27 December 2026 · Phase 01 · Live Admin API verified
 
 **30 of 32 scoped items complete.** [No. 10 and No. 32](PHASE01_EXECUTION_CHECKLIST.md) remain open. The production website release stays on hold. Phase 00 remains complete.

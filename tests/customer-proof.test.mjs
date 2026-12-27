@@ -374,7 +374,7 @@ test("bad recovery input is rejected before any request and never printed",async
   assert.equal(reads,0);
 });
 
-import {prepareLaunch} from "../scripts/prepare-launch-policy.mjs";
+import {prepareLaunch,captureLaunchRoster} from "../scripts/prepare-launch-policy.mjs";
 
 function launchFixture(mode="ok"){
   const ids=Array.from({length:12},(_,i)=>"old-shop-"+i);
@@ -468,5 +468,41 @@ test("creation CLI refuses CI, wrong projects, extra arguments and no operator a
     assert.equal(r.stdout,"");
     assert.match(r.stderr,/No request made/);
     assert.doesNotMatch(r.stderr,/private message|node_modules|credentials/);
+  }
+});
+
+test("the approved private capture can be read back before a create without logging any account IDs",async()=>{
+  const {request,log}=launchFixture();
+  let backup;
+  const result=await captureLaunchRoster(request,async data=>{backup=Buffer.from(data);});
+  assert.deepEqual(result,{mode:"capture",auth:12,profiles:4,authOnly:8});
+  assert.deepEqual(log,{created:0,checks:2,inventory:2,reads:0});
+  const release=launchFixture();
+  assert.equal((await prepareLaunch([backup],release.request,{create:true})).mode,"created-and-checked");
+  assert.deepEqual(await verifyPolicyRecovery([backup],release.request),{recoveryMatched:12});
+});
+test("capture rejects an open freeze, orphan records, roster drift and a broken private sink",async()=>{
+  for(const mode of ["open","deletion","unfrozen","tenant","orphan","parent","grant","proof","swapBetweenReads","sink"]){
+    const {request,log}=launchFixture(mode);let exports=0;
+    const read=async(url,opts)=>{
+      const r=await request(url,opts);
+      if(mode==="swapBetweenReads"&&last(url)==="accounts:batchGet"&&log.inventory===2){
+        const body=await r.json();body.users.at(-1).localId="different";return Response.json(body);
+      }
+      return r;
+    };
+    await assert.rejects(captureLaunchRoster(read,()=>{exports++;throw Error("private details");}),
+      {message:"Launch check failed before creation."});
+    assert.equal(exports,mode==="sink"?1:0,mode);
+    assert.equal(log.created,0);
+  }
+});
+test("no private capture to stdout or an ordinary file, even with the correct project flags",()=>{
+  for(const env of [{},{CI:"true"}]){
+    const result=spawnSync(process.execPath,["scripts/prepare-launch-policy.mjs",
+      "--capture=kharchasaathi-main","--writes-paused"],{encoding:"utf8",env,stdio:["pipe","pipe","pipe","ignore"]});
+    assert.equal(result.stdout,"");
+    assert.equal(result.status,2);
+    assert.doesNotMatch(result.stderr,/credential|old-shop|node_modules/);
   }
 });

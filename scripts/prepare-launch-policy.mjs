@@ -1,6 +1,7 @@
 // Operator tool for the first cutover only. No automatic execution in CI or in
 // the app. The approved, privately retained roster enters through stdin only.
 import {createRequire} from "node:module";
+import {fstatSync,writeFileSync} from "node:fs";
 import {pathToFileURL} from "node:url";
 import {isDeepStrictEqual} from "node:util";
 import {readProtectedRoster,reconcileCounts} from "./reconcile-account-counts.mjs";
@@ -21,10 +22,36 @@ async function requireFreeze(request){
   const res=await request(url,{...options(),method:"GET"});
   check(res.status===200 && !res.redirected);
   const d=await res.json();
-  check(d.name===name && d.client?.permissions?.disabledUserSignup===true &&
+  check([name,"projects/116390837159/config"].includes(d.name) &&
+    d.client?.permissions?.disabledUserSignup===true &&
     d.client.permissions.disabledUserDeletion===true);
 }
 
+// Prepare a backup for a first launch without writing to Firebase. Use a
+// dedicated protected sink, never stdout. The operator reads the saved copy
+// back through the separate preview and create-only commands.
+export async function captureLaunchRoster(request,retain){
+  try{
+    check(typeof retain==="function");
+    await requireFreeze(request);
+    let members;
+    const counts=await reconcileCounts(request,{onStableRoster:ids=>{members=ids;}});
+    check(members?.size>0 && members.size===counts.auth && counts.auth<=100 &&
+      !counts.missingParents && !counts.profileOnly && !counts.grants && !counts.proofs);
+    for(const id of members)check(validMember(id));
+    await requireFreeze(request);
+    const copy={state:"sealed-v1",authCount:counts.auth,
+      prelaunch:Object.fromEntries([...members].sort().map(id=>[id,true]))};
+    const data=Buffer.from(JSON.stringify(copy));
+    try{
+      check(isDeepStrictEqual(members,await readProtectedRoster([data])));
+      await retain(data);
+    }finally{data.fill(0);}
+    return {mode:"capture",auth:counts.auth,profiles:counts.profiles,authOnly:counts.authOnly};
+  }catch{throw Error(before);}
+}
+
+function validMember(id){return /^[a-zA-Z0-9_-]{1,128}$/.test(id) && !/^__.*__$/.test(id);}
 async function review(request,expectedRoster,checkProfileVersions,createdVersion){
   const counts=await reconcileCounts(request,{
     expectedRoster,createdVersion,checkProfileVersions,checkLaunchPolicy:createdVersion!==undefined
@@ -40,7 +67,7 @@ export async function prepareLaunch(input,request,{create=false}={}){
   try{
     check(typeof create==="boolean");
     const ids=await readProtectedRoster(input);
-    for(const id of ids)check(/^[a-zA-Z0-9_-]{1,128}$/.test(id) && !/^__.*__$/.test(id));
+    for(const id of ids)check(validMember(id));
     await requireFreeze(request);
     // Compare the same document IDs and precise timestamps across the create
     // boundary, even when the profile count did not change. Kept in RAM only.
@@ -76,20 +103,32 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   const args=process.argv.slice(2);
   const create=args[0]==="--create-only="+project;
   const preview=args[0]==="--preview="+project;
-  if(process.env.CI || process.env.GITHUB_ACTIONS || process.stdin.isTTY ||
-    (!create && !preview) || args.length!==2 || args[1]!=="--writes-paused"){
+  const capture=args[0]==="--capture="+project;
+  if(process.env.CI || process.env.GITHUB_ACTIONS || (!capture && process.stdin.isTTY) ||
+    (!create && !preview && !capture) || args.length!==2 || args[1]!=="--writes-paused"){
     console.error("No request made. Use the private first-launch procedure.");
     process.exitCode=2;
   }else{
     try{
+      // fd 3 is reserved for a one-way pipe to approved private storage.
+      // No regular file, terminal, socket, standard output or fallback.
+      if(capture){
+        const sink=fstatSync(3);
+        check(sink.isFIFO() && [0,1,2].every(fd=>{
+          const stream=fstatSync(fd);
+          return stream.dev!==sink.dev || stream.ino!==sink.ino;
+        }));
+      }
       const require=createRequire(new URL("../functions/package.json",import.meta.url));
       const {applicationDefault}=require("firebase-admin/app");
       const credential=applicationDefault();
-      const result=await prepareLaunch(process.stdin,async(url,init)=>{
+      const request=async(url,init)=>{
         const {access_token}=await credential.getAccessToken();
         check(typeof access_token==="string" && access_token.length);
         return fetch(url,{...init,headers:{...init.headers,Authorization:"Bearer "+access_token}});
-      },{create});
+      };
+      const result=capture?await captureLaunchRoster(request,data=>writeFileSync(3,data)):
+        await prepareLaunch(process.stdin,request,{create});
       console.log(JSON.stringify(result));
     }catch(e){
       console.error(e?.message===after?after:before);

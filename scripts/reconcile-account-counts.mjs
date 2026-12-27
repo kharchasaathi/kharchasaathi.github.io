@@ -126,7 +126,7 @@ export async function verifyPolicyRecovery(input,request){
   }
 }
 export async function reconcileCounts(request,{
-  checkLaunchPolicy=false, expectedRoster, createdVersion, checkProfileVersions
+  checkLaunchPolicy=false, expectedRoster, createdVersion, checkProfileVersions, onStableRoster
 }={}){
   try{
     const first={};
@@ -149,6 +149,9 @@ export async function reconcileCounts(request,{
     const auth=first.auth.ids, profiles=first.users.ids;
     if(checkLaunchPolicy)check(version===await launchVersion(auth,request));
     const proofs=first._customerAccess.ids, grants=first._accessGrants.ids;
+    // Give the private cutover command a copy only after both passes agree.
+    // Never add identifiers to the CLI result or any diagnostic.
+    if(onStableRoster)onStableRoster(new Set(auth));
     const matched=[...profiles].filter(id=>auth.has(id)).length;
     const orphan=ids=>[...ids].filter(id=>!auth.has(id) || !profiles.has(id)).length;
     return {

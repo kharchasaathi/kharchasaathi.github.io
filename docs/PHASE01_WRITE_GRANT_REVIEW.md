@@ -1,5 +1,45 @@
 # Business write authorization proposal
 
+## 27 December 2026 · Trusted launch procedure for No. 10
+
+The public client still saves legacy dates. The published Rules still permit owner profile writes. The separately deployed API proved a read-only Admin decision. It has no configured writer pair. Publishing the final Rules alone now could interrupt legitimate writes. Keep enrollment open until the release window has all prerequisites. Never treat a legacy plan field or a screenshot as authorization.
+
+### Confirm the environment before changing anything
+
+1. Use a trusted operator environment with the reviewed code, supported Node version and installed Functions dependencies. Test the exact Worker and deployment separately. Confirm Spark headroom, user impact, non-Firestore service access, a private backup and an approved recovery revision. Get explicit permission for the production actions and their scope. Keep all identity and operator evidence private.
+2. The [isolated writer command](../scripts/provision-lease-writer.mjs) uses Application Default Credentials on the operator host only. It needs Firebase Auth user management and the ability to sign for the intended Firebase project. Review [signing risk](https://firebase.google.com/docs/auth/admin/create-custom-tokens) before use. Never grant a project-wide token creator role, export service account keys or send privileged Google credentials to a Worker. Use a separate identity for the policy steps. Keep tracing, web debug tools and CI off.
+3. Supply the project Web key in `FIREBASE_WEB_API_KEY`, a new private `ksw-` followed by a lowercase UUID in `KS_NEW_WRITER_UID`, a freshly reviewed full deployment UUID in `KS_APPROVED_WORKER_VERSION`, and the approved `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` from the operator's protected environment. Scope the Cloudflare token to the intended account and Workers operations. The tool targets only the Admin Worker. No values belong in chat, repository files or workflow logs. Keep the account inactive in any other service. Use one operator and pause concurrent deployments throughout. The read checks cannot make the subsequent edits atomic across providers.
+4. Preview checks that the UID is unused, the approved Worker version handles all traffic, the Web key binding exists and both writer bindings are absent. It cannot establish write permission, the content of an encrypted setting, or service access. Inspect both systems privately.
+
+```sh
+node scripts/provision-lease-writer.mjs --preview=kharchasaathi-main --worker=kharchasaathi-admin-auth
+```
+
+### First creation of the isolated writer
+
+After specific approval, before capturing the frozen Auth roster, run the installer exactly once on the trusted host. It starts with a new disabled principal. It requires exactly the dedicated claim and no interactive identity. It verifies the custom sign-in and an actual refresh, then rechecks the Worker version before one [bulk secret update](https://developers.cloudflare.com/changelog/post/2026-06-03-bulk-secrets-api/) that changes only the two issuer settings. This changes the live Worker version. The installer cannot create a role for an existing shop, deploy Rules, alter billing, sign in to a shop or issue a business grant.
+
+```sh
+node scripts/provision-lease-writer.mjs --install=kharchasaathi-main --worker=kharchasaathi-admin-auth
+```
+
+- Keep a private record of the new principal and deployment. Review the installed code and exact binding names again. A successful install alone cannot establish that Firestore accepts a grant.
+- On an incomplete install, stop. The command attempts disablement and refresh-token revocation only for a confirmed new principal it still recognizes. A timeout can leave a partial install. Check the intended UID, disabled state, claim, active sessions and both settings privately. Keep renewal closed until verified. Do not delete accounts, reuse a customer UID, retry blindly or assume existing ID tokens have expired.
+- All issuer and cutover CLI tests use injected synthetic services. A trusted host, credentials and approval are required for real actions. Never deploy the operator scripts as a service or run them from a site page.
+
+### Capture the private roster and rehearse recovery
+
+1. Prepare the matching protected release and a safe recovery point before pausing anything. During the approved window pause registration, deletion, privileged account creation and all legacy profile writers. Confirm the actual controls on the right project. The reviewed operator commands check the two Auth flags and do not set them. Record the original settings privately.
+2. The optional capture command is read-only toward Firebase. Connect a dedicated pipe on file descriptor 3 to the approved private backup writer. The exact UID list flows through that pipe. Standard output only reports aggregate counts. Terminal output, ordinary files and duplicate standard streams are rejected. Ensure the receiver is trusted, has stored the copy successfully and can return it privately. There is no default backup path.
+
+```sh
+node scripts/prepare-launch-policy.mjs --capture=kharchasaathi-main --writes-paused
+```
+
+3. The snapshot includes every frozen identity, including the service user if present. Never hard-code an earlier account total. The preview, create-only and recovery commands below take the original copy back through standard input. Verify the current member set, document versions and all pre-existing exceptions. Confirm expiration and paid-plan provenance independently. On discrepancies stop, preserve originals and follow the approved recovery plan.
+4. The registration list is capped at 100 consistent with the existing operator safeguards. The web client and Rules accept one exact proof format at a time. Server trial timestamps and customer deadlines remain unchanged. The grant path requires a custom sign-in with no linked user provider, a session-bound server timestamp and an unambiguous receipt. A missing or stale receipt cannot unlock the UI.
+5. At coordinated activation validate new and pre-launch users, trial expiry, restricted enrollment, customer proof, owner export and denial after grant expiry. Test the authorized real issuer with a controlled shop, stop renewals, verify denial after propagation and expiry, then restore and recheck. Preserve the original policy for recovery. Check the final client and Rules together before reopening registration. Never restore public control of protected fields.
+
 ## 26 December 2026 · Initial policy creation
 
 [prepare-launch-policy.mjs](../scripts/prepare-launch-policy.mjs) is a private operator command for the first launch only. The CI suite exercises it with synthetic data and an injected transport. It does not provision an issuer, assign privileges, change Auth settings, deploy Rules, erase records or open registration.
