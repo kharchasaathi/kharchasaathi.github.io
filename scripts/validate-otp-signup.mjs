@@ -1,71 +1,95 @@
-import { readFileSync } from "node:fs";
+// Existing CI entry point. The live signup method is a Firebase verification link.
+import fs from "node:fs";
 import assert from "node:assert/strict";
+import vm from "node:vm";
 
-const html = readFileSync(new URL("../signup.html", import.meta.url), "utf8");
-const firebaseAuth = readFileSync(new URL("../js/firebase.js", import.meta.url), "utf8");
-const requiredIds = [
-  "email", "phone", "phonePanel", "sendOtpBtn", "phoneOtp", "verifyOtpBtn", "phoneMsg",
-  "emailOtpPanel", "sendEmailOtpBtn", "emailOtp", "verifyEmailOtpBtn", "emailMsg",
-  "password", "signupBtn", "pwEye", "msg"
-];
-for (const id of requiredIds) {
-  assert.ok(html.includes('id="' + id + '"'), "Missing signup control: " + id);
-}
-assert.match(html, /name=["']verificationChannel["'][^>]*value=["']whatsapp["']/);
-assert.match(html, /name=["']verificationChannel["'][^>]*value=["']email["'][^>]*checked/);
-assert.match(html, /id=["']emailOtpPanel["'][^>]*hidden/);
+const read=path=>fs.readFileSync(new URL("../"+path,import.meta.url),"utf8");
+const source=read("js/firebase.js");
+const signup=read("signup.html"), verify=read("verify-email.html");
+assert.doesNotMatch(signup+verify,/httpsCallable|firebase-functions|phoneOtp|emailOtp|verificationChannel/);
+assert.doesNotMatch(source,/user\.delete\(|deleteUser\(|httpsCallable/);
+assert.doesNotMatch(read("login.html"),/pwEl\.value\.trim/);
+assert.match(source,/protectedPage && user.emailVerified[\s\S]*?await ensureUserDoc\(user\)/);
 
-const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
-assert.ok(inlineScripts.length, "Signup page must contain its inline controller.");
-for (const match of inlineScripts) {
-  // Parse only; never execute browser code in CI.
-  new Function(match[1]);
-}
-const controller = inlineScripts.map(x => x[1]).join("\n");
-for (const match of controller.matchAll(/qs\(["']#([A-Za-z0-9_-]+)["']\)/g)) {
-  assert.ok(requiredIds.includes(match[1]), "Untracked signup selector: #" + match[1]);
-}
-assert.match(controller, /httpsCallable\(["']sendEmailOtp["']\)/);
-assert.match(controller, /httpsCallable\(["']sendPhoneOtp["']\)/);
-assert.match(controller, /httpsCallable\(["']verifyEmailOtp["']\)/);
-assert.match(controller, /httpsCallable\(["']verifyPhoneOtp["']\)/);
-assert.match(firebaseAuth, /claims\?\.phoneVerified === true/);
-assert.match(firebaseAuth, /if\(verifiedPhone && auth\.currentUser===user && !user\.emailVerified\)await user\.sendEmailVerification\(\)/);
-assert.doesNotMatch(firebaseAuth, /user\.delete\(|deleteUser\(/, "A lost response cannot roll back an account");
-const signup=firebaseAuth.slice(firebaseAuth.indexOf("window.fsSignUp ="),firebaseAuth.indexOf("window.fsSendPasswordReset ="));
-assert.ok(signup.startsWith("window.fsSignUp ="));
-for (const mode of ["neither","both","denied","lost","phone","email"]){
-  const calls=[], phone=mode==="phone"||mode==="both", email=mode!=="neither"&&mode!=="phone";
-  const window={};
-  const user={
-    emailVerified:false,
-    reload:async()=>{calls.push("reload");user.emailVerified=email;},
-    getIdToken:async refresh=>{assert.equal(refresh,true);calls.push("refresh");},
-    sendEmailVerification:async()=>calls.push("verify")
+function page(path,html,{mode="",search="",verified=false}={}){
+  const nodes={}, calls=[], redirects=[], timers=new Map();
+  for(const [,id] of html.matchAll(/ id="(\w+)"/g))
+    nodes[id]={value:"",focus(){},checkValidity(){return true;}};
+  const user={uid:"uid",email:"fixture@example.test",emailVerified:verified,
+    async sendEmailVerification(){
+      calls.push("mail");
+      if(mode==="lost")throw Error("offline");
+      if(mode==="switched")auth.currentUser={...user};
+    },
+    async reload(){
+      calls.push("reload");
+      if(mode==="verified" || mode==="refresh" || mode==="stale") user.emailVerified=true;
+      if(mode==="stale")auth.currentUser={...user};
+    },
+    async getIdToken(fresh){
+      calls.push(fresh?"fresh":"cached");
+      if(mode==="refresh")throw Error("offline");
+      return "fixture";
+    }
   };
-  const auth={currentUser:user,createUserWithEmailAndPassword:async()=>{calls.push("create");return {user};},
-    signOut:async()=>calls.push("exit")};
-  const firebase={app:()=>({functions:()=>({httpsCallable:name=>async()=>{
-    calls.push(name);
-    return {data:{emailVerified:mode!=="denied",phoneVerified:phone}};
-  }})})};
-  const trial=async current=>{
-    assert.equal(current,user);assert.equal(user.emailVerified,true);
-    calls.push("trial");
-    if(mode==="lost")throw Error("No receipt");
+  const auth={
+    currentUser:path==="/signup.html" && !verified?null:user,
+    onAuthStateChanged(fn){this.notify=fn;fn(this.currentUser);},
+    async signOut(){this.notify(this.currentUser=null);},
+    async createUserWithEmailAndPassword(email,password){
+      calls.push(["create",email,password]);
+      if(mode==="duplicate") throw Error();
+      this.notify(this.currentUser=user);
+      return {user};
+    }
   };
-  new Function("window","auth","firebase","ensureUserDoc",signup)(window,auth,firebase,trial);
-  const submit=window.fsSignUp("fixture@example.test","fixture",phone,email);
-  if(mode==="neither"||mode==="both"){
-    await assert.rejects(submit,/one verification/);assert.deepEqual(calls,[]);
-  }else if(mode==="denied"){
-    await assert.rejects(submit,/could not be linked/);
-    assert.deepEqual(calls,["create","claimVerifiedEmail","exit"]);
-  }else{
-    if(mode==="lost")await assert.rejects(submit,/No receipt/);else await submit;
-    assert.deepEqual(calls,["create",phone?"claimVerifiedPhone":"claimVerifiedEmail","reload","refresh",
-      phone?"verify":"trial",...(mode==="lost"?["exit"]:[])]);
+  const w={document:{getElementById:id=>nodes[id]},console:{log(){}},URLSearchParams,
+    firebase:{apps:[{}],auth:()=>auth},location:{pathname:path,search,replace:url=>redirects.push(url)},
+    setTimeout:(fn,ms)=>{timers.set(ms,fn);return ms;},clearTimeout:key=>timers.delete(key)};
+  w.window=w;
+  vm.createContext(w);
+  vm.runInContext(source,w);
+  vm.runInContext(html.match(/<script>([\s\S]+?)<\/script>/)[1],w);
+  assert.equal(w.db,undefined);
+  return {w,nodes,auth,calls,redirects,timers};
+}
+const submit={preventDefault(){}};
+for(const mode of ["ok","lost","switched","duplicate","existing"]){
+  const {w,nodes,auth,calls,redirects}=page("/signup.html",signup,{mode,verified:mode==="existing"});
+  nodes.email.value="fixture@example.test";
+  nodes.password.value=" sample ";
+  await assert.rejects(w.fsSignUp(nodes.email.value,nodes.password.value,true,false));
+  await Promise.all([nodes.signupForm.onsubmit(submit),nodes.signupForm.onsubmit(submit)]);
+  const expected=mode==="existing"?[]:[["create",nodes.email.value," sample "]];
+  if(mode!=="existing" && mode!=="duplicate")expected.push("mail");
+  assert.deepEqual(calls,expected,mode);
+  const next={existing:"/tools/business-dashboard.html",ok:"/verify-email.html?sent=1",lost:"/verify-email.html?retry=1"}[mode];
+  assert.deepEqual(redirects,next?[next]:[],mode);
+  assert.ok(!w.__ksSignupInProgress);
+  if(mode==="lost")assert.equal(auth.currentUser.uid,"uid");
+}
+for(const mode of ["pending","verified","stale","refresh","lost"]){
+  const {nodes,calls,auth,redirects,timers}=page("/verify-email.html",verify,{mode,search:"?sent=1&verified=true"});
+  assert.equal(nodes.resendBtn.disabled,true);
+  await nodes.checkBtn.onclick();
+  assert.deepEqual(redirects,mode==="verified"?["/tools/business-dashboard.html"]:[],mode);
+  assert.deepEqual(calls,["verified","refresh"].includes(mode)?["reload","fresh"]:["reload"]);
+  if(mode==="pending" || mode==="lost"){
+    timers.get(60000)();
+    await Promise.all([nodes.resendBtn.onclick(),nodes.resendBtn.onclick()]);
+    assert.deepEqual(calls,["reload","reload","mail"]);
+    assert.equal(nodes.resendBtn.disabled,true);
+    assert.equal(nodes.msg.textContent.includes("successfully"),mode==="pending");
+    await nodes.logoutLink.onclick(submit);
+    assert.equal(auth.currentUser,null);
+    assert.deepEqual(redirects,["/login.html"]);
   }
-  assert.ok(!window.__ksSignupInProgress);
 }
-console.log("Signup Email/WhatsApp OTP UI validation passed.");
+for(const code of ["ok","auth/user-not-found","auth/network-request-failed"]){
+  const window={auth:{async sendPasswordResetEmail(){if(code!=="ok")throw {code};}}};
+  vm.runInNewContext(read("js/login-utils.js"),{window});
+  const result=await window.resetPassword("fixture@example.test");
+  assert.equal(result.success,code!=="auth/network-request-failed");
+  assert.equal(result.error,undefined);
+}
+console.log("Spark signup, email verification, session and recovery checks passed.");

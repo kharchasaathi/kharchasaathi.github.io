@@ -26,7 +26,8 @@ window.__firebase_loaded = true;
 // Never relay credentials, redirects, action codes or fragments to another host.
 if (["kharchasaathi-main.web.app","kharchasaathi-main.firebaseapp.com",
      "kharchasaathi.github.io","www.kharchasaathi.in"].includes(location.hostname) &&
-    ["/signup.html","/login.html","/tools/business-dashboard.html","/tools/daily-ledger.html"].includes(location.pathname)) {
+    ["/signup.html","/login.html","/admin.html","/verify-email.html","/reset-password.html",
+     "/tools/business-dashboard.html","/tools/daily-ledger.html"].includes(location.pathname)) {
   const lang=new URLSearchParams(location.search).get("lang");
   const suffix=lang && /^[a-zA-Z-]{2,15}$/.test(lang) ? "?lang="+lang : "";
   document.body.inert=true;
@@ -53,8 +54,25 @@ if (!firebase.apps.length){
 
 const auth = firebase.auth();
 window.auth = auth;
-// The recovery form loads only the Firebase App and Auth SDKs.
-if(location.pathname==="/reset-password.html")return;
+// Public identity pages must never initialize or read the books. Trial admission
+// happens on the protected dashboard after a verified, refreshed sign-in.
+window.fsSignUp = async function(email,password){
+  if(arguments.length!==2 || window.__ksSignupInProgress || auth.currentUser)
+    throw Error("Sign out before registering a shop.");
+  window.__ksSignupInProgress=true;
+  try {
+    const {user}=await auth.createUserWithEmailAndPassword(email,password);
+    if(!user?.uid || auth.currentUser!==user) throw Error("Account changed.");
+    // A failed mail delivery is recoverable. Preserve the UID and offer resend.
+    let mailSent=false;
+    try { await user.sendEmailVerification(); mailSent=true; } catch {}
+    if(auth.currentUser!==user) throw Error("Account changed.");
+    return {user,mailSent};
+  } finally {
+    window.__ksSignupInProgress=false;
+  }
+};
+if(["/reset-password.html","/admin.html","/verify-email.html","/signup.html"].includes(location.pathname)) return;
 const db   = firebase.firestore();
 window.db   = db;
 // This page has its own read-only auth observer and never initializes user records.
@@ -504,7 +522,7 @@ auth.onAuthStateChanged(async user=>{
       if(!active()) return;
       if(!phoneVerified){
         if(!p.includes("/verify-email.html")){
-          location.replace("/verify-email.html");
+          location.replace(window.KSLanguage?.url?.("/verify-email.html") || "/verify-email.html");
         }
         return;
       }
@@ -613,47 +631,6 @@ AUTH HELPERS
 
 window.fsLogin = (email,password)=>
   auth.signInWithEmailAndPassword(email,password);
-
-window.fsSignUp = async(email,password,verifiedPhone,verifiedEmail)=>{
-
-  if(window.__ksSignupInProgress || Boolean(verifiedPhone)===Boolean(verifiedEmail))
-    throw Error("Choose one verification method and try again.");
-  window.__ksSignupInProgress = true;
-  try{
-    const result = await auth.createUserWithEmailAndPassword(email,password);
-    const user   = result.user;
-
-
-    // Bind exactly the channel verified before account creation to this Firebase UID.
-    try{
-      if(verifiedPhone){
-        const claim = await firebase.app().functions("asia-south1")
-          .httpsCallable("claimVerifiedPhone")({phone:verifiedPhone});
-        if(!claim.data?.phoneVerified) throw new Error("Mobile verification could not be linked to this account.");
-      }else if(verifiedEmail){
-        const claim = await firebase.app().functions("asia-south1")
-          .httpsCallable("claimVerifiedEmail")({email:verifiedEmail});
-        if(!claim.data?.emailVerified) throw new Error("Email verification could not be linked to this account.");
-      }else{
-        throw new Error("Complete one verification method before creating the account.");
-      }
-      await user.reload();
-      if(auth.currentUser!==user)throw Error("Account changed.");
-      await user.getIdToken(true);
-      if(verifiedEmail) await ensureUserDoc(user);
-    }catch(error){
-      // A lost receipt does not prove that a verification or signup failed.
-      // Preserve the account and any committed records. Never reset the clock.
-      if(auth.currentUser===user)await auth.signOut();
-      throw error;
-    }
-
-    if(verifiedPhone && auth.currentUser===user && !user.emailVerified)await user.sendEmailVerification();
-    return result;
-  }finally{
-    window.__ksSignupInProgress = false;
-  }
-};
 
 window.fsSendPasswordReset =
   email => auth.sendPasswordResetEmail(email);

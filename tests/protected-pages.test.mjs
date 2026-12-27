@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
+import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 
 const pages=["/tools/business-dashboard.html","/tools/daily-ledger.html"];
@@ -8,7 +9,7 @@ test("the production mirrors begin access on the Worker origin without passing s
   const source=readFileSync("js/firebase.js","utf8");
   for (const hostname of ["kharchasaathi-main.web.app","kharchasaathi-main.firebaseapp.com",
       "kharchasaathi.github.io","www.kharchasaathi.in"]){
-    for (const pathname of [...pages,"/login.html","/signup.html"]){
+    for (const pathname of [...pages,"/login.html","/signup.html","/admin.html","/verify-email.html","/reset-password.html"]){
       const targets=[];
       const location={hostname,pathname,search:"?lang=te&next=invalid&code=fixture",hash:"#fixture",
         replace:url=>targets.push(url)};
@@ -125,14 +126,22 @@ test("replaced session or unconfirmed currency cannot finish a pull",async()=>{
 });
 
 test("public and sign-in pages never hydrate private books or start a write session",async()=>{
-  for(const path of ["/","/index.html","/verify-email.html","/login.html","/signup.html","/admin.html"]){
+  for(const path of ["/signup.html","/admin.html","/reset-password.html","/verify-email.html"]){
+    const {w,auth,reads,calls,events}=boot(path);
+    assert.equal(w.db,undefined,path);
+    assert.equal(auth.init,undefined,path);
+    assert.equal(w.cloudPullAll,undefined,path);
+    assert.deepEqual([reads,calls,events],[[],[],[]]);
+    assert.equal(w.redirect,undefined);
+  }
+  for(const path of ["/","/index.html","/login.html"]){
     const {w,reads,calls,events,start}=boot(path);
     await start();
     assert.deepEqual(reads,[],path);
     assert.deepEqual(calls,[],path);
     assert.equal(w.__cloudReady,false,path);
     assert.equal(w.__cloudPulled,false,path);
-    assert.equal(w.redirect,["/login.html","/signup.html"].includes(path)?pages[0]:undefined);
+    assert.equal(w.redirect,path==="/login.html"?pages[0]:undefined);
     assert.ok(!events.some(e=>e.type==="cloud-data-loaded"));
   }
 });
@@ -162,6 +171,9 @@ test("returning browsers request the released access, currency and setup scripts
     const expected=pages.includes(path)?["currency","firebase"]:["firebase"];
     if(path===pages[0])expected.push("business-setup");
     assert.deepEqual(scripts.map(m=>m[1]),expected,path);
-    for(const [,name,version] of scripts)assert.equal(version,"?v=fcb51e7d",path+" "+name);
+    const revision=name=>"?v="+createHash("sha256").update(readFileSync("js/"+name+".js")).digest("hex").slice(0,12);
+    for(const [,name,version] of scripts)assert.equal(version,name==="firebase"?revision(name):"?v=fcb51e7d",path+" "+name);
+    if(path===pages[0] || path==="/reset-password.html")
+      assert.ok(html.includes('src="/js/login-utils.js'+revision("login-utils")+'"'));
   }
 });

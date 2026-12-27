@@ -228,8 +228,8 @@ def check_guide(page):
     page.goto(home+'signup.html?lang=te')
     expect(page.locator('#ksSignupLanguage')).to_have_value('te')
     assert page.locator('#ksSignupLanguage option').all_text_contents() == names
-    page.click('#sendEmailOtpBtn')
-    expect(page.locator('#emailMsg')).to_have_text('సరైన ఈమెయిల్ ఇవ్వండి.')
+    page.click('#signupBtn')
+    expect(page.locator('#msg')).to_have_text('సరైన ఈమెయిల్ ఇవ్వండి.')
     page.goto(dashboard)
     page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
     page.click('#topbarToggle')
@@ -595,16 +595,20 @@ if __name__=='__main__':
         for name in ['login','signup','reset-password','verify-email','admin','tools/daily-ledger']:
             page.goto(home+name+'.html')
             if name=='signup':
-                expect(page.locator('#emailOtpPanel')).to_be_visible()
-                expect(page.locator('#verifyEmailOtpBtn')).to_have_css('background-color','rgb(235, 239, 237)')
-                expect(page.locator('#phonePanel')).to_be_hidden()
-                option=page.locator('[name="verificationChannel"][value="whatsapp"]')
-                if option.is_enabled() and option.is_visible():
-                    option.check()
-                    expect(page.locator('#phonePanel')).to_be_visible()
-                    expect(page.locator('#emailOtpPanel')).to_be_hidden()
-                    page.locator('[name="verificationChannel"][value="email"]').check()
-                    expect(page.locator('#emailOtpPanel')).to_be_visible()
+                expect(page.locator('#signupBtn')).to_be_enabled()
+                expect(page.locator('#emailOtpPanel,#phonePanel,[name=verificationChannel]')).to_have_count(0)
+                page.fill('#email','shop@example.test')
+                page.fill('#password','short')
+                page.click('#signupBtn')
+                expect(page.locator('#msg')).to_have_text('Password must be at least 6 characters.')
+            if name=='admin':
+                expect(page.locator('#inviteEmail,input[type=email],input[type=password]')).to_have_count(0)
+                expect(page.locator('#signIn')).to_be_visible()
+                expect(page.locator('#openShop')).to_be_hidden()
+                expect(page.locator('#checkBtn')).to_be_hidden()
+            if name=='verify-email':
+                expect(page.locator('#resendBtn')).to_be_enabled()
+                expect(page.locator('#checkBtn')).to_be_enabled()
             for width in widths:
                 page.set_viewport_size({'width':width,'height':800})
                 fits(page, name.split('/')[-1])

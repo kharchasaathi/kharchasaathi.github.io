@@ -95,17 +95,18 @@ a{
   <button type="button" id="ksGuideOpen" aria-haspopup="dialog" aria-controls="ksGuide" data-topic="start"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>User guide</button>
   <h2>Email Verification Required</h2>
 
-  <p id="emailText">Loading...</p>
+  <p id="emailText" translate="no">Loading...</p>
+  <p>Open the link in your email, then come back and tap I Have Verified. Check Spam if the message is missing.</p>
 
-  <button id="resendBtn">Resend Verification Email</button>
+  <button id="resendBtn" disabled>Resend Verification Email</button>
 
-  <button id="checkBtn" class="green">I Have Verified</button>
+  <button id="checkBtn" disabled class="green">I Have Verified</button>
 
   <div class="small">
     <a href="#" id="logoutLink">Logout</a>
   </div>
 
-  <div class="small" id="msg"></div>
+  <div class="small" id="msg" role="status" aria-live="polite"></div>
 </div>
 
 <!-- Firebase Core -->
@@ -114,84 +115,76 @@ a{
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
 
 <!-- Your firebase.js -->
-<script src="/js/firebase.js?v=fcb51e7d"></script>
+<script src="/js/firebase.js?v=eb907d328a15"></script>
 <script src="/js/shop-copy.js"></script>
-<script src="/js/language.js"></script>
+<script src="/js/language.js?v=ff35e9ca96e8"></script>
 <script src="/js/guide.js"></script>
 
 <script>
-document.addEventListener("DOMContentLoaded", ()=>{
-
-  const emailText = document.getElementById("emailText");
-  const resendBtn = document.getElementById("resendBtn");
-  const checkBtn  = document.getElementById("checkBtn");
-  const logout    = document.getElementById("logoutLink");
-  const msg       = document.getElementById("msg");
-
-  function waitForAuth(){
-    if(!window.auth){
-      return setTimeout(waitForAuth,100);
-    }
-
-    auth.onAuthStateChanged(user=>{
-      if(!user){
-        location.replace("/login.html");
-        return;
-      }
-
-      if(user.emailVerified){
-        location.replace("/tools/business-dashboard.html");
-        return;
-      }
-
-      emailText.textContent =
-        "Verification link sent to: " + user.email;
-    });
+(() => {
+  const $=id=>document.getElementById(id);
+  const resend=$("resendBtn"), check=$("checkBtn"), msg=$("msg");
+  const go=path=>location.replace(window.KSLanguage?.url?.(path) || path);
+  let session, epoch=0, cooldown, busy=false;
+  const current=(user,id)=>id===epoch && session===user && auth.currentUser===user;
+  function render(){
+    check.disabled=busy || !session;
+    resend.disabled=check.disabled || !!cooldown;
   }
-
-  waitForAuth();
-
-  resendBtn.onclick = async ()=>{
-    const user = auth.currentUser;
-    if(!user) return;
-
-    resendBtn.disabled = true;
-    msg.style.color = "#555";
-    msg.textContent = "Sending verification email...";
-
-    try{
+  function delay(){
+    clearTimeout(cooldown);
+    cooldown=setTimeout(()=>{cooldown=null;render();},60000);
+    render();
+  }
+  async function verify(send){
+    const user=session,id=epoch;
+    if(!user || !current(user,id) || busy || (send && cooldown)) return;
+    busy=true;
+    render();
+    msg.textContent="Please wait...";
+    try {
+      await user.reload();
+      if(!current(user,id)) return;
+      if(user.emailVerified){
+        await user.getIdToken(true);
+        if(current(user,id) && user.emailVerified) go("/tools/business-dashboard.html");
+        return;
+      }
+      if(!send){msg.textContent="Email not verified yet.";return;}
+      delay();
       await user.sendEmailVerification();
-      msg.style.color="green";
-      msg.textContent = "Verification email sent successfully.";
-    }catch(e){
-      msg.style.color="red";
-      msg.textContent = "Error sending email. Try again.";
+      if(current(user,id)) msg.textContent="Verification email sent successfully.";
+    } catch {
+      if(current(user,id)) msg.textContent=send
+        ?"Delivery could not be confirmed. Check your inbox or retry in one minute."
+        :"Verification could not be confirmed. Please try again or sign in again.";
+    } finally {
+      if(current(user,id)){busy=false;render();}
     }
-
-    setTimeout(()=> resendBtn.disabled=false,4000);
+  }
+  if(!window.auth){msg.textContent="Connection unavailable. Please reload.";return;}
+  auth.onAuthStateChanged(user=>{
+    epoch++;
+    clearTimeout(cooldown);
+    session=user;busy=false;cooldown=null;
+    $("emailText").textContent=user?.email || "";
+    msg.textContent="";
+    render();
+    if(!user){go("/login.html");return;}
+    if(user.emailVerified){verify(false);return;}
+    // Query hints affect only the resend UI. They never establish verification.
+    const params=new URLSearchParams(location.search);
+    if(params.has("retry")) msg.textContent="Delivery could not be confirmed. Please resend the verification email.";
+    if(params.has("sent")) delay();
+  });
+  resend.onclick=()=>verify(true);
+  check.onclick=()=>verify(false);
+  $("logoutLink").onclick=async event=>{
+    event.preventDefault();
+    if(!session || session!==auth.currentUser) return;
+    try {await auth.signOut();} catch {msg.textContent="Could not sign out. Try again.";}
   };
-
-  checkBtn.onclick = async ()=>{
-    const user = auth.currentUser;
-    if(!user) return;
-
-    await user.reload();
-
-    if(user.emailVerified){
-      location.replace("/tools/business-dashboard.html");
-    }else{
-      msg.style.color="red";
-      msg.textContent = "Email not verified yet.";
-    }
-  };
-
-  logout.onclick = async (e)=>{
-    e.preventDefault();
-    await auth.signOut();
-    location.replace("/login.html");
-  };
-
-});
+})();
 </script>
 
 </body>

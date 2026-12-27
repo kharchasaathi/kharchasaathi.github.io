@@ -98,8 +98,20 @@ for (const [code] of lang.languages.slice(6)) {
   const pack=JSON.parse(fs.readFileSync("js/locales/"+code+".json","utf8"));
   checkedLabels+=Object.keys(pack.labels).length;
   for (const [key,text] of Object.entries(pack.labels)) assert.equal(lang.phrase(key,code),text,code+" "+key);
-  for (const [id,parts] of Object.entries(pack.topics)) assert.deepEqual([...lang.topic(id,code)],
+  for (const [id,parts] of Object.entries(pack.topics)) {
+    if(id==="admin"){
+      const current=[...lang.topic(id,code)];
+      assert.equal(current.length,5);
+      assert.deepEqual(current.slice(0,3),parts.slice(0,3));
+      assert.equal(current[3],lang.phrase("Check my admin access",code));
+      for(const i of [3,4]){
+        assert.ok(current[i].trim() && current[i]!==parts[i] && current[i]!==lang.topic(id,"en")[i]);
+      }
+      continue;
+    }
+    assert.deepEqual([...lang.topic(id,code)],
     parts.map(line=>line.replace(/\{money:(\d+)\}/g,"$1")));
+  }
   assert.equal(lang.phrase("Sales",code),pack.topics.sales[0]);
   assert.equal(lang.phrase("Customer credit book",code),pack.topics.creditBook[0]);
   assert.equal(lang.get(),"pt");
