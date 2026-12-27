@@ -783,3 +783,63 @@ test("mixed proof formats cannot authorize paid, numeric or timestamp trial writ
     await assertSucceeds(getDoc(doc(account,"users/"+id)));
   }
 });
+
+// Run the interim profile restriction against an independent emulator project.
+// The published UI sends integer dates. It cannot create the final atomic pair.
+test("numeric-date release preserves onboarding while locking legacy plan and admin fields",async()=>{
+  const stage=await initializeTestEnvironment({
+    projectId:"kharchasaathi-profile-guard-test",
+    firestore:{rules:readFileSync(new URL("../docs/phase01-profile-guard.rules",import.meta.url),"utf8")}
+  });
+  try{
+    const uid="currentShop",email="owner@example.test",now=Date.now();
+    const account=(id,extra={})=>stage.authenticatedContext(id,{email,
+      auth_time:Math.floor(now/1000),email_verified:true,...extra}).firestore();
+    const legacy={email,businessSetupRequired:true,currencySetupVersion:1,createdAt:now,
+      plan:"free_trial",trialStartedAt:now,trialEndsAt:now+14*86400000+1,subscriptionActive:false};
+    const db=account(uid),me=doc(db,"users/"+uid),anon=stage.unauthenticatedContext().firestore();
+    await assertFails(setDoc(doc(anon,me.path),legacy));
+    await assertFails(getDoc(doc(anon,me.path)));
+    for(const bad of [{email:"someone@example.test"},{plan:"paid"},{subscriptionActive:true},
+      {subscriptionExempt:true},{accountType:"admin"},{trialEndsAt:now+30*86400000},
+      {trialStartedAt:now+86400000},{trialStartedAt:serverTimestamp()},{createdAt:now-600000},
+      {currencySetupVersion:2},{phoneVerified:true},{admin:true},{unknown:true}]){
+      await assertFails(setDoc(me,{...legacy,...bad}));
+    }
+    await assertSucceeds(setDoc(me,legacy));
+    await assertFails(deleteDoc(me));
+    await assertFails(getDoc(doc(account("other"),me.path)));
+    await assertFails(updateDoc(doc(account("other"),me.path),{businessSetupRequired:false,businessSetupCompletedAt:now}));
+    await assertSucceeds(setDoc(me,{businessSetupRequired:false,businessSetupCompletedAt:now},{merge:true}));
+    for(const changes of [{trialEndsAt:now+9999999999},{trialStartedAt:deleteField()},
+        {plan:"paid",businessSetupRequired:false,businessSetupCompletedAt:now+1},
+        {subscriptionActive:true},{subscriptionExempt:true},{accountType:"admin"},
+        {admin:true},{phoneVerified:true},{businessSetupRequired:true},{email:"other@example.test"}]){
+      await assertFails(updateDoc(me,changes));
+    }
+    await assertFails(deleteDoc(me));
+    assert.equal((await getDoc(me)).data().trialEndsAt,legacy.trialEndsAt);
+    for(const path of ["data/sales","ledger/day","ledgerPostings/receipt","settings/businessProfile","resetArchives/test"]){
+      const ref=doc(db,me.path+"/"+path);
+      await assertSucceeds(setDoc(ref,{amount:50}));
+      await assertFails(getDoc(doc(account("other"),ref.path)));
+      assert.equal((await getDoc(ref)).data().amount,50);
+    }
+    for(const path of [me.path+"/storageObjects/file","_accessGrants/"+uid,"_trialPolicy/launch","_customerAccess/"+uid]){
+      await assertFails(setDoc(doc(db,path),{x:1}));
+    }
+    const failed=account("failedSignup",{email_verified:false});
+    const empty=doc(failed,"users/failedSignup");
+    await assertSucceeds(setDoc(empty,legacy));
+    await assertSucceeds(deleteDoc(empty));
+    for(const [name,fields] of [["old",{...legacy,createdAt:now-1209600000,trialStartedAt:now-1209600000,trialEndsAt:now}],
+        ["subscriber",{...legacy,subscriptionActive:true,plan:"annual",subscriptionEndsAt:now+99999}],
+        ["oldAdmin",{email,accountType:"admin",subscriptionExempt:true}]]){
+      const target=doc(account(name,{email_verified:false}),"users/"+name);
+      await stage.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),target.path),fields));
+      await assertFails(updateDoc(target,{trialEndsAt:now+9999999}));
+      await assertFails(deleteDoc(target));
+      assert.deepEqual((await getDoc(target)).data(),fields);
+    }
+  }finally{await stage.cleanup();}
+});
