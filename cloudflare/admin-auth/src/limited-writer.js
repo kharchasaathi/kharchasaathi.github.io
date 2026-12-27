@@ -3,7 +3,6 @@
 // a Google IAM token or any Firebase Admin privilege for these commits.
 const identityPattern = /^[a-zA-Z0-9_-]{1,128}$/;
 const unavailable = () => { throw Error("Restricted writer unavailable"); };
-const noRedirect = () => ({method:"POST", redirect:"error", cache:"no-store",signal:AbortSignal.timeout(6500)});
 let cachedService;
 
 function writerSettings(env) {
@@ -24,7 +23,7 @@ async function writerSession(env,p) {
     return cachedService.token;
   const url = new URL("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword");
   url.searchParams.set("key",env.FIREBASE_WEB_API_KEY);
-  const result = await fetch(url.href,{...noRedirect(), headers:{"content-type":"application/json"},
+  const result = await fetch(url.href,{method:"POST", redirect:"error", cache:"no-store",signal:AbortSignal.timeout(6500), headers:{"content-type":"application/json"},
     body:JSON.stringify({email:p.email,password:p.password,returnSecureToken:true})});
   if (result.status !== 200 || result.redirected) unavailable();
   const data = await result.json();
@@ -61,7 +60,7 @@ async function issueLimitedRecord(env,claims,accountCreatedMs = null) {
   const write = {update:{name:db+"/"+path,fields},
     updateTransforms:[{fieldPath:"checkedAt",setToServerValue:"REQUEST_TIME"}]};
   const result=await fetch("https://firestore.googleapis.com/v1/"+db+":commit",{
-    ...noRedirect(),headers:{authorization:"Bearer "+session,"content-type":"application/json"},
+    method:"POST", redirect:"error", cache:"no-store",signal:AbortSignal.timeout(6500),headers:{authorization:"Bearer "+session,"content-type":"application/json"},
     body:JSON.stringify({writes:[write]})
   });
   if (result.status===401) cachedService=undefined;

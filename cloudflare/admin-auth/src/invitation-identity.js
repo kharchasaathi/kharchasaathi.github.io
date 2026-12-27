@@ -37,7 +37,7 @@ export async function verifiedInvitationEmail(authorization){
   const [,header,payload,signature]=parts;
   let kid,claims,sig;
   try{
-    const parse=s=>JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(invitationBytes(s)));
+    const parse=s=>JSON.parse(new TextDecoder("utf-8",{fatal:true,ignoreBOM:false}).decode(invitationBytes(s)));
     const meta=parse(header);
     kid=meta.kid;
     if(meta.alg!=="RS256" || typeof kid!=="string" || !kid || kid.length>128 || meta.crit)return null;

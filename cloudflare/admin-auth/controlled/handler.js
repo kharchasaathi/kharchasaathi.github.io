@@ -68,7 +68,8 @@ export default {
         // Only public Web metadata from the original Hosting project. No Worker settings.
         try{
           const result=await fetch("https://kharchasaathi-main.web.app/__/firebase/init.json",{
-            redirect:"error",credentials:"omit",signal:AbortSignal.timeout(5000)
+            // New server request. No forwarded headers, cookies or shop identity.
+            redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)
           });
           if(!result.ok||result.redirected)throw Error();
           const {projectId,authDomain,appId,apiKey}=await result.json();

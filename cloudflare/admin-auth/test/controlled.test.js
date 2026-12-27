@@ -34,10 +34,13 @@ test("public configuration is restricted to the existing Hosting app and exclude
   t.mock.method(globalThis,"fetch",async(url,opts)=>{
     assert.equal(url,"https://kharchasaathi-main.web.app/__/firebase/init.json");
     assert.equal(opts.redirect,"error");
-    assert.equal(opts.credentials,"omit");
+    assert.equal(opts.cache,"no-store");
+    assert.equal(opts.headers,undefined);
+    assert.equal(opts.body,undefined);
+    assert.deepEqual(Object.keys(opts).sort(),["cache","redirect","signal"]);
     return response;
   });
-  const read=()=>service.fetch(new Request(page+"/config"),{FIREBASE_WEB_API_KEY:"server-test"});
+  const read=()=>service.fetch(new Request(page+"/config",{headers:{cookie:"private-test",authorization:"Bearer local-only"}}),{FIREBASE_WEB_API_KEY:"server-test"});
   for(const change of [{appId:"wrong"},{apiKey:null},{projectId:"wrong"},{authDomain:"other.invalid"}]){
     response=Response.json({...config,...change});
     assert.equal((await read()).status,503);
