@@ -100,7 +100,10 @@ window.ksTrialEnd = function(data) {
 
 // Display guard only. Firestore Rules enforce the independent record and time.
 window.ksCustomerWriteReady = function(data, proof, now) {
-  if (!proof || data.accountType === "admin" ||
+  if (!proof || typeof proof !== "object" || Array.isArray(proof) ||
+      Object.keys(proof).length !== 2 || !Object.hasOwn(proof,"kind") ||
+      !Object.hasOwn(proof,proof.kind === "trial" ? "start" : "end") ||
+      data.accountType === "admin" ||
       ("subscriptionExempt" in data && data.subscriptionExempt !== false)) return false;
   const paid = "subscriptionActive" in data ? data.subscriptionActive : false;
   if (proof.kind === "trial") {

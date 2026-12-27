@@ -215,7 +215,7 @@ async function storeVerification(user, fields) {
       const policy = snapshot.exists && snapshot.data();
       const ids = policy?.prelaunch;
       if (policy?.state !== "sealed-v1" || Object.keys(policy).length !== 3 ||
-          !Number.isSafeInteger(policy.authCount) || policy.authCount <= 0 ||
+          !Number.isSafeInteger(policy.authCount) || policy.authCount <= 0 || policy.authCount > 100 ||
           !ids || typeof ids !== "object" || Array.isArray(ids) ||
           Object.keys(ids).length !== policy.authCount || Object.values(ids).some(v=>v!==true) ||
           Object.hasOwn(ids,user.uid)) {

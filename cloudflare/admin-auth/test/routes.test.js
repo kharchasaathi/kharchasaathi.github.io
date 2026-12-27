@@ -104,14 +104,16 @@ test("only invitations consume JSON and require the edge limit",async()=>{
 
 test("grant writes require a fresh allowlist decision, dedicated identity and one narrow server timestamp",async t=>{
   const original=await token();
-  let writes=0, revoke=false, fail=false;
+  let writes=0, revoke=false, fail=false, exchanged={}, receipt;
+  const instant=new Date().toISOString();
+  const saved={updateTime:instant,transformResults:[{timestampValue:instant}]};
   t.mock.method(globalThis,"fetch",async (url,opts)=>{
     const u=new URL(url);
     if(u.host==="www.googleapis.com")return Response.json({keys:[{...publicKey,kid:"key1"}]});
     if(u.host==="identitytoolkit.googleapis.com")return Response.json({users:[accounts()]});
     if(u.host==="securetoken.googleapis.com"){
       assert.equal(opts.redirect,"error");
-      return Response.json({user_id:"writer",id_token:"writer-session"});
+      return Response.json({user_id:"writer",id_token:"writer-session",project_id:"116390837159",...exchanged});
     }
     assert.equal(u.host,"firestore.googleapis.com");
     assert.equal(opts.headers.authorization,"Bearer writer-session");
@@ -122,7 +124,7 @@ test("grant writes require a fresh allowlist decision, dedicated identity and on
     assert.deepEqual(rows[0].update.fields,{email:{stringValue:email},authTime:{integerValue:String(now-10)}});
     assert.deepEqual(rows[0].updateTransforms,[{fieldPath:"checkedAt",setToServerValue:"REQUEST_TIME"}]);
     writes++;
-    return fail?new Response(null,{status:403}):Response.json({writeResults:[{updateTime:"ok"}]});
+    return fail?new Response(null,{status:403}):Response.json(receipt??{commitTime:instant,writeResults:[saved]});
   });
   const bindings={...env,ADMIN_ALLOWLIST:{get:async()=>revoke?null:"enabled:"+uid},
     LEASE_WRITER_UID:"writer",LEASE_WRITER_REFRESH:"test",LEASE_LIMIT:{limit:async()=>({success:true})}};
@@ -137,6 +139,10 @@ test("grant writes require a fresh allowlist decision, dedicated identity and on
   for(const success of ["false","true",1,{},undefined]){
     assert.equal((await call({LEASE_LIMIT:{limit:async()=>({success})}})).status,503);
   }
+  for(exchanged of [{project_id:"unrelated"},{project_id:undefined},{id_token:{}},{id_token:""}]){
+    assert.equal((await call()).status,503);
+  }
+  exchanged={};
   assert.equal(writes,0);
   assert.equal((await (await call()).json()).writeLease,true);
   assert.equal(writes,1);
@@ -145,6 +151,16 @@ test("grant writes require a fresh allowlist decision, dedicated identity and on
   assert.equal(writes,1);
   revoke=false;fail=true;
   assert.equal((await call()).status,503);
+  fail=false;
+  for(receipt of [{writeResults:[saved]},{commitTime:instant,writeResults:[]},
+      {commitTime:instant,writeResults:[saved,saved]},
+      {commitTime:instant,writeResults:[{updateTime:instant}]},
+      {commitTime:instant,writeResults:[{...saved,transformResults:[{timestampValue:"invalid"}]}]},
+      {commitTime:instant,writeResults:[{...saved,transformResults:[{timestampValue:"2000-01-01T00:00:00Z"}]}]}]){
+    const res=await call();
+    assert.equal(res.status,503);
+    assert.equal((await res.json()).writeLease,undefined);
+  }
 });
 
 test("an email invitation alone never authorizes an account or issues a write lease",async t=>{

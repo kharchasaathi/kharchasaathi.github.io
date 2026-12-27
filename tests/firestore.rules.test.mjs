@@ -102,6 +102,10 @@ import { updateDoc, deleteDoc, deleteField, serverTimestamp, Timestamp, writeBat
 function signedIn(uid, extra={}) {
   return env.authenticatedContext(uid,{email:uid+"@example.test",email_verified:true,...extra}).firestore();
 }
+function issuer(uid="privateWriter",overrides={}) {
+  return env.authenticatedContext(uid,{ksLeaseWriter:true,
+    firebase:{identities:{},sign_in_provider:"custom"},...overrides}).firestore();
+}
 function initial(uid) {
   return {email:uid+"@example.test",createdAt:serverTimestamp(),businessSetupRequired:true,trialStartedAt:serverTimestamp()};
 }
@@ -258,7 +262,7 @@ test("server time gates business writes, with owner export retained after expiry
 test("only the isolated writer can issue short session-bound grants for owner business writes",async()=>{
   const uid="restricted", email=uid+"@example.test", auth_time=12345;
   const who=extra=>signedIn(uid,{auth_time,...extra});
-  const writer=signedIn("writer",{ksLeaseWriter:true});
+  const writer=issuer("writer");
   const path="_accessGrants/"+uid, business="users/"+uid+"/ledger/test";
   const fields={email,authTime:auth_time,checkedAt:serverTimestamp()};
   await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),"users/"+uid),{accountType:"admin"}));
@@ -363,7 +367,7 @@ test("pre-existing test profiles keep their dates and records without silently a
 });
 
 test("orphan records cannot be attached to a newly created profile or renewed without a profile",async()=>{
-  const writer=signedIn("isolatedWriter",{ksLeaseWriter:true});
+  const writer=issuer("isolatedWriter");
   for(const key of ["_customerAccess","_accessGrants"]){
     const uid="orphan"+key, db=signedIn(uid,{auth_time:123});
     const grant={email:uid+"@example.test",authTime:123,checkedAt:serverTimestamp()};
@@ -429,7 +433,8 @@ test("trial issuance requires the sealed inventory, while existing access and re
     for(const policy of [null,{},{...sealed,state:"draft"},{...sealed,authCount:11},
        {...sealed,prelaunch:{},authCount:0},{...sealed,prelaunch:["other"],authCount:1},
        {...sealed,authCount:1,prelaunch:{legacy:false}},
-       {...sealed,authCount:"12"},{...sealed,unknown:true}]){
+       {...sealed,authCount:"12"},{...sealed,unknown:true},
+       {...sealed,authCount:101,prelaunch:Object.fromEntries(Array.from({length:101},(_,i)=>["member"+i,true]))}]){
       await setPolicy(policy);
       await assertFails(signup(db,uid));
       assert.equal((await getDoc(doc(db,"users/"+uid))).exists(),false);
@@ -618,7 +623,7 @@ test("expired shop keeps its books and trial when one of two same-email IDs gets
   const owner=login(id),other=login(duplicate),path="users/"+id,book=path+"/ledger/entries";
   const profile={email,plan:"free_trial",subscriptionActive:false,trialStartedAt:50,trialEndsAt:50+14*86400000};
   const grant="_accessGrants/"+id;
-  const writer=signedIn("privateWriter",{ksLeaseWriter:true});
+  const writer=issuer("privateWriter");
   await env.withSecurityRulesDisabled(async ctx=>{
     const db=ctx.firestore();
     await setDoc(doc(db,path),profile);
@@ -702,7 +707,7 @@ test("the Worker grant payload matches Rules across writer loss, renewal and ses
     assert.equal(opts.method,"POST");
     if(host==="securetoken.googleapis.com"){
       assert.equal(pathname,"/v1/token");
-      return Response.json({user_id:config.LEASE_WRITER_UID,id_token:"fixture-session"});
+      return Response.json({user_id:config.LEASE_WRITER_UID,id_token:"fixture-session",project_id:"116390837159"});
     }
     assert.equal(host,"firestore.googleapis.com");
     assert.equal(pathname,"/v1/projects/"+projectId+"/databases/(default)/documents:commit");
@@ -710,7 +715,8 @@ test("the Worker grant payload matches Rules across writer loss, renewal and ses
     const body=JSON.parse(opts.body);
     assert.equal(body.writes.length,1);
     [write]=body.writes;
-    return Response.json({writeResults:[{updateTime:"2026-01-01T00:00:00Z"}]});
+    const time=new Date().toISOString();
+    return Response.json({commitTime:time,writeResults:[{updateTime:time,transformResults:[{timestampValue:time}]}]});
   });
   try{await recordWriteLease(config,{sub:id,email,auth_time},projectId);}
   finally{transport.mock.restore();}
@@ -720,7 +726,7 @@ test("the Worker grant payload matches Rules across writer loss, renewal and ses
   const fields=write.update.fields;
   assert.deepEqual(Object.keys(fields).sort(),["authTime","email"]);
   const data={email:fields.email.stringValue,authTime:Number(fields.authTime.integerValue),checkedAt:serverTimestamp()};
-  const issue=claim=>setDoc(doc(signedIn(config.LEASE_WRITER_UID,{ksLeaseWriter:claim}),path),data);
+  const issue=claim=>setDoc(doc(issuer(config.LEASE_WRITER_UID,{ksLeaseWriter:claim}),path),data);
   await assertFails(issue(false));
   await assertSucceeds(issue(true));
   await assertSucceeds(setDoc(doc(owner,ledger),{amount:80}));
@@ -734,4 +740,46 @@ test("the Worker grant payload matches Rules across writer loss, renewal and ses
   await assertSucceeds(issue(true));
   await assertSucceeds(updateDoc(doc(owner,ledger),{amount:83}));
   assert.equal((await getDoc(doc(owner,root))).data().trialStartedAt,undefined);
+});
+
+test("grants require a dedicated noninteractive principal and an exact session record",async()=>{
+  const id="dedicatedOnly", login=signedIn(id,{auth_time:100});
+  const profile="users/"+id,path="_accessGrants/"+id, book=profile+"/ledger/sample";
+  const grant={email:id+"@example.test",authTime:100,checkedAt:serverTimestamp()};
+  await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),profile),{email:grant.email}));
+  for(const extra of [{admin:true},{phoneVerified:true},{email:grant.email},{phone_number:"+15550101010"},
+    {firebase:{sign_in_provider:"password",identities:{}}},
+    {firebase:{sign_in_provider:"custom",identities:{"google.com":["fixture"]}}},
+    {ksLeaseWriter:"true"},{tenant_id:"other"}]){
+    await assertFails(setDoc(doc(issuer("onlyGrant",extra),path),grant));
+  }
+  const machine=issuer("onlyGrant");
+  await assertFails(getDoc(doc(machine,profile)));
+  await assertFails(setDoc(doc(machine,book),{v:1}));
+  for(const extra of [{email:""},{authTime:0},{authTime:4102444800},{authTime:1.1}]){
+    await assertFails(setDoc(doc(machine,path),{...grant,...extra}));
+  }
+  await assertSucceeds(setDoc(doc(machine,path),grant));
+  await assertSucceeds(setDoc(doc(login,book),{v:1}));
+  await env.withSecurityRulesDisabled(ctx=>updateDoc(doc(ctx.firestore(),path),{admin:true}));
+  await assertFails(updateDoc(doc(login,book),{v:2}));
+  assert.equal((await getDoc(doc(login,book))).data().v,1);
+});
+
+test("mixed proof formats cannot authorize paid, numeric or timestamp trial writes",async()=>{
+  const now=Date.now(),end=now+600000,start=Timestamp.fromMillis(now-1000);
+  for(const [kind,fields,proof] of [
+    ["trial",{trialStartedAt:start},{kind:"trial",start,end}],
+    ["legacyTrial",{plan:"free_trial",trialEndsAt:end},{kind:"legacyTrial",end,start}],
+    ["paid",{subscriptionActive:true,subscriptionEndsAt:end},{kind:"paid",end,admin:true}]
+  ]){
+    const id="mixed"+kind,account=signedIn(id);
+    await env.withSecurityRulesDisabled(async ctx=>{
+      const db=ctx.firestore();
+      await setDoc(doc(db,"users/"+id),fields);
+      await setDoc(doc(db,"_customerAccess/"+id),proof);
+    });
+    await assertFails(setDoc(doc(account,"users/"+id+"/data/sales"),{value:1}));
+    await assertSucceeds(getDoc(doc(account,"users/"+id)));
+  }
 });

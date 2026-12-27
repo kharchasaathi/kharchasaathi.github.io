@@ -49,7 +49,7 @@ test("the legacy verification transaction checks pre-launch membership and orpha
   const source=readFileSync("functions/index.js","utf8");
   const implementation=source.slice(source.indexOf("async function storeVerification("),
     source.indexOf("exports.claimVerifiedPhone ="));
-  for(const scenario of ["new","profile","orphan","readFailed","legacy","missing","empty","unsealed","incomplete","wrongType","policyError"]){
+  for(const scenario of ["new","profile","orphan","readFailed","legacy","missing","empty","unsealed","incomplete","wrongType","oversize","policyError"]){
     const writes=[];
     const tx={
       get:async ref=>{
@@ -58,6 +58,10 @@ test("the legacy verification transaction checks pre-launch membership and orpha
           const policy={state:"sealed-v1",authCount:1,prelaunch:{legacy:true}};
           if(scenario==="legacy") policy.prelaunch={sample:true};
           if(scenario==="empty"){policy.prelaunch={};policy.authCount=0;}
+          if(scenario==="oversize"){
+            policy.authCount=101;
+            policy.prelaunch=Object.fromEntries(Array.from({length:101},(_,i)=>["member"+i,true]));
+          }
           if(scenario==="unsealed")policy.state="draft";
           if(scenario==="incomplete")policy.authCount=2;
           if(scenario==="wrongType")policy.prelaunch=["sample"];
@@ -140,6 +144,8 @@ test("customer write readiness requires the exact independent record and a curre
     assert.equal(ok(profile,proof,deadline-1),true);
     assert.equal(ok(profile,proof,deadline),false);
     assert.equal(ok(profile,null),false);
+    assert.equal(ok(profile,{...proof,extra:true}),false);
+    assert.equal(ok(profile,{...proof,[proof.kind==="trial"?"end":"start"]:deadline}),false);
     assert.equal(ok(profile,{...proof,kind:"none"}),false);
     assert.equal(ok(profile,proof.end?{...proof,end:end+1}:{...proof,start:ts(now-1)}),false);
     assert.equal(ok({...profile,accountType:"admin"},proof),false);
