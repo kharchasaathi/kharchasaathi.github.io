@@ -1,5 +1,29 @@
 # PHASE 01 — EXECUTION CHECKLIST (GitHub vs Owner Console)
 
+## 27 December 2026 · Profile Rules live · 30 of 32
+
+The limited [profile policy](phase01-profile-guard.rules) was published and independently verified. The [release record](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) covers the exact source, seven Firebase simulations and recovery limits. [Draft #143](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/143) mirrors that version for current-main review. [Draft #142](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) keeps the final client and expiry policy together. There was no merge, hosting rollout or data migration. No. 10 is partial and No. 32 is blocked.
+
+## 27 December 2026 · No. 10 · Production gate remains open
+
+[No. 10 code](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/866feff2f89795e787cf1a331e00958da14977e0) passed [28 Rules cases](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52043919008), [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52043918972), [UI](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52043918976), four more PR checks and the [history scan](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52043916958). A separate [private operator procedure](PHASE01_WRITE_GRANT_REVIEW.md) covers issuer setup, roster capture and recovery. Confirm actual activation privately. The prior Admin API checks do not establish write permission. No. 10 is in progress and No. 32 remains blocked. All 32 numbered rows are preserved.
+
+## 27 December 2026 · Phase 01 · 30 of 32
+
+The [Admin API](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/febdb53263a3863a89ed50e024a97eb2b16350c0) passed its controlled live test. The [register](#current-task-register--27-december-2026--v42) below supersedes dated snapshots. Review the [recovery sequence](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) before any future change. The remaining release gates are No. 10 and No. 32.
+
+## 26 December 2026 · Admin route protected · 28 of 32
+
+This [draft](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) closes the email-only invitation lookup in source. Real activation remains open. Distinguish invitation eligibility, linked identity, approved UID, current authorization and the separate short business-write grant. The [tracker](KHARCHASAATHI_MASTER_PHASE_TRACKER.md) records the proxy and route checks. Items 10 and 30–32 remain open.
+
+## 26 December 2026 · [#142](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) · Release on hold
+
+Delegation is active. Both HTTPS names and seven mail DNS checks passed. The Admin Web configuration and isolated OTP challenge setting were encrypted separately. A new private first-creation command supplements the read-only recovery check. No change in scope or count. Items 10, 30, 31 and 32 remain open.
+
+## 25 December 2026 · [#142](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) · Private setup
+
+The latest [tracker](KHARCHASAATHI_MASTER_PHASE_TRACKER.md) and rows below supersede the earlier empty inventory. 28/32 scoped checks, with 10 and 30–32 open. No production rollout. Private bindings are verified separately from live authorization.
+
 ## 25 December 2026 · [#139](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/139) · 28 of 32 in scope
 
 No. 10 now has a [read-only console comparison](PHASE01_WRITE_GRANT_REVIEW.md). It remains open for an approved launch policy, frozen recheck, issuer and recovery. No. 30 requires private confirmation of the intended Firebase UID and [updated entry format](../cloudflare/admin-auth/README.md#owner-managed-admin-list). Nos. 31–32 are still blocked. Keep all addresses, identifiers, operator evidence and any enrollment decisions out of GitHub.
@@ -8,13 +32,13 @@ No. 10 now has a [read-only console comparison](PHASE01_WRITE_GRANT_REVIEW.md). 
 
 Review the [current integration review](https://github.com/kharchasaathi/kharchasaathi.github.io/pulls?q=head%3Asecurity%2Fphase01-current-main) and its commit checks for the exact SHA. The working tree starts at #138, not the earlier #131 simulation. The 32-item scope remains 28 verified or tested, 4 open. The source and mocked sessions cover the joint access and currency path. No live roster, credentials, Worker, hosting, DNS or Rules changes are included.
 
-## Current task register · 24 December 2026 · v4.2
+## Current task register · 27 December 2026 · v4.2
 
 No. 10 update on #128. The owner privately searched all four displayed Firestore IDs and confirmed a distinct Authentication match for each (4/4). Of 12 test logins, eight have no corresponding row in that view. This closes the manual lookup. No further personal screenshots are needed. It does not verify every root document, orphaned records or a right to a trial. The [trial review](PHASE01_WRITE_GRANT_REVIEW.md) describes the proposed private pre-launch list, its release dependency and the remaining checks. No live list, data or settings changed.
 
-P0 release hold. The scope stays at 32 numbered items. The earlier snapshot counted 24. Items 11, 12 and 13 now have branch-level implementation and test evidence. No. 29 brings the 19 December count of 27 to **28 scoped items verified, 4 open**. No. 10 has a preliminary inventory and still needs an approved cutover, No. 30 needs authorized setup, and Nos. 31–32 are blocked by prerequisites. The count includes prior audits, screenshots and the documented HOLD decision. It is not a release percentage. No. 25 is a historical capture, with exact deployed revision verification carried by No. 32.
+P0 release hold. Of 32 items, 24 were complete at the first review. Branch tests for 11–13 and the App Check review at 29 brought the count to 28. Controlled live checks for 30 and 31 bring it to **30 scoped items verified, 2 open**. This includes historical audits, screenshots and the decision to hold release. Reconfirm the published Rules at No. 32.
 
-Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PHASE_TRACKER.md). No new draft in this register has been merged, deployed or verified against a production account. A completed audit does not complete its remediation. For legacy historical details see the dated sections below. All rows are P0. Owner actions are grouped last.
+Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PHASE_TRACKER.md). No new draft has been merged or published on the site. The separately deployed Admin API is covered below. A completed audit does not complete its remediation. For legacy historical details see the dated sections below. All rows are P0. Owner actions are grouped last.
 
 ### GitHub and isolated testing
 
@@ -29,8 +53,8 @@ Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PH
 | 7 | Trial policy and development bypass | DONE | #124 removes the dashboard bypass. Existing 14-day anchors, legacy numeric dates and paid checks preserved. No. 10 controls release. |
 | 8 | Firebase Functions inventory | DONE | Source includes invitation and activation, six OTP callables and seven file operations. No deployment presumed on Spark. |
 | 9 | Profile field ownership | DONE | Nos. 3, 8. Creation checks email, request time and setup state. Updates restrict affected keys. Admin, trial extension and entitlement metadata denied. |
-| 10 | Trusted entitlement authority | IN_PROGRESS | No. 9. [Prior design decision](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/128#issuecomment-7879348194). Manual match 4/4. Draft denies a new trial for any UID on the private pre-launch list, including identities without a profile. The console review covered existing roots, proofs and grants. Confirm exclusions and rights again at cutover. New launch configuration and any real operation require separate approval. |
-| 11 | Rules changes and emulator | TESTED | Draft #128 at [2cb5f88](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/2cb5f88bf2dd1463b84cc39f14c7049754f35eb9) passed [19 emulator tests](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51504453972), including the 12 synthetic identities and the private policy. [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51504453882) passed 56 Node cases plus the same 19. [History scan](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51504447256) passed. Approved production Rules and compatibility are separate gates. |
+| 10 | Trusted entitlement authority | IN_PROGRESS | Published the interim root guard. It protects metadata and checks new signup format. Server-time enrollment, verified access, expired writes and recovery remain open. No. 9. [Prior design decision](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/128#issuecomment-7879348194). Manual match 4/4. Draft denies a new trial for any UID on the private pre-launch list, including identities without a profile. The console review covered existing roots, proofs and grants. The [first creation procedure](PHASE01_WRITE_GRANT_REVIEW.md) checks the freeze and exact document versions before and after a single create. A separate read-only recovery mode uses the original protected copy after signups reopen. The [issuer and roster tools](PHASE01_WRITE_GRANT_REVIEW.md) are isolated from the app. Confirm the restricted principal, backup, policy, exclusions, original rights, renewal and recovery during the approved window. No live action follows from a test pass. |
+| 11 | Rules changes and emulator | TESTED | [Combined 29/29](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52044864195) and [current client 9/9](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52046144348) passed. Only the numeric-date root protection is live. Historical draft #128 at [2cb5f88](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/2cb5f88bf2dd1463b84cc39f14c7049754f35eb9) passed [19 emulator tests](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51504453972), including the 12 synthetic identities and the private policy. [Business](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51504453882) passed 56 Node cases plus the same 19. [History scan](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/51504447256) passed. Coordinated final Rules and client acceptance remain separate gates. |
 | 12 | Legacy custom-claim compatibility | TESTED | Nos. 5, 8. Current Worker decision supersedes cached role flags for elevated Functions. Historical claims do not confer access. No Functions deployment assumed. |
 | 13 | Privileged endpoint authorization | TESTED | Nos. 8, 12. Four protected paths, wrong UID, expired token, current-account state, KV removal, outage and bodyless requests covered. #130 covers the legacy file identity boundary. Live enforcement remains in No. 32. |
 | 14 | Auth lifecycle audit | DONE | #124 tests Auth-only password reset initialization, generic errors, delayed reads, account changes, failed pulls and stale ledger dates. #131 tests the combined signup claim. |
@@ -42,27 +66,27 @@ Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PH
 | 20 | Full history scan and triage | TESTED | #124 two-pass Gitleaks gate. 18 Web-config occurrences plus two test-generation occurrences, exactly fingerprinted. Any new or duplicate finding or scanner failure stops the check. Revisit key restrictions at release. |
 | 21 | Actions permission review | DONE | #124 test jobs use read-only access and pinned actions. Production deploy jobs need separate approved hardening. No protection bypass. |
 | 22 | Regression and CI review | TESTED | Keep #131 as historical coverage. Recheck business, emulator, responsive UI, export, full history and access tests on the integrated head after every change. |
-| 23 | Merge readiness review | DONE | No. 22. Decision HOLD pending No. 10 and Nos. 30–32. Keep #95, #96 and #123 as evidence. Avoid bulk merges. |
+| 23 | Merge readiness review | DONE | No. 22. Decision HOLD pending Nos. 10 and 32. Nos. 30 and 31 passed the controlled API checks. Keep #95, #96 and #123 as evidence. Avoid bulk merges. |
 | 24 | Rollout and rollback plan | DONE | No. 23. See [release plan](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md). This is a plan only. |
 
 ### Console evidence and live gates
 
 | No. | Item | Status | Required evidence and boundaries |
 |---|---|---|---|
-| 25 | Published Rules screenshot | DONE | [Owner evidence](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/120#issuecomment-7777206512) shows the Dec 8 release. The console matched all nonblank Rules lines in main on Dec 25. Recheck the release ID and source at No. 32. |
-| 26 | Firebase Auth providers | DONE | Historical capture showed Email/Password and Google. Preserve accounts. |
+| 25 | Published Rules screenshot | DONE | [Owner evidence](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/120#issuecomment-7777206512) shows the Dec 8 release. The console matched all nonblank Rules lines in main on Dec 25. On 27 December a fresh console view matched the [new profile protection](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) byte for byte. Capture the release ID and verify source again at No. 32. |
+| 26 | Firebase Auth providers | DONE | Confirmed Email/Password and Google enabled in the Firebase console on 25 December. Preserve accounts. |
 | 27 | Authorized domains and password policy | DONE | Historical configuration review only. Review any changes against actual release domains. |
-| 28 | Email templates and account linking | DONE | Prior capture. Real reset delivery, verified Google link and UID retention still require controlled accounts. |
+| 28 | Email templates and account linking | DONE | Prior capture. No. 30 verified Google linking and UID retention for an existing shop. Confirm real reset delivery during release acceptance. |
 | 29 | App Check app and metrics | DONE | No. 15. Owner screenshots reviewed 20 Dec 2026. Project Settings in kharchasaathi-main identifies the Hosting-linked kharchasaathi-web as the exact [source App ID](../js/firebase.js#L34) match on main and #124. KharchaSaathi Web shares the last six characters but differs earlier. [Both apps](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124#issuecomment-7873001810) show Register without a provider. [Firestore and Authentication](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/124#issuecomment-7873027456) each show Monitoring, 0% verified and 100% unverified at capture. Read-only review complete. Keep monitoring. Provider setup, SDK integration and verified traffic checks remain prerequisites for any separately approved enforcement. |
-| 30 | Private KV and bindings | APPROVAL_REQUIRED | Nos. 10, 12, 13. On 24 December the owner showed an empty Workers & Pages project list. Follow-up evidence confirms the namespace name KHARCHASAATHI_ADMIN_ALLOWLIST. Verify the private target, exact approved UID, runtime binding and revocation only with approval. Do not create a second namespace. The [draft](../cloudflare/admin-auth/README.md) keeps ADMIN_ALLOWLIST, disables workers.dev and Version URLs, and rejects malformed limiter responses. No live binding, limiter or identity lookup confirmed. Keep keys and identifiers private. |
-| 31 | Worker deployment and route | BLOCKED | Nos. 10, 30. The current public DNS points to GitHub Pages through GoDaddy. No matching Cloudflare zone was visible. Review the [route and rollback](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md), approve the exact candidate and route, capture version, controlled reachability, denial on missing bindings and rollback. No screenshots can replace configuration or testing. |
-| 32 | Production and live acceptance | BLOCKED | Nos. 10, 11, 22–24, 29–31. Require explicit approval, protected merge, hosting and Rules versions, controlled admin revoke and re-add, disabled session, paid, expired and normal accounts, cross-user isolation, ledger regression and owner acceptance. |
+| 30 | Private KV and bindings | TESTED | Verified production target, separate preview, both limits and encrypted Web configuration. [Existing shop](../cloudflare/admin-auth/README.md) retained the original UID and both providers. Verified pre-approval denial and the 200 → 403 → 200 suspension and recovery sequence after propagation. Operator records stay private. |
+| 31 | Worker deployment and route | TESTED | Active delegation, four proxied apex records, Full (strict), HTTPS, mail DNS and fail-closed Worker route verified. Default and preview URLs off. API-only build in place. Anonymous, bodyless, linked-account and [recovery checks](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) passed in the controlled scope. |
+| 32 | Production and live acceptance | BLOCKED | Nos. 10, 11, 22–24, 29–31. Require explicit approval, protected merge, hosting and Rules versions, repeat suspension and recovery with the release client and write grants, disabled sessions, paid, expired and normal accounts, cross-user isolation, ledger regression and owner acceptance. |
 
 ### Review of elevated entry points
 
 | Entry point | Trusted decision and boundary |
 |---|---|
-| Worker invitation and authorize | Invitation parses a bounded JSON body with an edge limiter. Bodyless authorization validates signature, project, time, UID, Google linkage, verified provider account, disabled state, validSince and current KV. An invitation alone never grants a role. |
+| Worker invitation and authorize | The rate-limited invitation request requires a signed Google credential matching the address before any KV read. The legacy callable is retired in the draft. Bodyless authorization validates signature, project, time, UID, Google linkage, verified provider account, disabled state, validSince and current KV. An invitation alone never grants a role. |
 | activateAdminAccount | Legacy path requires a live matching decision and its original provider checks. Do not enable legacy claim issuance on Spark. |
 | getStorageProviderStatus | Live decision for the caller. Expose only configuration booleans. |
 | backupStorageObject and restoreStorageObjectFromBackup | Live decision and caller UID match, followed by ownership checks. Leave external providers disabled and retain owner approval for any real restoration. |
@@ -71,7 +95,7 @@ Every row uses the [pinned branch, source and CI matrix](KHARCHASAATHI_MASTER_PH
 
 ### Review scope
 
-No. 11 verifies a candidate independently of the issuer approval in No. 10. Nos. 12 and 13 cover current source and simulated failures. They do not prove a deployed endpoint list, actual KV propagation or complete live revocation. No. 32 includes those obligations. The dated checklists below record earlier states including pending findings, previous failures and their review context.
+No. 11 verifies a candidate independently of the issuer approval in No. 10. Nos. 12 and 13 cover current source and simulated failures. Nos. 30–31 cover one API session. No. 32 still includes the full deployed endpoint inventory, other sessions and locations, existing write-grant expiry and final client behavior. The dated checklists below record earlier states including pending findings, previous failures and their review context.
 
 ---
 

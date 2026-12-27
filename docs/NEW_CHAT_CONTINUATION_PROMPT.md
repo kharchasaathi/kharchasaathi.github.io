@@ -1,5 +1,9 @@
 # KHARCHASAATHI — NEW CHAT CONTINUATION PROMPT
 
+## Current work · 26 December 2026
+
+Keep Phase 00 closed. Start from [#142](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/142) over #139 and verify the latest head, checks and actual deployed versions. Read the [tracker](KHARCHASAATHI_MASTER_PHASE_TRACKER.md) and [register](PHASE01_EXECUTION_CHECKLIST.md). The proxied apex and strict TLS are active. The routed Admin API reaches an Access login page. Review invitation privacy before changing exposure. The four open tasks are 10 and 30–32. Dated notes below describe earlier states.
+
 ## Current work · 24 December 2026
 
 Start from the [current integration review](https://github.com/kharchasaathi/kharchasaathi.github.io/pulls?q=head%3Asecurity%2Fphase01-current-main) for the joint Phase 01 tree. Read [the register](PHASE01_EXECUTION_CHECKLIST.md) before the historical handoff. Keep #124, #127 and #128 open as source references. Do not apply them over this candidate. Recheck the candidate against current main and verify all Actions conclusions. No. 10 still needs a private, authorized comparison. The KV name is confirmed. No. 31 cannot use the proposed path on the current direct Pages DNS. No approval to enable a fallback, change DNS or deploy.

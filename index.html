@@ -4,6 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>KharchaSaathi</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0A66C2">
 
 <meta name="description" content="Manage stock, sales, customer credit, expenses, services and your daily ledger with KharchaSaathi.">
 <link rel="icon" href="/icons/counter/mark.svg">
@@ -69,6 +71,11 @@
 <script src="/js/guide.js"></script>
 
 <script>
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register("/service-worker.js", {updateViaCache:"none"})
+    .catch(() => console.warn("Offline navigation unavailable."));
+}
+
 (function waitAuth(){
 
   if(!window.auth){

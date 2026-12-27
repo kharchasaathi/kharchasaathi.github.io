@@ -1,5 +1,35 @@
 # KharchaSaathi Admin Auth Worker (Firebase Spark compatible)
 
+## 27 December 2026 · API-only Worker active
+
+The standard `admin` module is active on the reviewed route. Access protects previews. The temporary setup page was removed after the approved live check and GET now receives the normal method denial. Keep the optional build out of regular releases. The [rollout record](../../docs/PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) describes the propagation delay and recovery. Hold general client release pending the trial policy, restricted writer and final acceptance.
+
+The [Firebase popup](https://firebase.google.com/docs/auth/web/account-linking) verified an existing shop while preserving its UID. This exercises a separate path from general Google Web onboarding. Verify the latter's JavaScript origin independently. The earlier route and setup entries below are historical.
+
+## 26 December 2026 · Protected route and invitation privacy
+
+The site route now exists. Cloudflare Access intercepts ordinary requests before the Worker. Use the [live test and rollback sequence](../../docs/PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) before changing that guard. The changes below apply to the draft module and client. The public site still uses the legacy flow.
+
+The sign-in page offers setup to invited users. Entering an address only selects the next local step. A verified [Google ID token](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token) for the configured Web client must prove ownership of the same address before any invitation read. Require an authoritative Gmail address or verified Workspace domain. Do not infer authority over other third-party email addresses from Google sign-in. A Google credential cannot authorize a workspace. Only a Firebase ID token can enter that separate path. Do not log request headers, bodies, private IDs or invitation outcomes.
+
+### Optional controlled check for an existing shop
+
+The normal `admin` build excludes this page. A separate `node cloudflare/admin-auth/dashboard-module.mjs admin-check` build adds three exact HTTPS GET paths under `/api/admin-auth/shop-check`. It adds one same-origin POST at `/api/admin-auth/shop-check/ready` and leaves the other endpoints with the normal API handler. Use it only during an approved test. Review the deployed version and bindings before opening traffic. Restore the approved API-only build afterwards. Do not expose the old email-only version.
+
+1. On the canonical domain open `/api/admin-auth/shop-check` and run the five anonymous checks. A redirect, HTML response, unexpected status or extra field stops the flow. The client then loads the original [public Hosting metadata](https://firebase.google.com/docs/hosting/reserved-urls). A project, auth domain or app mismatch blocks setup. Keep the server lookup key and privileged bindings separate.
+2. Use the original site's login page in the same browser. Verify the intended UID privately in Firebase. The comparison stays on the device. A password login within five minutes is required before adding Google. The optional check supports an already verified Gmail login. A same-origin, bodyless password-session check verifies the current Firebase record, the rate limit and a pending invitation. It cannot grant access. Use [Firebase account linking](https://firebase.google.com/docs/auth/web/account-linking) with the original user and choose only the displayed address in the account chooser. The login hint does not force Google to select it. Cancel on mismatch. The popup can add a provider before the final checks, so verify both providers and the original UID again before approval. Recheck the original Firebase account if the response is lost.
+3. After independently approving the linked identity, repeat the shop check. The authorization button requests a current decision without asking for a write grant. Check denial and recovery separately. A pass covers only this identity check. The main client, business-write issuer and Firestore Rules still need coordinated release approval.
+
+## 25 December 2026 · Private provisioning and existing shops
+
+The private Worker uses the reviewed [module](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/707c97e97b3e2153b777bfd411c2dfb6928715f3). Verified the target for `ADMIN_ALLOWLIST`, independent preview storage, invitation limit of eight per minute per IP and business-write limit of twelve per minute per UID. Default and version URLs are off. No site route is active. Do not treat stored configuration as a successful live request. Older provisioning notes below describe historical checkpoints.
+
+For an invited, existing password account use the **existing shop** choice in the proposed Admin screen. The account owner must privately match the intended shop UID to Firebase Authentication. A local UID comparison guards against accidentally choosing a different login that displays the same email. It does not confer privileges. Never copy the UID into a ticket, logs or a URL.
+
+1. Check that the approved origin is configured for the project's public [Google Web client](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). Keep OAuth secrets out of the browser and repository. The new flow runs only on the intended HTTPS origin. Test in a controlled release before general access.
+2. Use an isolated, memory-only Firebase session to verify the existing password. Compare UID, provider, tenant and email before showing the Google button. No new user is created. Require an unexpired, matching Google response, the original session and a fresh invitation before asking Firebase to [link the credential](https://firebase.google.com/docs/auth/web/account-linking). Firebase validates it. Confirm both providers after reload and close the temporary session.
+3. If linking fails or the response is lost, inspect the original account privately. Do not merge, unlink or repeat a change blindly. Check the original profile, both providers, recovery and the unchanged UID before any separate owner approval. A successful link does not call authorization, create a profile, write a trial, grant access or redirect to the dashboard.
+
 ## 25 December 2026 · Draft UID requirement
 
 An email is an invitation lookup key. Privileged decisions now require the [owner-approved UID](#owner-managed-admin-list). This supersedes all earlier email-only activation instructions. No live setup is included.
@@ -52,7 +82,7 @@ This Worker uses Cloudflare Workers + KV and Firebase's public signing keys. It 
 6. Recheck authorization and revocation after release. Never commit identity values.
 
 ## API
-- `POST /api/admin-auth/invitation`: JSON `{ "email": "..." }`; checks allowlist without disclosing its contents.
+- `POST /api/admin-auth/invitation`: Send JSON `{ "email": "..." }` with `Authorization: Bearer <Google ID token>`. An unverified request returns 401 for any well-formed email. A verified match receives 200 or 403 for its own invitation only. Keep the existing IP limit and fail closed on outages.
 - `POST /api/admin-auth/authorize`: requires `Authorization: Bearer <Firebase ID token>`; verifies token signature, issuer, audience, expiry, verified email, linked Google identity and current allowlist membership. Returns `admin: true` and `lifetimeFree: true` only while currently allowlisted.
 
 ## Security boundaries and remaining production gates
@@ -60,4 +90,10 @@ This Worker uses Cloudflare Workers + KV and Firebase's public signing keys. It 
 - Configure Cloudflare rate limiting/WAF for both endpoints before public rollout.
 - Test Firebase token refresh, account switching, revoked email, removed/re-added email, and cross-user isolation.
 - KV is eventually consistent; deletion is not guaranteed to be globally instantaneous.
-- This source has not been deployed to Cloudflare. A source PR is not a live Admin service.
+- A private upload has been verified. Confirm reachability and real authorization separately before rollout.
+
+## Standalone dashboard review
+
+The three dashboard modules can be reproduced from this checkout. Run `node cloudflare/admin-auth/dashboard-module.mjs admin` for the authorization entry point, replacing the last argument with `email` or `files` for the others. The tool reads only the listed source modules. It does not deploy, access cloud accounts or copy configuration. Test the generated entry points before considering an upload. Never supply credentials in the editor.
+
+The file adapter imports identity checks from a shared module. Its standalone build excludes admin entry checks and lease issuance. Confirm that default and preview URLs stay off, that no build or scheduled trigger exists, and that there are no production routes. Private provisioning does not authorize a site rollout. Verify each runtime binding independently in the console. No production namespace should be inherited by a preview.

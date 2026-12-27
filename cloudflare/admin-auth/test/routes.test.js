@@ -91,7 +91,7 @@ test("only invitations consume JSON and require the edge limit",async()=>{
   const body=JSON.stringify({email});
   for(const bad of ["", "[]", "null", "{", JSON.stringify({email:1})," ".repeat(4200)+body])
     assert.equal((await request("invitation",null,bad)).status,400);
-  assert.equal((await request("invitation",null,body)).status,200);
+  assert.equal((await request("invitation",null,body)).status,401);
   assert.equal((await request("invitation",null,body,{...env,INVITATION_LIMIT:null})).status,503);
   assert.equal((await request("invitation",null,body,{...env,INVITATION_LIMIT:{limit:async()=>({success:false})}})).status,429);
   for(const success of ["false","true",1,{},undefined]){
@@ -104,14 +104,16 @@ test("only invitations consume JSON and require the edge limit",async()=>{
 
 test("grant writes require a fresh allowlist decision, dedicated identity and one narrow server timestamp",async t=>{
   const original=await token();
-  let writes=0, revoke=false, fail=false;
+  let writes=0, revoke=false, fail=false, exchanged={}, receipt;
+  const instant=new Date().toISOString();
+  const saved={updateTime:instant,transformResults:[{timestampValue:instant}]};
   t.mock.method(globalThis,"fetch",async (url,opts)=>{
     const u=new URL(url);
     if(u.host==="www.googleapis.com")return Response.json({keys:[{...publicKey,kid:"key1"}]});
     if(u.host==="identitytoolkit.googleapis.com")return Response.json({users:[accounts()]});
     if(u.host==="securetoken.googleapis.com"){
       assert.equal(opts.redirect,"error");
-      return Response.json({user_id:"writer",id_token:"writer-session"});
+      return Response.json({user_id:"writer",id_token:"writer-session",project_id:"116390837159",...exchanged});
     }
     assert.equal(u.host,"firestore.googleapis.com");
     assert.equal(opts.headers.authorization,"Bearer writer-session");
@@ -122,7 +124,7 @@ test("grant writes require a fresh allowlist decision, dedicated identity and on
     assert.deepEqual(rows[0].update.fields,{email:{stringValue:email},authTime:{integerValue:String(now-10)}});
     assert.deepEqual(rows[0].updateTransforms,[{fieldPath:"checkedAt",setToServerValue:"REQUEST_TIME"}]);
     writes++;
-    return fail?new Response(null,{status:403}):Response.json({writeResults:[{updateTime:"ok"}]});
+    return fail?new Response(null,{status:403}):Response.json(receipt??{commitTime:instant,writeResults:[saved]});
   });
   const bindings={...env,ADMIN_ALLOWLIST:{get:async()=>revoke?null:"enabled:"+uid},
     LEASE_WRITER_UID:"writer",LEASE_WRITER_REFRESH:"test",LEASE_LIMIT:{limit:async()=>({success:true})}};
@@ -137,6 +139,10 @@ test("grant writes require a fresh allowlist decision, dedicated identity and on
   for(const success of ["false","true",1,{},undefined]){
     assert.equal((await call({LEASE_LIMIT:{limit:async()=>({success})}})).status,503);
   }
+  for(exchanged of [{project_id:"unrelated"},{project_id:undefined},{id_token:{}},{id_token:""}]){
+    assert.equal((await call()).status,503);
+  }
+  exchanged={};
   assert.equal(writes,0);
   assert.equal((await (await call()).json()).writeLease,true);
   assert.equal(writes,1);
@@ -145,6 +151,16 @@ test("grant writes require a fresh allowlist decision, dedicated identity and on
   assert.equal(writes,1);
   revoke=false;fail=true;
   assert.equal((await call()).status,503);
+  fail=false;
+  for(receipt of [{writeResults:[saved]},{commitTime:instant,writeResults:[]},
+      {commitTime:instant,writeResults:[saved,saved]},
+      {commitTime:instant,writeResults:[{updateTime:instant}]},
+      {commitTime:instant,writeResults:[{...saved,transformResults:[{timestampValue:"invalid"}]}]},
+      {commitTime:instant,writeResults:[{...saved,transformResults:[{timestampValue:"2000-01-01T00:00:00Z"}]}]}]){
+    const res=await call();
+    assert.equal(res.status,503);
+    assert.equal((await res.json()).writeLease,undefined);
+  }
 });
 
 test("an email invitation alone never authorizes an account or issues a write lease",async t=>{
@@ -159,8 +175,8 @@ test("an email invitation alone never authorizes an account or issues a write le
   });
   const invitation={...env,ADMIN_ALLOWLIST:{get:async key=>key===email?"enabled":null}};
   const result=await request("invitation",null,JSON.stringify({email}),invitation);
-  assert.equal(result.status,200);
-  assert.deepEqual(await result.json(),{eligible:true});
+  assert.equal(result.status,401);
+  assert.equal((await result.json()).eligible,undefined);
   const denied=await request("authorize",original,undefined,invitation);
   assert.equal(denied.status,403);
   const lease=await worker.fetch(new Request("https://unit.invalid/api/admin-auth/authorize",{
@@ -183,7 +199,8 @@ test("matching verified emails cannot move approval between two distinct Firebas
     return request("authorize",await token({sub:id,user_id:id,...extra}),undefined,bindings);
   };
   const invitation=await request("invitation",null,JSON.stringify({email}),bindings);
-  assert.deepEqual(await invitation.json(),{eligible:true});
+  assert.equal(invitation.status,401);
+  assert.equal((await invitation.json()).eligible,undefined);
   const other="local-alternate";
   assert.equal((await authorize(uid)).status,200);
   const wrong=await authorize(other);
@@ -199,4 +216,160 @@ test("matching verified emails cannot move approval between two distinct Firebas
   assert.equal((await authorize(uid)).status,403);
   assert.equal((await authorize(other)).status,200);
   assert.equal((await authorize(uid)).status,403);
+});
+
+test("shop popup preparation is limited to a fresh, verified password login with a current invitation",async t=>{
+  const {dashboardModule}=await import("../dashboard-module.mjs");
+  const source=dashboardModule("admin-check");
+  const service=(await import("data:text/javascript;base64,"+Buffer.from(source).toString("base64"))).default;
+  const host="https://kharchasaathi.in",mail="shop-fixture@gmail.com";
+  const auth={identities:{email:[mail]},sign_in_provider:"password"};
+  const profile={...accounts(),email:mail,providerUserInfo:[{providerId:"password",email:mail}]};
+  let user=profile,record="enabled",reads=0;
+  const bindings={...env,ADMIN_ALLOWLIST:{get:async key=>{assert.equal(key,mail);reads++;return record;}}};
+  t.mock.method(globalThis,"fetch",async url=>{
+    if(new URL(url).host==="www.googleapis.com")return Response.json({keys:[{...publicKey,kid:"key1"}]});
+    assert.equal(new URL(url).pathname,"/v1/accounts:lookup");
+    return Response.json({users:[user]});
+  });
+  const send=async (extra={},origin=host,body=undefined,config=bindings)=>{
+    const credential=await token({email:mail,firebase:auth,...extra});
+    return service.fetch(new Request(host+"/api/admin-auth/shop-check/ready",{method:"POST",body,
+      headers:{origin,"CF-Connecting-IP":"192.0.2.1",authorization:"Bearer "+credential}}),config);
+  };
+  for(const info of [{email_verified:false},{email:"third@example.test"},{firebase:{...auth,tenant:"other"}},
+    {auth_time:now-600},{ksLeaseWriter:true},{firebase:{...auth,sign_in_provider:"custom"}}]){
+    assert.ok([401,403].includes((await send(info)).status));
+  }
+  assert.equal((await send({},"https://other.invalid")).status,403);
+  assert.equal((await send({},host,"{}")).status,403);
+  assert.equal((await send({},host,undefined,{...bindings,INVITATION_LIMIT:{limit:async()=>({success:false})}})).status,429);
+  for(const profileChange of [{disabled:true},{localId:"other"},{emailVerified:false},
+    {providerUserInfo:[...profile.providerUserInfo,{providerId:"google.com",email:mail}]}]){
+    user={...profile,...profileChange};
+    assert.equal((await send()).status,403);
+  }
+  user=profile;
+  assert.equal(reads,0);
+  const answer=await send();
+  assert.equal(answer.status,200);
+  assert.deepEqual(await answer.json(),{ready:true});
+  for(record of [null,"enabled:"+uid,"enabled:other","true"])assert.equal((await send()).status,403);
+  assert.equal(reads,5);
+  record="enabled";
+  // Some runtimes expose a stream for a POST containing zero bytes.
+  assert.equal((await send({},host,"")).status,200);
+  assert.equal((await send({},host," ")).status,403);
+  assert.equal((await send({},host,new Uint8Array(0))).status,200);
+  const expired=await send({auth_time:now-301});
+  assert.equal(expired.status,403);
+  assert.deepEqual(await expired.json(),{error:"Shop check unavailable.",step:"RECENT_LOGIN"});
+  assert.equal(reads,7);
+  for(const [origin,body] of [["null",undefined],[host,"{}"]]){
+    const rejection=await send({},origin,body);
+    assert.equal(rejection.status,403);
+    const info=await rejection.json();
+    assert.equal(info.step,body?"PAYLOAD":"ORIGIN");
+    assert.doesNotMatch(JSON.stringify(info),/@|local-fixture|enabled|Bearer/);
+  }
+});
+
+test("console-pinned writer requires both owner approvals, signed session and a fresh narrow receipt",async t=>{
+  const service={uid:"writerA",owner:uid,email:"ksw-"+"a".repeat(32)+"@service.invalid",
+    password:"example-only".repeat(4),since:(now-300)*1000};
+  const conf={...env,KS_LIMITED_WRITER:JSON.stringify(service),LEASE_LIMIT:{limit:async()=>({success:true})}};
+  const original=await token();
+  let user=accounts(), result={}, stamp=true, login=0, commits=[], fail=false, allow=true;
+  const make=async(bind=conf)=>worker.fetch(new Request("https://kharchasaathi.in/api/admin-auth/authorize",{
+    method:"POST",headers:{Authorization:"Bearer "+original,"X-KS-Write-Lease":"1"}}),bind);
+  conf.ADMIN_ALLOWLIST={get:async()=>allow?"enabled:"+uid:null};
+  t.mock.method(globalThis,"fetch",async (url,opts)=>{
+    const u=new URL(url);
+    if(u.host==="www.googleapis.com")return Response.json({keys:[{...publicKey,kid:"key1"}]});
+    if(u.pathname==="/v1/accounts:lookup")return Response.json({users:[user]});
+    assert.equal(opts.redirect,"error");
+    if(u.pathname==="/v1/accounts:signInWithPassword"){
+      login++;
+      assert.deepEqual(JSON.parse(opts.body),{email:service.email,password:service.password,returnSecureToken:true});
+      return Response.json({email:service.email,localId:service.uid,idToken:"service-only",expiresIn:"3600",...result});
+    }
+    assert.equal(u.host,"firestore.googleapis.com");
+    assert.equal(opts.headers.authorization,"Bearer service-only");
+    commits.push(JSON.parse(opts.body));
+    if(fail)return new Response(null,{status:403});
+    const iso=new Date().toISOString();
+    return Response.json({commitTime:iso,writeResults:stamp?[{updateTime:iso,transformResults:[{timestampValue:iso}]}]:[]});
+  });
+  allow=false;
+  assert.equal((await make()).status,403);
+  allow=true;
+  user={...user,disabled:true};
+  assert.equal((await make()).status,403);
+  user=accounts();
+  for(const patch of [{KS_LIMITED_WRITER:"{}"},{LEASE_WRITER_REFRESH:"mixed"},
+    {KS_LIMITED_WRITER:JSON.stringify({...service,owner:"different"})}]){
+    assert.equal((await make({...conf,...patch})).status,503);
+  }
+  assert.equal(login,0);
+  for(result of [{email:"different@example.test"},{localId:"different"},{tenantId:"other"},{expiresIn:30}]){
+    const res=await make();
+    assert.equal(res.status,503);
+    assert.doesNotMatch(await res.text(),/example-only|service-only|@service/);
+  }
+  result={};
+  assert.equal(commits.length,0);
+  const yes=await make();
+  assert.equal(yes.status,200);
+  assert.equal((await yes.json()).writeLease,true);
+  const row=commits[0].writes[0];
+  assert.equal(commits[0].writes.length,1);
+  assert.ok(row.update.name.endsWith("/_accessGrants/"+uid));
+  assert.deepEqual(row.update.fields,{authTime:{integerValue:String(now-10)},email:{stringValue:email}});
+  assert.deepEqual(row.updateTransforms,[{fieldPath:"checkedAt",setToServerValue:"REQUEST_TIME"}]);
+  allow=false;
+  assert.equal((await make()).status,403);
+  assert.equal(commits.length,1);
+  allow=true;stamp=false;
+  assert.equal((await make()).status,503);
+  stamp=true;fail=true;
+  assert.equal((await make()).status,503);
+  assert.equal(commits.length,3);
+});
+
+test("trial admission takes its UID and exact signup time only from Firebase",async t=>{
+  const service={uid:"writerB",owner:"owner",email:"ksw-"+"b".repeat(32)+"@service.invalid",
+    password:"local-test-only".repeat(3),since:(now-300)*1000};
+  let info={},issued=[],denied=false;
+  const live={...env,KS_LIMITED_WRITER:JSON.stringify(service),LEASE_LIMIT:{limit:async()=>({success:!denied})}};
+  const issue=async (body=undefined,fields={},origin="https://kharchasaathi.in")=>worker.fetch(new Request(
+    "https://kharchasaathi.in/api/admin-auth/trial-admission",
+    {method:"POST",body,headers:{Origin:origin,Authorization:"Bearer "+await token(fields)}}),live);
+  const born=String((now-100)*1000);
+  t.mock.method(globalThis,"fetch",async (url,opts)=>{
+    const u=new URL(url);
+    if(u.host==="www.googleapis.com")return Response.json({keys:[{...publicKey,kid:"key1"}]});
+    if(u.pathname==="/v1/accounts:lookup")return Response.json({users:[{...accounts(),createdAt:born,...info}]});
+    if(u.pathname==="/v1/accounts:signInWithPassword")return Response.json({
+      email:service.email,localId:service.uid,idToken:"trial-service-only",expiresIn:"3600"});
+    assert.equal(u.host,"firestore.googleapis.com");
+    assert.equal(opts.headers.authorization,"Bearer trial-service-only");
+    issued.push(...JSON.parse(opts.body).writes);
+    const iso=new Date().toISOString();
+    return Response.json({commitTime:iso,writeResults:[{updateTime:iso,transformResults:[{timestampValue:iso}]}]});
+  });
+  assert.equal((await request("trial-admission")).status,401);
+  assert.equal((await issue('{"uid":"owner"}')).status,400);
+  assert.equal((await issue(undefined,{},"https://other.invalid")).status,403);
+  for(const fields of [{email_verified:false},{admin:true},{tenant_id:"x"},{ksLeaseWriter:true}]){
+    assert.ok([401,403].includes((await issue(undefined,fields)).status));
+  }
+  denied=true;assert.equal((await issue()).status,429);denied=false;
+  for(info of [{disabled:true},{emailVerified:false},{localId:"different"},{createdAt:undefined},
+    {createdAt:String(service.since-1)},{createdAt:String((now+500)*1000)}])assert.equal((await issue()).status,403);
+  assert.equal(issued.length,0);
+  info={};
+  assert.deepEqual(await (await issue()).json(),{eligible:true,uid});
+  assert.equal(issued.length,1);
+  assert.ok(issued[0].update.name.endsWith("/_trialAdmissions/"+uid));
+  assert.deepEqual(issued[0].update.fields,{email:{stringValue:email},createdMs:{integerValue:born}});
 });

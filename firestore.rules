@@ -1,8 +1,14 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Use the same default-project identity boundary as the Admin Worker.
+    function defaultIdentity() {
+      return request.auth != null
+          && request.auth.token.get(["firebase","tenant"], null) == null
+          && request.auth.token.get("tenant_id", null) == null;
+    }
     function own(uid) {
-      return request.auth != null && request.auth.uid == uid
+      return defaultIdentity() && request.auth.uid == uid
           && request.auth.token.get("ksLeaseWriter", false) != true;
     }
     function verified() {
@@ -15,7 +21,7 @@ service cloud.firestore {
       let policy = get(/databases/$(database)/documents/_trialPolicy/launch).data;
       return policy.keys().hasOnly(["state","authCount","prelaunch"])
           && policy.state == "sealed-v1"
-          && policy.authCount is int && policy.authCount > 0
+          && policy.authCount is int && policy.authCount > 0 && policy.authCount <= 100
           && policy.prelaunch is map && policy.prelaunch.size() == policy.authCount
           && policy.prelaunch.values().hasOnly([true])
           && !(uid in policy.prelaunch);
@@ -56,10 +62,12 @@ service cloud.firestore {
       let paid = d.get("subscriptionActive", false);
       let end = proof.get("end", null);
       return d.get("accountType", "") != "admin" && d.get("subscriptionExempt", false) == false && (
-        (proof.kind == "trial" && plan == null && paid == false
+        (proof.kind == "trial" && proof.keys().hasOnly(["kind","start"])
+          && plan == null && paid == false
           && start is timestamp && start == proof.start && start <= request.time
           && request.time < start + duration.value(14, "d"))
-        || (end is int && end <= 9007199254740991 && request.time.toMillis() < end && (
+        || (proof.keys().hasOnly(["kind","end"]) && end is int
+          && end <= 9007199254740991 && request.time.toMillis() < end && (
           (proof.kind == "legacyTrial" && plan == "free_trial" && paid == false
             && d.trialEndsAt is int && end == d.trialEndsAt)
           || (proof.kind == "paid" && plan != "free_trial" && paid == true
@@ -81,6 +89,7 @@ service cloud.firestore {
     function currentGrant(uid) {
       let grant = get(/databases/$(database)/documents/_accessGrants/$(uid)).data;
       return request.auth.token.email_verified == true
+          && grant.keys().hasOnly(["email","authTime","checkedAt"])
           && grant.email == request.auth.token.email
           && grant.authTime == request.auth.token.auth_time
           && grant.checkedAt <= request.time
@@ -96,14 +105,22 @@ service cloud.firestore {
     }
     // This service identity may write only a short business-write grant.
     // No grant permits privileged API access or access to another user's records.
+    function isolatedWriter() {
+      let token = request.auth.token;
+      return token.get("ksLeaseWriter", false) == true
+          && token.get(["firebase","sign_in_provider"], "") == "custom"
+          && token.get(["firebase","identities"], {}).size() == 0
+          && !token.keys().hasAny(["email","phone_number","admin","phoneVerified"]);
+    }
     match /_accessGrants/{uid} {
-      allow create, update: if request.auth != null
-          && request.auth.token.get("ksLeaseWriter", false) == true
+      allow create, update: if defaultIdentity() && isolatedWriter()
           && request.auth.uid != uid
           && exists(/databases/$(database)/documents/users/$(uid))
           && request.resource.data.keys().hasOnly(["email","authTime","checkedAt"])
           && request.resource.data.email is string
-          && request.resource.data.authTime is int
+          && request.resource.data.email.size() > 0 && request.resource.data.email.size() <= 254
+          && request.resource.data.authTime is int && request.resource.data.authTime > 0
+          && request.resource.data.authTime * 1000 <= request.time.toMillis()
           && request.resource.data.checkedAt == request.time;
       allow read, delete: if false;
     }

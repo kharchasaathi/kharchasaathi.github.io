@@ -1,5 +1,50 @@
 # KharchaSaathi — Phase 01 Deployment & Rollback Plan
 
+## 27 December 2026 · Published profile protection
+
+The owner approved this limited Rules change. The site and its nested business collections continue to use their current contract. No application release, migration, account change, paid resource or Worker deployment accompanied it.
+
+| Check | Evidence |
+|---|---|
+| Before | The active 8 December source matched [the previous main file](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/6c4c5b422ffa3cac1d7d71d4192871e8b763b3d6/firestore.rules). SHA-256 of the trimmed text was `ed16a2a16e57570b220bd340ba7434872de310c22280948a34e3f80697b866eb`. |
+| Candidate | [Reviewed numeric-date Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/3b0128a99234c685805b441bc01b1d1f1c2ad4fb/docs/phase01-profile-guard.rules) passed [the 29-case suite](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52044864195). The staging editor matched the entire source before Publish. |
+| After | The default database showed the starred 27 December release at 08:06 IST. An independent console view returned all 3,130 bytes. SHA-256 `9d0231b4c693582547f8eb8e036d913cfa65ab0402ae8c8df235f78b21d00d4e`. The part starting with the storage metadata comment was unchanged. The console timestamp and code hash identify the observed revision. No provider release ID was captured. |
+| Rules Playground | The same synthetic owner could read the root and create a normal 14-day profile. Anonymous and cross-account reads were denied. Changing one field at a time denied a 30-day end date, active subscription and self-assigned admin. Seven simulations, no customer record writes. |
+| Published client | [Draft #143](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/143) pairs [the same Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/96fc73cd177b538af27f406796d5a5ea285c7dea/firestore.rules) with tests that execute the current signup initializer. [All nine emulator cases passed](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52046144348). No client files changed. |
+
+### Protect the published version
+
+1. Check the active Firebase project, default database, source and release again before any deployment. The main branch at the revision above still holds the older policy. A [CLI Rules deployment](https://firebase.google.com/docs/rules/manage-deploy) can replace console changes. Check all automatic triggers even for test changes. Do not deploy that older tree or deploy the final Rules in isolation. Keep the draft mirror under review. When reconciling the final candidate, preserve the final proof, expiry and grant checks.
+2. Use a synthetic owner and another UID for simulation. Repeat the two allowed and five denied outcomes above. In a controlled test verify signup, setup completion, reads and failed-signup cleanup. A successful Rules simulation does not establish end-to-end delivery, session propagation or the behavior of installed old clients.
+3. On a confirmed regression, preserve the active source and impact evidence. Prefer a reviewed compatible fix. If immediate rollback is required under the specific approval, first verify no intervening deployment and compare the previous source against the pinned copy. Restoring the former policy reopens owner changes to sensitive fields. Restore only for the accepted incident, verify the active source and affected paths again, and reapply tested protection promptly. Do not erase records or treat old plan values as verified. If the active revision has changed, pause and reconcile it first.
+4. For the later combined release retain the appropriate protected recovery version, rehearse the operator procedure and verify real grant expiry and recovery. This limited release does not authorize that cutover.
+
+## 27 December 2026 · Verified API recovery
+
+The controlled API check returned 403 before approval, then 200 after approval. On the standard Worker the same signed-in session returned 200, retained an earlier success briefly after suspension, then returned 403. After restoration it returned 200 again. A synthetic wrong UID failed locally. Separate tests cover two distinct signed identities. This exercise did not use another live account or request a business-write lease.
+
+1. For an approved pause, preserve the original private value and retain the invitation only. A successful KV edit alone cannot prove that denial has propagated. [Cloudflare documents eventual consistency](https://developers.cloudflare.com/kv/concepts/how-kv-works/). Record the decision from a fresh authorization request. Do not infer an immediate or global cutoff from a single location.
+2. If the dashboard reports an error, read the saved value again before retrying. A recovery save failed once in this test. The private reread still showed a suspended entry. Reapplying the approved value, refreshing the record and verifying a fresh 200 confirmed recovery. Stop on any changed identity or unexpected value.
+3. If continued access is unsafe, use the approved Worker Access guard and verify the denial. Keep new grants paused until the actual stored state, identity and route agree. At release, repeat with active write deadlines, separate devices and the final client. A no-write check cannot establish these outcomes.
+
+## 26 December 2026 · Controlled Admin route checks
+
+1. Record the current Worker revision, scope, binding names and route privately. Keep the four proxied apex records, valid origin certificate, Full (strict), DNS-only mail records, fail-closed HTTPS route and disabled alternate URLs. The Access sign-in screen on the ordinary API path prevents app acceptance.
+2. Keep Access in place during any approved module update. Verify deployed code and bindings. Confirm the new invitation endpoint denies anonymous valid email requests without reading KV. Retain the separate preview namespace. Do not expose the previous email-only invitation handler.
+3. Only with explicit authorization for the specific Admin Worker, change the scope for controlled live tests. Require JSON or empty responses without redirects. Check GET authorization 405, preflight 204, bodyless POST without a token 401, invalid token 401 and anonymous invitation 401. Use synthetic data. Stop on unexpected results, restore Access first and inspect the prior revision before any rollback.
+4. Separately verify the existing shop, linked providers, approved UID, a wrong UID, current authorization, denial after removal and recovery. Verify the restricted issuer before any business writes. Never restore email-only privileges. This sequence does not authorize a main merge, Rules release, grant issuance or customer changes.
+
+## 26 December 2026 · DNS handover and recovery order
+
+The initial zone import missed two mail branding aliases. The pending copy was corrected and reread. All 15 transferable names, types and targets matched the authoritative provider in the reviewed snapshot. Exclude provider-managed NS and SOA from the copy. Preserve TXT values exactly. Provider verification covered the domain, both DKIM records, DMARC and all three branding targets. This evidence does not establish message delivery.
+
+1. Before an approved delegation, repeat the comparison and keep the original export and delegation privately. Recheck DNSSEC and any parent DS. Preserve the existing origin, domain configuration, mail aliases and any current forwarding. Record proxy and TTL separately. Stop on drift.
+2. During an approved DNS-only transition keep the site pointed directly at its current origin. Leave all mail aliases DNS only. Recheck both HTTPS names and mail after delegation. [Universal SSL](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/enable-universal-ssl/) can provision after activation while the site stays DNS only.
+3. Require certificate coverage, verified origin TLS and the correct [proxy and zone state](https://developers.cloudflare.com/workers/configuration/routing/routes/) before routing. Use the exact reviewed HTTPS paths. Verify redirects, public assets, login and negative responses before dependent clients. A zone, an uploaded module and a working API require separate checks.
+4. If routing fails, stop new grants, remove only the affected route under the approved recovery plan and restore the previous proxy state if the origin still serves valid HTTPS. If delegation itself fails, verify the previous provider still has the saved records before restoring its original nameservers. Preserve both copies until caches expire and confirm mail and HTTPS again. Never revert to client-editable plan fields. Follow the [private policy restore check](PHASE01_WRITE_GRANT_REVIEW.md) after a policy recovery.
+
+No production switch is authorized by this document.
+
 ## 25 December 2026 · Additional prerequisites for #139
 
 Verify the owner can access the intended profile with a confirmed Firebase UID and linked providers before enabling the protected pages. The [new KV value](../cloudflare/admin-auth/README.md#owner-managed-admin-list) must correspond to that exact identity. An invitation alone cannot authorize access. Verify denial for another UID, for a changed account and for the restricted writer. Preserve private evidence for recovery. Avoid both email-only authorization and a client-side trial override on rollback. The console read did not freeze signup, give anyone access or publish a change.

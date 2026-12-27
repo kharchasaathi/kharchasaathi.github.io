@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop access check · KharchaSaathi</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f7f6;color:#133936;font:1rem/1.5 system-ui;margin:0}
+main{max-width:36rem;margin:3vh auto;padding:1.2rem}h1{font-size:1.7rem;letter-spacing:-.04em}
+h2{font-size:1.15rem;margin:0}section{background:#fff;border:1px solid #cedfdc;border-radius:1rem;padding:1.2rem;margin:1rem 0}
+button,input{font:inherit;border-radius:.6rem;padding:.7rem;width:100%;margin:.5rem 0;border:1px solid #789a95}
+button{background:#095f53;color:white;border:none;font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+a{color:#07564d}output{display:block;font-weight:600;overflow-wrap:anywhere}small{font-weight:700;color:#276458}
+</style></head>
+<body><main><small>KHARCHASAATHI · OWNER REVIEW</small>
+<h1>Check this shop’s access</h1>
+<section><h2>1. Test the API</h2>
+<p>Check the public responses without sending your identity or changing your shop.</p>
+<button id="probe">Run five safety checks</button><output id="results" aria-live="polite"></output></section>
+<section><h2>2. Confirm your shop</h2>
+<p><a href="/login.html" target="_blank" rel="noopener">Sign in with your shop password</a> in a separate tab, then return here within five minutes. Never send anyone your password or a verification code.</p>
+<label for="expected">Original shop UID</label>
+<input type="text" id="expected" autocomplete="off" maxlength="128" spellcheck="false" autocapitalize="none">
+<p>The UID you enter is compared on this device. If it differs, setup stops.</p>
+<button id="inspect" disabled>Check signed-in shop</button>
+<div id="choose" hidden>
+<p>Choose only the Gmail address shown below. Completing Google sign-in adds that sign-in method to this shop. Cancel if the address differs.</p>
+<strong id="google"></strong>
+<button id="link" hidden>Link my matching Google account</button>
+<button id="cancel">Cancel</button>
+</div>
+<button id="authorize" hidden>Check current admin access</button>
+<output id="status" aria-live="polite"></output>
+</section><p>Only the owner can approve admin access. This page cannot issue a business write grant.</p>
+</main><script src="/api/admin-auth/shop-check.js"></script></body></html>

@@ -1,0 +1,25 @@
+name: Private file isolation
+on:
+  pull_request:
+    paths:
+      - 'cloudflare/private-files/**'
+      - 'cloudflare/admin-auth/**'
+      - 'js/private-files.mjs'
+      - 'js/object-storage.js'
+      - 'functions/**'
+      - '.github/workflows/private-files.yml'
+permissions:
+  contents: read
+jobs:
+  private-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: node --test cloudflare/private-files/test/*.mjs cloudflare/admin-auth/test/*.js functions/test/storage-identity.test.js

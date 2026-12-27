@@ -1,5 +1,83 @@
 # Business write authorization proposal
 
+## 27 December 2026 · Trusted launch procedure for No. 10
+
+The [published profile policy](phase01-profile-guard.rules) protects existing top-level entitlement, verification and role fields. It accepts the current numeric-date signup shape, permits setup completion and preserves a short failed-signup cleanup path. New numeric dates must start within the five-minute clock window, with up to one second between adjacent client time calls. Incorrect device time can block setup. The historical admin creation payload is denied. A verified existing admin decision remains separate from the profile.
+
+The policy does not establish the original Auth creation date, verify old subscription values or gate nested business writes on plan expiry. An identity without a root can still create a correctly formed numeric profile. Do not derive trusted legacy access from that record. The [release record](PHASE01_DEPLOYMENT_ROLLBACK_PLAN.md) describes the active version and rollback. The draft's root `firestore.rules` is for the coordinated cutover.
+
+The public client still saves legacy dates. The separately deployed API proved a read-only Admin decision. It has no configured writer pair. Publishing the final Rules alone now could interrupt legitimate writes. Keep enrollment open until the release window has all prerequisites. Never treat a legacy plan field or a screenshot as authorization.
+
+### Confirm the environment before changing anything
+
+1. Use a trusted operator environment with the reviewed code, supported Node version and installed Functions dependencies. Test the exact Worker and deployment separately. Confirm Spark headroom, user impact, non-Firestore service access, a private backup and an approved recovery revision. Get explicit permission for the production actions and their scope. Keep all identity and operator evidence private.
+2. The [isolated writer command](../scripts/provision-lease-writer.mjs) uses Application Default Credentials on the operator host only. It needs Firebase Auth user management and the ability to sign for the intended Firebase project. Review [signing risk](https://firebase.google.com/docs/auth/admin/create-custom-tokens) before use. Never grant a project-wide token creator role, export service account keys or send privileged Google credentials to a Worker. Use a separate identity for the policy steps. Keep tracing, web debug tools and CI off.
+3. Supply the project Web key in `FIREBASE_WEB_API_KEY`, a new private `ksw-` followed by a lowercase UUID in `KS_NEW_WRITER_UID`, a freshly reviewed full deployment UUID in `KS_APPROVED_WORKER_VERSION`, and the approved `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` from the operator's protected environment. Scope the Cloudflare token to the intended account and Workers operations. The tool targets only the Admin Worker. No values belong in chat, repository files or workflow logs. Keep the account inactive in any other service. Use one operator and pause concurrent deployments throughout. The read checks cannot make the subsequent edits atomic across providers.
+4. Preview checks that the UID is unused, the approved Worker version handles all traffic, the Web key binding exists and both writer bindings are absent. It cannot establish write permission, the content of an encrypted setting, or service access. Inspect both systems privately.
+
+```sh
+node scripts/provision-lease-writer.mjs --preview=kharchasaathi-main --worker=kharchasaathi-admin-auth
+```
+
+### First creation of the isolated writer
+
+After specific approval, before capturing the frozen Auth roster, run the installer exactly once on the trusted host. It starts with a new disabled principal. It requires exactly the dedicated claim and no interactive identity. It verifies the custom sign-in and an actual refresh, then rechecks the Worker version before one [bulk secret update](https://developers.cloudflare.com/changelog/post/2026-06-03-bulk-secrets-api/) that changes only the two issuer settings. This changes the live Worker version. The installer cannot create a role for an existing shop, deploy Rules, alter billing, sign in to a shop or issue a business grant.
+
+```sh
+node scripts/provision-lease-writer.mjs --install=kharchasaathi-main --worker=kharchasaathi-admin-auth
+```
+
+- Keep a private record of the new principal and deployment. Review the installed code and exact binding names again. A successful install alone cannot establish that Firestore accepts a grant.
+- On an incomplete install, stop. The command attempts disablement and refresh-token revocation only for a confirmed new principal it still recognizes. A timeout can leave a partial install. Check the intended UID, disabled state, claim, active sessions and both settings privately. Keep renewal closed until verified. Do not delete accounts, reuse a customer UID, retry blindly or assume existing ID tokens have expired.
+- All issuer and cutover CLI tests use injected synthetic services. A trusted host, credentials and approval are required for real actions. Never deploy the operator scripts as a service or run them from a site page.
+
+### Capture the private roster and rehearse recovery
+
+1. Prepare the matching protected release and a safe recovery point before pausing anything. During the approved window pause registration, deletion, privileged account creation and all legacy profile writers. Confirm the actual controls on the right project. The reviewed operator commands check the two Auth flags and do not set them. Record the original settings privately.
+2. The optional capture command is read-only toward Firebase. Connect a dedicated pipe on file descriptor 3 to the approved private backup writer. The exact UID list flows through that pipe. Standard output only reports aggregate counts. Terminal output, ordinary files and duplicate standard streams are rejected. Ensure the receiver is trusted, has stored the copy successfully and can return it privately. There is no default backup path.
+
+```sh
+node scripts/prepare-launch-policy.mjs --capture=kharchasaathi-main --writes-paused
+```
+
+3. The snapshot includes every frozen identity, including the service user if present. Never hard-code an earlier account total. The preview, create-only and recovery commands below take the original copy back through standard input. Verify the current member set, document versions and all pre-existing exceptions. Confirm expiration and paid-plan provenance independently. On discrepancies stop, preserve originals and follow the approved recovery plan.
+4. The registration list is capped at 100 consistent with the existing operator safeguards. The web client and Rules accept one exact proof format at a time. Server trial timestamps and customer deadlines remain unchanged. The grant path requires a custom sign-in with no linked user provider, a session-bound server timestamp and an unambiguous receipt. A missing or stale receipt cannot unlock the UI.
+5. At coordinated activation validate new and pre-launch users, trial expiry, restricted enrollment, customer proof, owner export and denial after grant expiry. Test the authorized real issuer with a controlled shop, stop renewals, verify denial after propagation and expiry, then restore and recheck. Preserve the original policy for recovery. Check the final client and Rules together before reopening registration. Never restore public control of protected fields.
+
+## 26 December 2026 · Initial policy creation
+
+[prepare-launch-policy.mjs](../scripts/prepare-launch-policy.mjs) is a private operator command for the first launch only. The CI suite exercises it with synthetic data and an injected transport. It does not provision an issuer, assign privileges, change Auth settings, deploy Rules, erase records or open registration.
+
+1. Use a protected operator environment with the existing Functions dependencies and approved Application Default Credentials. Limit permissions to project config and account reads, required document reads and creation on the reviewed database. Never put a service-account file or bearer token in a Worker, a chat or the repository. Keep request and shell tracing off.
+2. Keep signup, account deletion, other privileged account creation and legacy profile writes paused through comparison and activation. Verify protected Rules, IAM and the recovery procedure independently. Obtain and retain the original private three-field roster before creation. Include the identities without a shop. Have the protected reader pipe that same JSON into each invocation. Do not use credentials or identifiers in command arguments.
+3. First run the preview below. It requires both client restrictions in the [project configuration](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v2/Config#Permissions), and two matching inventory reads. Reconcile the aggregate counts privately. An existing grant or customer proof, missing parent, orphan profile, changed account set, denied read or malformed roster stops creation. No client setting is changed by these commands.
+
+```sh
+node scripts/prepare-launch-policy.mjs --preview=kharchasaathi-main --writes-paused
+```
+
+4. Only at the approved first cutover, repeat with the following arguments. This repeats the preview checks. It makes a single [createDocument](https://firebase.google.com/docs/firestore/reference/rest/v1/projects.databases.documents/createDocument) request with the fixed ID `_trialPolicy/launch`. An existing policy cannot be overwritten. The tool verifies the returned version with two policy reads, compares both full inventories again, checks exact pre/post profile versions and verifies the freeze once more.
+
+```sh
+node scripts/prepare-launch-policy.mjs --create-only=kharchasaathi-main --writes-paused
+```
+
+5. If any step fails, maintain the pause. A failed response can follow a successful write. Inspect the existing policy privately with the read-only verification commands below. Never rerun creation to repair a policy. Record only aggregate results. Even a successful check cannot guarantee atomicity across two services. Keep the separate writer, approval and release checks in place before reopening registration. Restore the reviewed user-action settings only as part of a compatible rollout or rollback.
+
+## 26 December 2026 · Verify recovery after registration reopens
+
+The frozen comparison and restoration answer different questions. The initial comparison must cover the complete pre-launch Auth inventory, even accounts with no profile. After launch, new customers must stay out of that list. Rebuilding it from current Auth could disqualify legitimate new customers.
+
+For an approved restoration, pause registration and preserve the current database state. Use the original independently protected, operator-reviewed copy. Have the private backup reader pipe just the original three-field document (plain JSON, without a Firestore REST envelope) to the following read-only command on the approved host.
+
+```sh
+node scripts/reconcile-account-counts.mjs --read-only=kharchasaathi-main --verify-policy-recovery
+```
+
+- Keep the input out of terminal arguments, logs, the repository and chat. The tool requires noninteractive standard input and rejects CI. It makes two GET requests to the single default-database policy document. It never lists current Auth users in this mode. The existing 100-account cutover limit and a 64 KiB input ceiling apply.
+- Expect only an aggregate `recoveryMatched` count after exact, case-sensitive membership, boolean values, state, count and both update versions agree. Exit 2 means verification failed. Keep issuance paused on any mismatch, missing copy, lost access or changed version. Independently verify the protected copy's provenance and the release versions. The tool cannot write, restore or attest to the authority of the supplied copy.
+- The synthetic emulator rehearsal removes the policy, checks denied issuance and retained book access, detects a same-count substitution, then restores the original set. It checks both a pre-launch account without a profile and a post-launch customer. A separate exercise maps the actual Worker write payload to the emulator, including writer claim loss, a changed session, expiration and recovery. The exchange and transport are simulated. Real writer provisioning, token exchange, propagation and the live recovery drill remain separate.
+
 ## 25 December 2026 · Read-only console comparison in #139
 
 The owner authorized an inventory. The default project and database were checked through Authentication and Firestore. Compared the full displayed UID sets, checked actual root fields and trial durations twice, and ran bounded collection queries for customer proofs, grants and trial policy. No new access follows from a historical plan or the absence of a grant. Keep identity evidence private. No accounts were altered. The console comparison does not replace a fresh comparison at the frozen cutover.

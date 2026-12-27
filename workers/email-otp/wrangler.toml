@@ -1,0 +1,22 @@
+name = "kharchasaathi-email-otp-staging"
+main = "src/index.js"
+compatibility_date = "2026-12-08"
+workers_dev = false
+preview_urls = false
+
+# Deliberately unbound. Never attach a historical database to a scheduled job.
+# Supply approved isolated settings outside the repository before any remote use.
+[[d1_databases]]
+binding = "DB"
+database_name = "ks-email-otp-isolated"
+database_id = "REPLACE_WITH_APPROVED_ISOLATED_DATABASE_ID"
+
+[env.staging]
+workers_dev = false
+preview_urls = false
+name = "kharchasaathi-email-otp-staging"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "ks-email-otp-isolated"
+database_id = "REPLACE_WITH_APPROVED_ISOLATED_DATABASE_ID"
