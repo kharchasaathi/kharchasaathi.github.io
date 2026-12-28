@@ -1,5 +1,31 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 28 December 2026 · Phase 01 · Task 32 acceptance
+
+**32 of 32 scoped Phase 01 tasks complete.** The owner accepted the controlled checks and evidence limits below. Phase 00 stays closed. The next workstream is Phase 02 financial reconciliation. Full public launch remains separate.
+
+### Published build and tests
+
+- [Client and Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/143), [cache refresh](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/144) and [Spark login and admin check](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/145) provide the access controls reviewed below. The historical drafts remain separate.
+- The [ledger transaction fix](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/146) and [receipt reconciliation and payment filters](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/147) passed a repeat test. [Service](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/148), [shared styling](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/149) and [navigation](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/150) were checked on the updated site.
+- [Daily statement fix](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/151) at [d2542b7c](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/d2542b7c0d8969760e8b3d765c2bcfd204cf88fd) passed [business validation](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52260024830) and [isolated Chrome](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52260024678). [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52260275599) and [Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52260274020) both succeeded. Returning sessions on the live site showed the new report.
+
+### Controlled production checks
+
+| Check | Observed outcome |
+| --- | --- |
+| Normal test shop | The verified customer could sign in and use the trial. Its admin status request was denied. The [prior controlled admin suspension](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/145) showed delayed revocation, expiry and successful restoration. |
+| Recovery | One reset message reached the dedicated alias inbox. The link was left unused. No password was changed. |
+| Disabled session | Disabling the test identity and reloading its dashboard returned the session to Login. After re-enabling the same identity, a fresh login restored its closed statement and single withdrawal. No claim of instantaneous revocation on every device. |
+| Business records | Stock, direct cash and UPI, credit installments across two screens, service advances, balances and expenses reconciled. The isolated withdrawal reduced closing balance once without changing earned profit. The closed date survived reload and matched the following day's opening. |
+| Report parity | Live CSV and text exports include the four posted credit allocations. Existing transaction rows were unchanged. Chromium rendered an A4 PDF and intercepted a draft matching the text export. No external message, physical print or real payment. |
+
+### Rules and evidence limits
+
+The default database's active policy shown for 27 December at 19:32 IST matched all 176 lines of [the current Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/d2542b7c0d8969760e8b3d765c2bcfd204cf88fd/firestore.rules) after trimming outer whitespace. The [Rules release](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119536331) predates the report-only change. The Firebase playground denied an anonymous profile read, allowed the simulated owner's profile and ledger reads, and denied both to a different simulated user. These were simulations with fictional IDs.
+
+The [26 passing client and emulator checks](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119182485) include active and expired paid plans, trial deadlines, account isolation, and the short admin grant. No paid plan was created or changed in production. Keep real paid-account acceptance and actual password replacement separately identifiable. No public launch, store release, billing, App Check enforcement or other infrastructure change is authorized by this entry. Earlier dated assessments below describe prior releases.
+
 ## 27 December 2026 · Phase 01 · No. 10 subscription and trial protection
 
 [PR #143](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/143) released [the application and policy](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/fcb51e7d3843852826e4f43fc80f5a714fc93aa5) after [26 checks covering the client and emulator](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119182485), [business validation](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119182489) and [isolated Chrome](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119182501) passed. [Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119534962), [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119536138) and [Firestore Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119536331) succeeded. A fresh view of the default database matched all 9,269 bytes of the [tested Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/fcb51e7d3843852826e4f43fc80f5a714fc93aa5/firestore.rules).
