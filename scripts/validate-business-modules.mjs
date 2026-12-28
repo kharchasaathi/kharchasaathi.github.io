@@ -934,3 +934,19 @@ await import("./validate-currency.mjs");
   assert.ok(errors.some(msg=>msg.includes("Credit receipt mismatch")));
   console.log("Stale ledger, retry, closed day, currency, account switch, manual receipt repair, settlement and audit passed.");
 }
+
+// Later manual entries without a formatted time must not jump before sales.
+{
+  const start=creditBookSource.indexOf("function statementEvents(");
+  const end=creditBookSource.indexOf("function buildCustomerPages(",start);
+  assert.ok(start>=0 && end>start);
+  const events=vm.runInNewContext(creditBookSource.slice(start,end)+";statementEvents",{round:n=>n});
+  const day="2026-12-28";
+  const result=events({entries:[
+    {kind:"sale",amount:80,paidAmount:80,date:day,time:"08:20 am",createdAt:1},
+    {kind:"payment",amount:30,date:day,time:"08:21 am",createdAt:2},
+    {kind:"manual",amount:40,date:day,createdAt:4},
+    {kind:"payment",amount:50,date:day,time:"12:56 pm",createdAt:3}
+  ]});
+  assert.deepEqual(Array.from(result,r=>r.amount),[80,30,50,40]);
+}
