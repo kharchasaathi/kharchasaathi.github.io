@@ -617,7 +617,7 @@ if __name__=='__main__':
         for width in widths:
             page.set_viewport_size({'width':width,'height':800})
             if width>900:
-                expect(page.locator('nav.tabs')).to_have_css('background-color','rgb(21, 32, 29)')
+                expect(page.locator('nav.tabs')).to_have_css('background-color','rgb(25, 28, 34)')
                 expect(page.locator('[data-tab="stock"]')).to_be_visible()
             for name in ['financialOverview','stock','sales','creditBook','types','wanting','service','expenses','collection','profitWithdraw','reset']:
                 page.evaluate('name=>ksNavigateModule(name)', name)
@@ -694,6 +694,13 @@ if __name__=='__main__':
             assert page.evaluate('document.querySelector("#svcHistoryTable").scrollWidth<=document.querySelector("#svcHistoryTable").clientWidth+1')
         page.goto(dashboard)
         page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
+        assert page.evaluate("""async () => {
+            const src=document.querySelector('link[rel=icon]').href;
+            const img=new Image();
+            img.src=src;
+            await img.decode();
+            return img.naturalWidth>0 && getComputedStyle(document.querySelector('.ks-wordmark'),'::before').backgroundImage.includes(src);
+        }""")
         check_guide(page)
         check_tax(page)
         check_currency(page)
