@@ -682,6 +682,8 @@ if __name__=='__main__':
         expect(page.locator('#svcHistoryTable article')).to_contain_text('Battery change')
         assert page.evaluate('services[0].profit===100 && services[0].paymentMode==="UPI"')
         assert page.evaluate('collections.filter(c=>c.source.startsWith("Service")).reduce((s,c)=>s+c.amount,0)===200')
+        assert page.evaluate('collections.some(c=>c.amount===20 && c.mode==="Cash" && c.idempotencyKey==="service-advance:"+services[0].id)')
+        assert page.evaluate('collections.some(c=>c.amount===180 && c.mode==="UPI" && c.idempotencyKey==="service-balance:"+services[0].id)')
         page.fill('#svcSearch','xyz')
         expect(page.locator('#svcHistoryTable article')).to_have_count(0)
         page.click('#svcClear')

@@ -414,7 +414,7 @@ minute:"2-digit"
   /* Record advance once at the time it is received. Later completion
      records only the balance, preventing duplicate collection entries. */
   if(job.advance>0 && typeof window.addCollectionEntry==="function"){
-    window.addCollectionEntry("Service Advance",job.customer+" — "+(job.serviceName||job.item),job.advance,job.advanceMode);
+    window.addCollectionEntry("Service Advance",job.customer+" — "+(job.serviceName||job.item),job.advance,job.advanceMode,"service-advance:"+job.id);
     job.advanceCollected=true;
   }
 
@@ -472,7 +472,8 @@ if(balanceCollection>0){
     "Service Payment",
     j.customer+" — "+(j.serviceName||j.item),
     balanceCollection,
-    j.paymentMode||"Cash"
+    j.paymentMode||"Cash",
+    "service-balance:"+j.id
   );
 }
 
@@ -504,7 +505,8 @@ window.collectServiceCredit = async function(id){
   "Service Credit Cleared",
   `${j.customer} — ${j.item}`,
   j.remaining,
-  j.paymentMode||"Cash"
+  j.paymentMode||"Cash",
+  "service-balance:"+j.id
 );
 
   j.paid=window.KSMoney.round(j.paid+j.remaining);
