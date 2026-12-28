@@ -29,6 +29,7 @@
     const obj = document.createElement("button");
     obj.className = "tool-object";
     obj.style.order = (i+middle)%count;
+    obj.type = "button";
     obj.setAttribute("aria-label",name);
     const image = document.createElement("img");
     image.alt = "";
@@ -70,16 +71,28 @@
     open.firstElementChild.textContent = signedIn ? label("Open")+" "+label(name) : label("Log in to dashboard");
   }
 
+  // Keep the active shortcut in the visible part of its horizontal strip.
+  // Scrolling the strip itself leaves the page and the guide in place.
+  function revealShortcut() {
+    if (ribbon.scrollWidth <= ribbon.clientWidth) return;
+    const strip = ribbon.getBoundingClientRect();
+    const active = ribbon.children[index].getBoundingClientRect();
+    const delta = active.left < strip.left + 8 ? active.left-strip.left-8
+      : active.right > strip.right - 8 ? active.right-strip.right+8 : 0;
+    if (delta) ribbon.scrollBy({left:delta,behavior:"instant"});
+  }
+
   function position() {
     objects.forEach((obj,i) => {
       const offset = (i-index+middle+count)%count-middle;
       obj.style.setProperty("--offset",offset);
       obj.classList.toggle("far",Math.abs(offset)>1);
       obj.classList.toggle("picked",i===index);
-      obj.tabIndex = (small.matches && i!==index) ? -1 : 0;
+      obj.tabIndex = small.matches && Math.abs(offset)>1 ? -1 : 0;
       obj.setAttribute("aria-pressed",String(i===index));
       ribbon.children[i].setAttribute("aria-pressed",String(i===index));
     });
+    revealShortcut();
   }
 
   function select(i) {
@@ -121,6 +134,7 @@
       e.preventDefault();
       select(index+(e.key==="ArrowRight"?1:-1));
       if (shelf.contains(document.activeElement)) objects[index].focus({preventScroll:true});
+      if (ribbon.contains(document.activeElement)) ribbon.children[index].focus({preventScroll:true});
     }
   });
   stage.addEventListener("pointerdown",e => {
@@ -139,6 +153,7 @@
     }
   });
   small.addEventListener("change",position);
+  if (window.ResizeObserver) new ResizeObserver(revealShortcut).observe(ribbon);
   window.addEventListener("ks-language-changed",() => {
     el("languageCode").textContent=el("ksHomeLanguage").selectedOptions[0].textContent;
     tools.forEach(([,name],i) => {

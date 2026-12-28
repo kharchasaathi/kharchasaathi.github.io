@@ -1,7 +1,9 @@
 /* Shared screen finish. Retain the catalogue's existing 3-D assets and motion. */
 @media screen{
   :root {
-    --ink:#191c22;--muted:#515b69;--line:#d8dee6;--mist:#f4f5f7;--lime:#d8eaff;
+    --ink:#191c22;--muted:#4d5868;--line:#d4dae2;--mist:#f4f6f9;--lime:#d8eaff;
+    --ks-blue:linear-gradient(175deg,#1274d9,#0053b8);
+    --ks-silver:linear-gradient(120deg,#eff2f6 0%,#fff 46%,#e9eef5 100%);
     --blue-ink:#075db9;--ks-surface:linear-gradient(180deg,#fff,#f1f4f8);
     --ks-graphite:linear-gradient(175deg,#3a4250 0%,#20252e 48%,#12151c 100%);
     --ks-edge:inset 0 1px 0 #ffffff82,0 1px 2px #222d4012,0 5px 14px #222d4008;
@@ -13,23 +15,6 @@
   }
   body.ks-desk .ks-setup-brand>span{color:transparent!important}
   body.ks-public,body.ks-auth,body.ks-desk,body.ks-ledger,body.ks-account{--ks-saas-primary-soft:#e4effd;--ks-bg-soft:#f1f4f8;--ks-text-main:var(--ink);--ks-border-soft:var(--line)}
-  body.ks-public{background:radial-gradient(ellipse at 50% 33%,#fff 16%,#f6f7fa 70%,#e9edf2 120%)}
-  .ks-public #toolkit:before{background:radial-gradient(ellipse at center,#cbd6e873,transparent 68%);mask-image:none}
-  .ks-public .mast{border-bottom:1px solid #e4e7ec}
-  .ks-public h1 em{font:inherit;color:#495566;letter-spacing:inherit}
-  .ks-public h1 em:after{display:none}
-  .ks-public h1 em span{color:#0972d6}
-  .ks-public .pill{background:var(--ks-graphite);box-shadow:var(--ks-edge);color:#fff}
-  .ks-public #inspectTool{background:linear-gradient(#1479d9,#0059ba)}
-  .ks-public .pill svg{color:#fff}
-  .ks-public .round{background:var(--ks-surface);border-color:#cad1db;box-shadow:var(--ks-edge)}
-  .ks-public :is(.round,.pill,#inspectTool):hover{background:#074c9a;color:white}
-  .ks-public .tool-object img,.ks-auth .access-art img{filter:saturate(.62) contrast(1.04) drop-shadow(0 9px 10px #202c4512)}
-  .ks-public .tool-object.picked img{filter:saturate(.94) contrast(1.03) drop-shadow(0 16px 13px #1b293d25)}
-  .ks-public .ribbon{background:linear-gradient(#fff,#e7ebf1);border-top:1px solid #d4dae3}
-  .ks-public .ribbon button:before{content:"";width:1px;height:15px;background:#c1c8d3}
-  .ks-public .ribbon button[aria-pressed=true]{color:#075bb0}
-  .ks-public #position{font-variant-numeric:tabular-nums;color:#354762}
   .ks-auth .access-art{background:radial-gradient(ellipse at center,#fff,#e8edf4)}
   .ks-auth .card input:not([type=radio]){background:#f6f8fb!important;border-color:#cdd4df!important}
   body.ks-auth .card button:not(.eye,.pw-eye,#ksGuideOpen):enabled,body.ks-account button:enabled{
@@ -72,6 +57,4 @@
 }
 @media screen and (max-width:720px){
   .ks-auth .access-art{background:none}
-  .ks-public .mast{background:#fff}
-  .ks-public .ribbon button{font-size:12px}
 }
