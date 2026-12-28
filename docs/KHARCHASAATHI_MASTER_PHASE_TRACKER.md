@@ -1,5 +1,21 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 29 December 2026 · Phase 02 · Financial and customer Khata integrity
+
+This entry supersedes the earlier Phase 02 planning notes below. The owner accepted the scoped Phase 01 review in [#152](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/152). [#153](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/153) aligned receipt order on screen and in CSV. [#154](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/154) contains the financial changes. See [checks for the exact revision](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/154/checks) and the hosting runs linked from the merge commit for release status.
+
+| Scope | Behavior and regression evidence |
+| --- | --- |
+| Customer Khata | Match mobile numbers, search, preserve opening debts, allocate oldest debt first, protect paid lines from edits and carry balances across printed statement pages. Manual debt receipts stay separate from sales income. |
+| Sales and Collections | Compare the shop's original snapshots inside each transaction. Commit the related stock, sale, customer entries, collection and ledger changes together. Reject a stale view and reload before retrying. Keep historical tax and currency values. |
+| Daily Ledger | Track each sale's paid amount and each posted receipt. Use the actual posting date for a late receipt, recognize a service advance once and close against the server balance with the next opening in the same transaction. |
+| Reconciliation | Compare cash and UPI receipts to ledger inflow after separate debt payments, advances and posting timing. Report unresolved links and differences on screen and in exports. Preserve closed days. |
+| Regression and recovery | Run `node scripts/validate-business-modules.mjs` for allocation, failures, retries, multiple days, expenses, withdrawals and simulated reset. CI also exercises two clients with the Firestore emulator and isolated Chrome with print and CSV fixtures. |
+
+**Release limits.** Merge only after passing checks. Verify the existing test shop's receipts, closed balance and following opening read-only after both hosts publish. No live reset, historical repair, Rules change, new billing or public launch. Reset requires zero outstanding debt, settled postings, a fresh backup download for the same user and an unchanged book, then the owner enters `RESET KHATA`. Keep the saved file. Customer details cleared by the owner cannot be reconstructed from the ledger.
+
+**Recovery.** If a release check fails, pause the affected action, compare the stored receipt and day before resubmission and revert the application change through the normal deployment process if needed. Do not roll back financial documents or replay payments automatically. Older open tabs must refresh. Phase 03 covers email OTP.
+
 ## 27 December 2026 · Phase 01 · No. 10 subscription and trial protection
 
 [PR #143](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/143) released [the application and policy](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/fcb51e7d3843852826e4f43fc80f5a714fc93aa5) after [26 checks covering the client and emulator](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119182485), [business validation](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119182489) and [isolated Chrome](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119182501) passed. [Pages](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119534962), [Firebase Hosting](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119536138) and [Firestore Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52119536331) succeeded. A fresh view of the default database matched all 9,269 bytes of the [tested Rules](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/fcb51e7d3843852826e4f43fc80f5a714fc93aa5/firestore.rules).

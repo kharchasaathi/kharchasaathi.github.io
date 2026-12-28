@@ -973,6 +973,8 @@ await import("./validate-currency.mjs");
       {date:d,id:"a",qty:1,status:"Paid",fromCredit:true,total:100,cost:60,profit:40},
       {date:d,id:"b",qty:1,status:"Paid",fromCredit:true,total:80,cost:50,profit:30}],
     services:[200,100,100].map((paid,i)=>({date_out:d,paid,status:"Paid",invest:i?30:100,profit:i?70:100})),
+    collections:[{date:d,source:"Stock Sale Collection",amount:290},{date:d,source:"Service Payment",amount:400},
+      {date:d,source:"Credit Book Payment",amount:40,idempotencyKey:"manual"}],
     expenses:[{date:d,amount:25}],withdraws:[{date:d,amount:5,type:"Service Profit"}],
     loadedLedgerByDate:{salesProfit:190,salesInvestmentReturn:280,serviceProfit:240,
       serviceInvestmentReturn:160,expensesTotal:25,serviceProfitWithdraw:5,closingBalance:840,isClosed:true}
@@ -980,7 +982,7 @@ await import("./validate-currency.mjs");
   const paid=(id,saleId,amount,priorPaid=0)=>({id,kind:"payment",date:prev,ledgerPostedDate:d,
     customerName:"Private name",allocations:[{saleId,amount,priorPaid}]});
   w.creditBookEntries=[paid("1","a",40),paid("2","a",60,40),paid("3","b",30),paid("4","b",50,30),
-    paid("4","b",50,30),paid("manual","outside",40),{...paid("pending","a",10),ledgerPostingPending:true}];
+    paid("4","b",50,30),{kind:"payment",id:"manual",amount:40,date:d,allocations:[]},{...paid("pending","a",10),ledgerPostingPending:true}];
   const ctx={window:w,document:{getElementById:()=>box,createElement:()=>({click(){}})},Blob,
     URL:{createObjectURL(blob){download=blob;return "blob:local";},revokeObjectURL(){}},
     statementReady:date=>date===d};
@@ -1000,6 +1002,7 @@ await import("./validate-currency.mjs");
   for(const line of ["Direct sales (Cash / UPI): ₹290.00","Credit collections: ₹180.00",
       "Sales receipts: ₹470.00","Closing Counter Balance: ₹840.00"])assert.ok(report.includes(line),line);
   assert.equal(report.match(/Credit receipt /g)?.length,4);
+  for(const line of ["Less separate Khata receipts · ₹40.00","Add receipts from earlier dates · ₹180.00","Expected ledger inflow · ₹870.00"])assert.ok(report.includes(line));
   assert.doesNotMatch(report,/Private name|RECONCILIATION WARNINGS/);
   w.shareLedgerWhatsApp(d);
   assert.equal(new URL(share).searchParams.get("text"),report);
@@ -1007,6 +1010,13 @@ await import("./validate-currency.mjs");
   assert.match(box.innerHTML,/Quantity Sold<\/span><strong>5<\/strong>/);
   assert.match(box.innerHTML,/Completed \/ Paid Jobs<\/span><strong>3<\/strong>/);
   assert.match(box.innerHTML,/Transaction details match/);
+  const before=w.collections;
+  w.collections=[];
+  w.renderDailyLedger(d);
+  assert.match(box.innerHTML,/Receipt inflow.*Difference ₹690.00/);
+  w.downloadLedgerCSV(d);
+  assert.match(await download.text(),/"Reconciliation warning","Receipt inflow","Difference","","690.00"/);
+  w.collections=before;
   w.allSalesForLedger=w.sales; w.sales=[];
   w.creditBookEntries=[paid("late","b",30)];
   w.downloadLedgerCSV(d);
@@ -1058,3 +1068,4 @@ await import("./validate-currency.mjs");
 }
 
 await import("../tests/financial-integrity.test.mjs");
+await import("../tests/financial-flows.test.mjs");

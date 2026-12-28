@@ -579,6 +579,15 @@ def check_statement(page):
        window.expenses=[{date:d,amount:25}];window.withdraws=[{date:d,amount:5,type:'Service Profit'}];
        window.loadedLedgerByDate={salesProfit:190,salesInvestmentReturn:280,serviceProfit:240,serviceInvestmentReturn:160,expensesTotal:25,serviceProfitWithdraw:5,closingBalance:840,isClosed:true};
        window.creditBookEntries=[['a',40,0],['a',60,40],['b',30,0],['b',50,30]].map(([saleId,amount,priorPaid],i)=>({id:'p'+i,kind:'payment',date:d,customerName:'Customer',allocations:[{saleId,amount,priorPaid}]}));
+       const linked=window.creditBookEntries.map(p=>({date:d,source:'Credit Book Payment',
+         amount:p.allocations[0].amount,idempotencyKey:p.id,mode:'Cash'}));
+       window.creditBookEntries.push({id:'old',kind:'payment',date:d,amount:40,allocations:[]});
+       window.services[0].advanceCollected=true;
+       window.services[0].advance=40;
+       window.collections=[...linked,{date:d,source:'Stock Sale Collection',amount:290,mode:'UPI'},
+         {date:d,source:'Service Advance',amount:40,mode:'Cash'},
+         {date:d,source:'Service Payment',amount:360,mode:'UPI'},
+         {date:d,source:'Credit Book Payment',idempotencyKey:'old',amount:40,mode:'Cash'}];
        window.renderDailyLedger(d);
        window.open=url=>{window.shareSample=url};
        window.print=()=>{window.invokedPrint=true};
@@ -596,10 +605,39 @@ def check_statement(page):
     expect(page.locator('.ledger-actions').first).to_be_hidden()
     expect(page.locator('#dailyLedgerBox')).to_contain_text('₹470.00')
     expect(page.locator('#dailyLedgerBox')).to_contain_text('₹840.00')
+    expect(page.locator('#dailyLedgerBox')).to_contain_text('₹910.00')
+    expect(page.locator('#dailyLedgerBox')).to_contain_text('₹870.00')
+    expect(page.locator('#dailyLedgerBox')).to_contain_text('Transaction details match')
     assert page.evaluate("Array.from(document.querySelectorAll('.ledger-table-wrap')).every(el=>el.scrollWidth<=el.clientWidth+1)")
     assert page.pdf(format='A4',prefer_css_page_size=True).startswith(b'%PDF-')
     page.emulate_media(media='screen')
     print('Receipt statement, A4 preview and intercepted sharing passed without dispatch.')
+
+def check_khata(page):
+    """Inspect a paginated statement in Chromium with the synthetic shop."""
+    page.goto(dashboard)
+    page.wait_for_function('window.__cloudReady && window.ksBusinessProfile?.onboardingCompleted')
+    html=page.evaluate("""() => {
+      window.creditBookEntries=Array.from({length:13},(_,i)=>({
+        kind:"manual",customerId:"test",customerName:"Example",date:"2026-01-10",
+        id:"m"+i,description:"Item "+i,currency:"INR",amount:10,paidAmount:0
+      }));
+      let html="";
+      const old=window.open;
+      window.open=()=>({document:{write(s){html=s;},close(){}}});
+      try{window.creditBookPrintCustomer("test");}finally{window.open=old;}
+      return html.split("<script>")[0];
+    }""")
+    preview=page.context.new_page()
+    try:
+        preview.set_content(html)
+        expect(preview.locator("section.page")).to_have_count(2)
+        expect(preview.locator("section.page").last).to_contain_text("Opening Balance: ₹120.00")
+        expect(preview.locator("section.page").last).to_contain_text("Closing Balance: ₹130.00")
+        assert preview.pdf(format="A4").startswith(b"%PDF-")
+    finally:
+        preview.close()
+    print("Customer statement page carry and A4 export passed in the isolated shop.")
 
 if __name__=='__main__':
     with sync_playwright() as p:
@@ -754,6 +792,7 @@ if __name__=='__main__':
         check_tax(page)
         check_currency(page)
         check_statement(page)
+        check_khata(page)
         assert not errors,errors
         assert not overflow,overflow
         touch_navigation(browser)

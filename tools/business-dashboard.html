@@ -987,7 +987,7 @@ body{
 <button id="cbExportBackup" class="cb-btn cb-btn-light" type="button">⬇ Backup Khata</button>
 <button id="cbResetKhata" class="cb-btn cb-btn-light" type="button">♻ Reset Khata</button>
 </div>
-<div id="cbKhataResetModal" class="cb-modal" hidden aria-hidden="true"><section class="cb-modal-card" role="dialog" aria-modal="true" aria-labelledby="cbKhataResetTitle"><div class="cb-modal-top"><h3 id="cbKhataResetTitle">Reset Customer Khata Book</h3><button class="cb-btn" type="button" id="cbKhataResetClose">✕ Close</button></div><div id="cbKhataResetSummary"></div><p>First download your JSON backup. Reset is blocked while any customer has an outstanding balance. Daily Ledger history and payment posting receipts will not be deleted.</p><label for="cbKhataResetPhrase">After downloading the backup, type RESET KHATA</label><input id="cbKhataResetPhrase" autocomplete="off" placeholder="RESET KHATA"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="cb-btn" type="button" id="cbKhataResetCancel">Cancel</button><button class="cb-btn" type="button" id="cbKhataResetConfirm" disabled>Reset Khata</button></div></section></div></div>
+<div id="cbKhataResetModal" class="cb-modal" hidden aria-hidden="true"><section class="cb-modal-card" role="dialog" aria-modal="true" aria-labelledby="cbKhataResetTitle"><div class="cb-modal-top"><h3 id="cbKhataResetTitle">Reset Customer Khata Book</h3><button class="cb-btn" type="button" id="cbKhataResetClose">✕ Close</button></div><div id="cbKhataResetSummary"></div><p>First download your JSON backup. Reset is blocked while any customer has an outstanding balance. Daily Ledger history and payment posting receipts will not be deleted.</p><button type="button" class="cb-btn cb-btn-light" id="cbKhataResetBackup">Download Khata backup</button><label for="cbKhataResetPhrase">Check that the backup file is saved, then type RESET KHATA</label><input id="cbKhataResetPhrase" autocomplete="off" placeholder="RESET KHATA"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="cb-btn" type="button" id="cbKhataResetCancel">Cancel</button><button class="cb-btn" type="button" id="cbKhataResetConfirm" disabled>Reset Khata</button></div></section></div></div>
  <div class="cb-kpis"><div class="cb-kpi"><small>Total Outstanding</small><b id="cbTotalDue" data-money-zero>—</b></div><div class="cb-kpi"><small>Customer Accounts</small><b id="cbCustomerCount">0</b></div><div class="cb-kpi"><small>Pending Accounts</small><b id="cbOverdueCount">0</b></div></div>
  <article class="cb-card"><div class="cb-list-heading"><div><h3>Customer Accounts</h3><p class="cb-sub">Open an account by customer name or mobile number.</p></div><input id="cbSearch" class="cb-search" placeholder="Search name / mobile" autocomplete="off"></div><div id="cbCustomerRows" class="cb-customer-list"></div></article>
  <p class="cb-ledger-note">This is a separate customer ledger, not the Daily Ledger. Add credit given inside or outside this app, enter old / opening balances from previous records, and record Cash / UPI payments. These entries do not create Sales or Stock transactions. Data is saved to your signed-in cloud account.</p>
@@ -1463,7 +1463,7 @@ body{
 <!-- ================= FIREBASE INIT ================= -->
 
 <script defer src="/js/currency.js?v=fcb51e7d"></script>
-<script defer src="/js/firebase.js?v=8f1080c4db55"></script>
+<script defer src="/js/firebase.js?v=5ae4aaf2e5ad"></script>
 <script defer src="/js/object-storage.js"></script>
 <script defer src="/js/shop-copy.js"></script>
 <script defer src="/js/language.js?v=ff35e9ca96e8"></script>
@@ -1498,7 +1498,7 @@ body{
 <!-- ================= BUSINESS MODULES ================= -->
 
 <script defer src="/js/types.js"></script>
-<script defer src="/js/credit-book.js?v=162986521738"></script>
+<script defer src="/js/credit-book.js?v=53c0c34d7e39"></script>
 <script defer src="/js/stock.js?v=94ec1d2794d9"></script>
 <script defer src="/js/sales.js?v=4cadc7b7d69c"></script>
 <script defer src="/js/invoice.js?v=3dbf64caf76d"></script>
@@ -1518,15 +1518,15 @@ body{
 
 <!-- ================= ACCOUNTING AUDIT ================= -->
 
-<script defer src="/js/daily-ledger-accounting.js?v=f2bf5803e26b"></script>
+<script defer src="/js/daily-ledger-accounting.js?v=633ea7a53b99"></script>
 <script defer src="/js/accounting-audit.js?v=ffeecd73c09a"></script>
 
 
 <!-- ================= RESET SYSTEM ================= -->
 
-<script defer src="/js/reset-engine.js"></script>
+<script defer src="/js/reset-engine.js?v=64371021cf6d"></script>
 <script defer src="/js/storage-usage.js"></script>
-<script defer src="/js/khata-reset.js"></script>
+<script defer src="/js/khata-reset.js?v=89f0746f653b"></script>
 
 
 <!-- ================= SECURITY ================= -->

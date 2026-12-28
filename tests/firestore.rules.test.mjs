@@ -261,12 +261,13 @@ function device(id,db,day) {
   const window={db:api,auth:{currentUser:{uid:id}},__cloudReady:true,todayDate:()=>day,dispatchEvent(){},
     sales:[{id:"sale",total:100,cost:65,gstAmount:5,currency:"INR",fromCredit:true}]};
   const ctx={window,console,Event};
-  for(const file of ["currency","credit-payment-accounting"]){
+  for(const file of ["currency","credit-payment-accounting","finance-commit"]){
     vm.runInNewContext(readFileSync(new URL("../js/"+file+".js",import.meta.url),"utf8"),ctx);
   }
-  return (paymentId,amount,priorPaid)=>window.postCreditPaymentToLedger({
+  const post=(paymentId,amount,priorPaid)=>window.postCreditPaymentToLedger({
     paymentId,paymentDate:day,allocations:[{saleId:"sale",amount,priorPaid}]
   });
+  return Object.assign(post,{window});
 }
 
 test("two emulator clients retry one receipt, reject competing debits and close one ledger",async()=>{
@@ -297,4 +298,49 @@ test("two emulator clients retry one receipt, reject competing debits and close 
   await assertFails(getDoc(doc(other,marker)));
   await assertFails(setDoc(doc(other,marker),{paid:0}));
   await assertFails(getDoc(doc(other,postings+"p1")));
+});
+
+test("only one of two whole payments commits its sale, Khata, collection, posting and balance",async()=>{
+  const id="concurrentShop",one=owner(id),two=owner(id),day="2026-12-29";
+  await initialize(id,one);
+  const ref=path=>doc(one,"users/"+id+"/"+path);
+  const ledger=ref("ledger/"+day);
+  const sale={id:"sale",total:100,cost:65,gstAmount:5,currency:"INR",fromCredit:true,status:"Credit",creditPaidAmount:0};
+  const entry={id:"debit",kind:"sale",amount:100,paidAmount:0,saleId:"sale"};
+  await setDoc(ledger,{currency:"INR",openingBalance:0,isClosed:false});
+  await setDoc(ref("data/sales"),{value:[sale]});
+  await setDoc(ref("data/creditBookEntries"),{value:[entry]});
+  async function pay(db,paymentId,amount){
+    const w=device(id,db,day).window;
+    w.ledgerEngine={accept(){}};
+    w.sales=[{...sale}];
+    w.creditBookEntries=[{...entry}];
+    w.collections=[];
+    const job=w.KSFinance.draft("sales","creditBookEntries","collections");
+    job.values.sales[0].creditPaidAmount=amount;
+    job.values.creditBookEntries[0].paidAmount=amount;
+    const payment={kind:"payment",paymentId,date:day,amount,ledgerPosted:false,
+      allocations:[{saleId:"sale",amount,priorPaid:0}]};
+    job.values.creditBookEntries.push(payment);
+    job.values.collections.push({id:paymentId,idempotencyKey:paymentId,amount,date:day});
+    return job.save({payment});
+  }
+  const results=await Promise.allSettled([pay(one,"left",35),pay(two,"right",45)]);
+  assert.equal(results.filter(x=>x.status==="fulfilled"&&x.value===true).length,1);
+  const first=results[0].status==="fulfilled";
+  const amount=first?35:45,posted=first?"left":"right";
+  const rows=async key=>(await getDoc(ref("data/"+key))).data().value;
+  assert.equal((await rows("sales"))[0].creditPaidAmount,amount);
+  const book=await rows("creditBookEntries"),receipts=await rows("collections");
+  assert.equal(book.length,2);
+  assert.equal(book[0].paidAmount,amount);
+  assert.equal(book[1].paymentId,posted);
+  assert.equal(book[1].ledgerPosted,true);
+  assert.equal(receipts.length,1);
+  assert.equal(receipts[0].idempotencyKey,posted);
+  assert.equal(receipts[0].amount,amount);
+  assert.equal((await getDoc(ledger)).data().closingBalance,amount);
+  assert.equal((await getDoc(ref("ledgerPostings/credit-progress-sale"))).data().paid,amount);
+  assert.equal((await getDoc(ref("ledgerPostings/"+posted))).data().paymentId,posted);
+  assert.equal((await getDoc(ref("ledgerPostings/"+(first?"right":"left")))).exists(),false);
 });
