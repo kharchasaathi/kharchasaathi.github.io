@@ -15,25 +15,15 @@ console.log("%c💰 Withdraw Engine v8 Loading...","color:#16a34a;font-weight:bo
 /* ===========================================================
    WITHDRAWAL HISTORY — CLOUD PERSISTENCE + RENDERING
 =========================================================== */
-function saveWithdrawalRecord(type, amount, note=""){
-  const record={
-    id:"wd_"+Date.now()+"_"+Math.random().toString(36).slice(2,8),
-    date:window.ledgerEngine?.getDateKey?.() || new Date().toLocaleDateString("en-CA"),
-    timestamp:Date.now(),
-    type,
-    currency:window.KSMoney.code,
-    amount:window.KSMoney.round(amount),
-    note:String(note||"").trim()
-  };
-  window.__withdrawals=Array.isArray(window.__withdrawals)?window.__withdrawals:[];
-  window.__withdrawals.unshift(record);
-  if(typeof window.cloudSaveDebounced==="function"){
-    window.cloudSaveDebounced("withdrawals",window.__withdrawals);
-  }else{
-    console.error("Withdrawal history cloud save is unavailable.");
-  }
-  window.renderWithdraw?.();
-  return record;
+async function saveWithdrawalRecord(field,type,amount,note=""){
+  try{
+    const draft=window.KSFinance.draft("withdrawals");
+    const record={id:"wd_"+Date.now()+"_"+Math.random().toString(36).slice(2,8),
+      date:draft.day,timestamp:Date.now(),type,currency:window.KSMoney.code,
+      amount:window.KSMoney.round(amount),note:String(note||"").trim()};
+    draft.values.withdrawals.unshift(record);
+    return await draft.save({delta:{[field]:record.amount}});
+  }catch(error){alert("Withdrawal not confirmed. Reload and check the available balance and history.");return false;}
 }
 
 function availableWithdrawals(){
@@ -208,8 +198,7 @@ alert(
 return false;
 }
 
-if(await updateLedgerField("openingWithdraw",amount)){ saveWithdrawalRecord("Opening Balance",amount,note); return true; }
-return false;
+return saveWithdrawalRecord("openingWithdraw","Opening Balance",amount,note);
 
 }
 
@@ -241,8 +230,7 @@ alert(
 return false;
 }
 
-if(await updateLedgerField("salesProfitWithdraw",amount)){ saveWithdrawalRecord("Sales Profit",amount,note); return true; }
-return false;
+return saveWithdrawalRecord("salesProfitWithdraw","Sales Profit",amount,note);
 
 }
 
@@ -274,8 +262,7 @@ alert(
 return false;
 }
 
-if(await updateLedgerField("serviceProfitWithdraw",amount)){ saveWithdrawalRecord("Service Profit",amount,note); return true; }
-return false;
+return saveWithdrawalRecord("serviceProfitWithdraw","Service Profit",amount,note);
 
 }
 
@@ -307,8 +294,7 @@ alert(
 return false;
 }
 
-if(await updateLedgerField("stockWithdrawTotal",amount)){ saveWithdrawalRecord("Stock Investment",amount,note); return true; }
-return false;
+return saveWithdrawalRecord("stockWithdrawTotal","Stock Investment",amount,note);
 
 }
 
@@ -340,8 +326,7 @@ alert(
 return false;
 }
 
-if(await updateLedgerField("serviceWithdrawTotal",amount)){ saveWithdrawalRecord("Service Investment",amount,note); return true; }
-return false;
+return saveWithdrawalRecord("serviceWithdrawTotal","Service Investment",amount,note);
 
 }
 
@@ -373,8 +358,7 @@ if(amountUnits > availableUnits){
 }
 
 // Keep the stored payment type readable by earlier clients during rollout.
-if(await updateLedgerField("gstPaid", amountUnits / window.KSMoney.scale)){ saveWithdrawalRecord("GST Payment",amountUnits/window.KSMoney.scale,"Tax paid"); return true; }
-return false;
+return saveWithdrawalRecord("gstPaid","GST Payment",amountUnits/window.KSMoney.scale,"Tax paid");
 
 }
 

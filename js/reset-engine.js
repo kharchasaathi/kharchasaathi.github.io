@@ -230,6 +230,11 @@
       // while any customer still owes money because live Sale snapshots are
       // required for future installment investment/profit/GST posting.
       const khataRows = Array.isArray(window.creditBookEntries) ? window.creditBookEntries : [];
+      if(window.__financialWrite||khataRows.some(x=>x?.kind==="payment"&&
+          (x.ledgerPostingPending || (x.accountingPostingVersion>=1 && x.allocations?.length && !x.ledgerPosted)))){
+        alert("Reset blocked. Confirm all pending receipts first.");
+        return;
+      }
       const customerBalances = new Map();
       khataRows.forEach((entry) => {
         if (!entry?.customerId || entry.kind === "customer" || entry.kind === "payment") return;

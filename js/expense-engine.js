@@ -93,13 +93,21 @@ async function addExpense(amount,note=""){
   const globalRef=root.collection("data").doc("expenses");
   const dayRef=root.collection("ledger").doc(date);
   try{
-    await db.runTransaction(async tx=>{
+    const committed=await db.runTransaction(async tx=>{
       const [globalSnap,daySnap]=await Promise.all([tx.get(globalRef),tx.get(dayRef)]);
       const gd=globalSnap.exists?(globalSnap.data()||{}):{};
       const dd=daySnap.exists?(daySnap.data()||{}):{};
+      if(!daySnap.exists||auth.currentUser!==user||window.__cloudResetInProgress||!window.__cloudReady||
+         date!==ledgerEngine.getDateKey()||date!==window.todayDate()||
+         (globalSnap.exists&&!Array.isArray(gd.value))||(dd.expenses!=null&&!Array.isArray(dd.expenses))||
+         [...gd.value||[],...dd.expenses||[]].some(e=>e.id===record.id))throw Error("Check the open day");
+      const next=ledgerEngine.adjust(dd,{expensesTotal:amount});
       tx.set(globalRef,{value:mergeExpenseLists(Array.isArray(gd.value)?gd.value:[],[record]),updated:Date.now()});
-      tx.set(dayRef,{expenses:mergeExpenseLists(Array.isArray(dd.expenses)?dd.expenses:[],[record]),updatedAt:Date.now()},{merge:true});
+      tx.set(dayRef,{...next,expenses:mergeExpenseLists(Array.isArray(dd.expenses)?dd.expenses:[],[record]),updatedAt:Date.now()},{merge:true});
+      return next;
     });
+    if(auth.currentUser!==user||!window.__cloudReady)return false;
+    ledgerEngine.accept(date,committed);
     window.expenses=mergeExpenseLists(window.expenses,[record]);
     window.__ledgerExpenseRecords=window.__ledgerExpenseRecords||{};
     window.__ledgerExpenseRecords[date]=mergeExpenseLists(window.__ledgerExpenseRecords[date]||[],[record]);
@@ -107,14 +115,6 @@ async function addExpense(amount,note=""){
     console.error("Expense save failed",err);
     alert("Expense could not be saved. No ledger total was changed.");
     return false;
-  }
-  if(typeof updateLedgerField==="function"){
-    const ok=await updateLedgerField("expensesTotal",amount);
-    if(ok===false){
-      alert("Expense details were saved, but the ledger total update failed. Refresh and verify the balance before retrying.");
-      await loadExpenses(date);
-      return false;
-    }
   }
   renderExpenses();window.renderUniversalBar?.();
   window.dispatchEvent(new Event("ledger-updated"));
@@ -164,21 +164,26 @@ window.deleteExpenseById=async function(id,record){
   const root=db.collection("users").doc(user.uid),globalRef=root.collection("data").doc("expenses"),dayRef=root.collection("ledger").doc(date);
   const matches=item=>id?item?.id===id:(item?.date===record.date&&(item?.category||"General")===(record.category||"General")&&num(item?.amount)===num(record.amount)&&(item?.note||"")===(record.note||""));
   try{
-    await db.runTransaction(async tx=>{
+    const committed=await db.runTransaction(async tx=>{
       const [gs,ds]=await Promise.all([tx.get(globalRef),tx.get(dayRef)]);
       const gd=gs.exists?(gs.data()||{}):{},dd=ds.exists?(ds.data()||{}):{};
       const removeOne=list=>{let removed=false;return list.filter(item=>{if(!removed&&matches(item)){removed=true;return false;}return true;});};
+      if(!ds.exists||auth.currentUser!==user||window.__cloudResetInProgress||!window.__cloudReady||
+         date!==ledgerEngine.getDateKey()||date!==window.todayDate()||
+         (gs.exists&&!Array.isArray(gd.value))||(dd.expenses!=null&&!Array.isArray(dd.expenses)))throw Error("Check the open day");
+      const linked=[...(gd.value||[]),...(dd.expenses||[])].filter(matches);
+      if(!linked.length||linked.some(e=>num(e.amount)!==num(record.amount)||(e.date&&e.date!==date)))throw Error("Expense changed");
+      const next=ledgerEngine.adjust(dd,{expensesTotal:-num(record.amount)});
       tx.set(globalRef,{value:removeOne(Array.isArray(gd.value)?gd.value:[]),updated:Date.now()},{merge:true});
-      tx.set(dayRef,{expenses:removeOne(Array.isArray(dd.expenses)?dd.expenses:[]),updatedAt:Date.now()},{merge:true});
+      tx.set(dayRef,{...next,expenses:removeOne(Array.isArray(dd.expenses)?dd.expenses:[]),updatedAt:Date.now()},{merge:true});
+      return next;
     });
+    if(auth.currentUser!==user||!window.__cloudReady)return;
+    ledgerEngine.accept(date,committed);
   }catch(err){console.error("Expense delete failed",err);alert("Delete failed. No ledger total was changed.");return;}
   const removeLocalOne=list=>{let removed=false;return list.filter(item=>{if(!removed&&matches(item)){removed=true;return false;}return true;});};
   window.expenses=removeLocalOne(window.expenses||[]);
   if(window.__ledgerExpenseRecords?.[date])window.__ledgerExpenseRecords[date]=removeLocalOne(window.__ledgerExpenseRecords[date]);
-  if(typeof updateLedgerField==="function"){
-    const ok=await updateLedgerField("expensesTotal",-num(record.amount));
-    if(ok===false)alert("Expense removed, but ledger total update failed. Refresh and verify the balance.");
-  }
   renderExpenses();window.renderUniversalBar?.();window.dispatchEvent(new Event("ledger-updated"));
 };
 

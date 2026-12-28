@@ -26,7 +26,9 @@ function migrateStockStructure(){
 
 window.stock = window.stock || [];
 
-window.stock.forEach(p=>{
+window.stock.forEach(normalizeStockBatch);
+}
+function normalizeStockBatch(p){
 
 if(!p.productId){
 p.productId =
@@ -39,9 +41,8 @@ if(!p.batch){
 p.batch="B01";
 }
 
-if(typeof p.sold !== "number"){
-p.sold=0;
-}
+if(p.sold==null)p.sold=0;
+else if(typeof p.sold==="string" && p.sold.trim()!==""&&Number.isSafeInteger(Number(p.sold)))p.sold=Number(p.sold);
 
 if(!Array.isArray(p.history)){
 p.history=[{
@@ -51,10 +52,8 @@ cost:p.cost
 }];
 }
 
-});
-
 }
-
+window.normalizeStockBatch=normalizeStockBatch;
 window.addEventListener("cloud-data-loaded", migrateStockStructure);
 window.addEventListener("load", migrateStockStructure);
 
@@ -113,7 +112,7 @@ new Event("cloud-data-loaded")
 /* ==========================================================
    ADD STOCK — GST METADATA SAFE
 ========================================================== */
-$("#addStockBtn")?.addEventListener("click",()=>{
+$("#addStockBtn")?.addEventListener("click",async()=>{
 let date=$("#pdate").value||todayDate();
 date=toInternalIfNeeded(date);
 const type=$("#ptype").value.trim();
@@ -132,14 +131,18 @@ const hsn=enabled?$("#gstProductHsn").value.trim():"";
 window.stock=window.stock||[];
 const productId=generateProductId(type,subcategory,name);
 const batch=generateBatch(productId);
-window.stock.push({
+if(!Number.isSafeInteger(qty)||qty<=0||!Number.isFinite(cost)||cost<0||!window.KSMoney.valid(cost))return alert("Check stock quantity and cost.");
+try{
+const draft=window.KSFinance.draft("stock");
+draft.values.stock.push({
 currency:window.KSMoney.code,
 id:uid("stk"),productId,batch,type,subcategory,name,date,qty,sold:0,cost,
 gstRate,hsn,gstCategory,
 limit:num($("#globalLimit").value||2),reorderQty:1,
 history:[{date,qty,cost}]
 });
-window.saveStock();
+if(!await draft.save())return;
+}catch(err){return alert(err.message);}
 renderStock?.();window.renderUniversalBar?.();
 $("#pname").value="";$("#pqty").value="";$("#pcost").value="";
 if($("#gstProductRate"))$("#gstProductRate").value="";
@@ -150,9 +153,9 @@ if($("#gstProductCategory"))$("#gstProductCategory").value="taxable";
    FIFO HELPER
 ========================================================== */
 
-function getFifoBatches(productId){
+function getFifoBatches(productId,stock=window.stock||[]){
 
-return (window.stock||[])
+return stock
 .filter(p=>p.productId===productId)
 .sort((a,b)=>
 Number((a.batch||"B01").replace("B","")) -
@@ -166,10 +169,18 @@ Number((b.batch||"B01").replace("B",""))
    STRICT FIFO DEDUCT
 ========================================================== */
 
-function deductFIFO(productId,qty){
+function deductFIFO(productId,qty,stock){
 
-const fifoList=getFifoBatches(productId);
+const fifoList=getFifoBatches(productId,stock);
 
+  qty=Number(qty);
+  if(!Number.isSafeInteger(qty)||qty<=0)return {error:"Enter a positive whole quantity."};
+  const numeric=n=>(typeof n==="number"||typeof n==="string"&&n.trim()!=="")&&Number.isFinite(Number(n))&&Number(n)>=0;
+  if(fifoList.some(b=>![b.qty,b.sold??0,b.cost].every(numeric)||
+     !Number.isSafeInteger(Number(b.qty))||!Number.isSafeInteger(Number(b.sold??0))||Number(b.sold??0)>Number(b.qty)))
+    return {error:"Check the purchase batch quantities and costs."};
+  if(fifoList.reduce((sum,b)=>sum+(Number(b.qty)-Number(b.sold??0)),0)<qty)
+    return {error:"Not enough stock."};
 let remaining=qty;
 let totalCostUsed=0;
 let breakdown=[];
@@ -177,13 +188,13 @@ let breakdown=[];
 for(let batch of fifoList){
 
 const available=
-num(batch.qty)-num(batch.sold);
+num(batch.qty)-num(batch.sold??0);
 
 if(available<=0) continue;
 
 const deduct=Math.min(available,remaining);
 
-batch.sold+=deduct;
+batch.sold=num(batch.sold??0)+deduct;
 totalCostUsed+=deduct*num(batch.cost);
 breakdown.push({batch:batch.batch,qty:deduct,cost:num(batch.cost)});
 
@@ -197,7 +208,7 @@ if(remaining>0){
 return {error:"Not enough stock."};
 }
 
-window.saveStock?.();
+if(!stock)window.saveStock?.();
 
 return {
 costUsed:totalCostUsed,
@@ -393,49 +404,19 @@ try{
 }catch(e){closeStockSale();return alert(e.message);}
 const btn=document.getElementById("stockSaleConfirmBtn");btn.disabled=true;btn.textContent="Saving…";
 try{
-const deducted=deductFIFO(item.productId,state.qty);if(deducted?.error)throw new Error(deducted.error);
-const cost=deducted.costUsed;
-checkProductWanting(item.productId);
+if(state.owner!==window.auth?.currentUser?.uid)throw Error("Shop changed. Review the sale.");
+const stock=(window.stock||[]).map(row=>({...row}));
+const deducted=deductFIFO(item.productId,state.qty,stock);if(deducted?.error)throw new Error(deducted.error);
+const cost=window.KSMoney.round(deducted.costUsed);
 const tax=state.gst;
 const isPaid=state.mode==="Paid";
 const profit=isPaid?window.KSMoney.round(tax.taxableValue-cost):0;
 const sale={id:uid("sale"),currency:window.KSMoney.code,date:todayDate(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),type:item.type,subcategory:item.subcategory||"",product:[item.name,item.brand,item.model].filter(Boolean).join(" "),productId:item.productId,qty:state.qty,price:state.price,subtotal:tax.taxableValue,total:tax.total,profit,cost,batchBreakdown:deducted.breakdown||[],taxName:tax.taxName,taxId:tax.taxId,gstCategory:item.gstCategory||"taxable",gstRate:tax.rate||0,gstAmount:tax.gstAmount||0,cgst:tax.cgst||0,sgst:tax.sgst||0,igst:tax.igst||0,supplyType:tax.supplyType||state.supplyType||"intra",priceMode:tax.priceMode||window.gstSettings?.priceMode||"inclusive",hsn:item.hsn||"",status:isPaid?"Paid":"Credit",fromCredit:!isPaid,paymentMode:isPaid?state.paymentMode:null,creditMode:null,customer:state.customer||"",phone:state.phone||"",collectionLogged:false,ledgerPosted:false};
-window.sales=window.sales||[];
-if(!isPaid&&window.creditBookAddSale&&!window.creditBookAddSale(sale))throw new Error("Credit Book customer details are required.");
-window.sales.push(sale);
-window.saveSales?.();
-if(isPaid){
-  const sameShop=()=>window.auth?.currentUser?.uid===state.owner && window.__cloudReady;
-  try{
-    if(profit!==0 && !await updateLedgerField("salesProfit",profit))throw new Error("Profit posting failed");
-    if(!sameShop())return closeStockSale();
-    if(cost>0 && !await updateLedgerField("salesInvestmentReturn",cost))throw new Error("Cost posting failed");
-    if(!sameShop())return closeStockSale();
-    if(sale.gstAmount>0 && !await updateLedgerField("gstCollected",sale.gstAmount))throw new Error("Tax posting failed");
-    sale.ledgerPosted=true;
-  }catch(err){
-    console.warn("Ledger update failed",err);
-    if(sameShop())window.gstEngine.warnLedgerFailure();
-  }
-  if(!sameShop())return closeStockSale();
   const details=item.name+" — Qty "+state.qty+" × "+window.KSMoney.format(state.price)+" = "+window.KSMoney.format(tax.total)+" ("+sale.paymentMode+")"+(sale.gstAmount>0?" · "+sale.taxName+" "+sale.gstRate+"% "+window.KSMoney.format(sale.gstAmount):"");
-  try{
-    sale.collectionLogged=Boolean(await window.addCollectionEntry?.("Stock Sale Collection",details,tax.total,sale.paymentMode,"paid-sale:"+sale.id,sale.date));
-  }catch(err){
-    console.warn("Collection update failed",err);
-    if(sameShop())window.gstEngine.warnLedgerFailure();
-  }
-  if(!sameShop())return closeStockSale();
-  // cloud-data-loaded normalizes dates by copying rows. Persist the results
-  // on the current sale, without replacing newer data from other listeners.
-  const current=(window.sales||[]).find(row=>row.id===sale.id);
-  if(current){
-    current.ledgerPosted=sale.ledgerPosted;
-    current.collectionLogged=sale.collectionLogged;
-  }
-}
-window.saveSales?.();renderStock();window.renderSales?.();window.renderCollection?.();window.dispatchEvent(new Event("ledger-updated"));window.renderUniversalBar?.();closeStockSale();
-}catch(err){alert(err.message||"Sale could not be saved.");}
+if(!await window.KSFinance.sale(sale,stock,"Stock Sale Collection",details))return;
+closeStockSale();
+checkProductWanting(item.productId);
+}catch(err){closeStockSale();alert(err.message||"Sale could not be confirmed. Refresh before trying again.");}
 finally{const confirmBtn=document.getElementById("stockSaleConfirmBtn");if(confirmBtn){confirmBtn.disabled=false;confirmBtn.textContent="Confirm Sale";}}
 }
 window.confirmStockSale=confirmStockSale;

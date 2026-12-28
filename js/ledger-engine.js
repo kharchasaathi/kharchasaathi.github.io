@@ -369,56 +369,71 @@ window.updateLedgerField = async function(field,value){
 /* ===========================================================
 CLOSE DAY
 =========================================================== */
-window.closeLedgerDay = async function(){
-const user = auth.currentUser;
-if(!user){
-alert("Login required");
-return;
+// Validate an entire ledger change against the latest server row.
+function adjust(row,fields){
+  const m=window.KSMoney;
+  if(!row||row.isClosed||(row.currency??"INR")!==m.code||!Number.isFinite(row.openingBalance))
+    throw Error("The ledger is closed or unavailable. Reload and review the selected day.");
+  const next={...row};
+  const limits={stockWithdrawTotal:"salesInvestmentReturn",serviceWithdrawTotal:"serviceInvestmentReturn",
+    salesProfitWithdraw:"salesProfit",serviceProfitWithdraw:"serviceProfit",openingWithdraw:"openingBalance",gstPaid:"gstCollected"};
+  for(const key of ["openingBalance",...ledgerFields]){
+    if(row[key]!==undefined && (!Number.isFinite(row[key]) || !m.valid(row[key])))throw Error("Check ledger amounts.");
+  }
+  for(const [key,delta] of Object.entries(fields)){
+    if(!ledgerFields.has(key)||!Number.isFinite(delta)||!m.valid(delta))throw Error("Invalid ledger change.");
+    next[key]=m.round(num(row[key])+delta);
+    if(!m.valid(next[key]) || (key!=="salesProfit" && key!=="serviceProfit" && next[key]<0) ||
+       (limits[key] && (delta<=0 || next[key]>num(row[limits[key]]))))throw Error("Balance changed. Review the ledger.");
+  }
+  calculateLedger(next);
+  if(!m.valid(next.netFlow)||!m.valid(next.closingBalance))throw Error("Check ledger totals.");
+  return {...next,updatedAt:Date.now()};
 }
-if(!currentLedger){
-alert("Ledger not loaded");
-return;
+function accept(day,row){
+  if(auth.currentUser?.uid!==ledgerOwner || currentDateKey!==day)return;
+  revision++;
+  currentLedger={...emptyLedger(),...row};
+  updateCloseButtonState();
 }
-if(currentLedger.isClosed){
-alert("Already closed");
-return;
-}
-calculateLedger();
-const closingBalance = num(currentLedger.closingBalance); // ✅ safety
-const ref =
-db.collection("users")
-.doc(user.uid)
-.collection("ledger")
-.doc(currentDateKey);
-await ref.update({
-netFlow: currentLedger.netFlow,
-closingBalance: closingBalance,
-isClosed: true,
-closedAt: Date.now(),
-updatedAt: Date.now()
-});
-/* ================= NEXT DAY ================= */
-const parts = currentDateKey.split("-");
-const nextDate = new Date(parts[0], parts[1]-1, parts[2]);
-nextDate.setDate(nextDate.getDate() + 1);
-const nextKey =
-nextDate.getFullYear()+"-"+
-String(nextDate.getMonth()+1).padStart(2,"0")+"-"+
-String(nextDate.getDate()).padStart(2,"0");
-const nextRef =
-db.collection("users")
-.doc(user.uid)
-.collection("ledger")
-.doc(nextKey);
-const nextSnap = await nextRef.get();
-if(!nextSnap.exists){
-await nextRef.set(emptyLedger(closingBalance)); // ✅ carry forward safe
-}
-/* ✅ LOCAL UPDATE (IMPORTANT) */
-currentLedger.isClosed = true;
-updateCloseButtonState();
-alert("Ledger closed successfully");
-window.dispatchEvent(new Event("ledger-updated"));
+window.closeLedgerDay=async function(){
+  const user=auth.currentUser,day=currentDateKey;
+  const active=()=>user&&user===auth.currentUser&&user.uid===ledgerOwner&&window.__cloudReady&&
+    !window.__cloudResetInProgress&&day===currentDateKey&&day===getTodayKey();
+  if(!active()||!currentLedger||currentLedger.isClosed||window.__financialWrite){
+    alert("Wait for entries to finish and reload the open day.");return false;
+  }
+  const [year,month,date]=day.split("-").map(Number);
+  const nextDate=new Date(year,month-1,date+1);
+  const nextKey=[nextDate.getFullYear(),String(nextDate.getMonth()+1).padStart(2,"0"),
+    String(nextDate.getDate()).padStart(2,"0")].join("-");
+  const days=db.collection("users").doc(user.uid).collection("ledger");
+  const ref=days.doc(day),nextRef=days.doc(nextKey);
+  try{
+    const closed=await db.runTransaction(async tx=>{
+      const [snap,future]=await Promise.all([tx.get(ref),tx.get(nextRef)]);
+      if(!active()||!snap.exists)throw Error("Ledger unavailable");
+      const row=adjust(snap.data(),{});
+      if(future.exists){
+        const next=future.data();
+        if(next.isClosed||(next.currency??"INR")!==window.KSMoney.code||next.openingBalance!==row.closingBalance)
+          throw Error("Next opening needs review");
+      }
+      const closure={closingBalance:row.closingBalance,netFlow:row.netFlow,isClosed:true,
+        closedAt:Date.now(),updatedAt:Date.now()};
+      tx.set(ref,closure,{merge:true});
+      if(!future.exists)tx.set(nextRef,emptyLedger(row.closingBalance));
+      return {...row,...closure};
+    });
+    if(!active())return false;
+    accept(day,closed);
+    alert("Ledger closed successfully");
+    window.dispatchEvent(new Event("ledger-updated"));
+    return true;
+  }catch(err){
+    if(active())alert("Close not confirmed. Refresh and check this day and the next opening balance.");
+    return false;
+  }
 };
 /* ===========================================================
 DAILY LEDGER DATA BUILDER (FIXED)
@@ -429,7 +444,7 @@ window.buildDailyLedgerReport = function(dateKey){
 const sales = (window.sales || []).filter(s => s.date === dateKey);
 
 const services = (window.services || [])
-.filter(s => s.date_in === dateKey || s.date_out === dateKey);
+.filter(s => s.status==="paid" ? (s.ledgerPostedDate||s.date_out)===dateKey : (s.date_in===dateKey||s.date_out===dateKey));
 
 const expenses = (window.expenses || [])
 .filter(e => e.date === dateKey);
@@ -562,6 +577,7 @@ renderDailyLedger(today);
 PUBLIC API
 =========================================================== */
 window.ledgerEngine = {
+adjust,accept,
 getCurrent: () => currentLedger,
 getDateKey: () => currentDateKey,
 refresh: ensureTodayLedger
