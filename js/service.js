@@ -13,7 +13,7 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g, ch => ({
 const num = v => isNaN(v = Number(v)) ? 0 : v;
 const toDisplay = window.toDisplay || (d => d);
 const toInternal = window.toInternalIfNeeded || (d => d);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => window.todayDate?.() || new Date().toLocaleDateString("en-CA");
 
 /* -------------------------------------------------- CLOUD-OWNED SERVICE STATE
    Never hydrate service records from a browser-global key. Firebase is the
@@ -135,7 +135,9 @@ function getFiltered(){
 
   const dateVal=calendarDate||dropDate;
 
-  let out=[...list];
+  const needle=qs("#svcSearch").value.trim().toLowerCase();
+  let out=list.filter(j=>!needle || [j.jobId,j.customer,j.phone,j.item,j.serviceName,j.model,
+    j.problem,j.description,j.assignedTo].some(v=>String(v??"").toLowerCase().includes(needle)));
 
   if(typeVal!=="all")
     out=out.filter(j=>j.workType ? (j.workType===typeVal || j.item===typeVal) : j.item===typeVal);
@@ -199,63 +201,85 @@ function renderCounts(){
 }
 
 /* -------------------------------------------------- TABLES */
+function resetFilters(){
+  qs("#svcSearch").value="";
+  qs("#svcFilterType").value=qs("#svcFilterStatus").value="all";
+  clearCalendar();
+  clearDropdown();
+  renderTables();
+}
+qs("#svcClear").addEventListener("click",resetFilters);
+qs("#svcSearch").addEventListener("input",renderTables);
+
+// Create one accessible card per job, using text nodes for all saved data.
+function jobCard(j){
+  const card=document.createElement("article");
+  card.setAttribute("role","listitem");
+  const add=(tag,value,parent=card)=>{
+    const el=document.createElement(tag);
+    if(value!=null)el.textContent=value;
+    parent.appendChild(el);
+    return el;
+  };
+  const active=j.status==="pending" && j.workStatus!=="Cancelled";
+  const credit=j.status==="credit";
+  const fmt=window.KSMoney.format;
+  const decode=v=>String(v??"").replace(/&(amp|lt|gt|quot|#39);/g,(_,k)=>({amp:"&",lt:"<",gt:">",quot:'"',"#39":"'"}[k]));
+  const text=v=>{const n=add("p",decode(v));n.setAttribute("translate","no");return n;};
+  const meta=add("header");
+  add("small","#"+j.jobId+"  ·  "+toDisplay(j.date_in),meta);
+  const status=add("span",active?(j.workStatus||"Pending"):credit?"Payment Pending":j.status==="paid"?"Paid":j.status==="failed"?"Failed / Returned":"Cancelled",meta);
+  status.className=active?"open":credit?"due":j.status==="paid"?"paid":"";
+  text(j.serviceName||j.model||j.item).className="sv-title";
+  text([j.customer,j.phone].filter(Boolean).join(" · "));
+  if(j.description||j.problem)text(j.description||j.problem);
+  const detail=add("details");
+  add("summary","Details",detail);
+  for(const [title,value] of [["Work type",j.workType||j.item],["Service category",j.serviceCategory],
+    ["Device model",j.model!==j.serviceName && j.model],["Specific repair issue",j.problem!==j.description && j.problem],
+    ["Customer address / location",j.address],["Assigned worker / staff",j.assignedTo],
+    ["Scheduled date and time",j.scheduledAt?.replace("T"," ")],["Due date",j.dueDate],
+    ["Completed",j.date_out],["Material cost",num(j.materialCost)&&fmt(j.materialCost)],
+    ["Labour cost",num(j.labourCost)&&fmt(j.labourCost)],["Other expenses",num(j.otherCost)&&fmt(j.otherCost)],
+    ["Advance received",num(j.advance)&&fmt(j.advance)+" · "+(j.advanceMode||"Cash")],
+    ["Payment Method",j.paymentMode]]){
+    if(value){
+      const row=add("p",null,detail);
+      add("span",title,row);
+      add("b",decode(value),row);
+    }
+  }
+  const money=add("dl");
+  const pair=(k,v)=>{const item=add("div",null,money);add("dt",k,item);add("dd",fmt(v||0),item);};
+  if(active){pair("Estimated charge",j.charge);pair("Advance received",j.advance);}
+  else if(credit||j.status==="paid"){
+    pair("Bill",j.charge||num(j.paid)+num(j.remaining));
+    pair("Paid",j.paid);
+    pair("Investment",j.invest);
+    pair(credit?"Balance":"Profit",credit?j.remaining:j.profit);
+  }else if(j.advanceCollected)pair("Advance received",j.advance);
+  if(active||credit){
+    const button=add("button",active?"View / Update":"Collect "+fmt(j.remaining)+" · "+(j.paymentMode||"Cash"));
+    button.type="button";
+    if(active){button.className="svc-view";button.dataset.id=j.id;}
+    else button.dataset.svcCollect=j.id;
+  }
+  return card;
+}
 function renderTables(){
-
-  const pendBody=qs("#svcTable tbody");
-  const histBody=qs("#svcHistoryTable tbody");
-
-  const f=getFiltered();
-
-  const pending=f.filter(j=>j.status==="pending" && j.workStatus!=="Cancelled");
-  const history=f.filter(j=>j.status!=="pending" || j.workStatus==="Cancelled");
-
-  if(pendBody)
-    pendBody.innerHTML=pending.length
-      ? pending.map(j=>`
-        <tr>
-          <td>${j.jobId}</td>
-          <td>${toDisplay(j.date_in)}</td>
-          <td>${esc(j.customer)}</td>
-          <td>${esc(j.phone)}</td>
-          <td>${esc(j.workType||j.item)}</td>
-          <td>${esc(j.serviceName||j.model)}</td>
-          <td>${esc(j.description||j.problem)}</td>
-          <td>${esc(j.workStatus||"Pending")}</td>
-          <td>
-            <button class="small-btn svc-view"
-              data-id="${j.id}">
-              View / Update
-            </button>
-          </td>
-        </tr>`).join("")
-      : `<tr><td colspan="9">No pending jobs</td></tr>`;
-
-  if(histBody)
-    histBody.innerHTML=history.length
-      ? history.map(j=>`
-        <tr>
-          <td>${j.jobId}</td>
-          <td>${toDisplay(j.date_in)}</td>
-          <td>${j.date_out?toDisplay(j.date_out):"-"}</td>
-          <td>${esc(j.customer)}</td>
-          <td>${esc(j.phone)}</td>
-          <td>${esc(j.item)}</td>
-          <td>${window.KSMoney.format(j.invest)}</td>
-          <td>${window.KSMoney.format(j.paid)}</td>
-          <td>${window.KSMoney.format(j.profit)}</td>
-          <td>
-            ${
-              j.status==="credit"
-              ? `Credit
-                 <button class="small-btn"
-                   onclick="collectServiceCredit('${j.id}')">
-                   Collect
-                 </button>`
-              : j.status
-            }
-          </td>
-        </tr>`).join("")
-      : `<tr><td colspan="10">No history</td></tr>`;
+  const filtered=getFiltered().reverse();
+  const pending=j=>j.status==="pending" && j.workStatus!=="Cancelled";
+  for(const [key,rows,empty] of [["#svcTable",filtered.filter(pending),"No pending jobs"],
+    ["#svcHistoryTable",filtered.filter(j=>!pending(j)),"No history"]]){
+    const el=qs(key);
+    el.replaceChildren(...rows.map(jobCard));
+    if(!rows.length){
+      const msg=document.createElement("p");
+      msg.textContent=empty;
+      msg.setAttribute("role","listitem");
+      el.appendChild(msg);
+    }
+  }
 }
   /* -------------------------------------------------- PIE CHART */
 let pieStatus=null;
@@ -278,14 +302,11 @@ function drawPieStatus(){
   pieStatus?.destroy();
 
   pieStatus=new Chart(el,{
-    type:"pie",
+    type:"doughnut",
     data:{
       labels:["Pending","Credit","Completed","Failed","Cancelled"],
       datasets:[{
-        data:
-          values.some(v=>v>0)
-          ? values
-          : [1,0,0,0]
+        data:values,backgroundColor:["#5575ab","#bb7623","#20334b","#aa4047","#99a3b3"]
       }]
     },
     options:{
@@ -323,13 +344,13 @@ function renderMoneyList(){
   });
 
   box.innerHTML=`
-    <h4>💰 Service Financial Summary</h4>
+    <h4>Service Financial Summary</h4>
     <ul style="line-height:1.8;font-size:14px">
-      <li>💵 Cash Collected: <b>${window.KSMoney.format(cash)}</b></li>
-      <li>📲 UPI Collected: <b>${window.KSMoney.format(upi)}</b></li>
-      <li>🕒 Credit Pending: <b>${window.KSMoney.format(credit)}</b></li>
-      <li>✅ Total Collected: <b>${window.KSMoney.format(collected)}</b></li>
-      <li>📈 Total Profit: <b>${window.KSMoney.format(profit)}</b></li>
+      <li>Cash Collected: <b>${window.KSMoney.format(cash)}</b></li>
+      <li>UPI Collected: <b>${window.KSMoney.format(upi)}</b></li>
+      <li>Credit Pending: <b>${window.KSMoney.format(credit)}</b></li>
+      <li>Total Collected: <b>${window.KSMoney.format(collected)}</b></li>
+      <li>Total Profit: <b>${window.KSMoney.format(profit)}</b></li>
     </ul>`;
 }
 
@@ -399,31 +420,18 @@ minute:"2-digit"
 
   saveServices();
   clearAddForm();
+  qs("#svcEntry").open=false;
+  resetFilters();
   buildDateFilter();
   refresh();
 }
 
 
 /* -------------------------------------------------- COMPLETE */
-async function completeJob(id,mode){
-
+async function completeJob(id,mode,invest,total,paymentMode){
   const j=ensureServices().find(x=>x.id===id);
-  if(!j) return;
-
-  const estimatedCost=num(j.materialCost)+num(j.labourCost)+num(j.otherCost);
-  const costInput=prompt("Total work cost / investment ("+window.KSMoney.code+"):",j.invest||window.KSMoney.round(estimatedCost));
-  if(costInput===null)return;
-  const billInput=prompt("Total service charge / bill ("+window.KSMoney.code+"):",j.charge||j.paid);
-  if(billInput===null)return;
-  const invest=Number(costInput),total=Number(billInput);
-  if(!costInput.trim()||!billInput.trim()||![invest,total].every(window.KSMoney.valid))
-    return alert("Enter amounts in steps of "+window.KSMoney.step+" "+window.KSMoney.code+".");
-  if(!total) return;
-  if(invest<0 || total<0 || total<num(j.advance)){
-    alert("Costs cannot be negative, and the total bill cannot be less than the advance already received.");
-    return;
-  }
-
+  if(!j || j.status!=="pending" || total<num(j.advance))return;
+  j.paymentMode=paymentMode;
   j.invest=invest;
   j.charge=total;
   j.date_out=today();
@@ -489,7 +497,7 @@ window.collectServiceCredit = async function(id){
   const j=ensureServices().find(x=>x.id===id);
   if(!j||j.status!=="credit") return;
 
-  if(!confirm(`Collect ${window.KSMoney.format(j.remaining)}?`)) return;
+  if(!confirm(`Collect ${window.KSMoney.format(j.remaining)} · ${j.paymentMode||"Cash"}?`)) return;
 
   /* COLLECTION LEDGER ENTRY */
   window.addCollectionEntry?.(
@@ -616,16 +624,23 @@ function ensureServiceActionModal(){
     <div class="svc-action-backdrop" data-svc-action-close></div>
     <div class="svc-action-dialog" role="dialog" aria-modal="true" aria-labelledby="svcActionTitle">
       <button type="button" class="svc-action-close" data-svc-action-close aria-label="Close">×</button>
-      <div class="svc-action-icon">🛠️</div>
+
       <h3 id="svcActionTitle">Update Service Job</h3>
       <p id="svcActionJobInfo">Choose an action for this job</p>
       <div class="svc-action-buttons">
-        <button type="button" class="svc-action-btn paid" data-svc-action="paid">✅ Complete &amp; Mark Paid</button>
-        <button type="button" class="svc-action-btn credit" data-svc-action="credit">🕒 Complete — Payment Pending</button>
-        <button type="button" class="svc-action-btn progress" data-svc-action="progress">🔧 Mark In Progress</button>
-        <button type="button" class="svc-action-btn failed" data-svc-action="failed">↩️ Failed / Returned</button>
-        <button type="button" class="svc-action-btn cancel" data-svc-action="cancel">✖ Cancel Work</button>
+        <button type="button" class="svc-action-btn paid" data-svc-action="paid">Complete &amp; Mark Paid</button>
+        <button type="button" class="svc-action-btn credit" data-svc-action="credit">Complete — Payment Pending</button>
+        <button type="button" class="svc-action-btn progress" data-svc-action="progress">Mark In Progress</button>
+        <button type="button" class="svc-action-btn failed" data-svc-action="failed">Failed / Returned</button>
+        <button type="button" class="svc-action-btn cancel" data-svc-action="cancel">Cancel Work</button>
       </div>
+      <form id="svcReview" hidden>
+        <label>Investment<input type="number" id="svcCostFinal" inputmode="decimal" min="0" required></label>
+        <label>Bill<input type="number" id="svcBillFinal" inputmode="decimal" required></label>
+        <label>Payment Method<select id="svcMethodFinal"><option>Cash</option><option>UPI</option></select></label>
+        <output id="svcPreview" aria-live="polite"></output>
+        <button id="svcConfirm" type="submit"></button>
+      </form>
       <button type="button" class="svc-action-cancel" data-svc-action-close>Close</button>
     </div>`;
 
@@ -652,7 +667,61 @@ function ensureServiceActionModal(){
   `;
   document.head.appendChild(style);
   document.body.appendChild(modal);
+  setupReview(modal);
   return modal;
+}
+
+let returnFocus=null;
+function reviewBill(id,mode){
+  const job=ensureServices().find(j=>j.id===id && j.status==="pending");
+  if(!job)return;
+  const form=qs("#svcReview"),m=window.KSMoney;
+  qs("#svcActionModal .svc-action-buttons").hidden=true;
+  form.hidden=false;
+  form.dataset.mode=mode;
+  const cost=qs("#svcCostFinal"),bill=qs("#svcBillFinal");
+  bill.step=cost.step=m.step;
+  bill.min=Math.max(Number(m.step),num(job.advance));
+  cost.value=job.invest||m.round(num(job.materialCost)+num(job.labourCost)+num(job.otherCost));
+  bill.value=job.charge||job.paid||"";
+  qs("#svcMethodFinal").value=job.paymentMode==="UPI"?"UPI":"Cash";
+  form.dispatchEvent(new Event("input"));
+  bill.focus();
+}
+function setupReview(modal){
+  const form=qs("#svcReview"),cost=qs("#svcCostFinal"),bill=qs("#svcBillFinal");
+  const review=()=>{
+    const job=ensureServices().find(j=>j.id===activeServiceActionId && j.status==="pending");
+    if(!job)return;
+    const due=form.dataset.mode==="credit",m=window.KSMoney;
+    const total=bill.valueAsNumber,invest=cost.valueAsNumber,advance=num(job.advance);
+    const rest=m.round(total-advance);
+    const valid=[invest,total].every(x=>Number.isFinite(x)&&m.valid(x)) &&
+      invest>=0 && total>0 && rest>=0 && !(due && rest===0);
+    const phrase=key=>window.KSLanguage?.phrase?.(key)||key;
+    qs("#svcConfirm").textContent=phrase(due?"Complete — Payment Pending":"Complete & Mark Paid");
+    qs("#svcConfirm").disabled=!valid;
+    qs("#svcPreview").textContent=phrase("Advance received")+"  "+m.format(advance)+"\n"+
+      (valid?phrase(due?"Payment Pending":"Collect")+"  "+m.format(rest)+"\n"+
+      phrase("Profit")+"  "+m.format(m.round(total-invest)) :
+      due && rest===0?"No balance due. Choose paid.":"Check the bill, cost and advance.");
+    return valid;
+  };
+  form.addEventListener("input",review);
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(!review())return;
+    const id=activeServiceActionId;
+    closeServiceActionModal();
+    await completeJob(id,form.dataset.mode,cost.valueAsNumber,bill.valueAsNumber,qs("#svcMethodFinal").value);
+  });
+  modal.addEventListener("keydown",e=>{
+    if(e.key!=="Tab")return;
+    const controls=[...modal.querySelectorAll("button,input,select")].filter(el=>el.getClientRects().length && !el.disabled);
+    const first=controls[0],last=controls.at(-1);
+    if(e.shiftKey && e.target===first){e.preventDefault();last.focus();}
+    if(!e.shiftKey && e.target===last){e.preventDefault();first.focus();}
+  });
 }
 
 let activeServiceActionId=null;
@@ -663,21 +732,28 @@ function openServiceActionModal(id){
   activeServiceActionId=id;
   const info=document.getElementById("svcActionJobInfo");
   if(info) info.textContent="Job #"+(job.jobId||"")+" · "+(job.customer||"Customer")+" · "+(job.serviceName||job.model||job.item||"Service");
+  modal.querySelector(".svc-action-buttons").hidden=false;
+  modal.querySelector("form").hidden=true;
   modal.hidden=false;
   document.body.style.overflow="hidden";
   modal.querySelector('[data-svc-action="paid"]')?.focus();
 }
 function closeServiceActionModal(){
   const modal=document.getElementById("svcActionModal");
-  if(modal) modal.hidden=true;
+  if(!modal || modal.hidden)return;
+  modal.hidden=true;
+  returnFocus?.focus();
   activeServiceActionId=null;
   document.body.style.overflow="";
 }
 
 /* -------------------------------------------------- EVENTS */
 document.addEventListener("click",e=>{
+  const collect=e.target.closest("[data-svc-collect]");
+  if(collect){window.collectServiceCredit(collect.dataset.svcCollect);return;}
   const viewBtn=e.target.closest(".svc-view");
   if(viewBtn){
+    returnFocus=viewBtn;
     openServiceActionModal(viewBtn.dataset.id);
     return;
   }
@@ -693,11 +769,9 @@ document.addEventListener("click",e=>{
 
   const id=activeServiceActionId;
   const action=actionBtn.dataset.svcAction;
+  if(action==="paid" || action==="credit"){reviewBill(id,action);return;}
   closeServiceActionModal();
-
-  if(action==="paid") completeJob(id,"paid");
-  else if(action==="credit") completeJob(id,"credit");
-  else if(action==="failed"){
+  if(action==="failed"){
     if(confirm("Mark this job as Failed / Returned?")) failJob(id);
   }
   else if(action==="progress") updateWorkStatus(id,"In Progress");

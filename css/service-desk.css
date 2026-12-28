@@ -1,0 +1,97 @@
+/* Service desk. Each record is a single responsive list item. */
+body.ks-desk #service {
+  --rail:#d5dbe3;--steel:#536175;--sv-ink:#141922;--sv-key:#1458b4;
+  color:var(--sv-ink);font-variant-numeric:tabular-nums;container-type:inline-size;
+}
+#service *,#svcActionModal * {box-sizing:border-box;min-inline-size:0}
+#service [hidden],#svcActionModal [hidden]{display:none!important}
+body.ks-desk #service>h3.module-title {
+  padding:6px 0 12px!important;border:0!important;background:none!important;
+  box-shadow:none!important;letter-spacing:-.035em;font-size:clamp(21px,3vw,32px)!important;color:var(--sv-ink)!important
+}
+body.ks-desk #service>h3 .ks-symbol{background:linear-gradient(#495260,#151923)!important;color:white;width:42px;height:42px;border-radius:14px}
+#service .sv-metrics,#service .sv-fields,#service .sv-jobs{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#service .sv-metrics{gap:0;margin:0 0 16px;border-radius:19px;overflow:hidden;
+  color:white;background:radial-gradient(ellipse at 70% -90%,#71829b,transparent 75%),linear-gradient(125deg,#242b35,#10131b);
+  box-shadow:inset 0 1px 0 #ffffff50,0 7px 16px #182b4414}
+#service .sv-metrics>div{padding:16px 18px;border-inline-end:1px solid #ffffff28;overflow-wrap:anywhere}
+#service .sv-metrics span{color:#d6dfef;font-size:12px;font-weight:550}
+#service .sv-metrics strong{display:block;font-size:clamp(18px,2.7cqi,27px);line-height:1.3;letter-spacing:-.03em;color:inherit;margin-top:4px}
+#service details>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;list-style:none;cursor:pointer;font-weight:650}
+#service summary::-webkit-details-marker{display:none}
+#service details>summary:after{content:"+";font-size:20px;font-weight:500}
+#service details[open]>summary:after{content:"−"}
+#service #svcEntry>summary,#service #svcBreakdown>summary{padding:13px 17px;border-radius:15px}
+#service #svcEntry>summary{background:linear-gradient(#2368c6,#124eaa);color:#fff;box-shadow:inset 0 1px 1px #ffffff70,0 3px 9px #0b429925}
+#service #svcEntry[open],#service #svcBreakdown,#service .sv-jobs article,#service .sv-tools{
+  border:1px solid var(--rail);border-radius:17px;background:#fff;box-shadow:0 4px 16px #1b2a4109
+}
+#service .sv-fields{padding:16px;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
+#service #svcMore,#service .sv-save{border-top:1px solid var(--rail);padding:9px 16px}
+#service #svcMore .sv-fields{padding-inline:0;border-top:1px solid var(--rail)}
+#service .sv-fields label,#svcReview label{display:grid;align-items:start;gap:6px;margin:0;color:#455265;font-size:13px;font-weight:600}
+body.ks-desk #service .sv-fields :is(input,select,textarea),#svcActionModal #svcReview :is(input,select) {
+  width:100%!important;margin:0!important;padding:9px 10px!important;min-height:45px!important;line-height:1.4;
+  border:1px solid #c6ced9!important;border-radius:10px!important;font:inherit;font-size:16px!important;color:#141922!important;background:#fafbfc!important
+}
+#service .sv-fields textarea{resize:vertical}
+#service .sv-save{display:flex;justify-content:flex-end}
+#service .sv-tools{margin:18px 0;grid-template-columns:1.4fr 1fr 1fr 1fr auto}
+body.ks-desk #service .sv-jobs button,body.ks-desk #service #svcClear,#svcActionModal #svcConfirm,body.ks-desk #service .sv-save #addServiceBtn{
+  min-height:46px!important;border:0!important;padding:11px 16px!important;color:white!important;background:linear-gradient(#313b49,#121720)!important;
+  border-radius:12px!important;font-size:14px!important;cursor:pointer;box-shadow:inset 0 1px 0 #ffffff4a!important
+}
+body.ks-desk #service #svcClear{color:var(--sv-key)!important;background:#edf4ff!important}
+#service :is(button,summary,input,select,textarea):focus-visible,#svcActionModal :focus-visible{outline:3px solid #3486ea!important;outline-offset:2px}
+#service .sv-jobs{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));align-items:start;margin-bottom:22px}
+#service .sv-jobs>p{grid-column:1/-1;margin:0;border:1px dashed #bbc4cf;border-radius:14px;padding:22px;text-align:center;color:#57677b}
+#service .sv-jobs article{padding:17px;overflow-wrap:anywhere}
+#service .sv-jobs header,#service .sv-jobs details p,#service #svcMoneyBox li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+#service .sv-jobs header small{font-size:12px;color:var(--steel);font-weight:600}
+#service .sv-jobs header span{border-radius:15px;padding:5px 10px;font-weight:650;background:#eff1f4;font-size:12px}
+#service .sv-jobs .due{background:#fff1d2;color:#7a4603}
+#service .sv-jobs .paid{background:#e4f5ee;color:#126041}
+#service .sv-jobs .open{background:#e6effe;color:#144ba3}
+#service .sv-jobs article p{margin:5px 0;color:#4f5c6c;font-size:14px}
+#service .sv-jobs article .sv-title{font-weight:720;font-size:18px;color:var(--sv-ink);margin-top:12px}
+#service .sv-jobs article summary{font-size:13px;color:var(--sv-key)}
+#service .sv-jobs dl{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:6px 0 0;border-top:1px solid #e3e6ec;padding-top:13px}
+#service .sv-jobs dl:empty{display:none}
+#service .sv-jobs dt{font-size:12px;color:var(--steel)}
+#service .sv-jobs dd{margin:3px 0 0;font-size:16px;font-weight:680}
+#service .sv-jobs button{margin-top:16px;width:100%}
+#service #svcBreakdown .sv-metrics{background:#f0f3f7;color:var(--sv-ink);border-radius:0;box-shadow:none}
+#service #svcBreakdown .sv-metrics span{color:var(--steel)}
+body.ks-desk #service #svcBreakdown #svcSplitView{display:grid!important;grid-template-columns:1fr 1fr;padding:0 16px 16px}
+#service .sv-plot{height:214px;position:relative}
+#service #svcMoneyBox{padding:0 14px 12px}
+#service #svcMoneyBox h4{margin:14px 0!important}
+#service #svcMoneyBox ul{margin:0;padding:0}
+#service #svcMoneyBox li{padding:5px 0;border-top:1px solid #eceff3}
+#svcActionModal .svc-action-dialog{background:#fff;color:#141922;width:min(460px,100%);max-height:88dvh;padding:22px;overflow-wrap:anywhere}
+#svcActionModal .svc-action-buttons{display:flex;flex-direction:column;gap:8px}
+#svcActionModal .svc-action-btn{color:#17243b;background:#f3f5f9;border:1px solid #dce2ea}
+#svcActionModal .svc-action-btn.paid{color:white;background:#165cb8;border-color:#165cb8}
+#svcActionModal :is(.svc-action-btn.cancel,.svc-action-btn.failed){background:white;color:#a62b2b}
+#svcActionModal .svc-action-close{width:42px;height:42px;top:5px;right:7px}
+#svcReview{display:grid;gap:14px}
+#svcPreview{background:#eef3fb;color:#193556;border-radius:12px;padding:14px;white-space:pre-line;font-size:15px;line-height:1.8;font-variant-numeric:tabular-nums}
+#svcActionModal #svcConfirm:disabled{opacity:.55;cursor:not-allowed}
+@container (max-width:850px){
+  #service .sv-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #service .sv-tools label:first-child{grid-column:1/-1}
+  #service #svcClear{grid-column:1/-1}
+}
+@container (max-width:650px){
+  #service .sv-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #service .sv-metrics>div{padding:12px 14px;border-bottom:1px solid #ffffff22}
+  body.ks-desk #service #svcBreakdown #svcSplitView{grid-template-columns:1fr}
+  #service .sv-save button{width:100%}
+}
+@container (max-width:455px){
+  #service .sv-fields{grid-template-columns:minmax(0,1fr)}
+  #service .sv-tools{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+  #service .sv-tools label:last-of-type{grid-column:1/-1}
+  #service .sv-tools #svcFilterCalendar{max-width:100%;appearance:none}
+  #service .sv-tools #svcClear{grid-column:1/-1}
+}
