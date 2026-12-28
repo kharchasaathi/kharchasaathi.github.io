@@ -25,13 +25,19 @@
         const paymentId=String(payment.paymentId||payment.id||"");
         if(paymentId&&seenPayments.has(paymentId))return;
         if(paymentId)seenPayments.add(paymentId);
-        payment.allocations.forEach(allocation=>{
+        payment.allocations.forEach((allocation,index)=>{
           const sale=saleById.get(String(allocation.saleId||""));
           const amount=round(allocation.amount);
           const total=round(sale&&sale.total);
           if(!sale||amount<=0||total<=0)return;
-          const investment=window.KSMoney.share(sale.cost,allocation,sale);
-          const gst=window.KSMoney.share(sale.gstAmount,allocation,sale);
+          // Match the posted split. Legacy entries have no snapshot and keep the old calculation.
+          const line=payment.ledgerComponents?.[index];
+          const saved=line && line.saleId===allocation.saleId && line.amount===amount &&
+            (line.priorPaid===undefined || line.priorPaid===round(allocation.priorPaid??0)) &&
+            [line.investment,line.gst,line.profit].every(n=>Number.isFinite(n)&&window.KSMoney.valid(n)) &&
+            line.investment>=0 && line.gst>=0 && round(line.investment+line.gst+line.profit)===amount;
+          const investment=saved?line.investment:window.KSMoney.share(sale.cost,allocation,sale);
+          const gst=saved?line.gst:window.KSMoney.share(sale.gstAmount,allocation,sale);
           const profit=round(amount-investment-gst);
           creditCollections.push({
             paymentId,paymentDate:dateKey(payment.ledgerPostedDate||payment.date),

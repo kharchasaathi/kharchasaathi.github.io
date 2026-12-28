@@ -597,7 +597,8 @@ assert.equal(creditBookVmWindow.creditBookMarkSalePaid("sale-2","UPI",300,"p2-2"
 assert.equal(creditBookVmWindow.creditBookMarkSalePaid("sale-2","Cash",500,"p2-3"), true);
 assert.equal(creditBookVmWindow.creditBookEntries.filter(e=>e.saleId==="sale-2"&&e.kind==="payment").length,3);
 assert.equal(creditBookVmWindow.creditBookEntries.filter(e=>e.saleId==="sale-2"&&e.kind==="payment").reduce((n,e)=>n+e.amount,0),1000);
-assert.equal(creditBookVmWindow.creditBookMarkSalePaid("sale-2","Cash",500,"p2-2"), true);
+assert.equal(creditBookVmWindow.creditBookMarkSalePaid("sale-2","UPI",300,"p2-2"), true);
+assert.equal(creditBookVmWindow.creditBookMarkSalePaid("sale-2","Cash",500,"p2-2"), false,"A duplicate payment ID with different terms is a conflict");
 assert.equal(creditBookVmWindow.creditBookEntries.find(e=>e.saleId==="sale-2").paidAmount,1000);
 assert.equal(creditBookVmWindow.creditBookEntries.filter(e=>e.saleId==="sale-2"&&e.kind==="payment").length,3);
 assert.equal(creditBookVmWindow.creditBookMarkSalePaid("legacy-sale","Cash"), true);
@@ -1045,3 +1046,5 @@ await import("./validate-currency.mjs");
   await check("today",[],"Cash","absent");
   console.log("Collections table and CSV chronology, midnight, noon, date filters, ties and saved data passed.");
 }
+
+await import("../tests/financial-integrity.test.mjs");
