@@ -54,6 +54,22 @@
   window.logServiceCollection=(serviceId,amount,mode="Cash")=>addCollectionEntry("Service Payment","Service ID: "+serviceId,amount,mode);
   window.logCreditRecovery=(invoiceId,amount,mode="Cash")=>addCollectionEntry("Credit Recovered","Invoice: "+invoiceId,amount,mode);
 
+  // Receipt dates are local ISO days. Compare the stored wall clock without
+  // changing time zones, saved text or the order of receipts in the same minute.
+  function receiptSeconds(time){
+    const parts=/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?\s*([ap]m)?$/i.exec(
+      String(time??"").trim().replace(/\./g,"")
+    );
+    if(!parts)return -1;
+    let hour=Number(parts[1]);
+    const period=parts[4]?.toLowerCase();
+    if(period){
+      if(hour<1||hour>12)return -1;
+      hour=hour%12+(period==="pm"?12:0);
+    }else if(hour>23)return -1;
+    return hour*3600+Number(parts[2])*60+Number(parts[3]||0);
+  }
+
   function getFilteredCollections(){
     const period=document.getElementById("collPeriod")?.value||"all";
     const mode=document.getElementById("collModeFilter")?.value||"all";
@@ -75,7 +91,8 @@
       if(mode!=="all"&&String(e.mode||"")!==mode)return false;
       if(query&&!([e.source,e.details,e.mode,e.date].some(v=>String(v??"").toLowerCase().includes(query))))return false;
       return true;
-    }).sort((a,b)=>(String(b.date||"")+" "+String(b.time||"")).localeCompare(String(a.date||"")+" "+String(a.time||"")));
+    }).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")) ||
+      receiptSeconds(b.time)-receiptSeconds(a.time));
   }
 
   function runCollectionAnalytics(list=getFilteredCollections()){
