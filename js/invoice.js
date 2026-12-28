@@ -147,7 +147,7 @@
       '<footer class="bottom"><div>Thank you for your business!<br><span>Computer-generated invoice.</span></div><div class="sign">For ' + esc(businessName) + '<br><br>Authorised Signature</div></footer></main><div class="print-actions"><button onclick="window.print()">Print / Save PDF</button></div><script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));</script></body></html>';
   }
 
-  function printSaleInvoiceNow() {
+  async function printSaleInvoiceNow() {
     if (!activeSale) return alert("Sale record not found.");
     const customer = {
       name: $("invoiceCustomerName").value.trim(),
@@ -157,12 +157,26 @@
     };
     const win = window.open("", "_blank", "width=920,height=760");
     if (!win) return alert("Please allow pop-ups for this site to print the invoice.");
-    activeSale.invoiceCustomer = customer;
-    makeInvoiceNumber(activeSale);
-    activeSale.invoiceIssuedAt = Date.now();
-    if (window.saveSales) window.saveSales();
+    // A print preview must not save an older sales array over a new payment.
+    const bill={...activeSale,invoiceCustomer:customer};
+    makeInvoiceNumber(bill);
+    bill.invoiceIssuedAt=bill.invoiceIssuedAt||Date.now();
+    const profile=activeProfile||window.ksBusinessProfile||{};
+    if(window.KSFinance && window.__cloudReady){
+      const user=window.auth?.currentUser;
+      try{
+        const draft=window.KSFinance.draft("sales");
+        const row=draft.values.sales.find(s=>s.id===bill.id);
+        if(!row||row.status!==bill.status||row.total!==bill.total)throw Error("Sale changed");
+        Object.assign(row,{invoiceCustomer:customer,invoiceNumber:bill.invoiceNumber,invoiceIssuedAt:bill.invoiceIssuedAt});
+        if(!await draft.save()){win.close?.();return;}
+      }catch(error){
+        if(!user||user!==window.auth?.currentUser){win.close?.();return;}
+        alert("Invoice details were not saved. Review the latest sale before using this preview.");
+      }
+    }
     win.document.open();
-    win.document.write(buildInvoice(activeSale, activeProfile || window.ksBusinessProfile || {}, customer));
+    win.document.write(buildInvoice(bill,profile,customer));
     win.document.close();
     closeInvoiceForm();
   }

@@ -457,7 +457,7 @@ assert.match(dashboard, /id="invoiceCustomerModal"/, "Customer details must be c
 assert.match(dashboard, /id="invoiceCustomerGstin"/, "Optional customer GSTIN field is missing");
 assert.match(sales, /openSaleInvoice\('\$\{escSales\(s\.id\)\}'\)/, "Each saved sale must expose its own Print Bill action");
 assert.match(invoiceSource, /window\.sales\s*\|\|\s*\[\]/, "Invoice must read the existing sales array");
-assert.match(invoiceSource, /window\.saveSales\(\)/, "Invoice number and customer details must persist on the sale");
+assert.match(invoiceSource, /KSFinance\.draft\("sales"\)[\s\S]*?await draft\.save\(\)/, "Invoice number and customer details must persist on the sale");
 assert.match(invoiceSource, /window\.open\("",\s*"_blank"/, "Invoice must open a print-friendly document");
 assert.match(invoiceSource, /window\.gstSettings\s*&&\s*window\.gstSettings\.gstin/, "Invoice must use the configured business GSTIN when profile GSTIN is absent");
 assert.match(invoiceSource, /sale\.gstAmount/, "Invoice must use the GST values stored with the sale");

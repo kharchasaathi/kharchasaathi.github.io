@@ -448,7 +448,7 @@ def check_tax(page):
     expect(page.locator('#stockSaleReviewDetails')).to_contain_text('₹9.00')
     page.click('#stockSaleConfirmBtn')
     expect(page.locator('#stockSaleModal')).to_be_hidden()
-    assert page.evaluate('((l)=>[l.salesProfit,l.salesInvestmentReturn,l.gstCollected])(ledgerEngine.getCurrent())')==[-10,200,17.88]
+    assert page.evaluate('((l)=>[l.salesProfit,l.salesInvestmentReturn,l.gstCollected])(ledgerEngine.getCurrent())')==[-10,200,17.88],page.evaluate("[taxAlerts,ledgerEngine.getCurrent()]")
     assert page.evaluate('taxAlerts')==[]
     print('Tax settings, guide, per-sale rates, inclusive loss, ledger posts, stale review and saved invoice passed.')
     # FIFO can span multiple purchases. Reject a mix of rates before writing.
