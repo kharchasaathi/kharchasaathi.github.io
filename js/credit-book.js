@@ -191,6 +191,9 @@ async function allocatePayment(cid,amount,date,mode,note){
     if(sale){
      sale.creditPaidAmount=e.paidAmount;sale.fromCredit=true;
      sale.status=e.paidAmount>=Number(e.amount)?"Paid":"Credit";
+     if(sale.status==="Paid" && sale.cost!=null){
+       sale.profit=round(Number(sale.subtotal??(sale.total-(sale.gstAmount||0)))-Number(sale.cost));
+     }
      sale.paymentMode=mode;sale.creditBookSynced=true;
      allocations.push({saleId:e.saleId,amount:take,priorPaid});
     }

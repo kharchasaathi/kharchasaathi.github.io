@@ -7,6 +7,7 @@ window.__ledgerEngineLoaded = true;
 console.log("%c📒 Ledger Engine v14.1 Loading...","color:#673ab7;font-weight:bold;");
 let currentLedger = null;
 let currentDateKey = null;
+let ledgerOwner=null,revision=0;
 const num = v => isNaN(v = Number(v)) ? 0 : v;
 /* ===========================================================
 ALLOWED LEDGER FIELDS
@@ -59,28 +60,28 @@ updatedAt:Date.now()
 /* ===========================================================
 CALCULATE LEDGER
 =========================================================== */
-function calculateLedger(){
-if(!currentLedger) return false;
+function calculateLedger(row=currentLedger){
+if(!row) return false;
 /* NET FLOW = TODAY PROFIT */
-currentLedger.netFlow = window.KSMoney.round(
-num(currentLedger.salesProfit)
-+ num(currentLedger.serviceProfit)
-- num(currentLedger.expensesTotal));
+row.netFlow = window.KSMoney.round(
+num(row.salesProfit)
++ num(row.serviceProfit)
+- num(row.expensesTotal));
 /* CLOSING BALANCE */
-currentLedger.closingBalance = window.KSMoney.round(
-num(currentLedger.openingBalance)
-+ num(currentLedger.salesProfit)
-+ num(currentLedger.serviceProfit)
-+ num(currentLedger.salesInvestmentReturn)
-+ num(currentLedger.serviceInvestmentReturn)
-+ num(currentLedger.gstCollected)
-- num(currentLedger.expensesTotal)
-- num(currentLedger.stockWithdrawTotal)
-- num(currentLedger.serviceWithdrawTotal)
-- num(currentLedger.salesProfitWithdraw)
-- num(currentLedger.serviceProfitWithdraw)
-- num(currentLedger.openingWithdraw)
-- num(currentLedger.gstPaid));
+row.closingBalance = window.KSMoney.round(
+num(row.openingBalance)
++ num(row.salesProfit)
++ num(row.serviceProfit)
++ num(row.salesInvestmentReturn)
++ num(row.serviceInvestmentReturn)
++ num(row.gstCollected)
+- num(row.expensesTotal)
+- num(row.stockWithdrawTotal)
+- num(row.serviceWithdrawTotal)
+- num(row.salesProfitWithdraw)
+- num(row.serviceProfitWithdraw)
+- num(row.openingWithdraw)
+- num(row.gstPaid));
 }
 /* ===========================================================
 BUTTON STATE
@@ -110,6 +111,10 @@ if(!auth.currentUser || !window.__cloudReady || window.KSMoney.canChoose) return
 const uid = auth.currentUser.uid;
 const today = getTodayKey();
 
+const loading=++revision;
+const current=()=>revision===loading && auth.currentUser?.uid===uid && getTodayKey()===today;
+if(ledgerOwner!==uid || currentDateKey!==today) currentLedger=null;
+ledgerOwner=uid;
 currentDateKey = today;
 
 const ref =
@@ -118,8 +123,8 @@ db.collection("users")
 .collection("ledger")
 .doc(today);
 
-const snap = await ref.get();
-if(auth.currentUser?.uid!==uid)return;
+const snap = await ref.get({source:"server"});
+if(!current())return;
 if(snap.exists && !matchingLedger(uid,snap.data()))return;
 
 
@@ -209,7 +214,7 @@ if(!snap.exists){
     tx.set(ref,newLedger);
     return newLedger;
   });
-  if(!opened || !matchingLedger(uid,opened))return;
+  if(!current() || !opened || !matchingLedger(uid,opened))return;
   currentLedger = {...opened};
 }
 
@@ -290,6 +295,7 @@ if(!found){
 }
     console.log("🧠 FINAL OPENING USED (ELSE):", opening);
 
+    if(!current())return;
     currentLedger = {
       ...emptyLedger(opening),
       ...data
@@ -324,53 +330,41 @@ console.log("📒 Ledger ready:",today);
 /* ===========================================================
 SAFE LEDGER UPDATE
 =========================================================== */
-let updateLock = false;
-window.updateLedgerField = async function(field, value){
-if(!ledgerFields.has(field)){
-console.warn("Invalid ledger field:",field);
-return false;
-}
-if(updateLock){
-console.warn("Ledger locked");
-return false;
-}
-if(!currentLedger)return false;
-if(currentLedger.isClosed){
-console.warn("Ledger closed");
-return false;
-}
-const user=auth.currentUser;
-if(!user)return false;
-const numericValue=Number(value);
-if(!Number.isFinite(numericValue)||!window.KSMoney.valid(numericValue))return false;
-updateLock=true;
-const previousState={...currentLedger};
-try{
-  currentLedger[field]=window.KSMoney.round(num(currentLedger[field])+numericValue);
-  calculateLedger();
-  const ref=db.collection("users").doc(user.uid).collection("ledger").doc(currentDateKey);
-  const payload={
-    ...currentLedger,
-    closingBalance:num(currentLedger.closingBalance),
-    netFlow:num(currentLedger.netFlow),
-    updatedAt:Date.now()
-  };
-  delete payload.salesList;
-  delete payload.servicesList;
-  delete payload.expensesList;
-  await ref.set(payload,{merge:true});
-  window.dispatchEvent(new Event("ledger-updated"));
-  return true;
-}catch(err){
-  // A failed cloud write must not leave the browser showing a balance
-  // that was never committed to Firestore.
-  Object.assign(currentLedger,previousState);
-  calculateLedger();
-  console.error("Ledger update failed; local ledger state restored",err);
-  return false;
-}finally{
-  updateLock=false;
-}
+// Never write a browser snapshot over installments posted from another tab.
+// Keep Firestore retry callbacks free of UI changes and local mutations.
+window.updateLedgerField = async function(field,value){
+  const user=auth.currentUser,date=currentDateKey,delta=Number(value);
+  const active=()=>user && user===auth.currentUser && ledgerOwner===user.uid &&
+    window.__cloudReady && currentDateKey===date && getTodayKey()===date;
+  if(!ledgerFields.has(field) || !active() || !currentLedger || currentLedger.isClosed ||
+     !Number.isFinite(delta) || !window.KSMoney.valid(delta))return false;
+  const ref=db.collection("users").doc(user.uid).collection("ledger").doc(date);
+  try{
+    const committed=await db.runTransaction(async tx=>{
+      const snap=await tx.get(ref);
+      if(!active() || !snap.exists)return null;
+      const original=snap.data();
+      if(original.isClosed || (original.currency??"INR")!==window.KSMoney.code ||
+          !Number.isFinite(original.openingBalance))return null;
+      const row={...original,[field]:window.KSMoney.round(num(original[field])+delta)};
+      calculateLedger(row);
+      const updatedAt=Date.now();
+      tx.set(ref,{[field]:row[field],netFlow:row.netFlow,
+        closingBalance:row.closingBalance,updatedAt},{merge:true});
+      return {...row,updatedAt};
+    });
+    if(!committed)return false;
+    if(active()){
+      revision++;
+      currentLedger=committed;
+      window.dispatchEvent(new Event("ledger-updated"));
+    }
+    return true;
+  }catch(err){
+    // No speculative balance changes before commit, even on a transaction retry.
+    console.error("Ledger update failed; local ledger state restored",err);
+    return false;
+  }
 };
 /* ===========================================================
 CLOSE DAY

@@ -71,7 +71,7 @@ num(L.salesProfit) +
 num(L.serviceProfit) -
 num(L.expensesTotal);
 
-if(num(L.netFlow) !== calculatedNet){
+if(num(L.netFlow) !== window.KSMoney.round(calculatedNet)){
 
 fail("Net flow mismatch",{
 ledgerNet : L.netFlow,
@@ -107,7 +107,7 @@ num(L.openingWithdraw) -
 num(L.gstPaid);
 
 
-if(num(L.closingBalance) !== expectedClosing){
+if(num(L.closingBalance) !== window.KSMoney.round(expectedClosing)){
 
 fail("Closing balance mismatch",{
 ledger : L.closingBalance,
@@ -125,7 +125,7 @@ pass("Closing balance correct");
 
 Object.entries(L).forEach(([k,v])=>{
 
-if(typeof v === "number" && v < 0){
+if(typeof v === "number" && v < 0 && !["salesProfit","serviceProfit","netFlow","openingBalance","closingBalance"].includes(k)){
 fail("Negative ledger value",{ field:k,value:v });
 }
 
@@ -167,42 +167,26 @@ const sales = window.sales || [];
 const services = window.services || [];
 const collections = window.collections || [];
 
-let creditSales = 0;
-let creditServices = 0;
-
-sales.forEach(s=>{
-if(String(s.status).toLowerCase()==="credit"){
-creditSales += num(s.remaining || s.total);
+// Compare recoveries against the payments, including settled accounts.
+// Outstanding balances decrease when receipts are posted and are not a cap.
+const payments=new Map((window.creditBookEntries||[]).filter(e=>e.kind==="payment")
+  .map(e=>[String(e.paymentId||e.id),num(e.amount)]));
+const receipts=new Set();
+let creditError=false,serviceRecovered=0;
+for(const c of collections){
+  const source=String(c.source||"").toLowerCase();
+  if(source==="service credit cleared"){serviceRecovered+=num(c.amount);continue;}
+  if(!source.includes("credit") || !c.idempotencyKey)continue;
+  const key=String(c.idempotencyKey);
+  if(receipts.has(key) || !payments.has(key) ||
+     window.KSMoney.round(payments.get(key)-num(c.amount))!==0)creditError=true;
+  receipts.add(key);
 }
-});
-
-services.forEach(j=>{
-if(String(j.status).toLowerCase()==="credit"){
-creditServices += num(j.remaining || j.total);
-}
-});
-
-const expectedCredit = creditSales + creditServices;
-
-let recoveredCredit = 0;
-
-collections.forEach(c=>{
-if(String(c.source).toLowerCase().includes("credit")){
-recoveredCredit += num(c.amount);
-}
-});
-
-if(recoveredCredit > expectedCredit){
-
-fail("Credit recovery exceeds credit ledger",{
-creditLedger : expectedCredit,
-recovered : recoveredCredit
-});
-
-}else{
-pass("Credit ledger safe");
-}
-
+const settledServices=services.filter(j=>j.fromCredit && j.status==="paid")
+  .reduce((sum,j)=>sum+num(j.paid)-(j.advanceCollected?num(j.advance):0),0);
+if(creditError || window.KSMoney.round(serviceRecovered-settledServices)>0){
+  fail("Credit receipt mismatch or duplicate");
+}else pass("Credit ledger safe");
 
 /* ===========================================================
    COLLECTION vs PROFIT VALIDATION
@@ -215,7 +199,7 @@ collections.forEach(c=>{
 
 const src = String(c.source).toLowerCase();
 
-if(src.includes("sale"))
+if(src.includes("sale") || src==="credit book payment")
 collectionSales += num(c.amount);
 
 if(src.includes("service"))
@@ -240,20 +224,12 @@ pass("Service collection verified");
    MODULE → LEDGER CROSS CHECK
 =========================================================== */
 
-let moduleSalesProfit = 0;
-
-sales.forEach(s=>{
-if(String(s.status).toLowerCase()==="paid"){
-moduleSalesProfit += num(s.profit);
-}
-});
-
-if(moduleSalesProfit > 0 && moduleSalesProfit < num(L.salesProfit)){
-fail("Ledger sales profit exceeds module data",{ledger:L.salesProfit,module:moduleSalesProfit});
-}else{
-pass("Sales module integrity verified");
-}
-
+// Use the posting date for credit installments, including partial payments.
+const day=ledgerEngine.getDateKey();
+const dailySales=window.buildDailySalesAccounting?.(day,sales,window.creditBookEntries);
+if(dailySales && window.KSMoney.round(dailySales.profit-num(L.salesProfit))!==0){
+  fail("Daily sales profit mismatch",{ledger:L.salesProfit,module:dailySales.profit});
+}else if(dailySales)pass("Sales module integrity verified");
 
 let moduleServiceProfit = 0;
 
@@ -279,11 +255,11 @@ const expenses = window.expenses || [];
 
 let moduleExpenses = 0;
 
-expenses.forEach(e=>{
+expenses.filter(e=>e.date===day).forEach(e=>{
 moduleExpenses += num(e.amount);
 });
 
-if(moduleExpenses > 0 && moduleExpenses !== num(L.expensesTotal)){
+if(moduleExpenses > 0 && window.KSMoney.round(moduleExpenses) !== num(L.expensesTotal)){
 
 fail("Expense ledger mismatch",{
 ledger : L.expensesTotal,

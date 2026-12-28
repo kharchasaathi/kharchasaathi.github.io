@@ -306,7 +306,7 @@ async function collectCreditSale(id){
   s.paymentMode=mode;
   s.lastCreditPaymentId=paymentId;
   s.lastCreditPaymentDate=window.todayDate?.()||new Date().toISOString().slice(0,10);
-  s.profit=Number(s.subtotal??s.total)-Number(s.cost||0);
+  s.profit=window.KSMoney.round(Number(s.subtotal??(s.total-(s.gstAmount||0)))-Number(s.cost||0));
 
   try{
     const logged=await window.addCollectionEntry(
@@ -411,8 +411,13 @@ function renderSales(){
     totalSum+=Number(s.total||0);
     gstSum+=Number(s.gstAmount||0);
 
-    if(s.status==="Paid")
-      profitSum+=Number(s.profit||0);
+    // Older Khata settlements left the sale profit at zero. Derive it for
+    // display only. The installments themselves already posted to the ledger.
+    const shownProfit=s.status==="Paid" && s.fromCredit && s.cost!=null &&
+      Number(s.creditPaidAmount)>=Number(s.total)
+      ? window.KSMoney.round(Number(s.subtotal??(s.total-(s.gstAmount||0)))-Number(s.cost))
+      : Number(s.profit||0);
+    if(s.status==="Paid")profitSum+=shownProfit;
 
     const mode=
       s.status==="Paid"
@@ -443,7 +448,7 @@ function renderSales(){
         <td>${window.KSMoney.format(Number(s.price)||0)}</td>
         <td>${window.KSMoney.format(Number(s.total)||0)}</td>
         <td>${window.KSMoney.format(Number(s.gstAmount||0))}</td>
-        <td>${window.KSMoney.format(Number(s.profit)||0)}</td>
+        <td>${window.KSMoney.format(shownProfit)}</td>
         <td>${statusHTML}</td>
         <td><button type="button" class="invoice-row-btn" onclick="openSaleInvoice('${escSales(s.id)}')">🧾 Print Bill</button></td>
       </tr>`;
