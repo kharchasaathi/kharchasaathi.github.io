@@ -1,0 +1,77 @@
+/* Shared screen finish. Retain the catalogue's existing 3-D assets and motion. */
+@media screen{
+  :root {
+    --ink:#191c22;--muted:#515b69;--line:#d8dee6;--mist:#f4f5f7;--lime:#d8eaff;
+    --blue-ink:#075db9;--ks-surface:linear-gradient(180deg,#fff,#f1f4f8);
+    --ks-graphite:linear-gradient(175deg,#3a4250 0%,#20252e 48%,#12151c 100%);
+    --ks-edge:inset 0 1px 0 #ffffff82,0 1px 2px #222d4012,0 5px 14px #222d4008;
+  }
+  body :is(.ks-wordmark,.ks-setup-brand)>svg{flex:none}
+  body .ks-wordmark:before,body.ks-desk .ks-setup-brand>span {
+    background:url("/icons/counter/mark.svg?v=49e2461ea5e7") center/contain no-repeat!important;
+    flex-shrink:0;filter:drop-shadow(0 2px 2px #10162221)
+  }
+  body.ks-desk .ks-setup-brand>span{color:transparent!important}
+  body.ks-public,body.ks-auth,body.ks-desk,body.ks-ledger,body.ks-account{--ks-saas-primary-soft:#e4effd;--ks-bg-soft:#f1f4f8;--ks-text-main:var(--ink);--ks-border-soft:var(--line)}
+  body.ks-public{background:radial-gradient(ellipse at 50% 33%,#fff 16%,#f6f7fa 70%,#e9edf2 120%)}
+  .ks-public #toolkit:before{background:radial-gradient(ellipse at center,#cbd6e873,transparent 68%);mask-image:none}
+  .ks-public .mast{border-bottom:1px solid #e4e7ec}
+  .ks-public h1 em{font:inherit;color:#495566;letter-spacing:inherit}
+  .ks-public h1 em:after{display:none}
+  .ks-public h1 em span{color:#0972d6}
+  .ks-public .pill{background:var(--ks-graphite);box-shadow:var(--ks-edge);color:#fff}
+  .ks-public #inspectTool{background:linear-gradient(#1479d9,#0059ba)}
+  .ks-public .pill svg{color:#fff}
+  .ks-public .round{background:var(--ks-surface);border-color:#cad1db;box-shadow:var(--ks-edge)}
+  .ks-public :is(.round,.pill,#inspectTool):hover{background:#074c9a;color:white}
+  .ks-public .tool-object img,.ks-auth .access-art img{filter:saturate(.62) contrast(1.04) drop-shadow(0 9px 10px #202c4512)}
+  .ks-public .tool-object.picked img{filter:saturate(.94) contrast(1.03) drop-shadow(0 16px 13px #1b293d25)}
+  .ks-public .ribbon{background:linear-gradient(#fff,#e7ebf1);border-top:1px solid #d4dae3}
+  .ks-public .ribbon button:before{content:"";width:1px;height:15px;background:#c1c8d3}
+  .ks-public .ribbon button[aria-pressed=true]{color:#075bb0}
+  .ks-public #position{font-variant-numeric:tabular-nums;color:#354762}
+  .ks-auth .access-art{background:radial-gradient(ellipse at center,#fff,#e8edf4)}
+  .ks-auth .card input:not([type=radio]){background:#f6f8fb!important;border-color:#cdd4df!important}
+  body.ks-auth .card button:not(.eye,.pw-eye,#ksGuideOpen):enabled,body.ks-account button:enabled{
+    background:var(--ks-graphite)!important;color:white!important;box-shadow:var(--ks-edge)!important
+  }
+  body.ks-auth .card button:not(.eye,.pw-eye,#ksGuideOpen):enabled:hover{background:#075bb0!important}
+  body.ks-auth .card button:is(.eye,.pw-eye){color:#36465b!important;background:#e9eef5!important}
+  body.ks-auth .card button#ksGuideOpen,body[class] #ksGuideOpen,body #ksGuide .guide-back{
+    background:#eef3fa!important;border-color:#cfd8e5!important;color:#244060!important
+  }
+  body.ks-auth .card button#ksGuideOpen:hover,body[class] #ksGuideOpen:hover{background:#dfecfb!important;color:#153568!important}
+  body #ksGuide :is(p,small){color:#425773}
+  body #ksGuide li:before{background:#d6e9ff;color:#183453}
+  body.ks-desk div.topbar{background:#fffffff5!important;border-bottom:1px solid var(--line);box-shadow:0 3px 13px #1f2b3f08!important}
+  body.ks-desk .module-title,body.ks-desk #financialOverview .desk-header{
+    background:linear-gradient(116deg,#fff,#eef2f7)!important;color:var(--ink)!important;border-color:var(--line)!important
+  }
+  body.ks-desk .module-title .ks-symbol{color:white;background:var(--ks-graphite);box-shadow:var(--ks-edge)}
+  body.ks-desk .tabs .group-label{color:#b9c4d3}
+  body.ks-desk nav.tabs button.tab:hover{background:#303a49!important}
+  body.ks-desk nav.tabs button.tab.active,body.ks-desk .ks-bottom-nav button[aria-current=page]{
+    color:#102b4d!important;background:linear-gradient(#eff6ff,#c9dff8)!important;box-shadow:inset 0 1px 0 #fff!important
+  }
+  body.ks-desk #financialOverview .desk-actions button:first-child,body.ks-desk #creditBook #cbAddCustomer{
+    background:linear-gradient(#1475d7,#0659b4)!important;color:white!important;border-color:#0a60bd!important
+  }
+  body.ks-desk #financialOverview #universalBar .ub-counter:not(.ub-netflow-bar){
+    background:var(--ks-graphite)!important;color:#e6f3ff!important;box-shadow:var(--ks-edge)!important
+  }
+  body.ks-desk #financialOverview #universalBar .ub-profit:not(.ub-withdraw-bar){background:#e4eefb!important;color:#114575!important}
+  body.ks-desk #financialOverview #universalBar .ub-withdraw-bar{background:#eaedf3!important;color:#384457!important}
+  body.ks-desk #financialOverview #universalBar .ub-card{border:1px solid var(--line)!important;box-shadow:var(--ks-edge)!important}
+  body.ks-desk #financialOverview #universalBar .ub-card .ub-amount,body.ks-ledger :is(td,h2,strong){font-variant-numeric:tabular-nums}
+  body.ks-desk #creditBook .cb-kicker{color:#b3d9ff!important}
+  body.ks-ledger,body.ks-account{background:var(--mist)!important;color:var(--ink)}
+  body.ks-ledger .ledger-container .ledger-card,body.ks-account section{border-color:var(--line)!important;box-shadow:var(--ks-edge)!important}
+  body.ks-ledger .daily-mast a:last-child{background:var(--ks-graphite);color:white}
+  .ks-account nav{flex-wrap:wrap}
+  .ks-account .ks-wordmark{font-size:19px}
+}
+@media screen and (max-width:720px){
+  .ks-auth .access-art{background:none}
+  .ks-public .mast{background:#fff}
+  .ks-public .ribbon button{font-size:12px}
+}
