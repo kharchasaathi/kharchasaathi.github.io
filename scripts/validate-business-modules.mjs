@@ -950,3 +950,56 @@ await import("./validate-currency.mjs");
   ]});
   assert.deepEqual(Array.from(result,r=>r.amount),[80,30,50,40]);
 }
+
+// Exercise the statement's own export paths using a fictional shop. No network,
+// storage, external messaging or real print job is involved.
+{
+  const d="2026-12-28",prev="2026-12-27",box={};
+  let download,share;
+  const w={
+    addEventListener(){},open(url){share=url;},
+    sales:[{date:d,id:"now",qty:3,status:"Paid",total:290,cost:170,profit:120,paymentMode:"UPI"},
+      {date:d,id:"a",qty:1,status:"Paid",fromCredit:true,total:100,cost:60,profit:40},
+      {date:d,id:"b",qty:1,status:"Paid",fromCredit:true,total:80,cost:50,profit:30}],
+    services:[200,100,100].map((paid,i)=>({date_out:d,paid,status:"Paid",invest:i?30:100,profit:i?70:100})),
+    expenses:[{date:d,amount:25}],withdraws:[{date:d,amount:5,type:"Service Profit"}],
+    loadedLedgerByDate:{salesProfit:190,salesInvestmentReturn:280,serviceProfit:240,
+      serviceInvestmentReturn:160,expensesTotal:25,serviceProfitWithdraw:5,closingBalance:840,isClosed:true}
+  };
+  const paid=(id,saleId,amount,priorPaid=0)=>({id,kind:"payment",date:prev,ledgerPostedDate:d,
+    customerName:"Private name",allocations:[{saleId,amount,priorPaid}]});
+  w.creditBookEntries=[paid("1","a",40),paid("2","a",60,40),paid("3","b",30),paid("4","b",50,30),
+    paid("4","b",50,30),paid("manual","outside",40),{...paid("pending","a",10),ledgerPostingPending:true}];
+  const ctx={window:w,document:{getElementById:()=>box,createElement:()=>({click(){}})},Blob,
+    URL:{createObjectURL(blob){download=blob;return "blob:local";},revokeObjectURL(){}},
+    statementReady:date=>date===d};
+  const code=ledgerPage.split("STRUCTURED DAILY STATEMENT")[1].split("USER-CONFIRMED REPAIR")[0];
+  vm.runInNewContext(currencySource+dailyLedgerAccountingSource+code.slice(code.indexOf("(function(){"),code.lastIndexOf("})();")+5),ctx);
+  w.downloadLedgerCSV(d);
+  const csv=(await download.text()).split(/\r?\n/);
+  const parts=csv.filter(line=>line.startsWith('"Credit collections",')).map(line=>line.slice(1,-1).split('","'));
+  assert.deepEqual(parts.map(r=>r[4]),["40.00","60.00","30.00","50.00"]);
+  assert.deepEqual(parts.map(r=>r[5]),["24.00","36.00","18.75","31.25"]);
+  assert.deepEqual(parts.map(r=>r[7]),["16.00","24.00","11.25","18.75"]);
+  assert.ok(parts.every(r=>r.length===9&&r[3]===""&&r[8]==="INR"));
+  assert.equal(csv.filter(line=>line.startsWith('"Sales",')).length,1);
+  assert.ok(csv.some(line=>line.includes('"Closing Counter Balance","","0","840.00"')));
+  w.downloadLedgerReport(d);
+  const report=await download.text();
+  for(const line of ["Direct sales (Cash / UPI): ₹290.00","Credit collections: ₹180.00",
+      "Sales receipts: ₹470.00","Closing Counter Balance: ₹840.00"])assert.ok(report.includes(line),line);
+  assert.equal(report.match(/Credit receipt /g)?.length,4);
+  assert.doesNotMatch(report,/Private name|RECONCILIATION WARNINGS/);
+  w.shareLedgerWhatsApp(d);
+  assert.equal(new URL(share).searchParams.get("text"),report);
+  w.renderDailyLedger(d);
+  assert.match(box.innerHTML,/Quantity Sold<\/span><strong>5<\/strong>/);
+  assert.match(box.innerHTML,/Completed \/ Paid Jobs<\/span><strong>3<\/strong>/);
+  assert.match(box.innerHTML,/Transaction details match/);
+  w.allSalesForLedger=w.sales; w.sales=[];
+  w.creditBookEntries=[paid("late","b",30)];
+  w.downloadLedgerCSV(d);
+  assert.match(await download.text(),/"Credit collections".*?"30.00","18.75","0.00","11.25"/);
+  const last=download;w.downloadLedgerCSV(prev);assert.equal(download,last);
+  console.log("Credit receipt detail, report/share parity, counts, posting dates and CSV totals passed.");
+}
