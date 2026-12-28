@@ -389,10 +389,9 @@ function renderSales(){
   if(filterDate)
     list=list.filter(s=>s.date===filterDate);
 
-  if(view==="cash")
-    list=list.filter(s=>
-      s.status==="Paid"&&!s.fromCredit
-    );
+  if(view==="cash" || view==="upi")
+    list=list.filter(s=>s.status==="Paid" && !s.fromCredit &&
+      String(s.paymentMode||"Cash").trim().toLowerCase()===view);
 
   if(view==="credit-pending")
     list=list.filter(s=>s.status==="Credit");

@@ -873,6 +873,18 @@ await import("./validate-currency.mjs");
   win.sales[0].cost=130;
   win.renderSales();assert.equal(Number(profit.textContent),-30);
 
+  win.sales=[
+    {status:"Paid",paymentMode:"Cash",profit:40,total:100},
+    {status:"Paid",paymentMode:"UPI",profit:35,total:90},
+    {status:"Paid",paymentMode:"UPI",fromCredit:true,profit:30,total:80},
+    {status:"Credit",profit:0,total:110}
+  ];
+  for(const [value,expected] of [["cash",40],["upi",35],["credit-paid",30],["credit-pending",0],["all",105]]){
+    ctx.document.getElementById=id=>id==="profitTotal"?profit:id==="saleView"?{value}:null;
+    win.renderSales();
+    assert.equal(Number(profit.textContent),expected,"Payment filter "+value);
+  }
+  assert.match(dashboard,/<option value="upi">UPI<\/option>/);
   const sale={id:"c",date,status:"Paid",fromCredit:true,total:100,cost:60,creditPaidAmount:100,currency:"INR"};
   const salesRows=[sale,...["cash","upi"].map(id=>({date,id,status:"Paid",profit:40,cost:60,total:100}))];
   const payments=[40,60].map((amount,i)=>({paymentId:"p"+i,date,amount,kind:"payment",ledgerPosted:true,
@@ -905,7 +917,12 @@ await import("./validate-currency.mjs");
   docs[date]={...sourceDay,isClosed:true};await repair();assert.equal(change,undefined);
   docs[date]={...sourceDay,expensesTotal:11};await repair();assert.equal(change,undefined);
   docs[date]=sourceDay;docs.p1=null;await repair();assert.equal(change,undefined);
-  docs.p1=posting;await repair();
+  docs.p1=posting;
+  docs[date]=Object.fromEntries(Object.entries(sourceDay).reverse());
+  docs.creditBookEntries={value:payments.map(p=>({...p,allocations:[{...p.allocations[0],amount:1}]}))};
+  await repair();assert.equal(change,undefined,"Nested payment changes invalidate the statement");
+  docs.creditBookEntries={value:payments.map(p=>Object.fromEntries(Object.entries(p).reverse()))};
+  await repair();
   assert.deepEqual([change.salesProfit,change.salesInvestmentReturn,change.closingBalance,change.netFlow],[120,180,590,280]);
   docs[date]={...sourceDay,...change};change=undefined;await repair();assert.equal(change,undefined);
   errors.length=0;
