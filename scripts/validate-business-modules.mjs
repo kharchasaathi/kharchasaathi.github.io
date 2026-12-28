@@ -1003,3 +1003,45 @@ await import("./validate-currency.mjs");
   const last=download;w.downloadLedgerCSV(prev);assert.equal(download,last);
   console.log("Credit receipt detail, report/share parity, counts, posting dates and CSV totals passed.");
 }
+
+// The same filtered, newest-first order must reach the table and CSV, including
+// en-IN 12-hour strings retained by existing shops. No receipt is rewritten.
+{
+  const filter=value=>({value,addEventListener(){}});
+  const day="2026-12-28", body={}, selectors={collModeFilter:filter("all"),collPeriod:filter("all"),collSearch:filter("")};
+  let download,exportCSV;
+  selectors.collExportBtn={addEventListener(event,fn){if(event==="click")exportCSV=fn;}};
+  const rows=[
+    ["morning","07:56 am"],["after","01:09 pm","UPI"],["noon","12:00 PM"],
+    ["lunch","12:58 pm"],["before","01:08 pm"],["midnight","12:00 am"],["late","23:10:20"],
+    ["equal","1:09\u202fPM"],["missing",""],["previous","11:59 pm","Cash","2026-12-27"],
+    ["early","00:10"],["seconds","1:09:01 p.m."],["week","12:30","Cash","2026-12-22"],
+    ["older","20:00","Cash","2026-12-21"],["otherMonth","08:00","UPI","2026-11-30"]
+  ].map(([details,time,mode="Cash",date=day])=>({date,time,mode,details,amount:1,source:"Sale"}));
+  const before=JSON.stringify(rows);
+  const shop={collections:rows,todayDate:()=>day,addEventListener(){}};
+  class Clock extends Date{constructor(...a){super(...(a.length?a:[2026,11,28,18]));}}
+  vm.runInNewContext(currencySource+collection,{
+    window:shop,Date:Clock,console,Blob,URL:{createObjectURL(blob){download=blob;return "blob:local";},revokeObjectURL(){}},
+    document:{getElementById:id=>selectors[id],querySelector:()=>body,createElement:()=>({click(){}})}
+  });
+  const current=["late","seconds","after","equal","before","lunch","noon","morning","early","midnight","missing"];
+  async function check(period,expected,mode="all",query=""){
+    selectors.collPeriod.value=period;selectors.collModeFilter.value=mode;selectors.collSearch.value=query;
+    shop.renderCollection();exportCSV();
+    const lines=(await download.text()).split("\r\n").slice(1);
+    assert.deepEqual(lines.map(line=>line.split('","')[3]),expected,"CSV receipt order for "+period);
+    const display=[...body.innerHTML.matchAll(/<td>Sale<\/td><td>([^<]+)<\/td>/g)].map(m=>m[1]);
+    assert.deepEqual(display,expected,"Screen receipt order for "+period);
+    assert.equal(shop.runCollectionAnalytics().total,expected.length);
+    assert.equal(JSON.stringify(rows),before);
+  }
+  await check("all",[...current,"previous","week","older","otherMonth"]);
+  await check("today",current);
+  await check("7days",[...current,"previous","week"]);
+  await check("month",[...current,"previous","week","older"]);
+  await check("all",["after","otherMonth"],"UPI");
+  await check("today",["after"],"UPI","AFTER");
+  await check("today",[],"Cash","absent");
+  console.log("Collections table and CSV chronology, midnight, noon, date filters, ties and saved data passed.");
+}
