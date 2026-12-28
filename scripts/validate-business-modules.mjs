@@ -174,7 +174,7 @@ assert.match(stock, /gstAmount/, "Stock sale must persist calculated GST");
 assert.match(stock, /updateLedgerField\("gstCollected"/, "Stock sale must post GST collected to ledger");
 assert.match(sales, /postCreditPaymentToLedger/, "Credit sale GST must be posted through the shared installment accounting service");
 assert.match(sales, /id="gstTotal"|gstTotal/, "Sales GST total rendering is missing");
-assert.match(sales, /Number\(s\.subtotal\?\?s\.total\)/, "Credit sale profit must exclude output GST");
+assert.match(sales, /Number\(s\.subtotal\?\?\(s\.total-\(s\.gstAmount\|\|0\)\)\)/, "Credit sale profit must exclude output GST");
 console.log("Optional GST settings, tax calculation, cloud sync and ledger checks passed.");
 
 
@@ -814,3 +814,106 @@ assert.equal(dailyLedgerAccountingWindow.buildDailySalesAccounting("2026-12-03",
 console.log("Daily Ledger reconciliation runtime tests passed: partial credit allocations, duplicate receipts, pending posting exclusion and actual posting-date fallback.");
 
 await import("./validate-currency.mjs");
+
+// Two tabs: the last Khata installment arrived while a sale tab was stale.
+{
+  const user={uid:"shop-a"},auth={currentUser:user},date="2026-12-28";
+  const stale={currency:"INR",openingBalance:0,salesProfit:56,salesInvestmentReturn:84};
+  let remote={...stale,salesProfit:80,salesInvestmentReturn:120,expenses:[{id:"keep"}]};
+  let retry=true,fail=false;
+  const db={
+    collection(){return this},doc(){return this},
+    get:async()=>({exists:true,data:()=>({...stale})}),
+    async runTransaction(fn){
+      const attempt=async row=>{
+        let patch;
+        const result=await fn({get:async()=>({exists:true,data:()=>row}),set:(ref,p,opt)=>{
+          assert.equal(opt.merge,true);assert.ok(!("expenses" in p));patch=p;
+        }});
+        return {patch,result};
+      };
+      if(retry){await attempt(stale);retry=false;}
+      const {patch,result}=await attempt(remote);
+      if(fail)throw Error("offline");
+      if(patch)Object.assign(remote,patch);
+      return result;
+    }
+  };
+  const errors=[],win={auth,db,addEventListener(){},dispatchEvent(){},__cloudReady:false};
+  const ctx={auth,db,window:win,Event,console:{log(){},warn(){},error:e=>errors.push(e)},document:{getElementById:()=>null}};
+  vm.runInNewContext(currencySource+ledgerEngineSource,ctx);
+  win.__cloudReady=true;
+  await win.ledgerEngine.refresh(true);
+  assert.equal(win.ledgerEngine.getCurrent().closingBalance,140);
+  assert.ok(await win.updateLedgerField("salesProfit",40));
+  assert.ok(await win.updateLedgerField("salesInvestmentReturn",60));
+  assert.equal(remote.closingBalance,300);
+  assert.equal(remote.salesProfit,120);
+  assert.equal(remote.salesInvestmentReturn,180);
+  assert.equal(remote.expenses[0].id,"keep");
+  remote.isClosed=true;
+  assert.equal(await win.updateLedgerField("serviceProfit",20),false);
+  remote.isClosed=false;remote.currency="JPY";
+  assert.equal(await win.updateLedgerField("serviceProfit",20),false);
+  remote.currency="INR";fail=true;
+  assert.equal(await win.updateLedgerField("serviceProfit",20),false);
+  assert.equal(win.ledgerEngine.getCurrent().closingBalance,300);
+  auth.currentUser={uid:"shop-b"};fail=false;
+  assert.equal(await win.updateLedgerField("salesProfit",20),false);
+  assert.equal(remote.closingBalance,300);
+  auth.currentUser=user;
+  const body={},profit={};
+  ctx.document.querySelector=()=>body;
+  ctx.document.getElementById=id=>id==="profitTotal"?profit:null;
+  win.sales=[{id:"sold",status:"Paid",total:118,gstAmount:18,cost:60,creditPaidAmount:118,profit:0,fromCredit:true}];
+  vm.runInNewContext(sales,ctx);
+  win.renderSales();
+  assert.equal(Number(profit.textContent),40);
+  assert.equal(win.sales[0].profit,0,"Rendering must not rewrite historical sales");
+  win.sales[0].cost=130;
+  win.renderSales();assert.equal(Number(profit.textContent),-30);
+
+  const sale={id:"c",date,status:"Paid",fromCredit:true,total:100,cost:60,creditPaidAmount:100,currency:"INR"};
+  const salesRows=[sale,...["cash","upi"].map(id=>({date,id,status:"Paid",profit:40,cost:60,total:100}))];
+  const payments=[40,60].map((amount,i)=>({paymentId:"p"+i,date,amount,kind:"payment",ledgerPosted:true,
+    ledgerPostedDate:date,allocations:[{saleId:"c",amount,priorPaid:i?40:0}]}));
+  const collections=payments.map(p=>({idempotencyKey:p.paymentId,source:"Credit Book Payment",amount:p.amount}));
+  const services=[{date_out:date,profit:170,status:"paid",paid:300}];
+  const rows=[salesRows,services,[],[],collections,payments];
+  const sourceDay={currency:"INR",salesProfit:96,salesInvestmentReturn:144,serviceProfit:170,
+    serviceInvestmentReturn:130,expensesTotal:10,netFlow:256,closingBalance:530};
+  const posting={paymentId:"p1",currency:"INR",postedDate:date,source:"credit-payment",
+    allocations:[{saleId:"c",amount:60}],totals:{investment:36,profit:24,gst:0}};
+  const docs={[date]:sourceDay,p1:posting,sales:{value:salesRows},services:{value:services},
+    collections:{value:collections},creditBookEntries:{value:payments}};
+  let change,approved=false;
+  const root={collection:()=>root,doc:id=>id};
+  const store={collection:()=>({doc:()=>root}),runTransaction:fn=>fn({
+    get:async key=>({exists:key in docs,data:()=>docs[key]}),set:(key,patch)=>{assert.equal(key,date);change=patch;}
+  })};
+  Object.assign(win,{sales:salesRows,services,collections,creditBookEntries:payments,loadedLedgerByDate:sourceDay});
+  vm.runInNewContext(dailyLedgerAccountingSource,ctx);
+  const statement={owner:user,date,rows,accounting:win.buildDailySalesAccounting(date,salesRows,payments)};
+  const ledgerEngine={getDateKey:()=>date,getCurrent:()=>({...sourceDay,salesProfit:120,salesInvestmentReturn:180,closingBalance:590,netFlow:280})};
+  const context={...ctx,db:store,verifiedStatement:statement,alert(){},confirm:()=>approved,loadLedgerByDate:async()=>true,
+    document:{getElementById:()=>({value:date})},ledgerEngine,setTimeout(){}};
+  vm.runInNewContext(ledgerPage.split("window.reconcileDailyProfitTotals = async function()")[1].split("</script>")[0]
+    .replace(/^/,"window.reconcileDailyProfitTotals = async function()"),context);
+  const repair=win.reconcileDailyProfitTotals;
+  await repair();assert.equal(change,undefined,"Never restore without confirmation");
+  approved=true;
+  docs[date]={...sourceDay,isClosed:true};await repair();assert.equal(change,undefined);
+  docs[date]={...sourceDay,expensesTotal:11};await repair();assert.equal(change,undefined);
+  docs[date]=sourceDay;docs.p1=null;await repair();assert.equal(change,undefined);
+  docs.p1=posting;await repair();
+  assert.deepEqual([change.salesProfit,change.salesInvestmentReturn,change.closingBalance,change.netFlow],[120,180,590,280]);
+  docs[date]={...sourceDay,...change};change=undefined;await repair();assert.equal(change,undefined);
+  errors.length=0;
+  win.collections=[...collections,{source:"Stock Sale Collection",amount:200}];
+  vm.runInNewContext(fs.readFileSync("js/accounting-audit.js","utf8"),context);
+  win.runLedgerAudit();
+  assert.equal(errors.length,0,errors.join(","));
+  win.collections.push(collections[1]);win.runLedgerAudit();
+  assert.ok(errors.some(msg=>msg.includes("Credit receipt mismatch")));
+  console.log("Stale ledger, retry, closed day, currency, account switch, manual receipt repair, settlement and audit passed.");
+}

@@ -35,7 +35,7 @@ if(fixture==="new"){
 // Keep the independent entitlement separate from the legacy profile.
 data.reviewedAccess={kind:'legacyTrial',end:data.sample.trialEndsAt};
 const ref=(key='')=>({
-  runTransaction:async fn=>fn({get:ref=>ref.get(),set:(ref,value)=>{data[ref.id]=value;if(ref.id==="businessProfile")window.savedProfile=value;}}),
+  runTransaction:async fn=>fn({get:ref=>ref.get(),set:(ref,value,options)=>{data[ref.id]=options?.merge?{...data[ref.id],...value}:value;if(ref.id==="businessProfile")window.savedProfile=value;}}),
   id:key,collection:ref,doc:id=>ref(key==='_customerAccess' && id==='sample'?'reviewedAccess':id),orderBy(){return this},where(){return this},limit(){return this},
   get:async()=>({exists:key in data,data:()=>data[key],empty:true,docs:[],forEach(){}}),
   set:async value=>{if(key==='preferences'){data.preferences={...data.preferences,...value};window.mockLanguage=value.language;}},

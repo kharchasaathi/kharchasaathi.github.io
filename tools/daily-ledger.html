@@ -122,7 +122,7 @@ Load Ledger
 </div>  <div class="ledger-box">  
 <h4>Closing Balance</h4>  
 <h2 id="ldClosing" data-money-zero>—</h2>
-</div>  </div>  <div id="ledgerStatus"></div>  <div class="ledger-card ledger-actions">  <button type="button" id="reconcileProfitBtn" onclick="window.reconcileDailyProfitTotals()">🧮 Correct Profit Totals</button>  <button class="btn-success" id="closeLedgerBtn">  
+</div>  </div>  <div id="ledgerStatus"></div>  <div class="ledger-card ledger-actions">  <button type="button" id="reconcileProfitBtn" onclick="window.reconcileDailyProfitTotals()">Review ledger totals</button>  <button class="btn-success" id="closeLedgerBtn">
 Close Day  
 </button>  </div>  <div class="ledger-card ledger-actions">  <button onclick="downloadLedgerReport(document.querySelector('#ledgerDate').value)">  
 📥 Download Report  
@@ -133,7 +133,7 @@ Close Day
 </button> <button onclick="if(statementReady(document.getElementById('ledgerDate').value))window.print()">🖨 Print Report</button>  </div>  <div class="ledger-card">  <h3>📄 Daily Ledger Report <bdi data-shop-currency></bdi></h3><p style="font-size:12px;color:#64748b">Select any date above. Print or download the report for that day.</p>  <div id="dailyLedgerBox"></div>  </div><div class="ledger-card" style="font-size:12px;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;color:#854d0e"><strong>Data retention:</strong> No automatic date-based deletion. Current transaction arrays are stored in per-type Firestore documents (maximum 1 MiB per Standard document), so no guaranteed number of years can be promised. Check Firebase Console → Firestore → Usage.</div></div>  <!-- FIREBASE -->  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>  <script src="../js/currency.js?v=fcb51e7d"></script>
 <script src="../js/firebase.js?v=eb907d328a15"></script><script src="/js/shop-copy.js"></script>
 <script src="/js/language.js?v=ff35e9ca96e8"></script>
-<script src="/js/guide.js"></script>  <script src="../js/ledger-engine.js"></script><script src="../js/daily-ledger-accounting.js"></script>  <script src="../js/withdraw-engine.js"></script>  <script src="../js/expense-engine.js"></script>  <script src="../js/gst-engine.js"></script>  <script src="../js/universalBar.js"></script>  <script>
+<script src="/js/guide.js"></script>  <script src="../js/ledger-engine.js?v=fb502976b88c"></script><script src="../js/daily-ledger-accounting.js"></script>  <script src="../js/withdraw-engine.js"></script>  <script src="../js/expense-engine.js"></script>  <script src="../js/gst-engine.js"></script>  <script src="../js/universalBar.js"></script>  <script>
   
 const qs = s => document.querySelector(s)  
   
@@ -246,7 +246,7 @@ try{
   if(snap.metadata?.fromCache || snap.metadata?.hasPendingWrites)throw Error("Pending sync");
   rows=await Promise.all([
     cloudLoad("sales"),cloudLoad("services"),cloudLoad("expenses"),
-    cloudLoad("withdrawals"),cloudLoad("collections")
+    cloudLoad("withdrawals"),cloudLoad("collections"),cloudLoad("creditBookEntries")
   ]);
 }catch{
   if(current()){
@@ -257,8 +257,8 @@ try{
 }
 if(!current())return false;
 const L=snap.exists ? (snap.data() || {}) : {};
-const [allSales,allServices,allExpenses,allWithdrawals,allCollections]=rows;
-try{window.KSMoney.checkBooks([allSales,allServices,allExpenses,allWithdrawals,allCollections,snap.exists?[L]:[]]);}
+const [allSales,allServices,allExpenses,allWithdrawals,allCollections,allPayments]=rows;
+try{window.KSMoney.checkBooks([allSales,allServices,allExpenses,allWithdrawals,allCollections,allPayments,snap.exists?[L]:[]]);}
 catch(error){window.KSMoney.pauseBooks(error);return false;}
 const key = value => {
   if(!value) return "";
@@ -275,6 +275,7 @@ const key = value => {
   return iso?iso[1]:"";
 };
 window.loadedLedgerByDate = L;
+window.creditBookEntries=allPayments||[];
 window.allSalesForLedger = Array.isArray(allSales)?allSales:[];
 window.sales = window.allSalesForLedger.filter(x=>key(x.date)===date);
 window.services = (Array.isArray(allServices)?allServices:[]).filter(x=>key(x.date_in)===date||key(x.date_out)===date);
@@ -328,8 +329,9 @@ document.getElementById("closeLedgerBtn").disabled = date !== ledgerEngine.getDa
 /* ================= RENDER REPORT ================= */  
   
 renderDailyLedger(date)
-verifiedStatement={date,owner};
-const detailSalesProfit=window.sales.reduce((sum,x)=>sum+Number(x.profit||0),0);
+const accounting=window.buildDailySalesAccounting(date,window.allSalesForLedger,window.creditBookEntries);
+verifiedStatement={date,owner,accounting,rows};
+const detailSalesProfit=accounting.profit;
 const detailServiceProfit=window.services.filter(x=>key(x.date_out)===date).reduce((sum,x)=>sum+Number(x.profit||0),0);
 const detailExpenseTotal=window.expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
 const differences=[];
@@ -554,13 +556,28 @@ window.reconcileDailyProfitTotals = async function(){
     if(/^\d{2}-\d{2}-\d{4}$/.test(s)){const [d,m,y]=s.split("-");return y+"-"+m+"-"+d;}
     return s.slice(0,10);
   };
-  const paidSales=(window.sales||[]).filter(x=>dateKey(x.date)===date&&norm(x.status)==="paid");
+  const statement=verifiedStatement;
+  const {accounting,rows}=statement;
+  const round=window.KSMoney.round;
+  const salesInvestmentReturn=accounting.investment;
+  const missingCost=round(salesInvestmentReturn-Number(L.salesInvestmentReturn||0));
+  const missingProfit=round(accounting.profit-Number(L.salesProfit||0));
+  // Limit cost restoration to a single posted installment corroborated by a
+  // collection receipt and its immutable posting ID. No automatic fixes.
+  const candidates=accounting.creditCollections.filter(c=>c.paymentId &&
+    c.investment===missingCost && c.profit===missingProfit && !c.gst &&
+    (rows[4]||[]).filter(r=>r.idempotencyKey===c.paymentId && r.amount===c.amount).length===1);
+  const restore=missingCost>0 && candidates.length===1 &&
+    accounting.gst===Number(L.gstCollected||0) && date===ledgerEngine.getDateKey();
+  if(missingCost!==0 && !restore){
+    alert("Investment differs. Review the receipts before changing totals.");return;
+  }
   const paidServices=(window.services||[]).filter(x=>dateKey(x.date_out)===date&&norm(x.status)==="paid");
-  const salesProfit=paidSales.reduce((sum,x)=>sum+(Number(x.profit)||0),0);
-  const serviceProfit=paidServices.reduce((sum,x)=>sum+(Number(x.profit)||0),0);
+  const salesProfit=accounting.profit;
+  const serviceProfit=round(paidServices.reduce((sum,x)=>sum+(Number(x.profit)||0),0));
   const oldSales=Number(L.salesProfit)||0,oldServices=Number(L.serviceProfit)||0;
   const fmt=v=>window.KSMoney.format(v);
-  if(Math.abs(oldSales-salesProfit)<0.5/window.KSMoney.scale&&Math.abs(oldServices-serviceProfit)<0.5/window.KSMoney.scale){
+  if(!restore && Math.abs(oldSales-salesProfit)<0.5/window.KSMoney.scale&&Math.abs(oldServices-serviceProfit)<0.5/window.KSMoney.scale){
     alert("Profit totals already match the paid transaction records. No changes made.");return;
   }
   const msg=[
@@ -569,29 +586,51 @@ window.reconcileDailyProfitTotals = async function(){
     "Sales Profit: "+fmt(oldSales)+" → "+fmt(salesProfit),
     "Service Profit: "+fmt(oldServices)+" → "+fmt(serviceProfit),
     "",
-    "Only these two ledger summary fields and the resulting closing/net-flow totals will be updated. Transaction records will not be changed.",
+    "Sales investment: "+fmt(L.salesInvestmentReturn||0)+" → "+fmt(salesInvestmentReturn),
+    "Only the displayed day totals and resulting closing balance and net flow will be updated. Transaction records will not be changed.",
     "Continue?"
   ].join("\n");
   if(!confirm(msg))return;
   const opening=Number(L.openingBalance)||0;
-  const salesInvestment=Number(L.salesInvestmentReturn)||0;
+  const salesInvestment=salesInvestmentReturn;
   const serviceInvestment=Number(L.serviceInvestmentReturn)||0;
   const gstCollected=Number(L.gstCollected)||0;
   const expenses=Number(L.expensesTotal)||0;
   const gstPaid=Number(L.gstPaid)||0;
   const withdrawals=["openingWithdraw","salesProfitWithdraw","serviceProfitWithdraw","stockWithdrawTotal","serviceWithdrawTotal"].reduce((sum,k)=>sum+(Number(L[k])||0),0);
-  const netFlow=salesProfit+serviceProfit-expenses;
-  const closingBalance=opening+salesProfit+serviceProfit+salesInvestment+serviceInvestment+gstCollected-expenses-withdrawals-gstPaid;
+  const netFlow=round(salesProfit+serviceProfit-expenses);
+  const closingBalance=round(opening+netFlow+salesInvestment+serviceInvestment+gstCollected-withdrawals-gstPaid);
+  const root=db.collection("users").doc(user.uid);
+  const ref=root.collection("ledger").doc(date);
+  const stillSelected=()=>verifiedStatement===statement && auth.currentUser===user &&
+    document.getElementById("ledgerDate").value===date;
   try{
-    await db.collection("users").doc(user.uid).collection("ledger").doc(date).set({
-      salesProfit,serviceProfit,netFlow,closingBalance,updatedAt:Date.now()
-    },{merge:true});
+    await db.runTransaction(async tx=>{
+      const ledger=await tx.get(ref);
+      const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+      if(!ledger.exists || ledger.data().isClosed || !same(ledger.data(),L))throw Error("Day changed");
+      for(const [index,key] of [[0,"sales"],[1,"services"],[4,"collections"],[5,"creditBookEntries"]]){
+        const doc=await tx.get(root.collection("data").doc(key));
+        if(!same(doc.exists?doc.data().value:null,rows[index]))throw Error("Transactions changed");
+      }
+      if(restore){
+        const c=candidates[0];
+        const posting=(await tx.get(root.collection("ledgerPostings").doc(c.paymentId))).data();
+        if(posting?.paymentId!==c.paymentId || posting.postedDate!==date ||
+           posting.currency!==window.KSMoney.code || posting.source!=="credit-payment" ||
+           posting.allocations?.length!==1 || posting.allocations[0].saleId!==c.saleId ||
+           posting.allocations[0].amount!==c.amount || posting.totals?.investment!==missingCost ||
+           posting.totals.profit!==missingProfit || posting.totals.gst!==0)throw Error("Unverified receipt");
+      }
+      if(!stillSelected())throw Error("Statement changed");
+      tx.set(ref,{salesInvestmentReturn,salesProfit,serviceProfit,netFlow,closingBalance,updatedAt:Date.now()},{merge:true});
+    });
     if(auth.currentUser!==user || document.getElementById("ledgerDate").value!==date)return;
     if(await loadLedgerByDate()===false){
       if(auth.currentUser===user)alert("Correction saved. Reconnect and reload to verify the statement.");
       return;
     }
-    alert("Profit totals corrected from paid transaction details. Please review the updated statement.");
+    alert("Ledger totals corrected from the verified statement. Please review the updated statement.");
   }catch(err){
     console.error("Daily profit reconciliation failed",err);
     alert("Could not save the correction. No success was reported. Please retry after checking your connection.");
