@@ -17,6 +17,7 @@ const typesSource = fs.readFileSync("js/types.js", "utf8");
 const universalBar = fs.readFileSync("js/universalBar.js", "utf8");
 const collection = fs.readFileSync("js/collection.js", "utf8");
 const gst = fs.readFileSync("js/gst-engine.js", "utf8");
+const finance=fs.readFileSync("js/finance-commit.js","utf8");
 const withdraw = fs.readFileSync("js/withdraw-engine.js", "utf8");
 const firebaseCloud = fs.readFileSync("js/firebase.js", "utf8");
 const securitySource = fs.readFileSync("js/security.js", "utf8");
@@ -171,8 +172,8 @@ assert.match(gst, /cloudSaveDebounced\?\.\("gstSettings"/, "GST settings cloud s
 assert.match(firebaseCloud, /"gstSettings"/, "GST settings are missing from initial cloud pull");
 assert.match(firestoreListeners, /listen\("gstSettings"/, "GST settings realtime listener is missing");
 assert.match(stock, /gstAmount/, "Stock sale must persist calculated GST");
-assert.match(stock, /updateLedgerField\("gstCollected"/, "Stock sale must post GST collected to ledger");
-assert.match(sales, /postCreditPaymentToLedger/, "Credit sale GST must be posted through the shared installment accounting service");
+assert.match(finance, /gstCollected:sale.gstAmount/, "Stock sale must post GST collected to ledger");
+assert.match(finance, /postCreditPaymentToLedger/, "Credit sale GST must be posted through the shared installment accounting service");
 assert.match(sales, /id="gstTotal"|gstTotal/, "Sales GST total rendering is missing");
 assert.match(sales, /Number\(s\.subtotal\?\?\(s\.total-\(s\.gstAmount\|\|0\)\)\)/, "Credit sale profit must exclude output GST");
 console.log("Optional GST settings, tax calculation, cloud sync and ledger checks passed.");
@@ -233,7 +234,7 @@ console.log("Wanting subcategory integration checks passed.");
 const withdrawEngineSource = fs.readFileSync("js/withdraw-engine.js", "utf8");
 const ledgerEngineSource = fs.readFileSync("js/ledger-engine.js", "utf8");
 assert.ok(withdrawEngineSource.includes("window.renderWithdraw=renderWithdraw"), "Withdraw tab must define its renderer");
-assert.ok(withdrawEngineSource.includes('cloudSaveDebounced("withdrawals"'), "Withdrawal records must be saved to cloud data");
+assert.ok(withdrawEngineSource.includes('KSFinance.draft("withdrawals")'), "Withdrawal records must be saved to cloud data");
 assert.ok(withdrawEngineSource.includes("saveWithdrawalRecord"), "Successful ledger withdrawals must create history records");
 assert.ok(withdrawEngineSource.includes("Earlier ledger total"), "Older aggregate ledger withdrawals must remain visible");
 assert.ok(ledgerEngineSource.includes("return true;") && ledgerEngineSource.includes("return false;"), "Ledger updates must report success or failure to prevent false history records");
@@ -307,9 +308,10 @@ console.log("Structured daily statement, category totals and final calculation c
 
 const salesAccounting = fs.readFileSync("js/sales.js", "utf8");
 const serviceAccounting = fs.readFileSync("js/service.js", "utf8");
-assert.match(salesAccounting, /if\(profit!==0\)[\s\S]{0,100}updateLedgerField\("salesProfit",profit\)/, "Paid sales must post negative profit/loss values to the ledger");
-assert.match(salesAccounting, /postCreditPaymentToLedger/, "Collected credit sales must use the idempotent installment accounting service");
-assert.equal((serviceAccounting.match(/if\(profitVal !== 0\)/g) || []).length, 2, "Paid and credit-collected services must both post negative profit/loss values");
+assert.match(salesAccounting, /KSFinance\.sale\(saleObj/, "Paid sales must post negative profit/loss values to the ledger");
+assert.match(finance, /postCreditPaymentToLedger/, "Collected credit sales must use the idempotent installment accounting service");
+assert.equal((serviceAccounting.match(/return settle\(draft,j,/g)||[]).length,2,"Both service paths settle through the same posting");
+assert.match(serviceAccounting,/serviceProfit:j.profit,serviceInvestmentReturn:j.invest/,"Include negative service profit");
 assert.match(ledgerPage, /window\.reconcileDailyProfitTotals = async function\(\)/, "Daily ledger must offer an explicit transaction-based profit reconciliation");
 assert.match(ledgerPage, /if\(L\.isClosed\)[\s\S]{0,120}Reconciliation is blocked/, "Closed ledger days must be protected from automatic reconciliation");
 assert.match(ledgerPage, /salesProfit,serviceProfit,netFlow,closingBalance/, "Profit reconciliation must update ledger totals and recalculate closing balance");
@@ -504,8 +506,8 @@ assert.match(storageUsageSource, /measureArchives\(root\.collection\("resetArchi
 assert.match(storageUsageSource, /archive\.ref\.collection\("ledger"\)/, "Storage meter must count archived Daily Ledger documents");
 assert.match(storageUsageSource, /storageQuotaBytes/, "Storage meter must support administrator-assigned user limits");
 assert.match(storageUsageSource, /source:"server"/, "Storage measurement must read server data, not just loaded browser state");
-assert.match(stock, /creditBookAddSale/, "Stock credit sales must be linked to Khata");
-assert.match(sales, /creditBookAddSale/, "Sales credit entries must be linked to Khata");
+assert.match(stock, /KSFinance\.sale/, "Stock credit sales must be linked to Khata");
+assert.match(finance, /creditBookAddSale/, "Sales credit entries must be linked to Khata");
 assert.match(creditBookSource, /customerIdFor/, "Phone-based customer matching is required");
 assert.match(creditBookSource, /kind:"payment"/, "Payment history must be recorded");
 assert.match(creditBookCss, /cb-ledger-table/, "Notebook statement styling is missing");
@@ -528,7 +530,7 @@ assert.match(creditBookSource, /const allocatable=round\(due\.reduce/, "Payment 
 
 assert.match(creditBookSource, /const paymentLocks=new Set\(\)/, "Khata payment submissions must be protected from duplicate clicks");
 assert.match(creditBookSource, /paymentLocks\.has\(lockKey\)/, "A customer payment must reject duplicate in-flight submissions");
-assert.match(creditBookSource, /await window\.addCollectionEntry\([\s\S]*?paymentId,date\)/, "Khata payment receipt mirror must be awaited and use the entered date");
+assert.match(creditBookSource, /draft\.collect\([\s\S]*?paymentId,date\)[\s\S]*?await draft\.save/, "Khata payment receipt mirror must be awaited and use the entered date");
 assert.match(collectionSource, /idempotencyKey="",entryDate=""/, "Collection engine must accept a transaction date");
 assert.match(collectionSource, /date:\/\^\\d\{4\}/, "Collection receipt must retain a valid supplied transaction date");
 
@@ -543,8 +545,8 @@ assert.match(creditBookSource, /creditBookMarkSalePaid=markSalePaid/, "Sales cre
 console.log("Customer Khata multi-page, historical edit, payment, print and sales-sync checks passed.");
 
 assert.match(sales, /const outstanding=window\.KSMoney\.round\(total-paidBefore\)/, "Sales credit collection must collect only the outstanding balance");
-assert.match(sales, /addCollectionEntry\([\s\S]*?outstanding,[\s\S]*?paymentId\s*\)/, "Each Sales partial payment must be mirrored with an idempotency key");
-assert.match(creditBookSource, /function markSalePaid\(saleId,mode,collectionAmount,paymentId\)/, "Credit Book must accept incremental sale payment amounts");
+assert.match(sales, /job\.collect\([\s\S]*?outstanding,[\s\S]*?paymentId\s*\)/, "Each Sales partial payment must be mirrored with an idempotency key");
+assert.match(creditBookSource, /function markSalePaid\(saleId,mode,collectionAmount,paymentId,draft\)/, "Credit Book must accept incremental sale payment amounts");
 assert.match(creditBookSource, /paymentId:id/, "Each sale payment must have a unique payment id");
 assert.match(creditBookSource, /allocations:\[\{saleId,amount,priorPaid:paidBefore\}\]/, "Sales-tab Khata payment record must retain its Sale allocation details");
 assert.match(creditBookSource, /allocations,accountingPostingVersion:1/, "Customer Khata payment must retain all Sale allocation details for accounting recovery");
@@ -610,11 +612,17 @@ const salesVmWindow = {
   creditBookEntries:[{saleId:"sale-partial",kind:"sale",amount:1000,paidAmount:250}],
   auth:{currentUser:{uid:"test-user"}},__cloudReady:true,
   uid:(p)=>p+"_new-payment",
-  creditBookMarkSalePaid:(id,mode,amount,paymentId)=>{salesVmWindow.marked={id,mode,amount,paymentId};return true;},
+  creditBookMarkSalePaid:(id,mode,amount,paymentId,values)=>{
+    salesVmWindow.marked={id,mode,amount,paymentId};values.creditBookEntries.push({paymentId,kind:"payment"});return true;
+  },
   addCollectionEntry:async(source,details,amount,mode,paymentId)=>{salesVmWindow.collection={source,details,amount,mode,paymentId};return true;},
   saveSales:()=>{},dispatchEvent:()=>{},creditBookNotifyPendingBalances:()=>{},todayDate:()=>"2026-12-01"
 };
 const salesVmContext = {window:salesVmWindow,document:{getElementById:()=>null},Event,Date,Math,Number,String,Array,Map,Set,prompt:()=>"Cash",confirm:()=>true,alert:()=>{},console};
+salesVmWindow.KSFinance={draft:()=>({
+  day:salesVmWindow.todayDate(),values:salesVmWindow,collect:salesVmWindow.addCollectionEntry,
+  save:async({payment})=>payment.paymentId===salesVmWindow.marked.paymentId
+})};
 vm.runInNewContext(currencySource+sales,salesVmContext);
 
 // Sales pending-credit summary regression coverage: all dates/categories,
@@ -682,10 +690,12 @@ const collectionVmContext = {window:collectionVmWindow,document:{getElementById:
 vm.runInNewContext(currencySource+collection,collectionVmContext);
 assert.equal(await collectionVmWindow.addCollectionEntry("Sale Credit Payment","sale-99 / pay-99",125,"UPI","pay-99"),true);
 assert.equal(await collectionVmWindow.addCollectionEntry("Sale Credit Payment","sale-99 / pay-99",125,"UPI","pay-99"),true);
+assert.equal(await collectionVmWindow.addCollectionEntry("Sale Credit Payment","sale-99 / pay-99",126,"UPI","pay-99"),false);
+assert.equal(await collectionVmWindow.addCollectionEntry("Sale Credit Payment","sale-99 / pay-99",125,"Cash","pay-99"),false);
 assert.equal(collectionVmWindow.collections.length,1);
 assert.equal(collectionVmWindow.collections[0].amount,125);
 assert.equal(collectionVmWindow.collections[0].idempotencyKey,"pay-99");
-assert.equal(salesVmWindow.sales[0].creditPaymentInProgress,false);
+assert.ok(!salesVmWindow.sales[0].creditPaymentInProgress);
 
 console.log("Collection runtime test passed: repeated idempotency key creates one receipt only.");
 
@@ -744,7 +754,7 @@ assert.match(creditAccountingSource,/isClosed/,"Closed historical ledgers must n
 assert.match(creditAccountingSource,/postedDate=paymentDate/,"Open payment-date ledger should be preferred");
 assert.match(creditBookSource,/accountingPostingVersion:1/,"New Khata payments must be marked for ledger posting recovery");
 assert.match(creditBookSource,/priorPaid/,"Installment allocation must preserve the prior paid amount");
-assert.match(salesAccounting,/postCreditPaymentToLedger/,"Sales-tab credit payments must use the shared posting service");
+assert.match(salesAccounting,/job.save\(\{payment\}\)/,"Sales-tab credit payments must use the shared posting service");
 console.log("Credit payment accounting source checks passed.");
 
 

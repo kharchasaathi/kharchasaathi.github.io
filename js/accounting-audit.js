@@ -235,13 +235,13 @@ let moduleServiceProfit = 0;
 
 services.forEach(j=>{
 const st = String(j.status).toLowerCase();
-if(["paid","completed"].includes(st)){
+if(["paid","completed"].includes(st)&&(j.ledgerPostedDate||j.date_out)===day){
 moduleServiceProfit += num(j.profit);
 }
 });
 
-if(moduleServiceProfit > 0 && moduleServiceProfit < num(L.serviceProfit)){
-fail("Ledger service profit exceeds module data",{ledger:L.serviceProfit,module:moduleServiceProfit});
+if(window.KSMoney.round(moduleServiceProfit-num(L.serviceProfit))!==0){
+fail("Daily service profit mismatch",{ledger:L.serviceProfit,module:moduleServiceProfit});
 }else{
 pass("Service module integrity verified");
 }

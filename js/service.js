@@ -32,27 +32,16 @@ const ensureServices = () => {
 };
 
 /* -------------------------------------------------- SAVE */
-function saveServices(){
-
-  /* Cloud is the only persistent source for service records. */
-
-  /* CLOUD */
-  cloudSaveDebounced?.(
-    "services",
-    window.services
-  );
-
-  /* SAFE CLOUD SYNC */
-  if(typeof cloudPullAllIfAvailable==="function"){
-    setTimeout(
-      ()=>cloudPullAllIfAvailable(),
-      200
-    );
-  }
-
-  window.dispatchEvent(
-    new Event("services-updated")
-  );
+async function saveServices(change){
+  try{
+    const draft=window.KSFinance.draft("services","collections");
+    const delta=change(draft,draft.values.services);
+    if(!delta||!await draft.save({delta,requireOpen:true}))return false;
+    window.dispatchEvent(new Event("services-updated"));
+    buildDateFilter();
+    refresh();
+    return true;
+  }catch(err){alert(window.KSFinance.message);return false;}
 }
 
 /* -------------------------------------------------- FORM CLEAR */
@@ -100,6 +89,7 @@ function buildDateFilter(){
 
     if(j.date_out)
       set.add(j.date_out);
+    if(j.ledgerPostedDate)set.add(j.ledgerPostedDate);
 
   });
 
@@ -161,7 +151,7 @@ function getFiltered(){
   if(dateVal)
     out=out.filter(j=>
       j.date_in===dateVal||
-      j.date_out===dateVal
+      j.date_out===dateVal || j.ledgerPostedDate===dateVal
     );
 
   return out;
@@ -356,7 +346,7 @@ function renderMoneyList(){
 
 
 /* -------------------------------------------------- ADD JOB */
-function addJob(){
+async function addJob(){
 
   const list=ensureServices();
 
@@ -409,16 +399,17 @@ minute:"2-digit"
   if(job.advance<0 || job.charge<0 || job.materialCost<0 || job.labourCost<0 || job.otherCost<0)
     return alert("Amounts cannot be negative.");
 
-  list.push(job);
-
-  /* Record advance once at the time it is received. Later completion
-     records only the balance, preventing duplicate collection entries. */
-  if(job.advance>0 && typeof window.addCollectionEntry==="function"){
-    window.addCollectionEntry("Service Advance",job.customer+" — "+(job.serviceName||job.item),job.advance,job.advanceMode,"service-advance:"+job.id);
-    job.advanceCollected=true;
-  }
-
-  saveServices();
+  if(!await saveServices((draft,services)=>{
+    if(services.some(j=>j.id===job.id))return null;
+    if(job.advance>0){
+      draft.collect("Service Advance",job.customer+" — "+(job.serviceName||job.item),
+        job.advance,job.advanceMode,"service-advance:"+job.id);
+      job.advanceCollected=true;
+      job.advanceDate=draft.day;
+    }
+    services.push(job);
+    return {};
+  }))return;
   clearAddForm();
   qs("#svcEntry").open=false;
   resetFilters();
@@ -428,136 +419,47 @@ minute:"2-digit"
 
 
 /* -------------------------------------------------- COMPLETE */
-async function completeJob(id,mode,invest,total,paymentMode){
-  const j=ensureServices().find(x=>x.id===id);
-  if(!j || j.status!=="pending" || total<num(j.advance))return;
-  j.paymentMode=paymentMode;
-  j.invest=invest;
-  j.charge=total;
-  j.date_out=today();
-
-  if(mode==="paid"){
-
-    j.status="paid";
-    j.workStatus="Completed";
-    j.paid=total;
-    j.remaining=0;
-    j.profit=window.KSMoney.round(total-invest);
-/* 🔥 LEDGER UPDATE (ASYNC SAFE) */
-if(typeof updateLedgerField === "function"){
-
-  const profitVal = Number(j.profit || 0);
-  const investVal = Number(invest || 0);
-
-  try{
-
-    if(profitVal !== 0)
-      await updateLedgerField("serviceProfit", profitVal);
-
-    if(investVal > 0)
-      await updateLedgerField("serviceInvestmentReturn", investVal);
-
-  }catch(err){
-    console.warn("Service ledger update failed:", err);
-  }
-
-}
-
-/* COLLECTION ENTRY */
-const balanceCollection=j.advanceCollected
-  ? Math.max(0,total-num(j.advance))
-  : total;
-if(balanceCollection>0){
-  window.addCollectionEntry?.(
-    "Service Payment",
-    j.customer+" — "+(j.serviceName||j.item),
-    balanceCollection,
-    j.paymentMode||"Cash",
-    "service-balance:"+j.id
-  );
-}
-
-  }else{
-
-    j.status="credit";
-    j.workStatus="Completed — Payment Pending";
-    j.paid=j.advance;
-    j.remaining=window.KSMoney.round(total-j.advance);
-    j.profit=0;
-  }
-
-  saveServices();
-  buildDateFilter();
-  refresh();
-}
-
-
-/* -------------------------------------------------- CREDIT COLLECT */
-window.collectServiceCredit = async function(id){
-
-  const j=ensureServices().find(x=>x.id===id);
-  if(!j||j.status!=="credit") return;
-
-  if(!confirm(`Collect ${window.KSMoney.format(j.remaining)} · ${j.paymentMode||"Cash"}?`)) return;
-
-  /* COLLECTION LEDGER ENTRY */
-  window.addCollectionEntry?.(
-  "Service Credit Cleared",
-  `${j.customer} — ${j.item}`,
-  j.remaining,
-  j.paymentMode||"Cash",
-  "service-balance:"+j.id
-);
-
-  j.paid=window.KSMoney.round(j.paid+j.remaining);
+// Cash advances remain receipts. Recognize the job cost and profit once,
+ // on final payment. Keep date_out as the original completion date.
+function settle(draft,j,amount,credit){
+  const m=window.KSMoney;
+  if(!m.valid(amount)||amount<0||!m.valid(j.invest)||j.invest<0)throw Error("Invalid bill");
+  if(amount>0)draft.collect(credit?"Service Credit Cleared":"Service Payment",
+    j.customer+" — "+(j.serviceName||j.item),amount,j.paymentMode||"Cash","service-balance:"+j.id);
+  j.paid=m.round(amount+(j.advanceCollected?num(j.advance):0));
   j.remaining=0;
   j.status="paid";
   j.workStatus="Completed";
-  j.fromCredit=true;
-  j.profit=window.KSMoney.round(j.paid-j.invest);
-/* 🔥 LEDGER UPDATE ON CREDIT COLLECTION (ASYNC SAFE) */
-if(typeof updateLedgerField === "function"){
-
-  const profitVal = Number(j.profit || 0);
-  const investVal = Number(j.invest || 0);
-
-  try{
-
-    if(profitVal !== 0)
-      await updateLedgerField("serviceProfit", profitVal);
-
-    if(investVal > 0)
-      await updateLedgerField("serviceInvestmentReturn", investVal);
-
-  }catch(err){
-    console.warn("Service credit ledger update failed:", err);
-  }
-
+  j.fromCredit=credit;
+  j.profit=m.round(j.paid-j.invest);
+  j.ledgerPostedDate=draft.day;
+  return {serviceProfit:j.profit,serviceInvestmentReturn:j.invest};
 }
-
-saveServices();
-refresh();
+async function completeJob(id,mode,invest,total,paymentMode){
+  return saveServices((draft,services)=>{
+    const j=services.find(x=>x.id===id);
+    if(!j||j.status!=="pending"||total<num(j.advance)||!["paid","credit"].includes(mode))return null;
+    const m=window.KSMoney;
+    if(!m.valid(total)||!m.valid(invest)||invest<0||total<=0)return null;
+    Object.assign(j,{paymentMode,invest,charge:total,date_out:draft.day});
+    const advance=j.advanceCollected?num(j.advance):0;
+    const rest=m.round(total-advance);
+    if(mode==="paid")return settle(draft,j,rest,false);
+    if(rest<=0)return null;
+    Object.assign(j,{status:"credit",workStatus:"Completed — Payment Pending",paid:advance,remaining:rest,profit:0});
+    return {};
+  });
+}
+window.collectServiceCredit=async function(id){
+  const current=ensureServices().find(x=>x.id===id);
+  if(!current||current.status!=="credit"||!confirm(`Collect ${window.KSMoney.format(current.remaining)} · ${current.paymentMode||"Cash"}?`))return false;
+  return saveServices((draft,services)=>{
+    const j=services.find(x=>x.id===id);
+    if(!j||j.status!=="credit"||j.remaining<=0||j.remaining!==current.remaining)return null;
+    return settle(draft,j,num(j.remaining),true);
+  });
 };
-
-
-/* -------------------------------------------------- FAIL */
-function failJob(id){
-
-  const j=ensureServices().find(x=>x.id===id);
-  if(!j) return;
-
-  j.status="failed";
-  j.workStatus="Cancelled";
-  j.date_out=today();
-  j.invest=0;
-  j.paid=0;
-  j.remaining=0;
-  j.profit=0;
-
-  saveServices();
-  refresh();
-}
-
+function failJob(id){return updateWorkStatus(id,"Failed");}
 
 /* -------------------------------------------------- REFRESH */
 function refresh(){
@@ -576,20 +478,16 @@ window.__svcRefresh=refresh;
 
 /* -------------------------------------------------- WORK STATUS */
 function updateWorkStatus(id,status){
-  const job=ensureServices().find(item=>item.id===id);
-  if(!job)return;
-  job.workStatus=status;
-  if(status==="Cancelled"){
-    job.status="cancelled";
-    job.date_out=today();
-  }else if(status==="In Progress"){
-    job.status="pending";
-  }else if(status==="Completed"){
-    job.status="paid";
-    job.date_out=today();
-  }
-  saveServices();
-  refresh();
+  return saveServices((draft,services)=>{
+    const job=services.find(item=>item.id===id);
+    if(!job||job.status!=="pending")return null;
+    job.workStatus=status;
+    if(status==="Cancelled"||status==="Failed"){
+      job.status=status==="Failed"?"failed":"cancelled";
+      job.date_out=draft.day;
+    }
+    return {};
+  });
 }
 
 function syncWorkTypeFields(){

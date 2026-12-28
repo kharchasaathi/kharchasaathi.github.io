@@ -38,7 +38,7 @@ function validDate(value){
  const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));
  return d.getFullYear()===Number(m[1])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[3]);
 }
-window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocations}={}){
+window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocations,bundle}={}){
  const user=window.auth?.currentUser,db=window.db;
  if(!user||!window.__cloudReady||!db?.runTransaction||!paymentId||!Array.isArray(allocations)||!allocations.length)return false;
  const money=window.KSMoney,code=money.code,id=String(paymentId);
@@ -69,14 +69,14 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
  const receipts=userRef.collection("ledgerPostings"),receiptRef=receipts.doc(id);
  const balances=components.map(line=>receipts.doc(progressPrefix+line.saleId));
  const today=localDate();
- if(!validDate(today))return false;
+ if(!validDate(today)||paymentDate>today)return false;
  try{
   const result=await db.runTransaction(async tx=>{
-   if(!active())return {ok:false};
+   if(!active() || (bundle && !bundle.active()))return {ok:false};
    const receipt=await tx.get(receiptRef);
    if(receipt.exists){
     const row=receipt.data();
-    if(!active()||!sameReceipt(row,id,paymentDate,code,components))return {ok:false};
+    if(bundle||!active()||!sameReceipt(row,id,paymentDate,code,components))return {ok:false};
     return {ok:true,duplicate:true,postedDate:row.postedDate,components:row.allocations};
    }
    // Firestore retries transactions after a competing commit. A different ID
@@ -88,6 +88,7 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
     if(row?.source!=="credit-progress" || row.saleId!==line.saleId ||
        row.currency!==code || row.paid!==line.priorPaid)return {ok:false};
    }
+   const loaded=bundle ? await bundle.read(tx) : null;
    const requestedRef=userRef.collection("ledger").doc(paymentDate);
    let targetRef=requestedRef,targetSnap=await tx.get(requestedRef),postedDate=paymentDate;
    if(!targetSnap.exists||targetSnap.data()?.isClosed){
@@ -110,6 +111,7 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
    next.closingBalance=round(num(next.openingBalance)+num(next.salesProfit)+num(next.serviceProfit)+num(next.salesInvestmentReturn)+num(next.serviceInvestmentReturn)+num(next.gstCollected)-num(next.expensesTotal)-num(next.stockWithdrawTotal)-num(next.serviceWithdrawTotal)-num(next.salesProfitWithdraw)-num(next.serviceProfitWithdraw)-num(next.openingWithdraw)-num(next.gstPaid));
    if(!active()||![next.salesProfit,next.salesInvestmentReturn,next.gstCollected,next.netFlow,next.closingBalance].every(validAmount))
      return {ok:false};
+   const updates=bundle?.write(tx,loaded,{id,postedDate,components});
    for(const [i,ref] of balances.entries()){
     const line=components[i];
     tx.set(ref,{source:"credit-progress",currency:code,saleId:line.saleId,
@@ -120,9 +122,10 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
     currency:code,postingVersion:2,paymentId:id,source:"credit-payment",paymentDate,postedDate,
     totals,allocations:components,createdAt:Date.now()
    });
-   return {ok:true,duplicate:false,postedDate,components};
+   return {ok:true,duplicate:false,postedDate,components,updates,ledger:postedDate===today?next:null};
   });
   if(!result?.ok||!active())return false;
+  if(bundle)return result;
   const paymentEntry=(window.creditBookEntries||[]).find(x=>x&&(x.paymentId===String(paymentId)||x.id===String(paymentId)));
   if(paymentEntry){
    paymentEntry.ledgerComponents=result.components;

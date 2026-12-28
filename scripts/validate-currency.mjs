@@ -91,7 +91,10 @@ Object.assign(win,{
 });
 Object.assign(context,{
   auth:win.auth,ledgerEngine:win.ledgerEngine,prompt:()=>pending,alert(){},
-  updateLedgerField:async(key,value)=>{postings.push([key,value]);return true;}
+  KSFinance:win.KSFinance={draft:()=>({
+    values:{withdrawals:win.__withdrawals??=[]},day:"2026-12-22",
+    save:async({delta})=>{postings.push(...Object.entries(delta));return true;}
+  })}
 });
 for(const name of ["gst-engine","withdraw-engine","sales","daily-ledger-accounting","invoice"])
   vm.runInContext(source(name),context);

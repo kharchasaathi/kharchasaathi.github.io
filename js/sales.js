@@ -45,11 +45,11 @@ window.saveSales=function(){
 /* ===========================================================
    FIFO DEDUCT ENGINE
 =========================================================== */
-function deductStockFIFO(type,product,qty){
+function deductStockFIFO(type,product,qty,stock){
 
   qty=Number(qty);
 
-  const batches=(window.stock||[])
+  const batches=(stock||window.stock||[])
   .filter(p=>p.type===type && p.name===product)
   .sort((a,b)=>
     Number((a.batch||"B0").replace("B",""))-
@@ -96,7 +96,7 @@ for(let p of batches){
   if(remainingQty <= 0) break;
 }
 
-window.saveStock?.();
+if(!stock)window.saveStock?.();
 
 return {
   costUsed: totalCostUsed,
@@ -135,8 +135,7 @@ const isPaid =
 
   if(!Number.isSafeInteger(qty)||!Number.isFinite(price))return alert("Enter valid product details.");
   if(!window.gstEngine?.settingsReady())return alert(window.KSLanguage?.phrase("Tax settings unavailable. Reload before selling.")||"Tax settings unavailable. Reload before selling.");
-  const owner=window.auth?.currentUser?.uid;
-  const sameShop=()=>owner===window.auth?.currentUser?.uid && window.__cloudReady;
+  if(date&&date!==todayDate())return alert("Review historical records separately. A new sale requires today’s open ledger.");
   const remainingBatches=(window.stock||[]).filter(p=>p.type===type&&p.name===product&&Number(p.qty)>Number(p.sold??0))
     .sort((a,b)=>Number((a.batch||"B0").slice(1))-Number((b.batch||"B0").slice(1)));
   const stockProduct=remainingBatches[0];
@@ -146,9 +145,11 @@ const isPaid =
     tax=window.gstEngine.calculateSale(window.gstEngine.lineAmount(price,qty),gstRate,window.gstSettings.supplyType,stockProduct?.gstCategory);
   }catch(e){return alert(e.message);}
   // Validation must finish before any inventory mutation.
-  const deductResult=deductStockFIFO(type,product,qty);
+  const stock=(window.stock||[]).map(row=>({...row}));
+  const deductResult=deductStockFIFO(type,product,qty,stock);
   if(deductResult?.error)return alert(deductResult.error);
 
+  deductResult.costUsed=window.KSMoney.round(deductResult.costUsed);
   const total=tax.total;
 
   const profitValue=
@@ -198,56 +199,12 @@ const isPaid =
      ledgerPosted:false
   };
 
-  window.sales=window.sales||[];
-  if(!isPaid&&window.creditBookAddSale&&!window.creditBookAddSale(saleObj))return;
-  window.sales.push(saleObj);
-
-
-/* SAVE AND POST A PAID SALE */
-
-// Save the sale even if one of the following external writes fails.
-window.saveSales();
-if(isPaid){
-  const profit=Number(profitValue);
-  const investmentReturn=Number(deductResult.costUsed);
-  try{
-    if(profit!==0){
-      if(!await updateLedgerField("salesProfit",profit))throw new Error("Profit posting failed");
-    }
-    if(!sameShop())return;
-    if(investmentReturn>0 && !await updateLedgerField("salesInvestmentReturn",investmentReturn))throw new Error("Cost posting failed");
-    if(!sameShop())return;
-    if(saleObj.gstAmount>0 && !await updateLedgerField("gstCollected",saleObj.gstAmount))throw new Error("Tax posting failed");
-    saleObj.ledgerPosted=true;
-  }catch(err){
-    console.warn("Ledger update failed",err);
-    if(sameShop())window.gstEngine.warnLedgerFailure();
-  }
-  if(!sameShop())return;
   const details=
     `${product} — Qty ${qty} × ${window.KSMoney.format(price)} = ${window.KSMoney.format(total)}`+(saleObj.gstAmount>0?` · ${saleObj.taxName} ${saleObj.gstRate}% ${window.KSMoney.format(saleObj.gstAmount)}`:"")+
     ` (${saleObj.paymentMode})`+(customer?` — ${customer}`:"");
   try{
-    saleObj.collectionLogged=Boolean(await window.addCollectionEntry?.(
-      "Sale Collection",details,total,saleObj.paymentMode,"paid-sale:"+saleObj.id
-    ));
-  }catch(err){
-    console.warn("Collection update failed",err);
-    if(sameShop())window.gstEngine.warnLedgerFailure();
-  }
-  if(!sameShop())return;
-  const current=(window.sales||[]).find(row=>row.id===saleObj.id);
-  if(current){
-    current.ledgerPosted=saleObj.ledgerPosted;
-    current.collectionLogged=saleObj.collectionLogged;
-    window.saveSales();
-  }
-}
-
-  window.dispatchEvent(
-    new Event("ledger-updated")
-  );
-
+    return await window.KSFinance.sale(saleObj,stock,"Sale Collection",details);
+  }catch(err){alert(err.message);return false;}
 }
 window.addSaleEntry=addSaleEntry;
 
@@ -256,16 +213,17 @@ window.addSaleEntry=addSaleEntry;
 /* ===========================================================
    CREDIT COLLECTION  (ASYNC FIXED)
 =========================================================== */
+const collectingSales=new Set();
 async function collectCreditSale(id){
 
   const s=(window.sales||[]).find(x=>x.id===id);
   if(!s) return;
-  if(s.creditPaymentInProgress)return;
+  if(collectingSales.has(id))return;
   if(String(s.status).toLowerCase()!=="credit")
     return alert("இந்த Credit Sale ஏற்கனவே முழுமையாக செலுத்தப்பட்டுள்ளது.");
 
   const total=window.KSMoney.round(Number(s.total)||0);
-  const khataEntry=(window.creditBookEntries||[]).find(e=>e.saleId===s.id);
+  const khataEntry=(window.creditBookEntries||[]).find(e=>e.saleId===s.id&&e.kind!=="payment");
   const paidBefore=Math.min(total,Math.max(
     Number(s.creditPaidAmount)||0,
     Number(khataEntry?.paidAmount)||0
@@ -279,7 +237,7 @@ async function collectCreditSale(id){
     alert("Cloud connection தயாராக இல்லை. Payment பதிவு செய்யப்படவில்லை. மீண்டும் முயற்சிக்கவும்.");
     return;
   }
-  if(typeof window.creditBookMarkSalePaid!=="function"||typeof window.addCollectionEntry!=="function"){
+  if(typeof window.creditBookMarkSalePaid!=="function"||!window.KSFinance){
     alert("Credit Book / Collection module தயாராக இல்லை. Payment பதிவு செய்யப்படவில்லை.");
     return;
   }
@@ -298,55 +256,26 @@ async function collectCreditSale(id){
     return;
 
   const paymentId=window.uid?.("creditpay")||("creditpay_"+Date.now()+"_"+Math.random().toString(36).slice(2,9));
-  const nextPaid=window.KSMoney.round(paidBefore+outstanding);
-  const settled=nextPaid>=total;
-  s.creditPaymentInProgress=true;
-  if(!window.creditBookMarkSalePaid(s.id,mode,outstanding,paymentId)){
-    s.creditPaymentInProgress=false;
-    alert("Customer Khataలో Payment నమోదు కాలేదు. Sales లేదా Collectionలో మార్పు చేయలేదు.");
-    return;
-  }
-
-  s.creditPaidAmount=nextPaid;
-  s.fromCredit=true;
-  s.status=settled?"Paid":"Credit";
-  s.paymentMode=mode;
-  s.lastCreditPaymentId=paymentId;
-  s.lastCreditPaymentDate=window.todayDate?.()||new Date().toISOString().slice(0,10);
-  s.profit=window.KSMoney.round(Number(s.subtotal??(s.total-(s.gstAmount||0)))-Number(s.cost||0));
-
+  collectingSales.add(id);
   try{
-    const logged=await window.addCollectionEntry(
-      "Sale Credit Payment",
-      `${s.product} — Sale ID: ${s.id} — Payment ID: ${paymentId} — Received ${window.KSMoney.format(outstanding)} — Remaining ${window.KSMoney.format(Math.max(0,total-nextPaid))} (${mode})`,
-      outstanding,
-      mode,
-      paymentId
-    );
-    if(!active())return;
-    if(!logged)throw new Error("Collection entry was not accepted.");
-  }catch(err){
-    if(!active())return;
-    // The Khata payment is already saved; do not pretend the collection mirror succeeded.
-    console.error("Credit payment collection mirror failed",err);
-    alert("Khata Payment నమోదు అయింది, కానీ Daily Collection mirror విఫలమైంది. ఈ Paymentను మళ్లీ collect చేయవద్దు. Sync పరిశీలించాలి.");
-    s.creditPaymentInProgress=false;
-    window.saveSales?.();
-    return;
-  }
-
-  const ledgerPosted=typeof window.postCreditPaymentToLedger==="function"&&await window.postCreditPaymentToLedger({paymentId,paymentDate:s.lastCreditPaymentDate,allocations:[{saleId:s.id,amount:outstanding,priorPaid:paidBefore}]});
-  if(!active())return;
-  s.lastCreditLedgerPosted=Boolean(ledgerPosted);
-  if(!ledgerPosted)alert("Payment Khataలో నమోదు అయింది; Daily Ledger posting pending. Paymentను మళ్లీ collect చేయవద్దు.");
-
-  s.creditPaymentInProgress=false;
-  window.saveSales?.();
-  window.dispatchEvent(new Event("ledger-updated"));
-  alert(settled
-    ?"Credit Sale పూర్తిగా చెల్లించబడింది."
-    :`Partial Payment నమోదు అయింది. ఇంకా ${window.KSMoney.format(Math.max(0,total-nextPaid))} బాకీ ఉంది.`);
-  window.creditBookNotifyPendingBalances?.(s.creditCustomerId||s.customerId||null);
+    const job=window.KSFinance.draft("sales","creditBookEntries","collections");
+    const row=job.values.sales.find(x=>x.id===id);
+    if(!row||!window.creditBookMarkSalePaid(id,mode,outstanding,paymentId,job.values))
+      throw Error("Review the linked Khata balance before collecting.");
+    const payment=job.values.creditBookEntries.find(x=>x.paymentId===paymentId&&x.kind==="payment");
+    if(!payment)throw Error("Payment reference is missing.");
+    Object.assign(row,{creditPaidAmount:total,status:"Paid",paymentMode:mode,fromCredit:true,
+      lastCreditPaymentId:paymentId,lastCreditPaymentDate:job.day,lastCreditLedgerPosted:true,
+      profit:window.KSMoney.round(Number(s.subtotal??(s.total-(s.gstAmount||0)))-Number(s.cost||0))});
+    job.collect("Sale Credit Payment",
+      `${s.product} — Sale ID: ${id} — Payment ID: ${paymentId} — Received ${window.KSMoney.format(outstanding)} (${mode})`,
+      outstanding,mode,paymentId);
+    if(!await job.save({payment})||!active())return false;
+    alert("Credit Sale పూర్తిగా చెల్లించబడింది.");
+    window.creditBookNotifyPendingBalances?.(row.creditCustomerId||row.customerId||null);
+    return true;
+  }catch(err){if(active())alert(window.KSFinance.message);return false;}
+  finally{collectingSales.delete(id);}
 }
 window.collectCreditSale=collectCreditSale;
 

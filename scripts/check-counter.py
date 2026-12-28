@@ -33,11 +33,21 @@ if(fixture==="new"){
   data.sales.value[0].currency=fixture;
 }
 // Keep the independent entitlement separate from the legacy profile.
+window.fixtureBooks=data;
 data.reviewedAccess={kind:'legacyTrial',end:data.sample.trialEndsAt};
 const ref=(key='')=>({
-  runTransaction:async fn=>fn({get:ref=>ref.get(),set:(ref,value,options)=>{data[ref.id]=options?.merge?{...data[ref.id],...value}:value;if(ref.id==="businessProfile")window.savedProfile=value;}}),
+  runTransaction:async fn=>{
+    const writes=[];
+    const result=await fn({get:ref=>ref.get(),set:(ref,value,options)=>writes.push([ref.id,structuredClone(value),options])});
+    if(window.rejectShopWrite && writes.length)throw Error("Synthetic failed commit");
+    for(const [id,value,options] of writes){
+      data[id]=options?.merge?{...data[id],...value}:value;
+      if(id==="businessProfile")window.savedProfile=value;
+    }
+    return result;
+  },
   id:key,collection:ref,doc:id=>ref(key==='_customerAccess' && id==='sample'?'reviewedAccess':id),orderBy(){return this},where(){return this},limit(){return this},
-  get:async()=>({exists:key in data,data:()=>data[key],empty:true,docs:[],forEach(){}}),
+  get:async()=>({exists:key in data,data:()=>structuredClone(data[key]),empty:true,docs:[],forEach(){}}),
   set:async value=>{if(key==='preferences'){data.preferences={...data.preferences,...value};window.mockLanguage=value.language;}},
   update:async()=>{},onSnapshot(){return ()=>{}}
 });
@@ -382,8 +392,6 @@ def check_tax(page):
         page.keyboard.press('Escape')
     page.locator('#taxDetails summary').click()
     page.evaluate("""() => {
-        window.taxWrites=[];
-        window.updateLedgerField=async(key,amount)=>{taxWrites.push([key,amount]);return true};
         window.open=()=>({document:{open(){},write(html){window.printedBill=html},close(){}}});
         window.taxAlerts=[];
         window.alert=message=>window.taxAlerts.push(message);
@@ -410,7 +418,7 @@ def check_tax(page):
     assert receipt['ledgerPosted'] and receipt['collectionLogged']
     assert page.evaluate('collections[0].amount')==108.88
     assert page.evaluate('collections[0].idempotencyKey')=='paid-sale:'+receipt['id']
-    assert page.evaluate('taxWrites')==[['salesInvestmentReturn',100],['gstCollected',8.88]]
+    assert page.evaluate('[ledgerEngine.getCurrent().salesInvestmentReturn,ledgerEngine.getCurrent().gstCollected]')==[100,8.88]
     assert page.evaluate('window.stock[0].sold')==3
     page.fill('#gstDefaultRate','12,5')
     page.locator('#gstDefaultRate').press('Tab')
@@ -440,7 +448,7 @@ def check_tax(page):
     expect(page.locator('#stockSaleReviewDetails')).to_contain_text('₹9.00')
     page.click('#stockSaleConfirmBtn')
     expect(page.locator('#stockSaleModal')).to_be_hidden()
-    assert page.evaluate('taxWrites.slice(-3)')==[['salesProfit',-10],['salesInvestmentReturn',100],['gstCollected',9]]
+    assert page.evaluate('((l)=>[l.salesProfit,l.salesInvestmentReturn,l.gstCollected])(ledgerEngine.getCurrent())')==[-10,200,17.88]
     assert page.evaluate('taxAlerts')==[]
     print('Tax settings, guide, per-sale rates, inclusive loss, ledger posts, stale review and saved invoice passed.')
     # FIFO can span multiple purchases. Reject a mix of rates before writing.
@@ -448,6 +456,7 @@ def check_tax(page):
       gstEngine.setSettings({enabled:true,priceMode:'exclusive',defaultRate:5});
       window.stock[0].gstRate=7.5;
       window.stock.push({...window.stock[0],id:'second',batch:'B02',qty:10,sold:0,gstRate:12});
+      fixtureBooks.stock={value:structuredClone(stock)};
       openStockSale('second','Paid');
     }""")
     expect(page.locator('#gstCustomRate')).to_have_attribute('placeholder','7.5')
@@ -473,18 +482,19 @@ def check_tax(page):
     expect(page.locator('#stockSaleModal')).to_be_hidden()
     assert page.evaluate('creditBookEntries.find(e=>e.saleId===sales.at(-1).id).amount')==107.5
     assert page.evaluate('sales.at(-1).gstAmount')==7.5
-    assert page.evaluate('taxWrites.length')==5
+    assert page.evaluate('ledgerEngine.getCurrent().closingBalance')==207.88
     # Do not say the ledger is posted if the actual tax write failed.
     page.evaluate("""() => {
-      window.updateLedgerField=async field=>field!=='gstCollected';
+      window.rejectShopWrite=true;
+      window.beforeFailure=JSON.stringify([stock,sales,collections,ledgerEngine.getCurrent(),fixtureBooks]);
       openStockSale('demo','Paid');
     }""")
     page.fill('#stockSalePrice','100')
     page.click('[data-stock-payment="Cash"]')
     page.click('#stockSaleConfirmBtn')
     expect(page.locator('#stockSaleModal')).to_be_hidden()
-    assert page.evaluate('sales.at(-1).ledgerPosted') is False
-    assert 'Check the daily ledger' in page.evaluate('taxAlerts.pop()')
+    assert page.evaluate('JSON.stringify([stock,sales,collections,ledgerEngine.getCurrent(),fixtureBooks])===beforeFailure')
+    assert 'Synthetic failed commit' in page.evaluate('taxAlerts.pop()')
     assert page.evaluate('taxAlerts')==[]
     print('FIFO mixed rates, product rate, credit amount and failed ledger post checks passed.')
 
@@ -534,7 +544,6 @@ def check_currency(page):
         assert page.evaluate('KSLanguage.topic("creditBook").at(-1).includes(KSMoney.format(300))')
         page.evaluate("""() => {
             ksNavigateModule("stock");
-            window.updateLedgerField=async()=>true;
             window.open=()=>({document:{open(){},write(s){window.bill=s;},close(){}}});
             openStockSale("demo","Paid");
         }""")

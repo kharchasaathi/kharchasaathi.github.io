@@ -281,6 +281,7 @@ function cloudSaveDebounced(key,value){
   },500);
 }
 window.cloudSaveDebounced = cloudSaveDebounced;
+window.hasPendingShopWrites = keys=>keys.some(key=>__debounceTimers[key] || __cloudPendingWrites[key]);
 
 // Pause debounced saves, cancel timers, and wait for writes already in flight.
 // Reset code writes the authoritative empty snapshots only after this resolves.
@@ -291,6 +292,7 @@ window.pauseCloudSavesAndFlush = async function(){
     delete __debounceTimers[key];
   });
   const pending = Object.values(__cloudPendingWrites);
+  if(window.__financialWrite)pending.push(window.__financialWrite);
   if(pending.length) await Promise.allSettled(pending);
 };
 

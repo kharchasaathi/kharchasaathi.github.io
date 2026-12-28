@@ -20,17 +20,13 @@
     window.dispatchEvent(new Event("ledger-updated"));
   }
 
-  async function addCollectionEntry(source,details,amount,mode="Cash",idempotencyKey="",entryDate=""){
+  function makeCollectionEntry(source,details,amount,mode="Cash",idempotencyKey="",entryDate=""){
     amount=num(amount);
     if(!Number.isFinite(amount)||!window.KSMoney.valid(amount)||amount<=0){alert("Enter a valid collection amount.");return false;}
     if(!window.auth?.currentUser){alert("Login required.");return false;}
     if(!window.__cloudReady){alert("Cloud connection is not ready. Please try again.");return false;}
     if(!["Cash","UPI"].includes(mode)){alert("Choose Cash or UPI.");return false;}
     const key=String(idempotencyKey||"").trim();
-    if(key){
-      const existing=window.collections.find(e=>e&&e.idempotencyKey===key);
-      if(existing)return true;
-    }
     const entry={
       id:window.uid?.("coll")||("coll_"+Date.now()+"_"+Math.random().toString(36).slice(2,8)),
       ...(key?{idempotencyKey:key}:{}),
@@ -42,6 +38,19 @@
       amount:window.KSMoney.round(amount),
       mode
     };
+    return entry;
+  }
+  window.makeCollectionEntry=makeCollectionEntry;
+  async function addCollectionEntry(source,details,amount,mode="Cash",idempotencyKey="",entryDate=""){
+    const entry=makeCollectionEntry(source,details,amount,mode,idempotencyKey,entryDate);
+    if(!entry)return false;
+    const key=entry.idempotencyKey;
+    if(key){
+      const existing=window.collections.find(e=>e&&e.idempotencyKey===key);
+      if(existing)return existing.amount===entry.amount && existing.mode===entry.mode &&
+        existing.source===entry.source && existing.date===entry.date &&
+        (existing.currency??"INR")===entry.currency;
+    }
     window.collections=[entry,...window.collections];
     saveCollections();
     renderCollection();

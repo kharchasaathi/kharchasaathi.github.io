@@ -199,12 +199,20 @@ function khata(){
   const w=l.window,alerts=[];
   w.creditBookEntries=[{id:"debit",customerId:"c",kind:"sale",saleId:"s",amount:50,paidAmount:0,date}];
   w.addEventListener=()=>{};
-  w.addCollectionEntry=async()=>true;
+  w.ledgerEngine={accept(day,row){w.lastDay=row;}};
+  w.makeCollectionEntry=(source,details,amount,mode,idempotencyKey,date)=>({source,details,amount,mode,idempotencyKey,date});
+  vm.runInNewContext(read("finance-commit"),{window:w,Event,console});
   w.uid=()=>"khata-test";
   const document={getElementById:()=>null,addEventListener(){}};
   const source=read("credit-book").replace("window.creditBookAddSale=addSale;","window.payTest=allocatePayment;window.creditBookAddSale=addSale;");
   vm.runInNewContext(source,{window:w,Event,document,alert:msg=>alerts.push(msg),console});
-  return {...l,alerts,pay:(amount=25,day=date)=>w.payTest("c",amount,day,"Cash","")};
+  return {...l,alerts,pay:(amount=25,day=date)=>{
+    for(const k of ["creditBookEntries","sales","collections"]){
+      const key="users/A/data/"+k;
+      if(!l.docs.has(key))l.docs.set(key,{value:structuredClone(w[k]||[])});
+    }
+    return w.payTest("c",amount,day,"Cash","");
+  }};
 }
 test("missing sale or invalid second debit never partially pays the first Khata debit",async()=>{
   for(const extra of [{saleId:"missing"},{saleId:"s"},{saleId:"other",amount:40.001},{currency:"USD"}]){
@@ -214,7 +222,7 @@ test("missing sale or invalid second debit never partially pays the first Khata 
     const before=JSON.stringify([w.creditBookEntries,w.sales]);
     assert.equal(await l.pay(60),false);
     assert.equal(JSON.stringify([w.creditBookEntries,w.sales]),before);
-    assert.equal(l.docs.size,1);
+    assert.equal(l.docs.size,4);
   }
 });
 test("Khata rejects impossible dates and conflicting sales payment IDs before mutation",async()=>{
@@ -232,7 +240,8 @@ test("mixed manual and sales payment posts only sale components once",async()=>{
   const l=khata(),w=l.window;
   w.creditBookEntries.push({id:"manual",kind:"manual",customerId:"c",amount:30,paidAmount:0,date:"2026-12-01"});
   const seen=[];
-  w.addCollectionEntry=async(...args)=>{seen.push(args);return true;};
+  const create=w.makeCollectionEntry;
+  w.makeCollectionEntry=(...args)=>{seen.push(args);return create(...args);};
   assert.equal(await l.pay(60),true);
   assert.equal(seen.length,1);
   assert.equal(seen[0][2],60);
@@ -246,7 +255,7 @@ test("owner change while awaiting Collection never starts a second account ledge
   const l=khata(),w=l.window;
   let writtenAfterSwitch=false,posted=false;
   w.cloudSaveDebounced=()=>{if(w.auth.currentUser.uid!=="A")writtenAfterSwitch=true;};
-  w.addCollectionEntry=async()=>{w.auth.currentUser={uid:"B"};return true;};
+  w.makeCollectionEntry=()=>{w.auth.currentUser={uid:"B"};return {amount:25};};
   w.postCreditPaymentToLedger=async()=>{posted=true;return true;};
   assert.equal(await l.pay(),false);
   assert.equal(posted,false);

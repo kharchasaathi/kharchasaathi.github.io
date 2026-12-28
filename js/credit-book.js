@@ -51,19 +51,20 @@ function customerSummary(){
 }
 function getCustomer(cid){return customerSummary().find(c=>c.id===cid);}
 function daysOld(date){if(!date)return 0;const d=new Date(date+"T00:00:00");return Math.max(0,Math.floor((new Date(today()+"T00:00:00")-d)/86400000));}
-function addSale(sale){
+function addSale(sale,book=entries()){
  if(!sale||String(sale.status).toLowerCase()!=="credit")return true;
- if(entries().some(e=>e.saleId===sale.id))return true;
+ if(book.some(e=>e.saleId===sale.id))return false;
  const name=String(sale.customer||"").trim(),phone=normPhone(sale.phone);
  if(!name||phone.length!==10){alert("A credit sale requires a customer name and a valid 10-digit mobile number.");return false;}
  const cid=sale.creditCustomerId||customerIdFor(name,phone);
- entries().push({id:uid(),customerId:cid,customerName:name,phone,currency:window.KSMoney.code,kind:"sale",source:"sale",saleId:sale.id,description:[sale.product||"Product",sale.type||"",sale.subcategory||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",qty:Number(sale.qty)||0,amount:round(sale.total||sale.subtotal||0),paidAmount:round(sale.creditPaidAmount||0),note:"Auto-added from credit sale",createdAt:Date.now()});
- sale.creditCustomerId=cid;save();return true;
+ book.push({id:uid(),customerId:cid,customerName:name,phone,currency:window.KSMoney.code,kind:"sale",source:"sale",saleId:sale.id,description:[sale.product||"Product",sale.type||"",sale.subcategory||""].filter(Boolean).join(" · "),date:sale.date||today(),time:sale.time||"",qty:Number(sale.qty)||0,amount:round(sale.total||sale.subtotal||0),paidAmount:round(sale.creditPaidAmount||0),note:"Auto-added from credit sale",createdAt:Date.now()});
+ sale.creditCustomerId=cid;if(book===entries())save();return true;
 }
-function markSalePaid(saleId,mode,collectionAmount,paymentId){
- const sale=(window.sales||[]).find(s=>s.id===saleId);if(!sale)return false;
+function markSalePaid(saleId,mode,collectionAmount,paymentId,draft){
+ const book=draft?.creditBookEntries||entries();
+ const sale=(draft?.sales||window.sales||[]).find(s=>s.id===saleId);if(!sale)return false;
  const id=String(paymentId||("legacy-credit-clear:"+saleId));
- const duplicate=entries().find(x=>x&&x.kind==="payment"&&(x.paymentId===id||x.id===id));
+ const duplicate=book.find(x=>x&&x.kind==="payment"&&(x.paymentId===id||x.id===id));
  if(duplicate){
   // Replaying a known reference cannot change a previously saved balance.
   return duplicate.saleId===saleId && (duplicate.currency??"INR")===window.KSMoney.code &&
@@ -71,7 +72,7 @@ function markSalePaid(saleId,mode,collectionAmount,paymentId){
     (!duplicate.paymentMode || duplicate.paymentMode===(mode||sale.paymentMode||"Cash"));
  }
  let recovered=false;
- let e=entries().find(x=>x.saleId===saleId && x.kind!=="payment");
+ let e=book.find(x=>x.saleId===saleId && x.kind!=="payment");
  if(!e){
   const name=String(sale.customer||"").trim(),phone=normPhone(sale.phone);
   if(!name||phone.length!==10)return false;
@@ -83,29 +84,32 @@ function markSalePaid(saleId,mode,collectionAmount,paymentId){
  if((sale.currency??"INR")!==window.KSMoney.code || (e.currency??"INR")!==window.KSMoney.code ||
     !window.KSMoney.valid(total) || total<=0 || round(sale.total)!==total)return false;
  if(paymentId===undefined){
-  const legacyRows=entries().filter(x=>x&&x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===saleId);
+  const legacyRows=book.filter(x=>x&&x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===saleId);
   if(legacyRows.length){
-   if(recovered)entries().push(e);
+   if(recovered)book.push(e);
    const recorded=round(legacyRows.reduce((sum,x)=>sum+(Number(x.amount)||0),0));
    e.paidAmount=Math.min(total,Math.max(Number(e.paidAmount)||0,recorded));
    sale.creditPaidAmount=e.paidAmount;sale.creditBookSynced=true;sale.fromCredit=true;
    sale.status=e.paidAmount>=total?"Paid":"Credit";
-   save();return true;
+   if(!draft)save();return true;
   }
  }
+ if(draft&&((sale.creditCustomerId&&e.customerId!==sale.creditCustomerId)||
+    (sale.creditPaidAmount!=null && round(sale.creditPaidAmount)!==round(e.paidAmount||0))||
+    book.some(r=>r!==e&&r.kind!=="payment"&&r.saleId===saleId)))return false;
  const paidBefore=Math.min(total,Math.max(Number(e.paidAmount)||0,Number(sale.creditPaidAmount)||0));
  const outstanding=round(total-paidBefore);
  if(collectionAmount!==undefined&&!window.KSMoney.valid(collectionAmount))return false;
  const amount=collectionAmount===undefined?outstanding:round(collectionAmount);
  if(amount<=0||amount>outstanding)return false;
- if(recovered)entries().push(e);
+ if(recovered)book.push(e);
  const nextPaid=round(Math.min(total,paidBefore+amount));
  e.paidAmount=nextPaid;e.lastPaymentDate=today();e.status=nextPaid>=total?"paid":"partial";
  sale.creditPaidAmount=nextPaid;sale.creditBookSynced=true;sale.fromCredit=true;
  sale.status=nextPaid>=total?"Paid":"Credit";
  sale.paymentMode=mode||sale.paymentMode||"Cash";
- entries().push({id,paymentId:id,customerId:e.customerId,customerName:e.customerName,phone:e.phone,currency:window.KSMoney.code,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit sale payment — "+(sale.product||"Sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",paymentMode:mode||sale.paymentMode||"Cash",allocations:[{saleId,amount,priorPaid:paidBefore}],accountingPostingVersion:paymentId===undefined?0:1,ledgerPosted:false,createdAt:Date.now()});
- save();return true;
+ book.push({id,paymentId:id,customerId:e.customerId,customerName:e.customerName,phone:e.phone,currency:window.KSMoney.code,kind:"payment",source:"sale-credit-collection",saleId,description:"Credit sale payment — "+(sale.product||"Sale"),date:today(),time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode||sale.paymentMode||"Cash",paymentMode:mode||sale.paymentMode||"Cash",allocations:[{saleId,amount,priorPaid:paidBefore}],accountingPostingVersion:paymentId===undefined?0:1,ledgerPosted:false,createdAt:Date.now()});
+ if(!draft)save();return true;
 }
 function notifyPendingCustomerBalances(paidCustomerId){
  const pending=customerSummary().filter(c=>c.balance>0&&c.id!==paidCustomerId).sort((a,b)=>String(a.oldest||"9999").localeCompare(String(b.oldest||"9999")));
@@ -127,43 +131,46 @@ function reconcileClearedSales(){
  });
  if(changed)save();
 }
-function addCustomer(name,phone){
+async function addCustomer(name,phone){
  if(!cloudWritable()){alert("Cloud connection is not ready. No customer account was saved. Please wait and try again.");return;}
  name=String(name||"").trim();phone=normPhone(phone);
  if(name.length<2||phone.length!==10){alert("Enter a customer name and a valid 10-digit mobile number.");return;}
  const cid=customerIdFor(name,phone);
  const existing=entries().find(e=>e.customerId===cid);
  if(existing){closeAction();showCustomer(cid);return;}
- entries().push({id:uid(),customerId:cid,customerName:name,phone,currency:window.KSMoney.code,kind:"customer",source:"manual-customer",description:"Customer account created",date:today(),amount:0,paidAmount:0,createdAt:Date.now()});
- save();closeAction();render();showCustomer(cid);
+ const draft=window.KSFinance.draft("creditBookEntries");
+ draft.values.creditBookEntries.push({id:uid(),customerId:cid,customerName:name,phone,currency:window.KSMoney.code,kind:"customer",source:"manual-customer",description:"Customer account created",date:today(),amount:0,paidAmount:0,createdAt:Date.now()});
+ if(await draft.save()){closeAction();render();showCustomer(cid);}
 }
-function addCreditLines(cid,form){
+async function addCreditLines(cid,form){
  if(!cloudWritable()){alert("Cloud connection is not ready. No credit entry was saved. Please wait and try again.");return;}
  const c=getCustomer(cid);if(!c)return;
  const date=form.querySelector('[name="creditDate"]')?.value||today();
- if(!validDate(date)){alert("Enter a valid credit entry date.");return;}
+ if(!validDate(date)||date>today()){alert("Enter a valid credit entry date.");return;}
  const note=String(form.querySelector('[name="creditNote"]')?.value||"").trim();
  const lines=[...form.querySelectorAll("[data-cb-line]")].map(row=>({
   description:String(row.querySelector('[name="description"]')?.value||"").trim(),
   qty:Number(row.querySelector('[name="qty"]')?.value)||0,
   amount:Number(row.querySelector('[name="amount"]')?.value)
- })).filter(x=>x.description&&x.amount>0);
+ }));
  if(!lines.length){alert("Enter at least one item description and a valid amount.");return;}
- if(lines.some(x=>!Number.isFinite(x.amount)||!window.KSMoney.valid(x.amount)||x.amount<=0||!Number.isFinite(x.qty)||x.qty<0)){alert("Enter a valid non-negative quantity and positive amount for every item.");return;}
- lines.forEach(line=>entries().push({id:uid(),customerId:cid,customerName:c.name,phone:c.phone,currency:window.KSMoney.code,kind:"manual",source:"manual",description:line.description,date,qty:line.qty||0,amount:line.amount,paidAmount:0,note,createdAt:Date.now()}));
- save();closeAction();showCustomer(cid);render();
+ if(lines.some(x=>!x.description||!Number.isFinite(x.amount)||!window.KSMoney.valid(x.amount)||x.amount<=0||!Number.isFinite(x.qty)||x.qty<0)){alert("Enter a valid non-negative quantity and positive amount for every item.");return;}
+ const draft=window.KSFinance.draft("creditBookEntries");
+ lines.forEach(line=>draft.values.creditBookEntries.push({id:uid(),customerId:cid,customerName:c.name,phone:c.phone,currency:window.KSMoney.code,kind:"manual",source:"manual",description:line.description,date,qty:line.qty||0,amount:line.amount,paidAmount:0,note,createdAt:Date.now()}));
+ if(await draft.save()){closeAction();showCustomer(cid);render();}
 }
-function editManualEntry(entryId,form){
+async function editManualEntry(entryId,form){
  if(!cloudWritable()){alert("Cloud connection is not ready. No changes were saved. Please wait and try again.");return;}
- const e=entries().find(x=>x.id===entryId&&x.kind==="manual"&&!x.saleId);if(!e)return;
+ const draft=window.KSFinance.draft("creditBookEntries");
+ const e=draft.values.creditBookEntries.find(x=>x.id===entryId&&x.kind==="manual"&&!x.saleId);if(!e)return;
  const description=String(form.querySelector('[name="description"]')?.value||"").trim();
  const date=form.querySelector('[name="creditDate"]')?.value||"";
  const amount=Number(form.querySelector('[name="amount"]')?.value);
  const qty=Number(form.querySelector('[name="qty"]')?.value)||0;
- if(!description||!validDate(date)||!Number.isFinite(amount)||!window.KSMoney.valid(amount)||amount<=0||!Number.isFinite(qty)||qty<0){alert("Enter a valid date, description, quantity and positive amount.");return;}
+ if(!description||!validDate(date)||date>today()||(e.lastPaymentDate&&date>e.lastPaymentDate)||!Number.isFinite(amount)||!window.KSMoney.valid(amount)||amount<=0||!Number.isFinite(qty)||qty<0){alert("Enter a valid date, description, quantity and positive amount.");return;}
  if(amount<(Number(e.paidAmount)||0)){alert("The revised amount cannot be less than the amount already paid. Review the payment record first.");return;}
  e.description=description;e.date=date;e.amount=amount;e.qty=qty;e.updatedAt=Date.now();
- save();closeAction();showCustomer(e.customerId);render();
+ if(await draft.save()){closeAction();showCustomer(e.customerId);render();}
 }
 async function allocatePayment(cid,amount,date,mode,note){
  const lockKey=String(cid||"");
@@ -180,14 +187,15 @@ async function allocatePayment(cid,amount,date,mode,note){
   if(!validDate(date)){alert("Enter a valid payment date.");return false;}
   if(!["Cash","UPI"].includes(mode)){alert("Choose Cash or UPI.");return false;}
   if(!window.auth?.currentUser||!window.__cloudReady){alert("Cloud connection is not ready. No payment was recorded.");return false;}
-  const owner=window.auth.currentUser,book=entries();
-  const active=()=>window.auth?.currentUser===owner && window.__cloudReady && window.creditBookEntries===book;
+  if(date>today()){alert("A payment cannot be in the future.");return false;}
+  const draft=window.KSFinance.draft("creditBookEntries","sales","collections");
+  const book=draft.values.creditBookEntries;
   const paymentId=uid(),allocations=[];
   if(!paymentId||book.some(e=>e&&(e.paymentId===paymentId||e.id===paymentId))){
    alert("This payment reference is already in use. Refresh and check the receipt.");return false;
   }
   let remaining=amount;
-  const due=c.entries.filter(e=>e.kind!=="payment"&&e.kind!=="customer"&&(Number(e.amount)||0)>(Number(e.paidAmount)||0)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.createdAt||0)-Number(b.createdAt||0));
+  const due=book.filter(e=>e.customerId===cid&&e.kind!=="payment"&&e.kind!=="customer"&&(Number(e.amount)||0)>(Number(e.paidAmount)||0)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.createdAt||0)-Number(b.createdAt||0));
   const allocatable=round(due.reduce((sum,e)=>sum+Math.max(0,(Number(e.amount)||0)-(Number(e.paidAmount)||0)),0));
   if(amount>allocatable){alert("Payment exceeds the allocatable outstanding balance. No records were changed.");return false;}
   // Plan all debits first. A missing sale late in the allocation must leave earlier balances untouched.
@@ -195,6 +203,7 @@ async function allocatePayment(cid,amount,date,mode,note){
   const inconsistent=()=>{alert("Payment details changed. Refresh and check the linked sales before collecting.");return false;};
   for(const e of due){
    if(remaining<=0)break;
+   if(e.date&&e.date>date)return inconsistent();
    if((e.currency??"INR")!==window.KSMoney.code || !window.KSMoney.valid(e.amount) ||
       !window.KSMoney.valid(e.paidAmount??0) || Number(e.paidAmount??0)<0)return inconsistent();
    const priorPaid=round(e.paidAmount??0),open=round(Number(e.amount)-priorPaid);
@@ -202,8 +211,8 @@ async function allocatePayment(cid,amount,date,mode,note){
    if(take<=0)return inconsistent();
    let sale;
    if(e.saleId){
-    sale=(window.sales||[]).find(s=>s.id===e.saleId);
-    if(!sale || seen.has(e.saleId) || (sale.currency??"INR")!==window.KSMoney.code ||
+    sale=draft.values.sales.find(s=>s.id===e.saleId);
+    if(!sale || String(sale.status).toLowerCase()!=="credit" || seen.has(e.saleId) || (sale.currency??"INR")!==window.KSMoney.code ||
        !window.KSMoney.valid(sale.total) || round(sale.total)!==round(e.amount) ||
        (sale.creditPaidAmount!=null && round(sale.creditPaidAmount)!==priorPaid) ||
        (sale.creditCustomerId && sale.creditCustomerId!==cid))return inconsistent();
@@ -227,25 +236,16 @@ async function allocatePayment(cid,amount,date,mode,note){
    }
   }
   const paymentEntry={id:paymentId,paymentId,customerId:cid,customerName:c.name,phone:c.phone,currency:window.KSMoney.code,kind:"payment",source:"payment",description:"Payment received",date,time:new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}),amount,note:mode+(note?" · "+note:""),paymentMode:mode,allocations,accountingPostingVersion:1,ledgerPosted:false,createdAt:Date.now()};
-  entries().push(paymentEntry);
-  window.saveSales?.();save();
-  let collectionLogged=false;
-  try{
-   if(typeof window.addCollectionEntry==="function")collectionLogged=await window.addCollectionEntry("Credit Book Payment",c.name+" — "+mode,amount,mode,paymentId,date);
-  }catch(error){console.error("Khata payment collection mirror failed:",error);}
-  if(!active())return false;
-  let ledgerPosted=true;
-  if(allocations.length&&typeof window.postCreditPaymentToLedger==="function"){
-   ledgerPosted=await window.postCreditPaymentToLedger({paymentId,paymentDate:date,allocations});
-   if(!active())return false;
-   paymentEntry.ledgerPosted=ledgerPosted;paymentEntry.ledgerPostingPending=!ledgerPosted;save();
-  }else if(allocations.length){ledgerPosted=false;paymentEntry.ledgerPostingPending=true;save();}
-  window.dispatchEvent(new Event("ledger-updated"));closeAction();showCustomer(cid);render();
-  if(!ledgerPosted)alert("Payment Khataలో నమోదు అయింది; Daily Ledger posting ఇంకా పూర్తికాలేదు. Paymentను మళ్లీ collect చేయవద్దు. Sync retry చేయాలి.");
-  else if(collectionLogged)alert("Payment recorded.");
-  else alert("Payment was saved in Khata, but the Collection mirror failed. Do not collect this amount again; review Collection sync.");
+  book.push(paymentEntry);
+  draft.collect("Credit Book Payment",c.name+" — "+mode,amount,mode,paymentId,date);
+  if(!await draft.save({payment:paymentEntry}))return false;
+  closeAction();showCustomer(cid);render();
+  alert("Payment recorded.");
   notifyPendingCustomerBalances(cid);
   return true;
+ }catch(error){
+  alert("Payment not confirmed. Reload the shop and check the receipt before retrying.");
+  return false;
  }finally{
   paymentLocks.delete(lockKey);
   if(submitButton){submitButton.disabled=false;submitButton.textContent=originalLabel;}
@@ -365,10 +365,12 @@ function init(){
  $("cbActionModal")?.addEventListener("click",e=>{if(e.target===$("cbActionModal"))closeAction();handleActionClick(e);});
  $("cbActionContent")?.addEventListener("submit",async e=>{
   e.preventDefault();const form=e.target;
-  if(form.id==="cbCustomerForm")addCustomer(form.elements.name.value,form.elements.phone.value);
-  if(form.id==="cbCreditForm")addCreditLines(form.dataset.customer,form);
+  try{
+  if(form.id==="cbCustomerForm")await addCustomer(form.elements.name.value,form.elements.phone.value);
+  if(form.id==="cbCreditForm")await addCreditLines(form.dataset.customer,form);
   if(form.id==="cbPaymentForm")await allocatePayment(form.dataset.customer,form.elements.amount.value,form.elements.paymentDate.value,form.elements.mode.value,form.elements.note.value.trim());
-  if(form.id==="cbEditForm")editManualEntry(form.dataset.entry,form);
+  if(form.id==="cbEditForm")await editManualEntry(form.dataset.entry,form);
+  }catch(err){alert(window.KSFinance.message);}
  });
  $("cbManualDate")&&($("cbManualDate").value=today());
  render();
@@ -385,5 +387,7 @@ window.renderCreditBook=render;
 document.addEventListener("DOMContentLoaded",init);
 window.addEventListener("cloud-data-loaded",()=>{if(!Array.isArray(window.creditBookEntries))window.creditBookEntries=[];migrateLegacy();reconcileClearedSales();render();});
 window.addEventListener("credit-book-updated",render);
-window.addEventListener("sales-updated",()=>{migrateLegacy();reconcileClearedSales();render();});
+// Separate realtime snapshots may arrive in either order. Never synthesize
+// a debit or payment while the companion book still shows an earlier version.
+window.addEventListener("sales-updated",render);
 })();
