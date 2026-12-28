@@ -73,8 +73,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
  .ledger-actions,#ledgerDate,#ledgerStatus,.ledger-retention,#closeLedgerBtn{display:none!important}
  .ledger-card,.ledger-report-section{box-shadow:none;border:1px solid #bbb;break-inside:avoid}
  #dailyLedgerBox{overflow:visible}
- .ledger-table{font-size:10px}
- .ledger-table th,.ledger-table td{padding:6px}
+ .ledger-container > :not(.statement-print),.statement-print > :not(#dailyLedgerBox){display:none!important}
+ .ledger-container .statement-print{padding:0!important;border:none!important;break-inside:auto}
+ #dailyLedgerBox .ledger-report{display:block}
+ #dailyLedgerBox .ledger-report-section{margin:10px 0;overflow:visible;break-inside:auto}
+ #dailyLedgerBox .ledger-table-wrap{overflow:visible}
+ #dailyLedgerBox .ledger-section-title{break-after:avoid}
+ #dailyLedgerBox tr,#dailyLedgerBox .ledger-calculation{break-inside:avoid}
+ #dailyLedgerBox .ledger-table{font-size:10px;min-width:0}
+ #dailyLedgerBox .ledger-table th,#dailyLedgerBox .ledger-table td{padding:5px;white-space:normal;overflow-wrap:anywhere}
  .ledger-calc-final{background:#fff!important}
 }
 </style>  <link rel="stylesheet" href="/css/compact-app-ui.css" />
@@ -119,7 +126,7 @@ Load Ledger
 <h2 id="ldGst" data-money-zero>—</h2>
 </div>  </div>  
 </div>  <div class="ledger-card ledger-grid">  <div class="ledger-box">  
-<h4>Net Flow</h4>  
+<h4>Net Profit</h4>
 <h2 id="ldNetFlow" data-money-zero>—</h2>
 </div>  <div class="ledger-box">  
 <h4>Closing Balance</h4>  
@@ -132,7 +139,7 @@ Close Day
 📊 Download Excel  
 </button>  <button onclick="shareLedgerWhatsApp(document.querySelector('#ledgerDate').value)">  
 📤 Share WhatsApp  
-</button> <button onclick="if(statementReady(document.getElementById('ledgerDate').value))window.print()">🖨 Print Report</button>  </div>  <div class="ledger-card">  <h3>📄 Daily Ledger Report <bdi data-shop-currency></bdi></h3><p style="font-size:12px;color:#64748b">Select any date above. Print or download the report for that day.</p>  <div id="dailyLedgerBox"></div>  </div><div class="ledger-card" style="font-size:12px;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;color:#854d0e"><strong>Data retention:</strong> No automatic date-based deletion. Current transaction arrays are stored in per-type Firestore documents (maximum 1 MiB per Standard document), so no guaranteed number of years can be promised. Check Firebase Console → Firestore → Usage.</div></div>  <!-- FIREBASE -->  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>  <script src="../js/currency.js?v=fcb51e7d"></script>
+</button> <button onclick="if(statementReady(document.getElementById('ledgerDate').value))window.print()">🖨 Print Report</button>  </div>  <div class="ledger-card statement-print">  <h3>📄 Daily Ledger Report <bdi data-shop-currency></bdi></h3><p style="font-size:12px;color:#64748b">Select any date above. Print or download the report for that day.</p>  <div id="dailyLedgerBox"></div>  </div><div class="ledger-card" style="font-size:12px;line-height:1.6;background:#fffbeb;border:1px solid #fde68a;color:#854d0e"><strong>Data retention:</strong> No automatic date-based deletion. Current transaction arrays are stored in per-type Firestore documents (maximum 1 MiB per Standard document), so no guaranteed number of years can be promised. Check Firebase Console → Firestore → Usage.</div></div>  <!-- FIREBASE -->  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>  <script src="../js/currency.js?v=fcb51e7d"></script>
 <script src="../js/firebase.js?v=eb907d328a15"></script><script src="/js/shop-copy.js"></script>
 <script src="/js/language.js?v=ff35e9ca96e8"></script>
 <script src="/js/guide.js"></script>  <script src="../js/ledger-engine.js?v=fb502976b88c"></script><script src="../js/daily-ledger-accounting.js"></script>  <script src="../js/withdraw-engine.js"></script>  <script src="../js/expense-engine.js"></script>  <script src="../js/gst-engine.js"></script>  <script src="../js/universalBar.js"></script>  <script>
@@ -342,7 +349,7 @@ if(snap.exists&&Math.abs(detailServiceProfit-Number(L.serviceProfit||0))>2/windo
 if(snap.exists&&Math.abs(detailExpenseTotal-Number(L.expensesTotal||0))>2/window.KSMoney.scale)differences.push("Expense detail sum differs from ledger total");
 const expectedClosing=Number(L.openingBalance||0)+Number(L.salesProfit||0)+Number(L.serviceProfit||0)+Number(L.salesInvestmentReturn||0)+Number(L.serviceInvestmentReturn||0)+Number(L.gstCollected||0)-Number(L.expensesTotal||0)-withdrawTotal-Number(L.gstPaid||0);
 if(snap.exists&&Math.abs(expectedClosing-Number(L.closingBalance||0))>2/window.KSMoney.scale)differences.push("Closing balance does not reconcile");
-document.getElementById("ledgerStatus").textContent=(snap.exists?"Daily statement loaded · ":"No saved ledger summary · ")+(window.sales.length+" sales, "+window.services.length+" service records, "+window.expenses.length+" expenses, "+window.withdraws.length+" withdrawals");
+document.getElementById("ledgerStatus").textContent=(L.isClosed?"CLOSED · ":"")+(snap.exists?"Daily statement loaded · ":"No saved ledger summary · ")+(window.sales.length+" sales, "+window.services.length+" service records, "+window.expenses.length+" expenses, "+window.withdraws.length+(window.withdraws.length===1?" withdrawal":" withdrawals"));
 }  
   
   
@@ -404,6 +411,10 @@ window.addEventListener("ledger-ready",()=>{
     const collections=(window.collections||[]).filter(x=>dateKey(x.date)===date);
     const salesAccounting=window.buildDailySalesAccounting?window.buildDailySalesAccounting(date,window.allSalesForLedger||window.sales||[],window.creditBookEntries||[]):{cashSales:[],creditCollections:[],profit:0,investment:0,gst:0,creditCollected:0};
     const paidSales=salesAccounting.cashSales;
+    // Reuse only posted allocations. A settled credit invoice is not a second direct sale.
+    const directTotal=window.KSMoney.round(paidSales.reduce((total,item)=>total+n(item.total),0));
+    const receipts=window.KSMoney.round(directTotal+salesAccounting.creditCollected);
+    const quantitySold=sales.reduce((qty,item)=>qty+n(item.qty??1),0);
     const creditSales=sales.filter(x=>String(x.status||"").toLowerCase()!=="paid");
     const salesGroups=groupBy(paidSales,x=>x.type||"Other");
     const expenseGroups=groupBy(expenses,x=>x.category||"General");
@@ -441,11 +452,11 @@ window.addEventListener("ledger-ready",()=>{
     const diffs=[];
     [["Sales profit",detail.salesProfit,salesProfit],["Service profit",detail.serviceProfit,serviceProfit],["Sales investment",detail.salesInvestment,salesInvestment],["Sales Tax",detail.salesGST,gstCollected],["Service investment",detail.serviceInvestment,serviceInvestment],["Expenses",detail.expenses,expenseTotal]].forEach(([label,actual,ledger])=>{if(Math.abs(actual-ledger)>.02)diffs.push({label,actual,ledger,diff:ledger-actual});});
     if(Math.abs(calculatedClosing-closing)>.02)diffs.push({label:"Closing balance",actual:calculatedClosing,ledger:closing,diff:closing-calculatedClosing});
-    return {date,L,sales,paidSales,creditSales,salesAccounting,services,serviceJobs,expenses,withdrawals:withdrawalsNoGST,collections,salesGroups,expenseGroups,serviceGroups,salesProfit,serviceProfit,salesInvestment,serviceInvestment,expenseTotal,withdrawalTotal,gstCollected,gstPaid,gstPayable,opening,cashIn,cashOut,calculatedClosing,closing,netFlow:closing-opening,diffs};
+    return {date,L,sales,paidSales,directTotal,receipts,quantitySold,creditSales,salesAccounting,services,serviceJobs,expenses,withdrawals:withdrawalsNoGST,collections,salesGroups,expenseGroups,serviceGroups,salesProfit,serviceProfit,salesInvestment,serviceInvestment,expenseTotal,withdrawalTotal,gstCollected,gstPaid,gstPayable,opening,cashIn,cashOut,calculatedClosing,closing,netFlow:closing-opening,diffs};
   }
   const section=(title,total,body,extra="")=>`<section class="ledger-report-section ${extra}"><div class="ledger-section-title"><h4>${title}</h4><span class="ledger-section-total">${money(total)}</span></div>${body}</section>`;
   const kpi=(label,value)=>`<div class="ledger-kpi"><span>${label}</span><strong>${money(value)}</strong></div>`;
-  const kpiCount=(label,value)=>`<div class="ledger-kpi"><span>${label}</span><strong>${Math.max(0,Math.trunc(n(value))).toLocaleString("en-IN")}</strong></div>`;
+  const kpiCount=(label,value,quantity=false)=>`<div class="ledger-kpi"><span>${label}</span><strong>${(quantity?Math.max(0,n(value)):Math.max(0,Math.trunc(n(value)))).toLocaleString("en-IN",{maximumFractionDigits:6})}</strong></div>`;
   const table=(headers,rows,foot="")=>{
     if(!rows.length)return '<div class="ledger-empty">No entries for this date.</div>';
     return `<div class="ledger-table-wrap"><table class="ledger-table"><thead><tr>${headers.map((x,i)=>`<th class="${i>0&&headers.length>2?"num":""}">${x}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody>${foot?`<tfoot><tr>${foot}</tr></tfoot>`:""}</table></div>`;
@@ -484,8 +495,8 @@ window.addEventListener("ledger-ready",()=>{
         <section class="ledger-report-section"><div class="ledger-section-title"><h4>DAY SUMMARY</h4><span class="ledger-section-total">${money(m.closing)}</span></div><div class="ledger-kpis">
           ${kpi("Sales Profit",m.salesProfit)}${kpi("Service Profit",m.serviceProfit)}${kpi("Total Expenses",m.expenseTotal)}${kpi("Investment Returned",m.salesInvestment+m.serviceInvestment)}${kpi("Withdrawals",m.withdrawalTotal)}${kpi("Tax Payable",m.gstPayable)}
         </div></section>
-        ${section("1. SALES DETAILS",m.salesProfit,`<div class="ledger-kpis">${kpi("Paid Cash Sales",m.paidSales.reduce((a,x)=>a+n(x.total),0))}${kpi("Quantity Sold",m.paidSales.reduce((a,x)=>a+n(x.qty||1),0))}${kpi("Cost / Investment",m.salesInvestment)}${kpi("Tax Collected",m.salesAccounting.gst)}${kpi("Credit Collections",m.salesAccounting.creditCollected)}${kpi("Profit",m.salesProfit)}${kpi("Unpaid Credit Sales",m.creditSales.reduce((a,x)=>a+n(x.total)-n(x.creditPaidAmount),0))}</div>${table(["Category","Qty","Sales Amount","Investment","Tax","Profit"],salesRows)}${table(["Time","Category","Product","Qty","Total","Cost","Profit"],saleDetailRows)}${m.salesAccounting.creditCollections.length?table(["Collection Time","Customer","Product","Collected","Investment","Tax","Profit"],creditCollectionRows):""}${pendingSales}`)}
-        ${section("2. SERVICE DETAILS",m.serviceProfit,`<div class="ledger-kpis">${kpi("Completed / Paid Jobs",m.services.length)}${kpi("Amount Paid",m.services.reduce((a,x)=>a+n(x.paid),0))}${kpi("Investment",m.serviceInvestment)}${kpi("Profit",m.serviceProfit)}</div>${table(["Service Type","Jobs","Paid","Investment","Profit"],serviceRows)}${table(["Completed","Customer","Work","Paid","Investment","Profit"],serviceDetailRows)}${m.serviceJobs.filter(x=>String(x.status||"").toLowerCase()!=="paid").length?`<div class="ledger-note">Service jobs recorded today but not yet paid/completed: ${m.serviceJobs.filter(x=>String(x.status||"").toLowerCase()!=="paid").length}. Their profit is excluded from today's calculation.</div>`:""}`)}
+        ${section("1. SALES DETAILS",m.salesProfit,`<div class="ledger-kpis">${kpi("Direct sales (Cash / UPI)",m.directTotal)}${kpiCount("Quantity Sold",m.quantitySold,true)}${kpi("Sales receipts",m.receipts)}${kpi("Cost / Investment",m.salesInvestment)}${kpi("Tax Collected",m.salesAccounting.gst)}${kpi("Credit Collections",m.salesAccounting.creditCollected)}${kpi("Profit",m.salesProfit)}${kpi("Unpaid Credit Sales",m.creditSales.reduce((a,x)=>a+n(x.total)-n(x.creditPaidAmount),0))}</div>${table(["Direct sales by category","Qty","Sales Amount","Investment","Tax","Profit"],salesRows)}${table(["Time","Category","Product","Qty","Total","Cost","Profit"],saleDetailRows)}${m.salesAccounting.creditCollections.length?table(["Collection Time","Customer","Product","Collected","Investment","Tax","Profit"],creditCollectionRows):""}${pendingSales}`)}
+        ${section("2. SERVICE DETAILS",m.serviceProfit,`<div class="ledger-kpis">${kpiCount("Completed / Paid Jobs",m.services.length)}${kpi("Amount Paid",m.services.reduce((a,x)=>a+n(x.paid),0))}${kpi("Investment",m.serviceInvestment)}${kpi("Profit",m.serviceProfit)}</div>${table(["Service Type","Jobs","Paid","Investment","Profit"],serviceRows)}${table(["Completed","Customer","Work","Paid","Investment","Profit"],serviceDetailRows)}${m.serviceJobs.filter(x=>String(x.status||"").toLowerCase()!=="paid").length?`<div class="ledger-note">Service jobs recorded today but not yet paid/completed: ${m.serviceJobs.filter(x=>String(x.status||"").toLowerCase()!=="paid").length}. Their profit is excluded from today's calculation.</div>`:""}`)}
         ${section("3. EXPENSE DETAILS",m.expenseTotal,`<div class="ledger-kpis">${kpiCount("Expense Entries",m.expenses.length)}${kpi("Total Expenses",m.expenseTotal)}</div>${table(["Expense Category","Note","Amount"],expenseRows)}`)}
         ${section("4. WITHDRAWALS",m.withdrawalTotal,table(["Withdrawal Type","Note","Amount"],withdrawalRows))}
         ${section("5. Tax",m.gstPayable,`<div class="ledger-kpis">${kpi("Tax Collected",m.gstCollected)}${kpi("Tax Paid",m.gstPaid)}${kpi("Tax Payable",m.gstPayable)}</div><div class="ledger-calculation"><div class="ledger-calc-row"><span><span data-ks-copy>Tax Collected</span> − <span data-ks-copy>Tax Paid</span></span><strong>${money(m.gstPayable)}</strong></div></div>`)}
@@ -496,9 +507,16 @@ window.addEventListener("ledger-ready",()=>{
   }
   function textReport(date){
     const m=model(date),lines=["KHARCHASAATHI — DAILY BUSINESS STATEMENT","Date: "+date,"","1. SALES"];
-    lines.push("Paid Sales: "+money(m.paidSales.reduce((a,x)=>a+n(x.total),0))+" | Investment: "+money(m.salesInvestment)+" | Profit: "+money(m.salesProfit));
+    lines.push("Quantity sold: "+m.quantitySold,
+      "Direct sales (Cash / UPI): "+money(m.directTotal)+" | Investment: "+money(m.salesAccounting.cashInvestment)+" | Profit: "+money(m.salesAccounting.cashProfit));
     Object.entries(m.salesGroups).forEach(([cat,rows])=>lines.push(cat+": Qty "+rows.reduce((a,x)=>a+n(x.qty||1),0)+" | Sales "+money(rows.reduce((a,x)=>a+n(x.total),0))+" | Cost "+money(rows.reduce((a,x)=>a+n(x.cost),0))+" | Profit "+money(rows.reduce((a,x)=>a+n(x.profit),0))));
-    lines.push("","2. SERVICES","Investment: "+money(m.serviceInvestment)+" | Profit: "+money(m.serviceProfit));
+    lines.push("Credit collections: "+money(m.salesAccounting.creditCollected)+" | Investment: "+money(m.salesAccounting.creditInvestment)+" | Profit: "+money(m.salesAccounting.creditProfit));
+    // Omit customer names and private notes from the shareable statement.
+    m.salesAccounting.creditCollections.forEach((receipt,index)=>{
+      lines.push("Credit receipt "+(index+1)+" | "+money(receipt.amount)+" | Cost "+money(receipt.investment)+" | Tax "+money(receipt.gst)+" | Profit "+money(receipt.profit));
+    });
+    lines.push("Sales receipts: "+money(m.receipts)+" | Investment: "+money(m.salesInvestment)+" | Tax: "+money(m.salesAccounting.gst)+" | Profit: "+money(m.salesProfit));
+    lines.push("","2. SERVICES","Completed / Paid Jobs: "+m.services.length,"Investment: "+money(m.serviceInvestment)+" | Profit: "+money(m.serviceProfit));
     Object.entries(m.serviceGroups).forEach(([cat,rows])=>lines.push(cat+": Paid "+money(rows.reduce((a,x)=>a+n(x.paid),0))+" | Invest "+money(rows.reduce((a,x)=>a+n(x.invest),0))+" | Profit "+money(rows.reduce((a,x)=>a+n(x.profit),0))));
     lines.push("","3. EXPENSES: "+money(m.expenseTotal));
     Object.entries(m.expenseGroups).forEach(([cat,rows])=>lines.push(cat+": "+money(rows.reduce((a,x)=>a+n(x.amount),0))));
@@ -520,12 +538,19 @@ window.addEventListener("ledger-ready",()=>{
     if(!statementReady(date))return;
     const m=model(date),rows=[["Section","Category","Description","Qty","Amount","Investment","Tax","Profit"]];
     m.paidSales.forEach(x=>rows.push(["Sales",x.type||"Other",x.product||x.item||"",n(x.qty||1),n(x.total),n(x.cost),n(x.gstAmount),n(x.profit)]));
+    // Collections carry a receipt amount, never another unit sold.
+    m.salesAccounting.creditCollections.forEach(x=>rows.push(["Credit collections",x.time||"",x.product,"",n(x.amount),n(x.investment),n(x.gst),n(x.profit)]));
     m.services.forEach(x=>rows.push(["Services",x.workType||x.item||"Service",x.customer||"",1,n(x.paid),n(x.invest),0,n(x.profit)]));
     m.expenses.forEach(x=>rows.push(["Expenses",x.category||"General",x.note||"",1,n(x.amount),0,0,0]));
     m.withdrawals.forEach(x=>rows.push(["Withdrawals",x.type||"Withdrawal",x.note||"",1,n(x.amount),0,0,0]));
     rows.push(["Summary","Opening Balance","",0,m.opening,0,0,0],["Summary","Sales Profit","",0,m.salesProfit,0,0,0],["Summary","Service Profit","",0,m.serviceProfit,0,0,0],["Summary","Tax Collected","",0,m.gstCollected,0,m.gstCollected,0],["Summary","Tax Paid","",0,m.gstPaid,0,m.gstPaid,0],["Summary","Closing Counter Balance","",0,m.closing,0,0,0]);
     rows.forEach((row,i)=>{
-      if(i)for(let column=4;column<=7;column++)row[column]=window.KSMoney.fixed(row[column]);
+      if(i){
+        for(const column of [1,2]){
+          if(/^[\s]*[=+@-]/.test(row[column]))row[column]="'"+row[column];
+        }
+        for(let column=4;column<=7;column++)row[column]=window.KSMoney.fixed(row[column]);
+      }
       row.push(i?window.KSMoney.code:"Currency");
     });
     const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
