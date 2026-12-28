@@ -556,6 +556,42 @@ def check_currency(page):
         assert '₹' not in page.evaluate('document.body.innerText')
     print('New shop, locked profiles, language changes, sales, collections, bills and ledgers passed in USD, JPY and KWD.')
 
+def check_statement(page):
+    """Test only the intercepted synthetic shop, without external delivery."""
+    page.goto(home+'tools/daily-ledger.html')
+    page.wait_for_function('window.__cloudReady && window.ledgerEngine?.getCurrent()')
+    page.wait_for_function("document.querySelector('#ledgerStatus').textContent.includes('service records')")
+    page.evaluate("""() => {
+       const d=ledgerEngine.getDateKey();
+       window.sales=window.allSalesForLedger=[{id:'sale',date:d,status:'Paid',total:290,qty:3,cost:170,profit:120,product:'Direct'},
+         {id:'a',date:d,status:'Paid',fromCredit:true,total:100,cost:60,profit:40,product:'Cable'},
+         {id:'b',date:d,status:'Paid',fromCredit:true,total:80,cost:50,profit:30,product:'Adapter'}];
+       window.services=[200,100,100].map((paid,i)=>({date_out:d,paid,status:'Paid',invest:i?30:100,profit:i?70:100}));
+       window.expenses=[{date:d,amount:25}];window.withdraws=[{date:d,amount:5,type:'Service Profit'}];
+       window.loadedLedgerByDate={salesProfit:190,salesInvestmentReturn:280,serviceProfit:240,serviceInvestmentReturn:160,expensesTotal:25,serviceProfitWithdraw:5,closingBalance:840,isClosed:true};
+       window.creditBookEntries=[['a',40,0],['a',60,40],['b',30,0],['b',50,30]].map(([saleId,amount,priorPaid],i)=>({id:'p'+i,kind:'payment',date:d,customerName:'Customer',allocations:[{saleId,amount,priorPaid}]}));
+       window.renderDailyLedger(d);
+       window.open=url=>{window.shareSample=url};
+       window.print=()=>{window.invokedPrint=true};
+    }""")
+    page.locator('button',has_text='Share WhatsApp').click()
+    assert page.evaluate('new URL(window.shareSample).searchParams.get("text") === window.generateDailyLedgerText(ledgerEngine.getDateKey())')
+    page.locator('button',has_text='Print Report').click()
+    assert page.evaluate('window.invokedPrint')
+    for width in widths:
+       page.set_viewport_size({'width':width,'height':820})
+       fits(page,'ledger-receipts')
+       assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    page.emulate_media(media='print')
+    expect(page.locator('#dailyLedgerBox')).to_be_visible()
+    expect(page.locator('.ledger-actions').first).to_be_hidden()
+    expect(page.locator('#dailyLedgerBox')).to_contain_text('₹470.00')
+    expect(page.locator('#dailyLedgerBox')).to_contain_text('₹840.00')
+    assert page.evaluate("Array.from(document.querySelectorAll('.ledger-table-wrap')).every(el=>el.scrollWidth<=el.clientWidth+1)")
+    assert page.pdf(format='A4',prefer_css_page_size=True).startswith(b'%PDF-')
+    page.emulate_media(media='screen')
+    print('Receipt statement, A4 preview and intercepted sharing passed without dispatch.')
+
 if __name__=='__main__':
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'))
@@ -708,6 +744,7 @@ if __name__=='__main__':
         check_guide(page)
         check_tax(page)
         check_currency(page)
+        check_statement(page)
         assert not errors,errors
         assert not overflow,overflow
         touch_navigation(browser)
