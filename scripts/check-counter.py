@@ -691,6 +691,10 @@ if __name__=='__main__':
         for size in widths:
             page.set_viewport_size({'width':size,'height':820})
             fits(page,'service-history')
+            if size>900:
+                rail=page.locator('nav.tabs').bounding_box()
+                for selector in ['#svcEntry','#svcHistoryTable','#svcTable']:
+                    assert page.locator(selector).bounding_box()['x']>=rail['x']+rail['width'],selector
             assert page.evaluate('document.querySelector("#svcHistoryTable").scrollWidth<=document.querySelector("#svcHistoryTable").clientWidth+1')
         page.goto(dashboard)
         page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')

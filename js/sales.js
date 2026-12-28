@@ -426,7 +426,7 @@ function renderSales(){
     const statusHTML=
       s.status==="Credit"
         ? `<span class="status-credit">
-             Credit (${mode})
+             Credit · ${window.KSMoney.format(calculatePendingCreditTotal([s]))}
            </span>
            <button class="small-btn"
            style="background:#16a34a;color:white;padding:3px 8px;font-size:11px"
@@ -434,7 +434,7 @@ function renderSales(){
            Collect
            </button>`
         : `<span class="status-paid">
-             Paid (${mode})
+             Paid (${escSales(mode)})
            </span>`;
 
     return `

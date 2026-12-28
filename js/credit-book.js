@@ -237,7 +237,14 @@ function statementEvents(c){
   const lastDate=paymentRows.reduce((d,e)=>String(e.date||"")>d?String(e.date):d,"")||c.entries.reduce((d,e)=>String(e.lastPaymentDate||e.date||"")>d?String(e.lastPaymentDate||e.date):d,"");
   payments.push({type:"payment",date:lastDate||today(),time:"",amount:remaining,description:"Legacy payment — previous record",entry:null,createdAt:Number.MAX_SAFE_INTEGER});
  }
- return [...debit,...payments].sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.time).localeCompare(String(b.time))||a.createdAt-b.createdAt||(a.type==="debit"?-1:1));
+ // Manual entries have no time string. When timestamps are available,
+ // preserve the actual entry order instead of sorting by a 12-hour label.
+ return [...debit,...payments].sort((a,b)=>
+   String(a.date).localeCompare(String(b.date)) ||
+   (a.createdAt||0)-(b.createdAt||0) ||
+   String(a.time).localeCompare(String(b.time)) ||
+   Number(a.type==="payment")-Number(b.type==="payment"));
+
 }
 function buildCustomerPages(c){
  const events=statementEvents(c),pages=[];let balance=0;
