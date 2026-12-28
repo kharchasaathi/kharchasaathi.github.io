@@ -2,7 +2,7 @@
 
 ## 28 December 2026 · Phase 01 · Task 32 acceptance
 
-**31 of 32 scoped tasks complete.** Controlled checks have finished. Owner acceptance of the evidence and its limits is still pending. Phase 00 remains closed.
+**32 of 32 scoped Phase 01 tasks complete.** The owner accepted the controlled checks and evidence limits below. Phase 00 stays closed. The next workstream is Phase 02 financial reconciliation. Full public launch remains separate.
 
 ### Published build and tests
 
