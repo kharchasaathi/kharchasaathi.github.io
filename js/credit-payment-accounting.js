@@ -76,7 +76,15 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
    const receipt=await tx.get(receiptRef);
    if(receipt.exists){
     const row=receipt.data();
-    if(bundle||!active()||!sameReceipt(row,id,paymentDate,code,components))return {ok:false};
+    if(!active()||!sameReceipt(row,id,paymentDate,code,components))return {ok:false};
+    if(bundle){
+     if(!bundle.recovery)return {ok:false};
+     // The earlier transaction saved the receipt but the old client lost
+     // its acknowledgement. Repair the book flag without posting twice.
+     const loaded=await bundle.read(tx);
+     const updates=bundle.write(tx,loaded,{id,postedDate:row.postedDate,components:row.allocations});
+     return {ok:true,duplicate:true,postedDate:row.postedDate,components:row.allocations,updates};
+    }
     return {ok:true,duplicate:true,postedDate:row.postedDate,components:row.allocations};
    }
    // Firestore retries transactions after a competing commit. A different ID
@@ -143,17 +151,28 @@ window.postCreditPaymentToLedger=async function({paymentId,paymentDate,allocatio
  }
 };
 window.addEventListener?.("cloud-data-loaded",async()=>{
- const owner=window.auth?.currentUser,book=window.creditBookEntries;
- const active=()=>owner && window.auth?.currentUser===owner && window.__cloudReady && window.creditBookEntries===book;
+ const owner=window.auth?.currentUser;
+ const active=()=>owner && window.auth?.currentUser===owner && window.__cloudReady;
  if(!active())return;
  const pending=(window.creditBookEntries||[]).filter(x=>x&&x.accountingPostingVersion===1&&!x.ledgerPosted&&x.paymentId&&Array.isArray(x.allocations)&&x.allocations.length);
  for(const payment of pending){
   if(!active())return;
-  const ok=await window.postCreditPaymentToLedger({paymentId:payment.paymentId,paymentDate:payment.date,allocations:payment.allocations});
-  if(!active())return;
-  if(!ok)payment.ledgerPostingPending=true;
+  if(window.KSFinance){
+   try{
+    const job=window.KSFinance.draft("sales","creditBookEntries","collections");
+    const rows=job.values.creditBookEntries.filter(e=>e.kind==="payment"&&e.paymentId===payment.paymentId);
+    if(rows.length!==1 || rows[0].ledgerPosted || !rows[0].allocations?.length)continue;
+    if(!await job.save({payment:rows[0],recovery:true}))return;
+   }catch{
+    // A stale snapshot must never replace the current book. Keep pending
+    // records intact for the next confirmed cloud load.
+    return;
+   }
+  }else{
+   if(!await window.postCreditPaymentToLedger({paymentId:payment.paymentId,paymentDate:payment.date,allocations:payment.allocations}))return;
+  }
  }
- if(pending.length&&active())window.cloudSaveDebounced?.("creditBookEntries",window.creditBookEntries);
+
 });
 
 })();

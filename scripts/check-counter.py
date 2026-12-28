@@ -628,7 +628,8 @@ def check_khata(page):
       try{window.creditBookPrintCustomer("test");}finally{window.open=old;}
       return html.split("<script>")[0];
     }""")
-    preview=page.context.new_page()
+    preview=page.context.browser.new_page(service_workers="block")
+    preview.route("**/*",intercept)
     try:
         preview.set_content(html)
         expect(preview.locator("section.page")).to_have_count(2)

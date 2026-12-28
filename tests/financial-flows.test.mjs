@@ -63,7 +63,8 @@ async function client(docs=fresh(),prefix="A"){
   const sell=(status,qty=1,price=100)=>w.addSaleEntry({type:"Accessory",product:"Cable",qty,price,status,paymentMode:"Cash",customer:"Alex",phone:"9000000001"});
   const pay=(amount,mode="Cash",day=clock)=>w.testBook.allocatePayment(w.sales.find(x=>x.fromCredit).creditCustomerId,amount,day,mode,"");
   const today=()=>docs.get(ledger(clock));
-  return {w,db,alerts,ctx,docs,reload,sell,pay,today,elements,node,load};
+  return {w,db,alerts,ctx,docs,reload,sell,pay,today,elements,node,load,
+    recover:()=>listeners["cloud-data-loaded"][0]()};
 }
 test("Three dates across a year end: one advance, FIFO, partial payments, final service credit, expense and withdrawal",async()=>{
   const {w,docs,sell,pay,reload,today}=await client();
@@ -294,4 +295,56 @@ test("Khata reset blocks unconfirmed, open, pending, changed and cross-session b
   assert.equal(docs.get(key).value.length,0);
   assert.equal(protectedDocs(),safe);
   assert.equal(w.creditBookEntries.length,0);
+  // Older settled invoices may not carry creditPaidAmount.
+  delete w.sales[0].creditPaidAmount;
+  w.creditBookReconcileClearedSales();
+  assert.equal(w.creditBookEntries.length,0);
+});
+
+test("an interrupted legacy receipt recovers only its own posting and never replaces a fresher book",async()=>{
+  const {w,docs,sell,pay,reload,recover,today}=await client();
+  assert.ok(await sell("Credit"));
+  assert.ok(await pay(35));
+  const rows=docs.get(book("creditBookEntries")).value;
+  const payment=rows.at(-1);
+  const resetFlag=p=>{p.ledgerPosted=false;p.ledgerPostingPending=true;delete p.ledgerComponents;};
+  resetFlag(payment);
+  await reload();
+  const debounced=[];
+  w.cloudSaveDebounced=k=>debounced.push(k);
+  rows.push({kind:"customer",customerName:"New",customerId:"x",id:"newer"});
+  await recover();
+  assert.equal(payment.ledgerPosted,false);
+  assert.equal(w.creditBookEntries.at(-1).ledgerPosted,false);
+  assert.deepEqual(debounced,[]);
+  await reload();
+  await recover();
+  const checked=docs.get(book("creditBookEntries")).value;
+  assert.equal(checked.at(-1).id,"newer");
+  assert.equal(checked[1].ledgerPosted,true);
+  assert.equal(checked[1].ledgerPostingPending,false);
+  assert.equal(checked[1].ledgerComponents.length,1);
+  assert.equal(today().closingBalance,45);
+  assert.equal(w.collections.length,1);
+  assert.deepEqual(debounced,[]);
+});
+test("an older sale missing its Khata link is flagged until a confirmed settlement via Sales",async()=>{
+  const {w,elements,node,docs,sell,reload,today}=await client();
+  await sell("Credit");
+  docs.delete(book("creditBookEntries"));
+  const sale=docs.get(book("sales")).value[0];
+  delete sale.creditCustomerId;
+  sale.creditPaidAmount=20;
+  await reload();
+  elements.creditBookPanel=node();
+  elements.cbLinkReview=node();
+  w.renderCreditBook();
+  assert.match(elements.cbLinkReview.textContent,/earlier credit sale/);
+  assert.equal(docs.has(book("creditBookEntries")),false);
+  assert.ok(await w.collectCreditSale(sale.id));
+  assert.equal(w.creditBookEntries.length,2);
+  assert.equal(w.creditBookEntries[0].paidAmount,110);
+  assert.equal(w.collections[0].amount,90);
+  assert.equal(today().closingBalance,100);
+  assert.equal(elements.cbLinkReview.hidden,true);
 });

@@ -119,17 +119,14 @@ function notifyPendingCustomerBalances(paidCustomerId){
  alert("Other customers’ pending balances\n\n"+lines.join("\n")+"\n\nTotal pending: "+money(total));
 }
 function reconcileClearedSales(){
- let changed=false;
- (window.sales||[]).forEach(s=>{
-  if(String(s.status).toLowerCase()==="paid"&&s.fromCredit&&s.id){
-   const e=entries().find(x=>x.saleId===s.id);
-   const paymentExists=entries().some(x=>x.kind==="payment"&&x.source==="sale-credit-collection"&&x.saleId===s.id);
-   if(!e||Number(e.paidAmount||0)<Number(e.amount||s.total||0)||(!paymentExists&&Number(e?.paidAmount||0)<Number(e?.amount||s.total||0))){
-    if(markSalePaid(s.id,s.paymentMode||"Cash"))changed=true;
-   }
-  }
+ // A paid historical invoice is not evidence of a new payment. In particular,
+ // reloading after a dedicated reset must never recreate the customer's book.
+ const book=entries();
+ return (window.sales||[]).filter(s=>{
+  if(!s?.fromCredit||String(s.status).toLowerCase()!=="paid")return false;
+  const debit=book.find(e=>e.kind!=="payment"&&e.saleId===s.id);
+  return debit && round(debit.paidAmount||0)<round(debit.amount);
  });
- if(changed)save();
 }
 async function addCustomer(name,phone){
  if(!cloudWritable()){alert("Cloud connection is not ready. No customer account was saved. Please wait and try again.");return;}
@@ -318,6 +315,13 @@ function showCustomer(cid){
 function closeCustomer(){const m=$("cbCustomerModal");if(m){m.hidden=true;m.setAttribute("aria-hidden","true");}}
 function render(){
  const root=$("creditBookPanel");if(!root)return;
+ const notice=$("cbLinkReview");
+ if(notice){
+  const missing=unlinkedSales(),mismatch=reconcileClearedSales();
+  notice.hidden=!missing.length&&!mismatch.length;
+  notice.textContent=[missing.length?missing.length+" earlier credit sale(s) are outside these totals. Review them in Sales before collecting.":"",
+    mismatch.length?mismatch.length+" settled invoice(s) have an unmatched customer balance. Check the original receipts before collecting.":""].filter(Boolean).join(" ");
+ }
  const customers=customerSummary(),total=round(customers.reduce((s,c)=>s+c.balance,0)),pending=customers.filter(c=>c.balance>0).length;
  const due=$("cbTotalDue"),count=$("cbCustomerCount"),overdue=$("cbOverdueCount");
  if(due)due.textContent=money(total);if(count)count.textContent=String(customers.length);if(overdue)overdue.textContent=String(pending);
@@ -337,12 +341,10 @@ function printCustomer(cid){
  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Khata - '+esc(c.name)+'</title><style>body{font:13px Arial,sans-serif;color:#172033;padding:22px}h1{margin:0;color:#3730a3}.meta{margin:8px 0 20px;line-height:1.6}.page{page-break-after:always;margin-bottom:24px}.page:last-of-type{page-break-after:auto}h3{background:#eef2ff;padding:10px;border:1px solid #c7d2fe}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;vertical-align:top}th{background:#f1f5f9}.closing{text-align:right;font-weight:bold;margin-top:12px}.grand{font-size:18px;text-align:right;font-weight:bold;color:#991b1b}@media print{body{padding:0}.page:not(:last-of-type){break-after:page}}</style></head><body><h1>'+esc(businessName)+' · Customer Khata Book</h1><div class="meta">'+businessMeta+'<br><b>Customer:</b> '+esc(c.name)+'<br><b>Mobile:</b> '+esc(c.phone)+'<br><b>Generated:</b> '+dateLabel(today())+'</div>'+pageHtml+'<p class="grand">Total Outstanding: '+money(c.balance)+'</p><script>window.onload=()=>window.print()<\\/script></body></html>');
  w.document.close();
 }
-function migrateLegacy(){
- let changed=false;
- (window.sales||[]).filter(s=>String(s.status).toLowerCase()==="credit"&&s.customer&&normPhone(s.phone).length===10).forEach(s=>{
-  if(!entries().some(e=>e.saleId===s.id)){addSale(s);changed=true;}
- });
- if(changed)render();
+function unlinkedSales(){
+ const linked=new Set(entries().filter(e=>e.kind!=="payment").map(e=>e.saleId));
+ return (window.sales||[]).filter(s=>String(s.status).toLowerCase()==="credit" &&
+   s.id && !linked.has(s.id) && Number(s.total)>Number(s.creditPaidAmount||0));
 }
 function handleActionClick(event){
  const button=event.target.closest("[data-action]");if(!button)return;
@@ -385,7 +387,7 @@ window.creditBookCloseCustomer=closeCustomer;
 window.creditBookPrintCustomer=printCustomer;
 window.renderCreditBook=render;
 document.addEventListener("DOMContentLoaded",init);
-window.addEventListener("cloud-data-loaded",()=>{if(!Array.isArray(window.creditBookEntries))window.creditBookEntries=[];migrateLegacy();reconcileClearedSales();render();});
+window.addEventListener("cloud-data-loaded",()=>{if(!Array.isArray(window.creditBookEntries))window.creditBookEntries=[];render();});
 window.addEventListener("credit-book-updated",render);
 // Separate realtime snapshots may arrive in either order. Never synthesize
 // a debit or payment while the companion book still shows an earlier version.

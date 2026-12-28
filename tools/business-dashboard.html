@@ -987,6 +987,7 @@ body{
 <button id="cbExportBackup" class="cb-btn cb-btn-light" type="button">⬇ Backup Khata</button>
 <button id="cbResetKhata" class="cb-btn cb-btn-light" type="button">♻ Reset Khata</button>
 </div>
+<p id="cbLinkReview" role="status" hidden></p>
 <div id="cbKhataResetModal" class="cb-modal" hidden aria-hidden="true"><section class="cb-modal-card" role="dialog" aria-modal="true" aria-labelledby="cbKhataResetTitle"><div class="cb-modal-top"><h3 id="cbKhataResetTitle">Reset Customer Khata Book</h3><button class="cb-btn" type="button" id="cbKhataResetClose">✕ Close</button></div><div id="cbKhataResetSummary"></div><p>First download your JSON backup. Reset is blocked while any customer has an outstanding balance. Daily Ledger history and payment posting receipts will not be deleted.</p><button type="button" class="cb-btn cb-btn-light" id="cbKhataResetBackup">Download Khata backup</button><label for="cbKhataResetPhrase">Check that the backup file is saved, then type RESET KHATA</label><input id="cbKhataResetPhrase" autocomplete="off" placeholder="RESET KHATA"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="cb-btn" type="button" id="cbKhataResetCancel">Cancel</button><button class="cb-btn" type="button" id="cbKhataResetConfirm" disabled>Reset Khata</button></div></section></div></div>
  <div class="cb-kpis"><div class="cb-kpi"><small>Total Outstanding</small><b id="cbTotalDue" data-money-zero>—</b></div><div class="cb-kpi"><small>Customer Accounts</small><b id="cbCustomerCount">0</b></div><div class="cb-kpi"><small>Pending Accounts</small><b id="cbOverdueCount">0</b></div></div>
  <article class="cb-card"><div class="cb-list-heading"><div><h3>Customer Accounts</h3><p class="cb-sub">Open an account by customer name or mobile number.</p></div><input id="cbSearch" class="cb-search" placeholder="Search name / mobile" autocomplete="off"></div><div id="cbCustomerRows" class="cb-customer-list"></div></article>
@@ -1479,8 +1480,8 @@ body{
 <!-- ================= LEDGER ENGINE (LOAD FIRST) ================= -->
 
 <script defer src="/js/ledger-engine.js?v=c771bcab88a4"></script>
-<script defer src="/js/finance-commit.js?v=81c3d6c71739"></script>
-<script defer src="/js/credit-payment-accounting.js?v=d2198a6df146"></script>
+<script defer src="/js/finance-commit.js?v=c22248661ace"></script>
+<script defer src="/js/credit-payment-accounting.js?v=0af44c35ac88"></script>
 
 
 <!-- ================= FINANCE ENGINES ================= -->
@@ -1498,7 +1499,7 @@ body{
 <!-- ================= BUSINESS MODULES ================= -->
 
 <script defer src="/js/types.js"></script>
-<script defer src="/js/credit-book.js?v=53c0c34d7e39"></script>
+<script defer src="/js/credit-book.js?v=486dd5917ca1"></script>
 <script defer src="/js/stock.js?v=94ec1d2794d9"></script>
 <script defer src="/js/sales.js?v=4cadc7b7d69c"></script>
 <script defer src="/js/invoice.js?v=3dbf64caf76d"></script>

@@ -82,14 +82,14 @@ function draft(...keys){
     }
     return updates;
   }
-  async function save({delta={},payment,requireOpen=false}={}){
+  async function save({delta={},payment,requireOpen=false,recovery=false}={}){
     if(window.__financialWrite || window.hasPendingShopWrites?.(keys))throw Error(busy);
     if(!active())throw Error(message);
     const run=async()=>{
       if(payment?.allocations?.length){
         const result=await window.postCreditPaymentToLedger({
           paymentId:payment.paymentId,paymentDate:payment.date,allocations:payment.allocations,
-          bundle:{read,write,active}
+          bundle:{read,write,active,recovery}
         });
         if(!result?.updates)throw Error(message);
         return result;
