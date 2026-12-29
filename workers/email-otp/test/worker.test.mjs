@@ -215,3 +215,22 @@ for(const condition of ["switch","unexpected link","service account"])test("fail
   assert.ok(!(await verify()).ok);
   assert.equal(state.applied,0);
 });
+
+test("no pilot promotion or email dispatch when sender identity is missing or mismatched",async t=>{
+  const {env,state,send}=await account(t);
+  env.OTP_MODE="live";
+  assert.equal((await send()).status,503);
+  env.OTP_MODE="pilot";
+  env.FIREBASE_SERVICE_ACCOUNT_JSON=JSON.stringify({
+    ...JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON),client_email:"wrong@example.test"
+  });
+  assert.equal((await send()).status,503);
+  assert.equal(state.messages,0);
+});
+test("disabled mode and missing D1 never fall back to a public sender",async t=>{
+  const {env}=fixture(t);
+  for(const changed of [{OTP_MODE:"off"},{OTP_MODE:""},{TEST_RECIPIENT:null},{DB:null},
+    {OTP_HASH_SECRET:"short"},{FIREBASE_PROJECT_ID:"unapproved"},{BREVO_API_KEY:""}])
+    assert.equal((await post({...env,...changed})).status,503);
+  assert.equal(fetch.mock.callCount(),0);
+});

@@ -1,5 +1,19 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
+## 29 December 2026 · Phase 03 · Email verification in progress
+
+Continue on [#156](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/156) after the Phase 02 reconciliation in [#154](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/154) and site update [#155](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/155). Phase 01 remains complete within its accepted limits in [#152](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/152). Newer email verification evidence below supersedes the earlier draft status of #103 and #142. Do not merge those older signup implementations into this branch.
+
+| Item | Evidence and limits |
+| --- | --- |
+| Private delivery | The staging service used only its isolated D1 database, verified domain sender and encrypted test recipient. A restricted test key expires 5 January 2027. The closed [probe source](https://github.com/kharchasaathi/kharchasaathi.github.io/tree/3189a947fd9efa6da56e7a291a6c6fbb903968f1/workers/email-otp) ran once. The test inbox received one message at 13:18 IST on 29 December. No public URL was enabled. |
+| D1 evidence | Both stage statuses were 200. All eight simulation flags, all four delivery checks, start and finish were recorded. The database showed one external attempt and one completed run. Wrong code, correct code, reuse and resend were checked server-side. Expiry, five attempts and the hourly mailbox and IP limits used synthetic values. The trigger was removed and confirmed absent on reload. |
+| Application tests | [Business, Rules and demo Auth](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52475508483) and [responsive Chrome](https://github.com/kharchasaathi/kharchasaathi.github.io/actions/runs/52475508461) passed on `ab72d2d`. The latter checks five widths, a Telugu mobile form and the existing link fallback. Check [the current revision](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/156/checks) after each change. |
+| Firebase and release | The emulator verified a single-use email action and fresh ID-token claims. The private probe cannot grant Firebase verification. The Cloud Console and standalone Cloud Shell returned HTTP 403 in the remote browser. Dedicated Google IAM, secure credential provisioning, end-to-end verification on the approved account and owner approval for public activation are outstanding. The public site continues using native links. No billing or Firestore changes. |
+
+See [setup and recovery](../workers/email-otp/README.md). Keep private addresses, codes, account identifiers and keys out of this log.
+
+
 ## 29 December 2026 · Phase 02 · Financial and customer Khata integrity
 
 This entry supersedes the earlier Phase 02 planning notes below. The owner accepted the scoped Phase 01 review in [#152](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/152). [#153](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/153) aligned receipt order on screen and in CSV. [#154](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/154) contains the financial changes. See [checks for the exact revision](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/154/checks) and the hosting runs linked from the merge commit for release status.

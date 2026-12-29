@@ -53,9 +53,15 @@ async function verifyFirebaseIdToken(token, env) {
   }
   return claims;
 }
-async function googleAccessToken(env) {
+function serviceAccount(env) {
   const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
-  if (sa.client_email !== "ks-otp-verifier@" + env.FIREBASE_PROJECT_ID + ".iam.gserviceaccount.com" || !sa.project_id || sa.project_id !== env.FIREBASE_PROJECT_ID) throw new Error("WRONG_PROJECT");
+  if (!sa.project_id || sa.project_id !== env.FIREBASE_PROJECT_ID || !sa.private_key ||
+      sa.client_email !== "ks-otp-verifier@" + env.FIREBASE_PROJECT_ID + ".iam.gserviceaccount.com")
+    throw new Error("WRONG_PROJECT");
+  return sa;
+}
+async function googleAccessToken(env) {
+  const sa = serviceAccount(env);
   const now = Math.floor(Date.now() / 1000);
   const enc = new TextEncoder();
   const header = base64url(enc.encode(JSON.stringify({ alg: "RS256", typ: "JWT" })));
@@ -134,7 +140,9 @@ async function handle(request, env) {
   if ((!isSend && url.pathname !== "/api/email-otp/verify") || url.search || url.hash) return reply(404);
   if (request.method !== "POST") return reply(405);
   if (url.origin !== "https://kharchasaathi.in" || request.headers.get("Origin") !== url.origin) return reply(403);
-  if (!["pilot","live"].includes(env.OTP_MODE) || !ready(env) ||
+  // Do not permit a mode flip alone to promote a test binding into a live sender.
+  if ((env.OTP_MODE === "live" && env.TEST_RECIPIENT !== undefined) ||
+      !["pilot","live"].includes(env.OTP_MODE) || !ready(env) ||
       env.FIREBASE_PROJECT_ID !== "kharchasaathi-main" || !env.FIREBASE_WEB_API_KEY ||
       !env.FIREBASE_SERVICE_ACCOUNT_JSON || (env.OTP_MODE === "pilot" && !env.TEST_RECIPIENT)) return reply(503);
   if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json")
@@ -153,6 +161,7 @@ async function handle(request, env) {
   } catch { return reply(401); }
   if (env.OTP_MODE === "pilot" && user.email !== env.TEST_RECIPIENT) return reply(403);
   if (isSend) {
+    serviceAccount(env);
     if (!await allowIp(env, request.headers.get("CF-Connecting-IP"))) return reply(429);
     return reply(await sendCode(env, user));
   }

@@ -49,6 +49,6 @@ The helper does not generate a key. Stop and inspect any existing role, key, pol
 
 ## Release and recovery
 
-After an end-to-end approved pilot, review the origin, logs, expiration, rate-limit behavior, loss of connectivity and recovery link. Require owner approval before any website activation or change to public routing. The application uses `src/index.js`, not the probe. In pilot mode the server requires the exact test address. Production requires its own isolated bindings, an independently approved credential and its own retention schedule. The cleanup handler affects expired Phase 03 entries only and leaves test locks intact.
+After an end-to-end approved pilot, review the origin, logs, expiration, rate-limit behavior, loss of connectivity and recovery link. Require owner approval before any website activation or change to public routing. The application entry point is `src/index.js`. In pilot mode the server requires the exact test address. Live mode rejects a staging recipient binding. Production requires its own isolated bindings, an independently approved credential and its own retention schedule. The cleanup handler affects expired Phase 03 entries only and leaves test locks intact.
 
 To stop new code sends, turn the client feature off and disable the Worker route or set its mode to off. Keep the Firebase link flow. Do not restore an earlier unauthenticated sender, change billing or reset accounts. Disable an unused test key after the pilot or let it expire on its configured date.

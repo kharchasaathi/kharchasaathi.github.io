@@ -160,6 +160,7 @@ console.log("Six-digit pilot, origin restrictions, session changes and link fall
 execFileSync(process.execPath,["--test","workers/email-otp/test/worker.test.mjs"],{stdio:"inherit"});
 // The existing business validation job already installs the Firebase CLI and web SDK.
 if(process.env.GITHUB_ACTIONS==="true" || process.env.KS_AUTH_EMULATOR==="1"){
+  execFileSync("python3",["workers/email-otp/test/iam_setup_test.py"],{stdio:"inherit"});
   execFileSync("firebase",["emulators:exec","--config","workers/email-otp/test/firebase.json",
     "--project","demo-ks-email-otp","--only","auth","node workers/email-otp/test/auth-emulator.mjs"],{stdio:"inherit"});
 }
