@@ -87,9 +87,6 @@ h1 em span{color:#0670df}
   content:"";position:absolute;pointer-events:none;left:50%;top:84%;height:15%;width:95%;max-width:var(--height);
   opacity:0;transform:translateX(-50%) scale(.6);z-index:-1;border-radius:50%;
   transition:opacity .25s,transform .5s var(--ease);
-  background:radial-gradient(ellipse closest-side,#23344c35 5%,#b7c6d849 52%,#ffffff50 70%,#f9fcff 78%,#abc3dc 81%,#478cd0 83%,#bce6ff 86%,#fbfdff 89%,#c6d0df 97%,#f7fbff 99%),
-    linear-gradient(95deg,#9faec4,#fbfdff 24%,#aebed1 50%,#edf5ff 91%,#93a3b7);
-  box-shadow:0 2px 0 #8597ae,0 4px 0 #b5c1d1,0 5px 0 #738297,0 9px 14px #243e6b38
 }
 .tool-object.picked:after{opacity:1;transform:translateX(-50%) scale(1)}
 .tool-object.picked:before{top:88%;left:15%;width:70%;height:9%;z-index:0;background:radial-gradient(ellipse closest-side,#19294261,transparent)}

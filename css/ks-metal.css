@@ -15,24 +15,38 @@
   }
   body.ks-desk .ks-setup-brand>span{color:transparent!important}
   body.ks-public,body.ks-auth,body.ks-desk,body.ks-ledger,body.ks-account{--ks-saas-primary-soft:#e4effd;--ks-bg-soft:#f1f4f8;--ks-text-main:var(--ink);--ks-border-soft:var(--line)}
-  .ks-auth .access-art{background:radial-gradient(ellipse at center,#fff,#e8edf4)}
+  .tool-object:after,.access-object:before{
+    background:radial-gradient(ellipse closest-side,#23344c35 5%,#b7c6d849 52%,#ffffff50 70%,#f9fcff 78%,#abc3dc 81%,#478cd0 83%,#bce6ff 86%,#fbfdff 89%,#c6d0df 97%,#f7fbff 99%),
+      linear-gradient(95deg,#9faec4,#fbfdff 24%,#aebed1 50%,#edf5ff 91%,#93a3b7);
+    box-shadow:0 2px 0 #8597ae,0 4px 0 #b5c1d1,0 5px 0 #738297,0 9px 14px #243e6b38
+  }
+  .ks-auth .access-art{
+    background:radial-gradient(ellipse at 50% 39%,#fff 12%,#f9fbff99 40%,transparent 75%),var(--ks-silver);
+    border:1px solid var(--line);box-shadow:inset 0 2px 0 #fff
+  }
   .ks-auth .card input:not([type=radio]){background:#f6f8fb!important;border-color:#cdd4df!important}
   body.ks-auth .card button:not(.eye,.pw-eye,#ksGuideOpen):enabled,body.ks-account button:enabled{
     background:var(--ks-graphite)!important;color:white!important;box-shadow:var(--ks-edge)!important
   }
   body.ks-auth .card button:not(.eye,.pw-eye,#ksGuideOpen):enabled:hover{background:#075bb0!important}
-  body.ks-auth .card button:is(.eye,.pw-eye){color:#36465b!important;background:#e9eef5!important}
   body.ks-auth .card button#ksGuideOpen,body[class] #ksGuideOpen,body #ksGuide .guide-back{
     background:#eef3fa!important;border-color:#cfd8e5!important;color:#244060!important
   }
   body.ks-auth .card button#ksGuideOpen:hover,body[class] #ksGuideOpen:hover{background:#dfecfb!important;color:#153568!important}
-  body #ksGuide :is(p,small){color:#425773}
+  body #ksGuide :is(p,small):where(:not(.caution *)){color:#425773}
   body #ksGuide li:before{background:#d6e9ff;color:#183453}
   body.ks-desk div.topbar{background:#fffffff5!important;border-bottom:1px solid var(--line);box-shadow:0 3px 13px #1f2b3f08!important}
   body.ks-desk .module-title,body.ks-desk #financialOverview .desk-header{
     background:linear-gradient(116deg,#fff,#eef2f7)!important;color:var(--ink)!important;border-color:var(--line)!important
   }
   body.ks-desk .module-title .ks-symbol{color:white;background:var(--ks-graphite);box-shadow:var(--ks-edge)}
+  body.ks-desk #financialOverview .fo-hero{
+    padding:clamp(13px,2vw,26px)!important;background:var(--ks-silver)!important;
+    border:1px solid var(--line)!important;border-radius:18px;box-shadow:var(--ks-edge)!important
+  }
+  body.ks-desk #financialOverview .fo-hero>div{min-width:0;overflow-wrap:anywhere}
+  body.ks-desk #financialOverview .fo-hero img{max-width:23%;height:auto;filter:drop-shadow(0 6px 5px #2944691c)}
+  body.ks-desk nav.tabs{background-image:linear-gradient(175deg,#39435188,transparent 33%,#0b101763)!important}
   body.ks-desk .tabs .group-label{color:#b9c4d3}
   body.ks-desk nav.tabs button.tab:hover{background:#303a49!important}
   body.ks-desk nav.tabs button.tab.active,body.ks-desk .ks-bottom-nav button[aria-current=page]{
@@ -55,6 +69,6 @@
   .ks-account nav{flex-wrap:wrap}
   .ks-account .ks-wordmark{font-size:19px}
 }
-@media screen and (max-width:720px){
-  .ks-auth .access-art{background:none}
+@media screen and (max-width:760px){
+  .ks-auth .access-art{background:none;border:0;border-bottom:1px solid var(--line);box-shadow:none}
 }

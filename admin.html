@@ -16,22 +16,24 @@ button{width:100%;padding:13px 15px;border:0;border-radius:12px;background:var(-
 #msg{min-height:38px;margin-top:14px;padding:9px 11px;border-radius:10px;background:#f8fafc;color:#475569;font-size:12px;line-height:1.45}#msg.error{background:#fef2f2;color:#b91c1c}#msg.success{background:#f0fdf4;color:#166534}
 .card [hidden]{display:none!important}.note{margin-top:18px;padding:12px;border-radius:12px;background:#f8fafc;color:#64748b;font-size:11px;line-height:1.5}
 </style><link rel="stylesheet" href="/css/counter.css">
-<link rel="stylesheet" href="/css/access.css">
-<link rel="stylesheet" href="/css/guide.css">
+<link rel="stylesheet" href="/css/access.css?v=9d9e69baa5f2">
+<link rel="stylesheet" href="/css/guide.css?v=a09698eb950e">
 <meta name="theme-color" content="#f5f7fa">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=a3bbabebd88a">
 <link rel="icon" type="image/svg+xml" href="/icons/counter/mark.svg?v=49e2461ea5e7">
-<link rel="stylesheet" href="/css/ks-metal.css?v=65e0aa3c90d0">
+<link rel="stylesheet" href="/css/ks-metal.css?v=f3c1eab4d877">
 </head>
 <body class="ks-auth">
 <aside class="access-art">
   <a class="ks-wordmark" href="/index.html">KharchaSaathi</a>
-  <img src="/icons/counter/overview.webp" alt="" width="600" height="600">
+  <div class="access-object"><img src="/icons/counter/overview.webp" alt="" width="600" height="600"></div>
   <p>Admin access</p>
 </aside>
 <main class="card">
-  <div class="language-choice"><label for="ksAuthLanguage">Language</label><select id="ksAuthLanguage" data-ks-language-select aria-label="Choose your language"></select></div>
+  <div class="access-tools">
+    <div class="language-choice"><label for="ksAuthLanguage">Language</label><select id="ksAuthLanguage" data-ks-language-select aria-label="Choose your language"></select></div>
   <button type="button" id="ksGuideOpen" aria-haspopup="dialog" aria-controls="ksGuide" data-topic="admin"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>User guide</button>
+  </div>
   <h2>Admin access</h2>
   <p class="intro">Only the owner can enable admin access. Sign in with your existing shop account to check your access.</p>
   <a class="link" id="signIn" href="/login.html">Login</a>

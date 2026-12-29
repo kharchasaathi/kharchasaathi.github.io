@@ -8,7 +8,6 @@ body #ksGuideOpen {
 }
 body #ksGuideOpen svg {flex:none;width:18px;height:18px}
 body #ksGuideOpen:hover {background:#ddedda!important}
-.ks-auth .card #ksGuideOpen {margin:18px auto 0;display:flex!important}
 .ks-language-error {background:#fff4db;color:#702b12;font:600 15px/1.6 system-ui,sans-serif;padding:12px 16px;border-radius:12px;overflow-wrap:anywhere}
 body > .ks-language-error {position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;width:min(92%,420px);pointer-events:none}
 #ksGuide .ks-language-error {margin-bottom:12px}
@@ -17,35 +16,35 @@ body:has(#ksGuide[open]) {overflow:hidden}
 #ksGuide {
   width:min(550px,94vw);max-width:none;position:fixed;inset:0;margin:auto;padding:0;
   max-height:90vh;max-height:90dvh;overflow:hidden;border:0;border-radius:24px;
-  background:#fff;color:#15201d;box-shadow:0 16px 100px #0d21184d;text-align:start;
+  background:#fff;color:#191c22;box-shadow:0 16px 100px #0d21184d;text-align:start;
   font:400 16px/1.6 system-ui,sans-serif;letter-spacing:normal;
 }
 #ksGuide[open] {display:flex;flex-direction:column}
-#ksGuide::backdrop {background:#0b1714a6}
+#ksGuide::backdrop {background:#101622a6}
 #ksGuide * {box-sizing:border-box;overflow-wrap:anywhere;letter-spacing:normal}
 #ksGuide :is(header,footer) {display:flex;flex:none;justify-content:space-between;align-items:center;padding:16px 24px;gap:12px}
-#ksGuide header {background:#15201d;color:white}
-#ksGuide header span {color:#c8f477;font-weight:700;font-size:13px}
+#ksGuide header {background:#191c22;color:white}
+#ksGuide header span {color:#aed8ff;font-weight:700;font-size:13px}
 #ksGuide :is(h2,h3,h4,p,ol,li,label) {padding:0;margin:0;text-transform:none;line-height:1.5;color:inherit}
 #ksGuide h2 {font-size:21px;text-align:start}
 #ksGuide .guide-paper {overflow:auto;overscroll-behavior:contain;padding:22px 24px}
 #ksGuide .guide-controls {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 #ksGuide label {display:block;min-width:0;font-size:13px;font-weight:650}
-#ksGuide select {display:block;background:white;border:1px solid #a9bab1;border-radius:10px;margin:5px 0 0;padding:8px;min-height:44px;width:100%;min-width:0;color:#15201d;font:500 15px/1.35 system-ui,sans-serif}
+#ksGuide select {display:block;background:white;border:1px solid #aab7c7;border-radius:10px;margin:5px 0 0;padding:8px;min-height:44px;width:100%;min-width:0;color:#191c22;font:500 15px/1.35 system-ui,sans-serif}
 #ksGuide article {margin-top:22px}
-#ksGuide small {color:#347252;font:700 13px/1.5 system-ui,sans-serif}
+#ksGuide small {color:#365a86;font:700 13px/1.5 system-ui,sans-serif}
 #ksGuide h3 {font-size:24px;font-weight:750;margin:3px 0}
-#ksGuide p {line-height:1.65;color:#375447}
+#ksGuide p {line-height:1.65;color:#3f526a}
 #ksGuide .caution :is(p,h3,small) {color:#9d3320}
 #ksGuide h4 {font-size:16px;margin:20px 0 12px}
 #ksGuide ol {counter-reset:step;list-style:none}
 #ksGuide li {display:flex;align-items:flex-start;gap:12px;line-height:1.65}
 #ksGuide li+li {margin-top:13px}
-#ksGuide li::before {content:counter(step);counter-increment:step;flex:none;color:#15201d;background:#def6b5;border-radius:100%;width:27px;height:27px;text-align:center;font:700 14px/27px system-ui,sans-serif}
+#ksGuide li::before {content:counter(step);counter-increment:step;flex:none;color:#191c22;background:#d8eaff;border-radius:100%;width:27px;height:27px;text-align:center;font:700 14px/27px system-ui,sans-serif}
 #ksGuide footer {border-top:1px solid #dae2dc;background:#fff}
-#ksGuide button {cursor:pointer;min-height:44px;padding:9px 16px;border-radius:24px;min-width:44px;width:auto;box-shadow:none;border:0;margin:0;background:#15201d;color:white;font:650 15px/1.45 system-ui,sans-serif}
-#ksGuide .guide-close {flex:none;background:#33433d;color:#fff;padding:0;font-size:26px}
-#ksGuide .guide-back {background:#edf3ec;color:#15201d}
+#ksGuide button {cursor:pointer;min-height:44px;padding:9px 16px;border-radius:24px;min-width:44px;width:auto;box-shadow:none;border:0;margin:0;background:#191c22;color:white;font:650 15px/1.45 system-ui,sans-serif}
+#ksGuide .guide-close {flex:none;background:#354355;color:#fff;padding:0;font-size:26px}
+#ksGuide .guide-back {background:#edf3ec;color:#191c22}
 #ksGuide button:disabled {opacity:.43;cursor:default}
 #ksGuide :focus-visible,#ksGuideOpen:focus-visible {outline:3px solid #5583ea;outline-offset:2px}
 html:is(:lang(te),:lang(hi),:lang(ta),:lang(kn),:lang(ml),:lang(mr),:lang(bn),:lang(gu),:lang(pa),:lang(or),:lang(as),:lang(ne),:lang(ar),:lang(ur),:lang(brx),:lang(doi),:lang(kok),:lang(mai),:lang(sa),:lang(ks),:lang(sd),:lang(mni),:lang(sat)) :is(#collectionTitle,#toolName,.card h2,.module-title,.tab,.ks-bottom-nav button,.tool-object span,.pill) {line-height:1.45!important;letter-spacing:normal!important}

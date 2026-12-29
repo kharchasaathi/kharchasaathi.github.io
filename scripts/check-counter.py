@@ -61,7 +61,7 @@ def intercept(route):
     if url.netloc == 'www.gstatic.com' and url.path.endswith('firebase-app-compat.js'):
         return route.fulfill(body=sdk, content_type='text/javascript')
     name = url.path.lstrip('/') or 'index.html'
-    if url.netloc == 'shop.test' and '..' not in name and name.startswith(('icons/', 'css/', 'js/', 'fonts/', 'tools/', 'index.html', 'admin.html', 'signup.html', 'reset-password.html', 'verify-email.html','login.html','favicon')):
+    if url.netloc == 'shop.test' and '..' not in name and name.startswith(('icons/', 'css/', 'js/', 'fonts/', 'tools/', 'index.html', 'admin.html', 'signup.html', 'reset-password.html', 'verify-email.html','login.html','favicon','manifest.json','android-chrome-','apple-touch-icon.png')):
         return route.fulfill(path=name)
     return route.abort()
 
@@ -177,6 +177,9 @@ def check_guide(page):
         fits(page,'home-'+code)
     page.select_option(option,'te')
     expect(page.locator('#businessTool')).to_have_attribute('href','/login.html?lang=te')
+    page.set_viewport_size({'width':390,'height':820})
+    fits(page,'home-te')
+    page.set_viewport_size({'width':360,'height':780})
     page.click('#ksGuideOpen')
     guide = page.locator('#ksGuide')
     expect(guide).to_be_visible()
@@ -640,6 +643,45 @@ def check_khata(page):
         preview.close()
     print("Customer statement page carry and A4 export passed in the isolated shop.")
 
+def check_shortcuts(page):
+    # Use the actual manifest paths and decode every declared size in Chrome.
+    assert page.evaluate("""async () => {
+      const manifest = document.querySelector('link[rel=manifest]').href;
+      const {icons} = await (await fetch(manifest)).json();
+      const apple = document.querySelector('link[rel=apple-touch-icon]');
+      if (!['any','maskable'].every(p => [192,512].every(n =>
+        icons.some(i=>i.purpose===p && i.sizes===n+'x'+n)))) return false;
+      for (const icon of [...icons, {src:apple.href,sizes:'180x180'}]) {
+        const image = new Image();
+        image.src = new URL(icon.src,manifest);
+        await image.decode();
+        if (image.naturalWidth+'x'+image.naturalHeight!==icon.sizes) return false;
+      }
+      return true;
+    }""")
+
+def check_service_filters(page):
+    toggle = page.locator('#svcFilterToggle')
+    options = page.locator('#svcFilterOptions')
+    badge = page.locator('#svcActiveFilters')
+    expect(toggle).to_be_visible()
+    expect(options).to_be_hidden()
+    expect(page.locator('#svcSearch')).to_be_visible()
+    toggle.click()
+    expect(toggle).to_have_attribute('aria-expanded','true')
+    page.select_option('#svcFilterStatus','pending')
+    expect(badge).to_have_text('1')
+    fits(page,'service-filters')
+    page.keyboard.press('Escape')
+    expect(toggle).to_be_focused()
+    expect(options).to_be_hidden()
+    expect(badge).to_be_visible()
+    page.click('#svcClear')
+    expect(badge).to_be_hidden()
+    expect(page.locator('#svcFilterStatus')).to_have_value('all')
+    expect(page.locator('#svcSearch')).to_be_focused()
+    print("Service filter display, applied count, keyboard and clear passed.")
+
 if __name__=='__main__':
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'))
@@ -649,6 +691,7 @@ if __name__=='__main__':
         errors=[]
         page.on('pageerror',lambda e:(errors.append(str(e)),print("Page error",e,flush=True)))
         page.goto(home)
+        check_shortcuts(page)
         assert page.locator('.tool-object').count()==7
         expect(page.locator('#businessTool')).to_have_attribute('href','/login.html')
         assert page.evaluate('Array.from(document.querySelectorAll(".tool-object img")).every(el=>el.naturalWidth>0)')
@@ -696,6 +739,18 @@ if __name__=='__main__':
             for width in widths:
                 page.set_viewport_size({'width':width,'height':800})
                 fits(page, name.split('/')[-1])
+                if name in ('login','signup'):
+                    eye = page.locator('#togglePw,#pwEye')
+                    assert eye.evaluate('''el=>{
+                        const b=el.getBoundingClientRect(), field=document.getElementById("password").getBoundingClientRect();
+                        return b.width>=44 && b.height>=44 && b.left>=field.left && b.right<=field.right &&
+                          b.top>=field.top && b.bottom<=field.bottom;
+                    }'''),(name,width)
+                    if width==390:
+                        eye.click()
+                        expect(page.locator('#password')).to_have_attribute('type','text')
+                        eye.click()
+                        expect(page.locator('#password')).to_have_attribute('type','password')
         page.goto(dashboard)
         page.wait_for_function('window.ksBusinessProfile?.onboardingCompleted')
         for width in widths:
@@ -706,6 +761,13 @@ if __name__=='__main__':
             for name in ['financialOverview','stock','sales','creditBook','types','wanting','service','expenses','collection','profitWithdraw','reset']:
                 page.evaluate('name=>ksNavigateModule(name)', name)
                 expect(page.locator('.section.active')).to_have_id(name)
+                if name=='service':
+                    if width>900:
+                        expect(page.locator('#svcFilterToggle')).to_be_hidden()
+                        expect(page.locator('#svcFilterStatus')).to_be_visible()
+                    else:
+                        expect(page.locator('#svcFilterToggle')).to_be_visible()
+                        expect(page.locator('#svcFilterStatus')).to_be_hidden()
                 fits(page, name)
         page.set_viewport_size({'width':390,'height':820})
         page.click('[data-ks-bottom="more"]')
@@ -729,6 +791,7 @@ if __name__=='__main__':
         expect(page.locator('.section.active')).to_have_id('financialOverview')
         # Use only the synthetic shop to verify the live service controls.
         page.evaluate("ksNavigateModule('service')")
+        check_service_filters(page)
         page.click('#svcEntry > summary')
         page.fill('#svcCustomer','Demo & Co')
         page.fill('#svcPhone','0000000000')
@@ -750,6 +813,8 @@ if __name__=='__main__':
         page.click('#addServiceBtn')
         expect(page.locator('#svcTable article')).to_contain_text('Demo & Co')
         expect(page.locator('#svcTable img')).to_have_count(0)
+        page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+        fits(page,'service-job')
         page.click('.svc-view')
         page.click('[data-svc-action=progress]')
         expect(page.locator('#svcTable')).to_contain_text('In Progress')

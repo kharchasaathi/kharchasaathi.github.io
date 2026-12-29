@@ -341,15 +341,15 @@ body{
 
 <link rel="stylesheet" href="/css/compact-app-ui.css" />
 <link rel="stylesheet" href="/css/counter.css">
-<link rel="stylesheet" href="/css/workspace.css">
+<link rel="stylesheet" href="/css/workspace.css?v=e1ad5414c1fe">
 <link rel="stylesheet" href="/css/saas-ui-refresh.css" />
-<link rel="stylesheet" href="/css/guide.css">
-<link rel="stylesheet" href="/css/service-desk.css?v=127bc7c508c0">
+<link rel="stylesheet" href="/css/guide.css?v=a09698eb950e">
+<link rel="stylesheet" href="/css/service-desk.css?v=fe854bc16f80">
 <meta name="theme-color" content="#f5f7fa">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=a3bbabebd88a">
 <link rel="manifest" href="/manifest.json?v=99c0660fb060">
 <link rel="icon" type="image/svg+xml" href="/icons/counter/mark.svg?v=49e2461ea5e7">
-<link rel="stylesheet" href="/css/ks-metal.css?v=65e0aa3c90d0">
+<link rel="stylesheet" href="/css/ks-metal.css?v=f3c1eab4d877">
 </head>
 <body class="ks-desk" inert>
 
@@ -1025,7 +1025,7 @@ body{
 </section>
 <!-- =============== UNIVERSAL SERVICES & WORK =============== -->
 <section id="service" class="section">
-  <h3 class="module-title"><svg viewBox="0 0 24 24" class="ks-symbol" aria-hidden="true"><path d="M14 4a6 6 0 0 0-5 8l-6 6 3 3 6-6a6 6 0 0 0 8-6l-4 3-4-4 3-4Z"/></svg><span>Services &amp; Work Manager</span></h3>
+  <h3 class="module-title"><img src="/icons/counter/service.webp" class="sv-tool" alt="" width="52" height="52" loading="lazy"><span>Services &amp; Work Manager</span></h3>
   <div class="sv-metrics">
       <div><span>Pending</span><strong id="svcPendingCount">0</strong></div>
       <div><span>Payment Pending</span><strong id="svcPaymentPendingCount">0</strong></div>
@@ -1095,8 +1095,13 @@ body{
     </details>
     <div class="sv-save"><button type="button" id="addServiceBtn" class="small-btn">＋ Add Work</button></div>
   </details>
-  <div class="sv-fields sv-tools" role="search">
+  <div class="sv-fields sv-tools" role="search" id="svcToolbar">
       <label><span>Search</span><input type="search" id="svcSearch" placeholder="Customer, phone, job ID" /></label>
+      <button type="button" id="svcFilterToggle" aria-controls="svcFilterOptions" aria-expanded="false" hidden>
+        <svg viewBox="0 0 24 24" class="ks-symbol" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+        <span>Filter</span><b id="svcActiveFilters" aria-live="polite" hidden></b>
+      </button>
+      <div id="svcFilterOptions">
       <label><span>Status</span><select id="svcFilterStatus">
       <option value="all">All Status</option>
       <option value="pending">Pending</option>
@@ -1120,6 +1125,7 @@ body{
       <option value="custom">Custom Service</option>
     </select></label>
       <label><span>Date</span><input id="svcFilterCalendar" type="date"></label>
+      </div>
       <button type="button" id="svcClear">Clear filters</button>
   </div>
   <h4>Active Jobs &amp; Upcoming Work</h4>
@@ -1861,6 +1867,6 @@ document
     </div>
   </section>
 </div>
-<script defer src="/js/workspace.js"></script>
+<script defer src="/js/workspace.js?v=b26a1e5ef448"></script>
 </body>
 </html>
