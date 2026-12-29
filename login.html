@@ -108,23 +108,27 @@ a{
 <link rel="stylesheet" href="/css/compact-app-ui.css" />
 <link rel="stylesheet" href="/css/saas-ui-refresh.css" />
 <link rel="stylesheet" href="/css/counter.css">
-<link rel="stylesheet" href="/css/access.css">
-<link rel="stylesheet" href="/css/guide.css">
+<link rel="stylesheet" href="/css/access.css?v=7acf95fa3852">
+<link rel="stylesheet" href="/css/guide.css?v=a09698eb950e">
+<meta name="theme-color" content="#f5f7fa">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=a3bbabebd88a">
 <link rel="icon" type="image/svg+xml" href="/icons/counter/mark.svg?v=49e2461ea5e7">
-<link rel="stylesheet" href="/css/ks-metal.css?v=fc24679ae498">
+<link rel="stylesheet" href="/css/ks-metal.css?v=4c25b3790abf">
 </head>
 
 <body class="ks-auth">
 <aside class="access-art">
   <a class="ks-wordmark" href="/index.html">KharchaSaathi</a>
-  <img src="/icons/counter/sales.webp" alt="" width="600" height="600">
+  <div class="access-object"><img src="/icons/counter/sales.webp" alt="" width="600" height="600"></div>
   <p>Back to business.</p>
 </aside>
 
 
 <div class="card">
-  <div class="language-choice"><label for="ksLoginLanguage">Language</label><select id="ksLoginLanguage" data-ks-language-select aria-label="Choose your language"></select></div>
+  <div class="access-tools">
+    <div class="language-choice"><label for="ksLoginLanguage">Language</label><select id="ksLoginLanguage" data-ks-language-select aria-label="Choose your language"></select></div>
   <button type="button" id="ksGuideOpen" aria-haspopup="dialog" aria-controls="ksGuide" data-topic="start"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>User guide</button>
+  </div>
   <h2>Login</h2>
 
   <form id="loginForm" novalidate>

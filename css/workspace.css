@@ -17,7 +17,7 @@
   .ks-desk .topbar .ks-wordmark{font-size:20px}
   .ks-desk #dashboardTopbarContent{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px!important;min-width:0}
   .ks-desk #emailTag{flex:1;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted);margin-inline-end:auto;background:none;border:0}
-  .ks-desk #ksDashboardLanguage{width:105px;font-size:12px;min-height:40px}
+  .ks-desk .topbar #ksDashboardLanguage{width:clamp(116px,11vw,165px);font-size:12px;min-height:40px}
   .ks-desk .simple-clock{font-size:12px;color:var(--muted);line-height:1.4;padding:0 8px}
   .ks-desk .topbar-right .small-btn,.ks-desk #logoutBtn{
     width:auto;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
@@ -75,7 +75,7 @@
   .ks-desk #sales #salesTable #pendingCreditTotal{color:#b12d3f!important}
   .ks-desk .section :is(.wd-stat,.coll-stat,.cb-kpi,.card,.category-card){border:1px solid var(--line)!important;border-radius:16px!important;background:white!important;box-shadow:none!important}
   .ks-desk #collection .coll-stat:first-child,.ks-desk #profitWithdraw .wd-stat:first-child,.ks-desk #creditBook .cb-kpi:first-child{
-    background:#eaffbf!important;border-color:#cfe9a2!important;
+    background:linear-gradient(125deg,#f0f7ff,#d9eaff)!important;border-color:#bbd4ee!important;
   }
   .ks-desk .section :is(.wd-stat,.coll-stat,.cb-kpi) :is(strong,b){overflow-wrap:anywhere;font-size:clamp(18px,1.8vw,30px)!important;color:var(--ink)!important}
   .ks-desk #creditBook .cb-wrap{padding-top:0}
@@ -94,8 +94,8 @@
   .ks-desk #types .category-suggestion:is(:focus,:hover,[aria-pressed=true]){background:var(--lime)!important}
   .ks-desk #ksSetupOverlay{background:rgba(15,31,23,.6);backdrop-filter:blur(6px);align-items:safe center}
   .ks-desk .ks-setup-brand>span{background:var(--ink);color:var(--lime)}
-  .ks-desk .ks-setup-progress span{background:#67982b}
-  .ks-desk .ks-setup-eyebrow{color:#45671d}
+  .ks-desk .ks-setup-progress span{background:#1965bc}
+  .ks-desk .ks-setup-eyebrow{color:#134783}
   .ks-desk #ksSetupOverlay :is(.ks-choice,.ks-chip).selected{background:#dbeafe;color:#173678;border-color:#5280bb;box-shadow:none}
   .ks-desk #ksSetupOverlay .ks-choice.selected i{background:var(--ink);color:var(--lime)}
   .ks-desk #ksSetupOverlay :is(input,button){min-height:44px}
@@ -141,7 +141,7 @@
     border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);box-shadow:none;
     padding:13px 8px;text-decoration:none;font-size:14px;font-weight:700;min-height:52px;
   }
-  .ks-desk #financialOverview .desk-actions :is(a,button):hover{background:#edfbd1}
+  .ks-desk #financialOverview .desk-actions :is(a,button):hover{background:#eaf3ff}
   .ks-desk #financialOverview .desk-actions button:first-child{color:var(--ink);background:var(--lime);border-color:#b7ec45}
   .ks-desk #financialOverview #universalBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%;margin:0!important;padding:0;border:0;box-shadow:none;background:none}
   .ks-desk #financialOverview #universalBar .ub-bottom-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px!important;order:-1;margin:0!important}
@@ -189,10 +189,10 @@
   .ks-ledger .ledger-card h3{font-size:19px;letter-spacing:-.035em;margin:0 0 12px}
   .ks-ledger .ledger-grid{grid-template-columns:repeat(auto-fit,minmax(min(156px,100%),1fr))}
   .ks-ledger .ledger-container .ledger-box{padding:16px!important;background:var(--mist)!important;overflow-wrap:anywhere}
-  .ks-ledger .ledger-container .ledger-box:has(#ldOpening){background:var(--ink)!important}
+  .ks-ledger .ledger-container .ledger-box:has(#ldOpening){background:var(--ks-graphite,var(--ink))!important}
   .ks-ledger .ledger-container .ledger-box:has(#ldOpening) h4{color:white!important}
   .ks-ledger .ledger-container .ledger-box #ldOpening{color:var(--lime)!important}
-  .ks-ledger .ledger-container .ledger-box:has(#ldClosing){background:#dcf7cf!important}
+  .ks-ledger .ledger-container .ledger-box:has(#ldClosing){background:linear-gradient(125deg,#f0f7ff,#d9eaff)!important}
   .ks-ledger .ledger-container .ledger-box h4{color:var(--muted)!important;font-size:13px}
   .ks-ledger .ledger-container .ledger-box h2{font-size:clamp(20px,2.2vw,29px)!important;letter-spacing:-.03em}
 }
@@ -225,7 +225,7 @@
   body.ks-desk .ks-bottom-nav button{
     display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:54px;min-width:0;
     font-weight:700!important;font-size:11px!important;padding:4px 1px;gap:5px;line-height:1.2;
-    color:#4a5c53!important;background:transparent!important;border:0!important;border-radius:14px!important;overflow-wrap:anywhere;
+    color:#455365!important;background:transparent!important;border:0!important;border-radius:14px!important;overflow-wrap:anywhere;
   }
   .ks-desk .ks-bottom-nav button .ks-symbol{width:21px;height:21px}
   body.ks-desk .ks-bottom-nav button[aria-current=page]{color:var(--ink)!important;background:var(--lime)!important}

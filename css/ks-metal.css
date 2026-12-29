@@ -1,11 +1,29 @@
 /* Shared screen finish. Retain the catalogue's existing 3-D assets and motion. */
+/* Noto Sans Telugu, SIL OFL 1.1. Reuse a local face when available.
+   The Telugu block is separate so other scripts keep their native fonts. */
+@font-face{
+  font-family:"Noto Sans Telugu";font-weight:400;font-display:swap;unicode-range:U+0C00-0C7F;
+  src:local("Noto Sans Telugu Regular"),local("NotoSansTelugu-Regular"),url("/fonts/noto-sans-telugu-400.woff2") format("woff2")
+}
+@font-face{
+  font-family:"Noto Sans Telugu";font-weight:700;font-display:swap;unicode-range:U+0C00-0C7F;
+  src:local("Noto Sans Telugu Bold"),local("NotoSansTelugu-Bold"),url("/fonts/noto-sans-telugu-700.woff2") format("woff2")
+}
 @media screen{
   :root {
-    --ink:#191c22;--muted:#515b69;--line:#d8dee6;--mist:#f4f5f7;--lime:#d8eaff;
+    --sans:Manrope,"Noto Sans Telugu",system-ui,sans-serif;
+    --ink:#191c22;--muted:#4d5868;--line:#d4dae2;--mist:#f4f6f9;--lime:#d8eaff;
+    --ks-blue:linear-gradient(175deg,#1274d9,#0053b8);
+    --ks-silver:linear-gradient(120deg,#eff2f6 0%,#fff 46%,#e9eef5 100%);
     --blue-ink:#075db9;--ks-surface:linear-gradient(180deg,#fff,#f1f4f8);
     --ks-graphite:linear-gradient(175deg,#3a4250 0%,#20252e 48%,#12151c 100%);
     --ks-edge:inset 0 1px 0 #ffffff82,0 1px 2px #222d4012,0 5px 14px #222d4008;
   }
+  body[class] :is(button,input,select,textarea,label,summary,option):lang(te),
+  body[class] #ksGuideOpen:lang(te),#ksGuide:lang(te),#ksGuide:lang(te) :is(small,select,button){
+    font-family:var(--sans)!important;letter-spacing:normal
+  }
+  #ksGuide:lang(te) :is(h2,h3,p,li,button),body[class] :is(.pill,.tool-caption p,.sv-tools button):lang(te){line-height:1.65}
   body :is(.ks-wordmark,.ks-setup-brand)>svg{flex:none}
   body .ks-wordmark:before,body.ks-desk .ks-setup-brand>span {
     background:url("/icons/counter/mark.svg?v=49e2461ea5e7") center/contain no-repeat!important;
@@ -13,41 +31,46 @@
   }
   body.ks-desk .ks-setup-brand>span{color:transparent!important}
   body.ks-public,body.ks-auth,body.ks-desk,body.ks-ledger,body.ks-account{--ks-saas-primary-soft:#e4effd;--ks-bg-soft:#f1f4f8;--ks-text-main:var(--ink);--ks-border-soft:var(--line)}
-  body.ks-public{background:radial-gradient(ellipse at 50% 33%,#fff 16%,#f6f7fa 70%,#e9edf2 120%)}
-  .ks-public #toolkit:before{background:radial-gradient(ellipse at center,#cbd6e873,transparent 68%);mask-image:none}
-  .ks-public .mast{border-bottom:1px solid #e4e7ec}
-  .ks-public h1 em{font:inherit;color:#495566;letter-spacing:inherit}
-  .ks-public h1 em:after{display:none}
-  .ks-public h1 em span{color:#0972d6}
-  .ks-public .pill{background:var(--ks-graphite);box-shadow:var(--ks-edge);color:#fff}
-  .ks-public #inspectTool{background:linear-gradient(#1479d9,#0059ba)}
-  .ks-public .pill svg{color:#fff}
-  .ks-public .round{background:var(--ks-surface);border-color:#cad1db;box-shadow:var(--ks-edge)}
-  .ks-public :is(.round,.pill,#inspectTool):hover{background:#074c9a;color:white}
-  .ks-public .tool-object img,.ks-auth .access-art img{filter:saturate(.62) contrast(1.04) drop-shadow(0 9px 10px #202c4512)}
-  .ks-public .tool-object.picked img{filter:saturate(.94) contrast(1.03) drop-shadow(0 16px 13px #1b293d25)}
-  .ks-public .ribbon{background:linear-gradient(#fff,#e7ebf1);border-top:1px solid #d4dae3}
-  .ks-public .ribbon button:before{content:"";width:1px;height:15px;background:#c1c8d3}
-  .ks-public .ribbon button[aria-pressed=true]{color:#075bb0}
-  .ks-public #position{font-variant-numeric:tabular-nums;color:#354762}
-  .ks-auth .access-art{background:radial-gradient(ellipse at center,#fff,#e8edf4)}
+  .tool-object:after,.access-object:before{
+    background:radial-gradient(ellipse closest-side,#23344c35 5%,#b7c6d849 52%,#ffffff50 70%,#f9fcff 78%,#abc3dc 81%,#478cd0 83%,#bce6ff 86%,#fbfdff 89%,#c6d0df 97%,#f7fbff 99%),
+      linear-gradient(95deg,#9faec4,#fbfdff 24%,#aebed1 50%,#edf5ff 91%,#93a3b7);
+    box-shadow:0 2px 0 #8597ae,0 4px 0 #b5c1d1,0 5px 0 #738297,0 9px 14px #243e6b38
+  }
+  .ks-auth .access-art{
+    background:radial-gradient(ellipse at 50% 39%,#fff 12%,#f9fbff99 40%,transparent 75%),var(--ks-silver);
+    border:1px solid var(--line);box-shadow:inset 0 2px 0 #fff
+  }
   .ks-auth .card input:not([type=radio]){background:#f6f8fb!important;border-color:#cdd4df!important}
   body.ks-auth .card button:not(.eye,.pw-eye,#ksGuideOpen):enabled,body.ks-account button:enabled{
     background:var(--ks-graphite)!important;color:white!important;box-shadow:var(--ks-edge)!important
   }
   body.ks-auth .card button:not(.eye,.pw-eye,#ksGuideOpen):enabled:hover{background:#075bb0!important}
-  body.ks-auth .card button:is(.eye,.pw-eye){color:#36465b!important;background:#e9eef5!important}
   body.ks-auth .card button#ksGuideOpen,body[class] #ksGuideOpen,body #ksGuide .guide-back{
     background:#eef3fa!important;border-color:#cfd8e5!important;color:#244060!important
   }
   body.ks-auth .card button#ksGuideOpen:hover,body[class] #ksGuideOpen:hover{background:#dfecfb!important;color:#153568!important}
-  body #ksGuide :is(p,small){color:#425773}
+  body #ksGuide :is(p,small):where(:not(.caution *)){color:#425773}
   body #ksGuide li:before{background:#d6e9ff;color:#183453}
   body.ks-desk div.topbar{background:#fffffff5!important;border-bottom:1px solid var(--line);box-shadow:0 3px 13px #1f2b3f08!important}
-  body.ks-desk .module-title,body.ks-desk #financialOverview .desk-header{
-    background:linear-gradient(116deg,#fff,#eef2f7)!important;color:var(--ink)!important;border-color:var(--line)!important
+  /* Keep the module headings consistent without repainting alerts or financial status colours. */
+  body.ks-desk :is(#stock,#sales,#types,#expenses,#wanting,#collection) .module-title,
+  body.ks-desk #profitWithdraw .wd-head{
+    padding:clamp(12px,1.5vw,18px)!important;border-radius:17px!important;
+    background:var(--ks-silver)!important;border:1px solid var(--line)!important;box-shadow:var(--ks-edge)!important
   }
+  body.ks-desk :is(#stock,#sales,#types,#expenses,#wanting,#collection,#profitWithdraw) h3.module-title{
+    color:var(--ink)!important;font-size:clamp(20px,2vw,28px)!important;letter-spacing:-.035em!important;overflow-wrap:anywhere
+  }
+  body.ks-desk #profitWithdraw .wd-head h3.module-title{margin-bottom:9px!important}
+  body.ks-desk #ksAdminEntry{align-items:center;justify-content:center;border:1px solid var(--line);background:var(--ks-surface);color:#263953;box-shadow:var(--ks-edge)}
   body.ks-desk .module-title .ks-symbol{color:white;background:var(--ks-graphite);box-shadow:var(--ks-edge)}
+  body.ks-desk #financialOverview .fo-hero{
+    padding:clamp(13px,2vw,26px)!important;background:var(--ks-silver)!important;
+    border:1px solid var(--line)!important;border-radius:18px;box-shadow:var(--ks-edge)!important
+  }
+  body.ks-desk #financialOverview .fo-hero>div{min-width:0;overflow-wrap:anywhere}
+  body.ks-desk #financialOverview .fo-hero img{max-width:23%;height:auto;filter:drop-shadow(0 6px 5px #2944691c)}
+  body.ks-desk nav.tabs{background-image:linear-gradient(175deg,#39435188,transparent 33%,#0b101763)!important}
   body.ks-desk .tabs .group-label{color:#b9c4d3}
   body.ks-desk nav.tabs button.tab:hover{background:#303a49!important}
   body.ks-desk nav.tabs button.tab.active,body.ks-desk .ks-bottom-nav button[aria-current=page]{
@@ -70,8 +93,6 @@
   .ks-account nav{flex-wrap:wrap}
   .ks-account .ks-wordmark{font-size:19px}
 }
-@media screen and (max-width:720px){
-  .ks-auth .access-art{background:none}
-  .ks-public .mast{background:#fff}
-  .ks-public .ribbon button{font-size:12px}
+@media screen and (max-width:760px){
+  .ks-auth .access-art{background:none;border:0;border-bottom:1px solid var(--line);box-shadow:none}
 }

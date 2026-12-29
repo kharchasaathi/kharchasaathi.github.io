@@ -1,7 +1,65 @@
-// Navigation only. Existing renderers and the profile's module list remain authoritative.
+// Navigation and display controls only. Existing renderers and the profile's module list remain authoritative.
 (() => {
   "use strict";
   const byId = id => document.getElementById(id);
+  // The service engine owns the query and its results. Fold only the
+  // optional controls, never the search field or the active filter count.
+  const toolbar=byId("svcToolbar");
+  if (toolbar && window.ResizeObserver) {
+    const toggle=byId("svcFilterToggle"), options=byId("svcFilterOptions");
+    const count=byId("svcActiveFilters"), clear=byId("svcClear");
+    const search=byId("svcSearch");
+    let compact=false, expanded=false;
+    function displayFilters(){
+      const n=[...options.querySelectorAll("select,input")].filter(el=>el.value && el.value!=="all").length;
+      const folded=compact && !expanded;
+      // Preserve keyboard focus when rotating the phone or resizing a window.
+      const focusToggle=folded && options.contains(document.activeElement);
+      const focusStatus=!compact && document.activeElement===toggle;
+      toolbar.classList.toggle("compact",compact);
+      toggle.hidden=!compact;
+      if (focusToggle) toggle.focus({preventScroll:true});
+      toggle.setAttribute("aria-expanded",String(!folded));
+      options.hidden=folded;
+      if (focusStatus) byId("svcFilterStatus").focus({preventScroll:true});
+      count.hidden=n===0;
+      count.textContent=n?String(n):"";
+      clear.hidden=folded && n===0 && !search.value;
+    }
+    toggle.addEventListener("click",()=>{
+      expanded=!expanded;
+      displayFilters();
+    });
+    toolbar.addEventListener("input",displayFilters);
+    toolbar.addEventListener("change",displayFilters);
+    toolbar.addEventListener("keydown",event=>{
+      if(event.key==="Escape" && compact && expanded && !search.matches(":focus")){
+        expanded=false;
+        toggle.focus();
+        displayFilters();
+      }
+    });
+    // Read the values after the service module handles Clear or saves a job.
+    byId("svcEntry").addEventListener("toggle",event=>{
+      displayFilters();
+      // After saving a long form the viewport may be below the new card.
+      if (!event.target.open && toolbar.getBoundingClientRect().bottom<0) {
+        toolbar.scrollIntoView({block:"start",behavior:"instant"});
+      }
+    });
+    toolbar.addEventListener("click",event=>{
+      if (!clear.contains(event.target)) return;
+      displayFilters();
+      if (clear.hidden) search.focus({preventScroll:true});
+    });
+    new ResizeObserver(([entry])=>{
+      if(!entry.contentRect.width)return;
+      const narrow=entry.contentRect.width<800;
+      if (compact===narrow) return;
+      compact=narrow;
+      displayFilters();
+    }).observe(toolbar);
+  }
   const more = byId("ksMoreSheet");
   const trigger = document.querySelector('[data-ks-bottom="more"]');
   const mobile = matchMedia("(max-width:900px)");
