@@ -178,6 +178,19 @@ def check_guide(page):
     page.select_option(option,'te')
     expect(page.locator('#businessTool')).to_have_attribute('href','/login.html?lang=te')
     page.set_viewport_size({'width':390,'height':820})
+    # A translated string in the DOM can still be blank on a device
+    # without Indic fonts. Check the selected face in both weights.
+    assert page.evaluate("""async () => {
+      await document.fonts.ready;
+      const title = document.querySelector('#toolName');
+      const family = getComputedStyle(title).fontFamily;
+      if (!family.includes('Noto Sans Telugu')) return false;
+      for (const weight of [400,700]) {
+        const faces = await document.fonts.load(weight+' 24px "Noto Sans Telugu"',title.textContent);
+        if (!faces.some(f=>f.status==='loaded' && f.weight===String(weight))) return false;
+      }
+      return true;
+    }""")
     fits(page,'home-te')
     page.set_viewport_size({'width':360,'height':780})
     page.click('#ksGuideOpen')
@@ -813,7 +826,7 @@ if __name__=='__main__':
         page.click('#addServiceBtn')
         expect(page.locator('#svcTable article')).to_contain_text('Demo & Co')
         expect(page.locator('#svcTable img')).to_have_count(0)
-        page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+        expect(page.locator('#svcTable article')).to_be_in_viewport()
         fits(page,'service-job')
         page.click('.svc-view')
         page.click('[data-svc-action=progress]')

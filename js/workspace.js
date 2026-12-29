@@ -40,7 +40,13 @@
       }
     });
     // Read the values after the service module handles Clear or saves a job.
-    byId("svcEntry").addEventListener("toggle",displayFilters);
+    byId("svcEntry").addEventListener("toggle",event=>{
+      displayFilters();
+      // After saving a long form the viewport may be below the new card.
+      if (!event.target.open && toolbar.getBoundingClientRect().bottom<0) {
+        toolbar.scrollIntoView({block:"start",behavior:"instant"});
+      }
+    });
     toolbar.addEventListener("click",event=>{
       if (!clear.contains(event.target)) return;
       displayFilters();

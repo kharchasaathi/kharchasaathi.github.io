@@ -44,7 +44,7 @@ body.ks-desk #service .sv-fields :is(input,select,textarea),#svcActionModal #svc
 }
 #service .sv-fields textarea{resize:vertical}
 #service .sv-save{display:flex;justify-content:flex-end}
-#service .sv-tools{margin:14px 0 18px;grid-template-columns:1.45fr 1fr 1fr 1fr auto}
+#service .sv-tools{scroll-margin-top:calc(var(--header-bottom,76px) + 12px);margin:14px 0 18px;grid-template-columns:1.45fr 1fr 1fr 1fr auto}
 #service #svcFilterOptions{display:contents}
 #service #svcToolbar.compact{grid-template-columns:minmax(0,1fr) auto;padding:10px;gap:9px;align-items:center}
 #service .compact>label>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
