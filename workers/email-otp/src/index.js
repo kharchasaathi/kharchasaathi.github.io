@@ -1,4 +1,4 @@
-import {base64url, fromBase64url, ready, allowIp, sendCode, consumeCode, cleanup} from "./challenges.js";
+import {fromBase64url, ready, allowIp, sendCode, consumeCode, cleanup} from "./challenges.js";
 async function readInput(request) {
   const reader = request.body?.getReader();
   if (!reader) throw Error("Missing payload");
@@ -53,51 +53,36 @@ async function verifyFirebaseIdToken(token, env) {
   }
   return claims;
 }
-function serviceAccount(env) {
-  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
-  if (!sa.project_id || sa.project_id !== env.FIREBASE_PROJECT_ID || !sa.private_key ||
-      sa.client_email !== "ks-otp-verifier@" + env.FIREBASE_PROJECT_ID + ".iam.gserviceaccount.com")
-    throw new Error("WRONG_PROJECT");
-  return sa;
+// The binding authenticates only the fixed verification request. Account lookups
+// and applying the action continue to use the unprivileged Firebase web API.
+function verificationBinding(env) {
+  if (env.FIREBASE_SERVICE_ACCOUNT_JSON !== undefined) return null;
+  if (env.OTP_MODE === "pilot" && env.TEST_RECIPIENT && env.OTP_GOOGLE_LIVE === undefined)
+    return env.OTP_GOOGLE_PILOT;
+  if (env.OTP_MODE === "live" && env.TEST_RECIPIENT === undefined && env.OTP_GOOGLE_PILOT === undefined)
+    return env.OTP_GOOGLE_LIVE;
+  return null;
 }
-async function googleAccessToken(env) {
-  const sa = serviceAccount(env);
-  const now = Math.floor(Date.now() / 1000);
-  const enc = new TextEncoder();
-  const header = base64url(enc.encode(JSON.stringify({ alg: "RS256", typ: "JWT" })));
-  const claim = base64url(enc.encode(JSON.stringify({
-    iss: sa.client_email, sub: sa.client_email,
-    aud: "https://oauth2.googleapis.com/token",
-    scope: "https://www.googleapis.com/auth/identitytoolkit",
-    iat: now, exp: now + 3600
-  })));
-  const unsigned = header + "." + claim;
-  const pem = sa.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
-  const key = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(pem), c => c.charCodeAt(0)), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
-  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, enc.encode(unsigned));
-  const assertion = unsigned + "." + base64url(signature);
-  const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST", redirect:"error", signal:AbortSignal.timeout(5000),
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion })
-  });
-  if (!tokenResponse.ok) throw new Error("GOOGLE_TOKEN_FAILED");
-  const token=(await tokenResponse.json()).access_token;
-  if(typeof token!=="string" || !token) throw new Error("GOOGLE_TOKEN_FAILED");
-  return token;
-}
-
 const base = "https://identitytoolkit.googleapis.com/v1/";
-async function identity(path, body, bearer) {
-  const headers = {"content-type":"application/json"};
-  if (bearer) headers.authorization = "Bearer " + bearer;
+async function identity(path, body) {
   const res = await fetch(base + path, {
-    method:"POST", headers, body:JSON.stringify(body),
+    method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body),
     redirect:"error", signal:AbortSignal.timeout(6000)
   });
   if (!res.ok) throw Error("IDENTITY_FAILED");
   return res.json();
 }
+
+async function issueVerification(binding, email) {
+  const res = await binding.fetch(base + "projects/kharchasaathi-main/accounts:sendOobCode", {
+    method:"POST", headers:{"content-type":"application/json"},
+    body:JSON.stringify({requestType:"VERIFY_EMAIL", email, returnOobLink:true}),
+    redirect:"error", signal:AbortSignal.timeout(10000)
+  });
+  if (!res.ok) throw Error("VERIFICATION_UNAVAILABLE");
+  return res.json();
+}
+
 export async function lookup(env, token, claims, verified = false) {
   const data = await identity("accounts:lookup?key=" + encodeURIComponent(env.FIREBASE_WEB_API_KEY), {idToken:token});
   const user = data.users?.[0];
@@ -108,14 +93,13 @@ export async function lookup(env, token, claims, verified = false) {
   return {email:normalizeEmail(user.email), uid:user.localId};
 }
 
-async function confirmEmail(env, token, claims) {
-  const access = await googleAccessToken(env);
+async function confirmEmail(env, token, claims, binding) {
   const {email, uid} = await lookup(env, token, claims);
-  const issued = await identity("projects/" + env.FIREBASE_PROJECT_ID + "/accounts:sendOobCode",
-    {requestType:"VERIFY_EMAIL", email, returnOobLink:true}, access);
+  if (env.OTP_MODE === "pilot" && email !== env.TEST_RECIPIENT) throw Error("ACCOUNT_CHANGED");
+  const issued = await issueVerification(binding, email);
   const url = new URL(issued.oobLink);
   const oobCode = url.searchParams.get("oobCode");
-  if (url.protocol !== "https:" || url.searchParams.get("mode") !== "verifyEmail" ||
+  if (url.protocol !== "https:" || url.searchParams.getAll("mode").length !== 1 || url.searchParams.get("mode") !== "verifyEmail" ||
       url.searchParams.getAll("oobCode").length !== 1 || !oobCode ||
       (issued.email && normalizeEmail(issued.email) !== email)) throw Error("INVALID_LINK");
   // The link never reaches a browser, D1 or logs. Recheck for an account
@@ -140,11 +124,9 @@ async function handle(request, env) {
   if ((!isSend && url.pathname !== "/api/email-otp/verify") || url.search || url.hash) return reply(404);
   if (request.method !== "POST") return reply(405);
   if (url.origin !== "https://kharchasaathi.in" || request.headers.get("Origin") !== url.origin) return reply(403);
-  // Do not permit a mode flip alone to promote a test binding into a live sender.
-  if ((env.OTP_MODE === "live" && env.TEST_RECIPIENT !== undefined) ||
-      !["pilot","live"].includes(env.OTP_MODE) || !ready(env) ||
-      env.FIREBASE_PROJECT_ID !== "kharchasaathi-main" || !env.FIREBASE_WEB_API_KEY ||
-      !env.FIREBASE_SERVICE_ACCOUNT_JSON || (env.OTP_MODE === "pilot" && !env.TEST_RECIPIENT)) return reply(503);
+  const binding = verificationBinding(env);
+  if (typeof binding?.fetch !== "function" || !ready(env) ||
+      env.FIREBASE_PROJECT_ID !== "kharchasaathi-main" || !env.FIREBASE_WEB_API_KEY) return reply(503);
   if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json")
     return reply(415);
   let input;
@@ -161,12 +143,11 @@ async function handle(request, env) {
   } catch { return reply(401); }
   if (env.OTP_MODE === "pilot" && user.email !== env.TEST_RECIPIENT) return reply(403);
   if (isSend) {
-    serviceAccount(env);
     if (!await allowIp(env, request.headers.get("CF-Connecting-IP"))) return reply(429);
     return reply(await sendCode(env, user));
   }
   if (!await consumeCode(env, user, input.otp)) return reply(400);
-  await confirmEmail(env, token, claims);
+  await confirmEmail(env, token, claims, binding);
   return reply(200);
 }
 

@@ -1,6 +1,7 @@
 """Owner-side Google Cloud Shell preflight. No key generation or secrets."""
 import argparse
 import json
+import re
 import subprocess
 import time
 
@@ -11,6 +12,11 @@ PERMISSION = "firebaseauth.users.sendEmail"
 EMAIL = f"{NAME}@{PROJECT}.iam.gserviceaccount.com"
 PRINCIPAL = f"serviceAccount:{EMAIL}"
 ROLE_PATH = f"projects/{PROJECT}/roles/{ROLE}"
+POOL = "ks-otp-staging"
+PROVIDER = "cloudflare-otp"
+WORKLOAD_ROLE = "roles/iam.workloadIdentityUser"
+APIS = {"iam.googleapis.com", "iamcredentials.googleapis.com",
+        "sts.googleapis.com", "cloudresourcemanager.googleapis.com"}
 
 
 def gcloud(*args):
@@ -26,8 +32,12 @@ def require(ok, message):
         raise SystemExit(message)
 
 
-def bindings():
+def bindings(pool_path=None):
     policy = gcloud("projects", "get-iam-policy", PROJECT)
+    if pool_path:
+        require(not any(f"/{pool_path}/" in member or member.endswith("/" + pool_path)
+                        for b in policy.get("bindings", []) for member in b["members"]),
+                "Stop. The pilot pool must not have project-level access.")
     return [b for b in policy.get("bindings", []) if PRINCIPAL in b["members"]]
 
 
@@ -38,38 +48,95 @@ def check_role():
             "Stop. The existing role is different or disabled.")
 
 
-def check_grant():
-    grants = bindings()
+def check_grant(pool_path=None):
+    grants = bindings(pool_path)
     require(len(grants) == 1 and grants[0].get("role") == ROLE_PATH
             and "condition" not in grants[0], "Review project-level grants.")
 
 
-def verify_existing():
+def verify_existing(pool_path=None, worker=None):
     """Inspect the manual console setup without creating or repairing resources."""
     check_role()
     account = gcloud("iam", "service-accounts", "describe", EMAIL)
     require(account.get("projectId") == PROJECT and account.get("email") == EMAIL
             and account.get("uniqueId") and account.get("disabled", False) is False,
             "Stop. Review the project, service account and enabled status.")
-    check_grant()
+    check_grant(pool_path)
     policy = gcloud("iam", "service-accounts", "get-iam-policy", EMAIL)
-    require(isinstance(policy, dict) and policy.get("bindings", []) == [],
+    expected = []
+    if worker:
+        expected = [{"role": WORKLOAD_ROLE, "members": [
+            f"principal://iam.googleapis.com/{pool_path}/subject/worker:{worker}"]}]
+    require(isinstance(policy, dict) and policy.get("bindings", []) == expected,
             "Stop. Review direct grants on the service account.")
     keys = gcloud("iam", "service-accounts", "keys", "list",
                   "--iam-account=" + EMAIL, "--managed-by=user")
     require(keys == [], "Stop. Review user-managed keys before proceeding.")
     print("Checked the enabled service account and its single direct project role.")
-    print("No direct service account policy grants or user-managed keys found.")
+    print("Only the expected Worker delegate found." if worker else "No direct delegates found.")
+    print("No user-managed keys found.")
     print("Review inherited access and group membership separately. No changes made.")
 
 
-def main(apply=False, verify=False):
-    require(not (apply and verify), "Choose verification or creation, never both.")
+def check_services():
+    services = gcloud("services", "list", "--enabled")
+    require(isinstance(services, list), "Stop. Could not read enabled services.")
+    missing = APIS - {s.get("config", {}).get("name") for s in services}
+    require(not missing, "Stop. Missing services: " + ", ".join(sorted(missing)))
+    print("Required Google APIs enabled. Pricing and Cloudflare access still need separate checks.")
+
+
+def check_federation(project, ids):
+    """Before setup, check for collisions. After setup, accept one precise trust only."""
+    number = str(project.get("projectNumber", ""))
+    require(re.fullmatch(r"[1-9][0-9]{5,19}", number), "Stop. Invalid Google project number.")
+    path = f"projects/{number}/locations/global/workloadIdentityPools/{POOL}"
+    if ids:
+        account, worker = ids
+        require(account != worker and all(re.fullmatch(r"[a-f0-9]{32}", x) for x in ids),
+                "Stop. Use the account ID and the permanent staging Worker ID.")
+    check_services()
+    pools = gcloud("iam", "workload-identity-pools", "list", "--location=global", "--show-deleted")
+    require(isinstance(pools, list), "Stop. Could not list workload pools.")
+    matches = [item for item in pools if item["name"] == path]
+    if not ids:
+        require(not matches, "Stop. The pilot pool name already exists. Inspect it before continuing.")
+        verify_existing(path)
+        print("Dedicated pool name available. No federation created.")
+        return
+    require(len(matches) == 1 and matches[0].get("state") == "ACTIVE"
+            and matches[0].get("disabled", False) is False
+            and matches[0].get("mode", "MODE_UNSPECIFIED") in ("MODE_UNSPECIFIED", "FEDERATION_ONLY"),
+            "Stop. Expected an active, dedicated federation pool.")
+    providers = gcloud("iam", "workload-identity-pools", "providers", "list",
+                       "--location=global", "--workload-identity-pool=" + POOL, "--show-deleted")
+    require(isinstance(providers, list) and len(providers) == 1,
+            "Stop. Expected exactly one provider, including disabled or deleted entries.")
+    provider = providers[0]
+    condition = f"assertion.sub == 'worker:{worker}' && assertion.execution == 'deployed'"
+    oidc = provider.get("oidc")
+    require(provider.get("name") == f"{path}/providers/{PROVIDER}" and provider.get("state") == "ACTIVE"
+            and provider.get("disabled", False) is False and not provider.get("actorProviders")
+            and provider.get("attributeMapping") == {"google.subject": "assertion.sub"}
+            and provider.get("attributeCondition") == condition
+            and isinstance(oidc, dict)
+            and oidc.get("issuerUri") == f"https://oidc.cloudflare.com/accounts/{account}/federated"
+            and oidc.get("allowedAudiences", []) == []
+            and not oidc.get("jwksJson") and not oidc.get("discoveryUri"),
+            "Stop. Check the provider identity, issuer, audience, mapping and deployed Worker condition.")
+    verify_existing(path, worker)
+    print("Google trust matches the supplied IDs. Cloudflare binding and token exchange remain untested.")
+
+
+def main(apply=False, verify=False, preflight=False, federation=None):
+    require(sum((apply, verify, preflight, federation is not None)) <= 1, "Choose one mode only.")
     project = gcloud("projects", "describe", PROJECT)
     require(project["projectId"] == PROJECT and project["lifecycleState"] == "ACTIVE",
             "Stop. Expected an active KharchaSaathi project.")
     if verify:
         return verify_existing()
+    if preflight or federation is not None:
+        return check_federation(project, federation)
     perms = gcloud("iam", "list-testable-permissions",
                    "//cloudresourcemanager.googleapis.com/projects/" + PROJECT,
                    "--filter=name=" + PERMISSION)
@@ -116,6 +183,11 @@ if __name__ == "__main__":
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--apply", action="store_true", help="create the new role, principal and binding")
     modes.add_argument("--verify", action="store_true",
-                       help="read-only check of the existing setup before any key is issued")
+                       help="read-only check of the service account before federation")
+    modes.add_argument("--check-services", action="store_true",
+                       help="read-only checks of APIs, pool name and pre-federation service account")
+    modes.add_argument("--verify-federation", nargs=2, metavar=("ACCOUNT_ID", "WORKER_ID"),
+                       help="read-only check of the exact Google trust after federation")
     args = parser.parse_args()
-    main(apply=args.apply, verify=args.verify)
+    main(apply=args.apply, verify=args.verify, preflight=args.check_services,
+         federation=args.verify_federation)

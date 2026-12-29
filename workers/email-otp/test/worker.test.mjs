@@ -29,7 +29,8 @@ function fixture(t) {
   };
   const env={DB,TEST_RECIPIENT:address.email,OTP_HASH_SECRET:crypto.randomUUID(),
     OTP_MODE:"pilot",EMAIL_FROM:"no-reply@kharchasaathi.in",BREVO_API_KEY:"fake",
-    FIREBASE_PROJECT_ID:project,FIREBASE_WEB_API_KEY:"fake",FIREBASE_SERVICE_ACCOUNT_JSON:"{}"};
+    FIREBASE_PROJECT_ID:project,FIREBASE_WEB_API_KEY:"fake",
+    OTP_GOOGLE_PILOT:{async fetch(){throw Error("Unexpected privileged call");}}};
   t.mock.method(globalThis,"fetch",async()=>{throw Error("network not allowed");});
   return {db,env};
 }
@@ -38,7 +39,10 @@ test("staging trigger stays closed to HTTP, locks before dispatch and never runs
   const {env,db}=fixture(t);
   await probe.scheduled({},env);
   assert.equal(db.prepare("SELECT count(*) AS n FROM otp_rate_limits").get().n,0);
-  delete env.FIREBASE_SERVICE_ACCOUNT_JSON;delete env.OTP_MODE;
+  delete env.OTP_MODE;
+  await probe.scheduled({},env);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM otp_rate_limits").get().n,0);
+  delete env.OTP_GOOGLE_PILOT;
   assert.equal((await probe.fetch(new Request("https://example.invalid/stage/mail",{method:"POST"}),env)).status,403);
   fetch.mock.mockImplementation(async()=>Response.json({messageId:"accepted"},{status:201}));
   await Promise.all([probe.scheduled({},env),probe.scheduled({},env)]);
@@ -141,10 +145,6 @@ async function account(t) {
   const keys=await crypto.subtle.generateKey({name:"RSASSA-PKCS1-v1_5",modulusLength:2048,
     publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},true,["sign","verify"]);
   const jwk=await crypto.subtle.exportKey("jwk",keys.publicKey);
-  const bytes=await crypto.subtle.exportKey("pkcs8",keys.privateKey);
-  env.FIREBASE_SERVICE_ACCOUNT_JSON=JSON.stringify({project_id:project,
-    client_email:"ks-otp-verifier@"+project+".iam.gserviceaccount.com",
-    private_key: btoa(String.fromCharCode(...new Uint8Array(bytes)))});
   const now=Math.floor(Date.now()/1000);
   const user={localId:address.uid,email:address.email,emailVerified:false,validSince:String(now-10)};
   const encode=data=>base64url(new TextEncoder().encode(JSON.stringify(data)));
@@ -155,9 +155,15 @@ async function account(t) {
     return jwt+"."+base64url(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",keys.privateKey,new TextEncoder().encode(jwt)));
   }
   const token=await sign(), state={messages:0,mode:"verifyEmail",applied:0};
+  env.OTP_GOOGLE_PILOT.fetch=async (url,opt)=>{
+    state.calls=(state.calls||0)+1;
+    state.issue={url,method:opt.method,body:JSON.parse(opt.body),headers:opt.headers,redirect:opt.redirect};
+    if(state.reject)return Response.json({error:"test-provider-error"},{status:403});
+    if(state.switch)user.localId="changed";
+    return Response.json({oobLink:"https://example.test/?mode="+state.mode+"&oobCode=example"});
+  };
   fetch.mock.mockImplementation(async(url,opt)=>{
     if (url.startsWith("https://www.googleapis.com/")) return Response.json({keys:[{...jwk,kid:"fixture"}]});
-    if (url==="https://oauth2.googleapis.com/token") return Response.json({access_token:"access"});
     const body=JSON.parse(opt.body);
     if(url.endsWith("/accounts:lookup?key=fake"))return Response.json({users:[user]});
     if(url==="https://api.brevo.com/v3/smtp/email") {
@@ -165,11 +171,6 @@ async function account(t) {
       state.recipient=body.to;
       state.otp=body.textContent.match(/\d{6}/)[0];
       return Response.json({messageId:"accepted"},{status:201});
-    }
-    if(url.endsWith("/projects/"+project+"/accounts:sendOobCode")) {
-      state.issue={body,bearer:opt.headers.authorization};
-      if(state.switch)user.localId="changed";
-      return Response.json({oobLink:"https://example.test/?mode="+state.mode+"&oobCode=example"});
     }
     if(url.endsWith("/accounts:update?key=fake")) {
       state.applied++;state.apply={body,bearer:opt.headers.authorization};
@@ -190,7 +191,13 @@ test("signed unverified password user, private VERIFY_EMAIL only and one-use act
   assert.equal(response.status,200);
   assert.equal(response.headers.get("cache-control"),"no-store");
   assert.deepEqual(await response.json(),{ok:true});
-  assert.deepEqual(state.issue,{body:{email:address.email,returnOobLink:true,requestType:"VERIFY_EMAIL"},bearer:"Bearer access"});
+  assert.deepEqual(state.issue,{
+    url:"https://identitytoolkit.googleapis.com/v1/projects/kharchasaathi-main/accounts:sendOobCode",
+    method:"POST",redirect:"error",headers:{"content-type":"application/json"},
+    body:{email:address.email,returnOobLink:true,requestType:"VERIFY_EMAIL"}
+  });
+  assert.equal(state.calls,1);
+  assert.ok(fetch.mock.calls.every(({arguments:[url]})=>!url.includes("sendOobCode")&&!url.includes("oauth2")));
   assert.deepEqual(state.apply,{body:{oobCode:"example"},bearer:undefined});
   assert.equal((await verify()).status,401);
   assert.equal(state.applied,1);
@@ -205,28 +212,48 @@ test("wrong project, stale token, disabled, changed or non-pilot users never sen
   user.disabled=false;env.TEST_RECIPIENT="other@example.test";assert.equal((await send()).status,403);
   assert.equal(state.messages,0);
 });
-for(const condition of ["switch","unexpected link","service account"])test("fail closed after OTP consumption on "+condition,async t=>{
+for(const condition of ["switch","unexpected link","denied federation","ambiguous action"])test("fail closed after OTP consumption on "+condition,async t=>{
   const {env,state,send,verify}=await account(t);
   assert.equal((await send()).status,200);
   if(condition==="switch")state.switch=true;
   if(condition==="unexpected link")state.mode="resetPassword";
-  if(condition==="service account")env.FIREBASE_SERVICE_ACCOUNT_JSON="{}";
-  assert.equal((await verify()).status,503);
+  if(condition==="denied federation")state.reject=true;
+  if(condition==="ambiguous action")state.mode="verifyEmail&mode=resetPassword";
+  const result=await verify();
+  assert.equal(result.status,503);
+  assert.deepEqual(await result.json(),{ok:false});
   assert.ok(!(await verify()).ok);
+  assert.equal(state.calls,1);
   assert.equal(state.applied,0);
 });
 
-test("no pilot promotion or email dispatch when sender identity is missing or mismatched",async t=>{
-  const {env,state,send}=await account(t);
-  env.OTP_MODE="live";
-  assert.equal((await send()).status,503);
-  env.OTP_MODE="pilot";
-  env.FIREBASE_SERVICE_ACCOUNT_JSON=JSON.stringify({
-    ...JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON),client_email:"wrong@example.test"
-  });
-  assert.equal((await send()).status,503);
+test("pilot accepts only its own binding and never falls back to static credentials",async t=>{
+  const {env,token,state}=await account(t);
+  for(const settings of [
+    {OTP_MODE:"live"},{OTP_MODE:"live",TEST_RECIPIENT:undefined},
+    {OTP_GOOGLE_LIVE:env.OTP_GOOGLE_PILOT},{OTP_GOOGLE_PILOT:undefined},{OTP_GOOGLE_PILOT:{}},
+    {FIREBASE_SERVICE_ACCOUNT_JSON:"{}"},{FIREBASE_SERVICE_ACCOUNT_JSON:""},
+    {OTP_GOOGLE_PILOT:undefined,FIREBASE_SERVICE_ACCOUNT_JSON:"{}"}
+  ]){
+    assert.equal((await post({...env,...settings},{},{token})).status,503);
+  }
+  assert.equal(fetch.mock.callCount(),0);
   assert.equal(state.messages,0);
+  assert.equal(state.calls,undefined);
 });
+
+test("a missing binding or invalid code cannot invoke the privileged operation",async t=>{
+  const {env,send,state,verify,token}=await account(t);
+  assert.equal((await send()).status,200);
+  const path="/api/email-otp/verify";
+  const wrong=state.otp==="000000"?"111111":"000000";
+  assert.equal((await post(env,{otp:wrong},{token,path})).status,400);
+  delete env.OTP_GOOGLE_PILOT;
+  assert.equal((await verify()).status,503);
+  assert.equal(state.calls,undefined);
+  assert.equal(state.applied,0);
+});
+
 test("disabled mode and missing D1 never fall back to a public sender",async t=>{
   const {env}=fixture(t);
   for(const changed of [{OTP_MODE:"off"},{OTP_MODE:""},{TEST_RECIPIENT:null},{DB:null},

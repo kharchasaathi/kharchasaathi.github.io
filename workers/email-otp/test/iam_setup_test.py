@@ -1,5 +1,6 @@
 """Simulated CLI checks for the owner helper. No Google requests."""
 import runpy
+import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -25,6 +26,14 @@ class Preflight(unittest.TestCase):
         self.delegation = {}
         self.extra_bindings = []
         self.grant_options = {}
+        self.project_number = "123456789012"
+        self.ids = ["1" * 32, "2" * 32]
+        self.path = f"projects/{self.project_number}/locations/global/workloadIdentityPools/ks-otp-staging"
+        self.services = [{"config": {"name": name}} for name in (
+            "iam.googleapis.com", "iamcredentials.googleapis.com",
+            "sts.googleapis.com", "cloudresourcemanager.googleapis.com")]
+        self.pools = [{"name": self.path.replace("ks-otp-staging", "unrelated"), "state": "ACTIVE"}]
+        self.providers = []
         self.previous = main.__globals__["gcloud"]
         main.__globals__["gcloud"] = self.cli
 
@@ -36,7 +45,14 @@ class Preflight(unittest.TestCase):
         role = module["ROLE_PATH"]
         account = self.account
         if args[:2] == ("projects","describe"):
-            return {"projectId":module["PROJECT"],"lifecycleState":"ACTIVE"}
+            return {"projectId":module["PROJECT"],"lifecycleState":"ACTIVE","projectNumber":self.project_number}
+        if args == ("services", "list", "--enabled"):
+            return self.services
+        if args == ("iam", "workload-identity-pools", "list", "--location=global", "--show-deleted"):
+            return self.pools
+        if args == ("iam", "workload-identity-pools", "providers", "list", "--location=global",
+                    "--workload-identity-pool=ks-otp-staging", "--show-deleted"):
+            return self.providers
         if args[:2] == ("iam","list-testable-permissions"):
             return [{"name":module["PERMISSION"],"customRolesSupportLevel":self.support}]
         if args[:3] == ("iam","roles","list"):
@@ -163,7 +179,116 @@ class Preflight(unittest.TestCase):
     def test_no_combined_mode(self):
         with self.assertRaises(SystemExit):
             main(apply=True, verify=True)
+        with self.assertRaises(SystemExit):
+            main(apply=True, federation=self.ids)
+        with self.assertRaises(SystemExit):
+            main(preflight=True, federation=self.ids)
         self.assertEqual(self.calls, [])
+
+    def configure_trust(self):
+        self.granted = True
+        self.pools.append({"name": self.path, "state": "ACTIVE", "mode": "FEDERATION_ONLY"})
+        self.providers.append({
+            "name": self.path + "/providers/cloudflare-otp", "state": "ACTIVE",
+            "oidc": {"issuerUri": "https://oidc.cloudflare.com/accounts/" + self.ids[0] + "/federated"},
+            "attributeMapping": {"google.subject": "assertion.sub"},
+            "attributeCondition": f"assertion.sub == 'worker:{self.ids[1]}' && assertion.execution == 'deployed'"
+        })
+        self.delegation = {"bindings": [{"role": "roles/iam.workloadIdentityUser", "members": [
+            f"principal://iam.googleapis.com/{self.path}/subject/worker:{self.ids[1]}"]}]}
+
+    def test_federation_preflight_is_read_only(self):
+        self.granted = True
+        main(preflight=True)
+        self.assertFalse(any("create" in c or "enable" in c or "add-iam-policy-binding" in c for c in self.calls))
+        self.pools.append({"name": self.path, "state": "DELETED"})
+        with self.assertRaises(SystemExit):
+            main(preflight=True)
+
+    def test_preflight_no_implicit_api_activation(self):
+        self.granted = True
+        self.services.pop(2)
+        with self.assertRaisesRegex(SystemExit, "sts.googleapis.com"):
+            main(preflight=True)
+        self.assertFalse(any("enable" in call for call in self.calls))
+
+    def test_exact_federated_identity_read_only(self):
+        self.configure_trust()
+        main(federation=self.ids)
+        self.assertFalse(any("create" in c or "enable" in c or "add-iam-policy-binding" in c for c in self.calls))
+        with self.assertRaises(SystemExit):
+            main(verify=True)
+        self.old_key = True
+        with self.assertRaises(SystemExit):
+            main(federation=self.ids)
+
+    def test_reject_unrelated_or_bad_identifiers(self):
+        self.configure_trust()
+        for ids in [self.ids[::-1], [self.ids[0]] * 2, [self.ids[0], "kharchasaathi-email-otp-staging"],
+                    ["3" * 32, self.ids[1]], [self.ids[0], "4" * 32], [self.ids[0], "*"]]:
+            with self.subTest(ids=ids), self.assertRaises(SystemExit):
+                main(federation=ids)
+        self.project_number = module["PROJECT"]
+        with self.assertRaises(SystemExit):
+            main(federation=self.ids)
+
+    def test_reject_unsafe_pool_and_other_providers(self):
+        self.configure_trust()
+        for drift in [{"state": "DELETED"}, {"disabled": True}, {"mode": "TRUST_DOMAIN"}]:
+            with patch.dict(self.pools[-1], drift), self.assertRaises(SystemExit):
+                main(federation=self.ids)
+        self.providers.append({"state": "DELETED"})
+        with self.assertRaises(SystemExit):
+            main(federation=self.ids)
+        self.providers = []
+        with self.assertRaises(SystemExit):
+            main(federation=self.ids)
+
+    def test_reject_alternate_issuer_trust_and_previews(self):
+        self.configure_trust()
+        provider = self.providers[0]
+        for drift in [
+            {"state": "DELETED"}, {"disabled": True}, {"name": self.path + "/providers/unrelated"},
+            {"attributeCondition": "true"}, {"actorProviders": ["other"]},
+            {"attributeCondition": provider["attributeCondition"].replace("deployed", "preview")},
+            {"attributeMapping": {"google.subject": "assertion.other"}}
+        ]:
+            with self.subTest(drift=drift), patch.dict(provider, drift), self.assertRaises(SystemExit):
+                main(federation=self.ids)
+        oidc = provider["oidc"]
+        for drift in [{"issuerUri": oidc["issuerUri"].removesuffix("/federated")},
+                      {"allowedAudiences": ["unrelated"]}, {"jwksJson": "{}"},
+                      {"discoveryUri": "https://example.test"}]:
+            with self.subTest(drift=drift), patch.dict(oidc, drift), self.assertRaises(SystemExit):
+                main(federation=self.ids)
+
+    def test_reject_project_and_broad_impersonation_grants(self):
+        self.configure_trust()
+        binding = self.delegation["bindings"][0]
+        wildcard = f"principalSet://iam.googleapis.com/{self.path}/*"
+        for drift in [{"role": "roles/iam.serviceAccountTokenCreator"}, {"members": [wildcard]},
+                      {"members": binding["members"] + ["user:other@example.test"]},
+                      {"condition": {"expression": "true"}}]:
+            with self.subTest(drift=drift), patch.dict(binding, drift), self.assertRaises(SystemExit):
+                main(federation=self.ids)
+        self.extra_bindings = [{"role": "roles/viewer", "members": [wildcard]}]
+        with self.assertRaises(SystemExit):
+            main(federation=self.ids)
+
+    def test_default_config_is_closed_and_example_is_scoped(self):
+        config = (Path(__file__).resolve().parents[1] / "wrangler.toml").read_text()
+        defaults = tomllib.loads(config)
+        self.assertEqual(defaults["name"], "kharchasaathi-email-otp-staging")
+        self.assertFalse(defaults["workers_dev"] or defaults["preview_urls"])
+        self.assertEqual(defaults["vars"]["OTP_MODE"], "off")
+        self.assertFalse({"federated_credentials", "oidc_tokens", "route", "routes", "triggers"} & defaults.keys())
+        example = config[config.index("# [[federated_credentials]]"):]
+        parsed = tomllib.loads("\n".join(line.removeprefix("# ") for line in example.splitlines()))
+        self.assertEqual(parsed["federated_credentials"], [{
+            "binding": "OTP_GOOGLE_PILOT", "provider": "gcp",
+            "workload_identity_provider": self.path.replace(self.project_number, "PROJECT_NUMBER") + "/providers/cloudflare-otp",
+            "service_account": module["EMAIL"], "scopes": ["https://www.googleapis.com/auth/identitytoolkit"]
+        }])
 
 
 if __name__ == "__main__":

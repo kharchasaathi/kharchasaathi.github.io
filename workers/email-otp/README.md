@@ -13,7 +13,7 @@ This continues the earlier work in #103 and #142 on the current Spark sign-up fl
 
 ## Reproduce tests
 
-At the repository root, run `node scripts/validate-otp-signup.mjs` with Node 22.13 or later and `python3 workers/email-otp/test/iam_setup_test.py`. The Worker tests use in-memory SQLite and dynamically generated signing keys. The IAM helper tests use simulated CLI results only.
+At the repository root, run `node scripts/validate-otp-signup.mjs` with Node 22.13 or later and `python3 workers/email-otp/test/iam_setup_test.py`. The Worker tests use in-memory SQLite and dynamically generated signing keys. Use Python 3.11 or newer for the IAM helper tests. They parse the sample configuration and simulate CLI results without credentials.
 
 With the root dependencies and Firebase CLI installed, set `KS_AUTH_EMULATOR=1` on the same Node command. The demo Auth emulator issues a real local action, verifies replay rejection and checks the SDK's fresh claims. It never sends an email to a real inbox. In CI the existing business validation job also runs this test. The Chrome job intercepts all provider requests, evaluates the opt-in client on a synthetic site at five widths, and checks both code and link paths. It leaves the production switches off.
 
@@ -40,7 +40,7 @@ Use [Google Cloud IAM roles](https://console.cloud.google.com/iam-admin/roles?pr
 
 ### Check the existing pilot
 
-The owner has already created the role and service account in the console. Do not run the creation commands again. The Service accounts list shows status and keys. To confirm the project role, open [project IAM](https://console.cloud.google.com/iam-admin/iam?project=kharchasaathi-main), locate the exact service account principal, and check for only **KS email verification**. A notice about an existing principal does not identify its role.
+The owner has already created the role and service account in the console. The owner’s [project IAM](https://console.cloud.google.com/iam-admin/iam?project=kharchasaathi-main) view shows only **KS email verification** for the dedicated account. The Service accounts page showed it enabled with no keys. Do not run the creation commands again.
 
 From a reviewed checkout in an authenticated owner shell, the following optional check makes read-only requests. It does not change a policy or issue credentials.
 
@@ -59,10 +59,43 @@ python3 workers/email-otp/iam-setup.py
 python3 workers/email-otp/iam-setup.py --apply
 ```
 
-The helper does not generate a key. Stop and inspect any existing role, key, policy or partial deployment. Check inherited permissions and service-account impersonation access separately. Only after secure credential transfer is available, provision the dedicated credential as a Worker secret, with the matching Firebase public web key, exact project and pilot recipient. Never use a downloaded administrator credential, paste credentials into chat, or expose secrets to the website.
+The helper does not generate a key. Stop and inspect any existing role, key, policy or partial deployment. Check inherited permissions and service-account impersonation access separately.
+
+### Private Worker federation
+
+Use [Cloudflare's Google Cloud binding](https://developers.cloudflare.com/workers/configuration/federated-credentials/google-cloud/) with [service account impersonation](https://developers.cloudflare.com/workers/configuration/federated-credentials/google-cloud/#service-account-impersonation). Keep Google service account keys out of the browser, Worker, repository and CI. The handler rejects legacy JSON credentials and mixed pilot/live bindings. Only the exact email verification action is sent through the pilot binding. Firebase lookups and application of the action use the same public Firebase web API as ordinary clients. The one-shot delivery probe cannot use a Google binding.
+
+1. Keep the existing Firebase Spark and Workers Free plans. Stop on any request to link a billing account, upgrade, enable paid features or grant wider access. Review the current terms and available quotas before remote use. Enabled APIs alone do not establish that federation will work.
+2. Before creating trust, run `python3 workers/email-otp/iam-setup.py --check-services` from the reviewed revision in an owner shell. It checks enabled services, availability of the pool name (including deleted entries) and the existing principal. It never enables APIs or changes permissions. A collision requires review. Leave the separate GitHub deployment pool untouched.
+3. Obtain the [permanent Worker ID](https://developers.cloudflare.com/workers/configuration/federated-credentials/oidc-identity/#worker-id) from an authenticated lookup of `kharchasaathi-email-otp-staging` in the intended Cloudflare account. Inspect the returned name and ID together. The version, deployment, database and account IDs cannot replace the Worker ID. Recreating the Worker changes its ID. Do not publish account identifiers, authentication tokens or API responses.
+4. Use only a dedicated global federation pool and a single OIDC provider. The table below gives the entire trust configuration. Derive `PROJECT_NUMBER` with `gcloud projects describe kharchasaathi-main --format='value(projectNumber)'`. Replace the uppercase placeholders with verified IDs. Grant the one federated subject access only on the named service account. Never grant roles to the entire pool or give the Worker project-level roles.
+
+| Setting | Required value |
+| --- | --- |
+| Project | `kharchasaathi-main` |
+| Global pool and provider | `ks-otp-staging` and `cloudflare-otp` |
+| Issuer | `https://oidc.cloudflare.com/accounts/ACCOUNT_ID/federated` |
+| Audiences and discovery | Provider default audience, standard issuer discovery, no uploaded keys or alternate issuers |
+| Mapping | `google.subject=assertion.sub` |
+| Condition | `assertion.sub == 'worker:WORKER_ID' && assertion.execution == 'deployed'` |
+| Service account | `ks-otp-verifier@kharchasaathi-main.iam.gserviceaccount.com` |
+| Sole direct role on that account | `roles/iam.workloadIdentityUser` |
+| Sole direct member | `principal://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/ks-otp-staging/subject/worker:WORKER_ID` |
+
+After setup, run the following read-only check with the verified IDs in local shell variables.
+
+```sh
+python3 workers/email-otp/iam-setup.py --verify-federation "$ACCOUNT_ID" "$WORKER_ID"
+```
+
+This checks the Google policy against the supplied IDs, including inactive providers, service account keys, unexpected delegation and direct project grants to the pilot pool. Independently confirm the Worker name and ID in Cloudflare. The check cannot certify inherited permissions, token exchange or Firebase access.
+
+Use the commented `OTP_GOOGLE_PILOT` example in [wrangler.toml](wrangler.toml) only in a private staging configuration. Keep the exact Identity Toolkit scope, project number, isolated D1 binding and existing encrypted pilot settings. Supply the matching Firebase web API key privately. No subject, custom audience, Preview, public route, schedule or live binding is approved. The checked-in example remains off. A deployment principal can change the code running with the service account’s privileges. Limit it to this single Worker and revoke temporary deployment access promptly.
+
+Before enabling the pilot, verify that an authenticated private invocation is available and that no sensitive headers, bodies, links or codes are logged. A local mock or an emulator result cannot replace a deployed test with a fresh Firebase token for the approved test account. Check the existing D1 attempt counter before any send. Preserve the shared ceiling, including the completed probe.
 
 ## Release and recovery
 
-After an end-to-end approved pilot, review the origin, logs, expiration, rate-limit behavior, loss of connectivity and recovery link. Require owner approval before any website activation or change to public routing. The application entry point is `src/index.js`. In pilot mode the server requires the exact test address. Live mode rejects a staging recipient binding. Production requires its own isolated bindings, an independently approved credential and its own retention schedule. The cleanup handler affects expired Phase 03 entries only and leaves test locks intact.
+After an end-to-end approved pilot, review the origin, logs, expiration, rate-limit behavior, loss of connectivity and recovery link. Require owner approval before any website activation or change to public routing. The application entry point is `src/index.js`. In pilot mode the server requires the exact test address. Live mode rejects a staging recipient binding. Production requires its own isolated bindings, an independently approved identity and its own retention schedule. The cleanup handler affects expired Phase 03 entries only and leaves test locks intact.
 
-To stop new code sends, turn the client feature off and disable the Worker route or set its mode to off. Keep the Firebase link flow. Do not restore an earlier unauthenticated sender, change billing or reset accounts. Disable an unused test key after the pilot or let it expire on its configured date.
+To stop new code sends, turn the client feature off and disable the Worker route or set its mode to off. Keep the Firebase link flow. Do not restore an earlier unauthenticated sender, change billing or reset accounts. For a pilot rollback, remove only the exact Worker member from the service account's workload identity binding, disable the dedicated provider and remove the pilot binding. Previously issued credentials may remain valid until expiration. Leave the GitHub deployment identity and unrelated roles unchanged. Revoke temporary deployment access and retire the Brevo test key after use.

@@ -15,3 +15,12 @@ EMAIL_FROM = "no-reply@kharchasaathi.in"
 binding = "DB"
 database_name = "ks-email-otp-isolated"
 database_id = "REPLACE_WITH_APPROVED_ISOLATED_DATABASE_ID"
+
+# Staging only. Set these outside the repository after verifying the exact
+# deployed Worker and Google grant. Do not add a Preview or a live binding here.
+# [[federated_credentials]]
+# binding = "OTP_GOOGLE_PILOT"
+# provider = "gcp"
+# workload_identity_provider = "projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/ks-otp-staging/providers/cloudflare-otp"
+# service_account = "ks-otp-verifier@kharchasaathi-main.iam.gserviceaccount.com"
+# scopes = ["https://www.googleapis.com/auth/identitytoolkit"]

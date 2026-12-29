@@ -46,7 +46,8 @@ async function record(env, label, value) {
   return !!row;
 }
 async function run(env) {
-  if (env.OTP_MODE || env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.TEST_RECIPIENT ||
+  if (env.OTP_MODE || env.FIREBASE_SERVICE_ACCOUNT_JSON !== undefined ||
+      env.OTP_GOOGLE_PILOT !== undefined || env.OTP_GOOGLE_LIVE !== undefined || !env.TEST_RECIPIENT ||
       !ready(env) || !await record(env,"started",1)) return;
   try {
     for (const name of ["simulation","delivery"]) {
