@@ -82,7 +82,13 @@ Use [Cloudflare's Google Cloud binding](https://developers.cloudflare.com/worker
 | Sole direct role on that account | `roles/iam.workloadIdentityUser` |
 | Sole direct member | `principal://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/ks-otp-staging/subject/worker:WORKER_ID` |
 
-After setup, run the following read-only check with the verified IDs in local shell variables.
+After the provider is created and **before** granting impersonation, check the issuer, deployed-only condition, pool membership and absence of existing delegation. Put only the verified non-secret identifiers in local shell variables. Stop if any check fails.
+
+```sh
+python3 workers/email-otp/iam-setup.py --check-provider "$ACCOUNT_ID" "$WORKER_ID"
+```
+
+After the exact service account binding in the table has been granted, run the second read-only check.
 
 ```sh
 python3 workers/email-otp/iam-setup.py --verify-federation "$ACCOUNT_ID" "$WORKER_ID"

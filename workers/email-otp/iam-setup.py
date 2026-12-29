@@ -86,8 +86,8 @@ def check_services():
     print("Required Google APIs enabled. Pricing and Cloudflare access still need separate checks.")
 
 
-def check_federation(project, ids):
-    """Before setup, check for collisions. After setup, accept one precise trust only."""
+def check_federation(project, ids, *, before_grant=False):
+    """Check the dedicated pool before creation, before delegation or after delegation."""
     number = str(project.get("projectNumber", ""))
     require(re.fullmatch(r"[1-9][0-9]{5,19}", number), "Stop. Invalid Google project number.")
     path = f"projects/{number}/locations/global/workloadIdentityPools/{POOL}"
@@ -124,17 +124,24 @@ def check_federation(project, ids):
             and oidc.get("allowedAudiences", []) == []
             and not oidc.get("jwksJson") and not oidc.get("discoveryUri"),
             "Stop. Check the provider identity, issuer, audience, mapping and deployed Worker condition.")
+    if before_grant:
+        verify_existing(path)
+        print("Provider matches the supplied IDs. No delegation granted.")
+        return
     verify_existing(path, worker)
     print("Google trust matches the supplied IDs. Cloudflare binding and token exchange remain untested.")
 
 
-def main(apply=False, verify=False, preflight=False, federation=None):
-    require(sum((apply, verify, preflight, federation is not None)) <= 1, "Choose one mode only.")
+def main(apply=False, verify=False, preflight=False, federation=None, provider=None):
+    require(sum((apply, verify, preflight, federation is not None, provider is not None)) <= 1,
+            "Choose one mode only.")
     project = gcloud("projects", "describe", PROJECT)
     require(project["projectId"] == PROJECT and project["lifecycleState"] == "ACTIVE",
             "Stop. Expected an active KharchaSaathi project.")
     if verify:
         return verify_existing()
+    if provider is not None:
+        return check_federation(project, provider, before_grant=True)
     if preflight or federation is not None:
         return check_federation(project, federation)
     perms = gcloud("iam", "list-testable-permissions",
@@ -186,8 +193,10 @@ if __name__ == "__main__":
                        help="read-only check of the service account before federation")
     modes.add_argument("--check-services", action="store_true",
                        help="read-only checks of APIs, pool name and pre-federation service account")
+    modes.add_argument("--check-provider", nargs=2, metavar=("ACCOUNT_ID", "WORKER_ID"),
+                       help="verify the provider before granting impersonation, without changing IAM")
     modes.add_argument("--verify-federation", nargs=2, metavar=("ACCOUNT_ID", "WORKER_ID"),
                        help="read-only check of the exact Google trust after federation")
     args = parser.parse_args()
     main(apply=args.apply, verify=args.verify, preflight=args.check_services,
-         federation=args.verify_federation)
+         federation=args.verify_federation, provider=args.check_provider)

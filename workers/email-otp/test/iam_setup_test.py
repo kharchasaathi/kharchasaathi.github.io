@@ -183,6 +183,8 @@ class Preflight(unittest.TestCase):
             main(apply=True, federation=self.ids)
         with self.assertRaises(SystemExit):
             main(preflight=True, federation=self.ids)
+        with self.assertRaises(SystemExit):
+            main(apply=True, provider=self.ids)
         self.assertEqual(self.calls, [])
 
     def configure_trust(self):
@@ -221,6 +223,18 @@ class Preflight(unittest.TestCase):
         self.old_key = True
         with self.assertRaises(SystemExit):
             main(federation=self.ids)
+
+    def test_provider_check_requires_undelegated_account_and_exact_trust(self):
+        self.configure_trust()
+        with self.assertRaises(SystemExit):
+            main(provider=self.ids)
+        self.delegation = {}
+        main(provider=self.ids)
+        with self.assertRaises(SystemExit):
+            main(federation=self.ids)
+        with patch.dict(self.providers[0], {"attributeCondition": "true"}), self.assertRaises(SystemExit):
+            main(provider=self.ids)
+        self.assertFalse(any("create" in c or "enable" in c or "add-iam-policy-binding" in c for c in self.calls))
 
     def test_reject_unrelated_or_bad_identifiers(self):
         self.configure_trust()
