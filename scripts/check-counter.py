@@ -754,9 +754,12 @@ def check_numeric_code(browser):
     page.tap('#resendBtn')
     page.wait_for_function('window.linkSent===true')
     assert len(requests)==3
+    page.set_viewport_size({'width':390,'height':820})
     page.goto(home+'verify-email.html?code=1&lang=te')
     expect(page.locator('#sendDigits')).to_be_disabled()
     expect(page.locator('#verifyDigits')).to_be_enabled()
+    expect(page.locator('#ksAuthLanguage')).to_have_value('te')
+    expect(page.locator('label[for=digits]')).not_to_have_text('6-digit email code')
     fits(page,'verification-code-te')
     assert len(requests)==3
     page.fill('#digits','012345')

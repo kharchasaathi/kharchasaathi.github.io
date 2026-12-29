@@ -103,7 +103,11 @@ body.ks-auth .card #codeForm #sendDigits, body.ks-auth .card #codeForm ~ #linkHe
 #linkHelp{margin:10px auto}
 #linkHelp summary{text-align:start}
 #linkHelp:not([open]) summary{border-bottom:1px solid #d5dbe1}
-#codeForm #sendDigits:disabled{cursor:default!important}
+#codeForm #sendDigits{-webkit-tap-highlight-color:transparent;margin:6px 0 0}
+body.ks-auth .card #codeForm #sendDigits:disabled{
+  background:#f3f5f8!important;color:#4a5567!important;cursor:default!important
+}
+#linkTitle[hidden]{display:none!important}
 #codeForm #remaining{font-variant-numeric:tabular-nums}
 </style>
 </head>
