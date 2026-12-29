@@ -38,10 +38,38 @@ def check_role():
             "Stop. The existing role is different or disabled.")
 
 
-def main(apply=False):
+def check_grant():
+    grants = bindings()
+    require(len(grants) == 1 and grants[0].get("role") == ROLE_PATH
+            and "condition" not in grants[0], "Review project-level grants.")
+
+
+def verify_existing():
+    """Inspect the manual console setup without creating or repairing resources."""
+    check_role()
+    account = gcloud("iam", "service-accounts", "describe", EMAIL)
+    require(account.get("projectId") == PROJECT and account.get("email") == EMAIL
+            and account.get("uniqueId") and account.get("disabled", False) is False,
+            "Stop. Review the project, service account and enabled status.")
+    check_grant()
+    policy = gcloud("iam", "service-accounts", "get-iam-policy", EMAIL)
+    require(isinstance(policy, dict) and policy.get("bindings", []) == [],
+            "Stop. Review direct grants on the service account.")
+    keys = gcloud("iam", "service-accounts", "keys", "list",
+                  "--iam-account=" + EMAIL, "--managed-by=user")
+    require(keys == [], "Stop. Review user-managed keys before proceeding.")
+    print("Checked the enabled service account and its single direct project role.")
+    print("No direct service account policy grants or user-managed keys found.")
+    print("Review inherited access and group membership separately. No changes made.")
+
+
+def main(apply=False, verify=False):
+    require(not (apply and verify), "Choose verification or creation, never both.")
     project = gcloud("projects", "describe", PROJECT)
     require(project["projectId"] == PROJECT and project["lifecycleState"] == "ACTIVE",
             "Stop. Expected an active KharchaSaathi project.")
+    if verify:
+        return verify_existing()
     perms = gcloud("iam", "list-testable-permissions",
                    "//cloudresourcemanager.googleapis.com/projects/" + PROJECT,
                    "--filter=name=" + PERMISSION)
@@ -78,14 +106,16 @@ def main(apply=False):
     check_role()
     gcloud("projects", "add-iam-policy-binding", PROJECT, "--member=" + PRINCIPAL,
            "--role=" + ROLE_PATH, "--condition=None")
-    grants = bindings()
     check_role()
-    require(len(grants) == 1 and grants[0].get("role") == ROLE_PATH
-            and not grants[0].get("condition"), "Review project-level grants.")
+    check_grant()
     print("One direct project role verified. No key issued. Review inherited grants separately.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--apply", action="store_true", help="create the new role, principal and binding")
-    main(parser.parse_args().apply)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--apply", action="store_true", help="create the new role, principal and binding")
+    modes.add_argument("--verify", action="store_true",
+                       help="read-only check of the existing setup before any key is issued")
+    args = parser.parse_args()
+    main(apply=args.apply, verify=args.verify)

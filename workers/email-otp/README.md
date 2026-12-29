@@ -38,7 +38,21 @@ The simulation uses a synthetic address and controlled timestamps. Delivery uses
 
 Use [Google Cloud IAM roles](https://console.cloud.google.com/iam-admin/roles?project=kharchasaathi-main) with the project owner. The only approved custom permission is `firebaseauth.users.sendEmail` for a new project-only role. [The project endpoint](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v1/projects.accounts/sendOobCode) also supports password reset links. Protect the principal accordingly. Never grant Editor, Firebase Admin, user update or token creator permissions as a substitute.
 
-From a reviewed checkout, in an authenticated owner shell, run the read-only preflight first. The second command creates the new resources only if all preflight checks pass.
+### Check the existing pilot
+
+The owner has already created the role and service account in the console. Do not run the creation commands again. The Service accounts list shows status and keys. To confirm the project role, open [project IAM](https://console.cloud.google.com/iam-admin/iam?project=kharchasaathi-main), locate the exact service account principal, and check for only **KS email verification**. A notice about an existing principal does not identify its role.
+
+From a reviewed checkout in an authenticated owner shell, the following optional check makes read-only requests. It does not change a policy or issue credentials.
+
+```sh
+python3 workers/email-otp/iam-setup.py --verify
+```
+
+This checks the active project, role contents, enabled account, one unconditional direct project grant, no direct grants on the account itself and no user-managed keys. A failure means the check is incomplete or the configuration differs. Inspect the failing step without adding another role. Review inherited permissions and group memberships separately. A passing result does not verify email delivery or an end-to-end Firebase login.
+
+### Initial setup only
+
+Only for a separately approved, empty setup, the first command checks for collisions and the second creates new resources if those checks pass.
 
 ```sh
 python3 workers/email-otp/iam-setup.py
