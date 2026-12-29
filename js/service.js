@@ -10,6 +10,8 @@ const qs = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, ch => ({
   "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
 }[ch]));
+// Decode one layer of saved text only for textContent and plain-text search.
+const jobText=v=>String(v??"").replace(/&(amp|lt|gt|quot|#39);/g,(_,k)=>({amp:"&",lt:"<",gt:">",quot:'"',"#39":"'"}[k]));
 const num = v => isNaN(v = Number(v)) ? 0 : v;
 const toDisplay = window.toDisplay || (d => d);
 const toInternal = window.toInternalIfNeeded || (d => d);
@@ -127,7 +129,7 @@ function getFiltered(){
 
   const needle=qs("#svcSearch").value.trim().toLowerCase();
   let out=list.filter(j=>!needle || [j.jobId,j.customer,j.phone,j.item,j.serviceName,j.model,
-    j.problem,j.description,j.assignedTo].some(v=>String(v??"").toLowerCase().includes(needle)));
+    j.problem,j.description,j.assignedTo].some(v=>jobText(v).toLowerCase().includes(needle)));
 
   if(typeVal!=="all")
     out=out.filter(j=>j.workType ? (j.workType===typeVal || j.item===typeVal) : j.item===typeVal);
@@ -214,8 +216,7 @@ function jobCard(j){
   const active=j.status==="pending" && j.workStatus!=="Cancelled";
   const credit=j.status==="credit";
   const fmt=window.KSMoney.format;
-  const decode=v=>String(v??"").replace(/&(amp|lt|gt|quot|#39);/g,(_,k)=>({amp:"&",lt:"<",gt:">",quot:'"',"#39":"'"}[k]));
-  const text=v=>{const n=add("p",decode(v));n.setAttribute("translate","no");return n;};
+  const text=v=>{const n=add("p",jobText(v));n.setAttribute("translate","no");return n;};
   const meta=add("header");
   add("small","#"+j.jobId+"  ·  "+toDisplay(j.date_in),meta);
   const status=add("span",active?(j.workStatus||"Pending"):credit?"Payment Pending":j.status==="paid"?"Paid":j.status==="failed"?"Failed / Returned":"Cancelled",meta);
@@ -236,7 +237,7 @@ function jobCard(j){
     if(value){
       const row=add("p",null,detail);
       add("span",title,row);
-      add("b",decode(value),row);
+      add("b",jobText(value),row);
     }
   }
   const money=add("dl");
@@ -526,7 +527,7 @@ function ensureServiceActionModal(){
       <button type="button" class="svc-action-close" data-svc-action-close aria-label="Close">×</button>
 
       <h3 id="svcActionTitle">Update Service Job</h3>
-      <p id="svcActionJobInfo">Choose an action for this job</p>
+      <p id="svcActionJobInfo" translate="no">Choose an action for this job</p>
       <div class="svc-action-buttons">
         <button type="button" class="svc-action-btn paid" data-svc-action="paid">Complete &amp; Mark Paid</button>
         <button type="button" class="svc-action-btn credit" data-svc-action="credit">Complete — Payment Pending</button>
@@ -631,7 +632,7 @@ function openServiceActionModal(id){
   const modal=ensureServiceActionModal();
   activeServiceActionId=id;
   const info=document.getElementById("svcActionJobInfo");
-  if(info) info.textContent="Job #"+(job.jobId||"")+" · "+(job.customer||"Customer")+" · "+(job.serviceName||job.model||job.item||"Service");
+  if(info) info.textContent="Job #"+(job.jobId||"")+" · "+jobText(job.customer||"Customer")+" · "+jobText(job.serviceName||job.model||job.item||"Service");
   modal.querySelector(".svc-action-buttons").hidden=false;
   modal.querySelector("form").hidden=true;
   modal.hidden=false;
