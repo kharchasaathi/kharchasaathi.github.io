@@ -1,4 +1,4 @@
-// Private dashboard-only entry point. Bundle using npm run probe. Never route.
+// Private one-shot staging entry point. Bundle using npm run probe. Never route.
 // No Firebase bindings, caller-specified recipient or client verification grant.
 import {ready, sendCode, consumeCode, deliver, allowIp} from "./challenges.js";
 
@@ -35,17 +35,31 @@ async function probe(env, mail) {
   }
   return {status:Object.values(checks).every(Boolean) ? 200 : 409, checks, mailAccepted:mail};
 }
+// Use only on the isolated, unrouted staging service. The Access policy
+// stays intact. Neither HTTP requests nor repeated trigger ticks can send.
+// Write only pass/fail flags into a distinct keyspace on the test database.
+async function record(env, label, value) {
+  const row = await env.DB.prepare(`
+    INSERT INTO otp_rate_limits(rate_key,window_start,hits) VALUES (?,?,?)
+    ON CONFLICT(rate_key) DO NOTHING RETURNING hits
+  `).bind("p3.check.1."+label, Date.now(), Number(value)).first();
+  return !!row;
+}
+async function run(env) {
+  if (env.OTP_MODE || env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.TEST_RECIPIENT ||
+      !ready(env) || !await record(env,"started",1)) return;
+  try {
+    for (const name of ["simulation","delivery"]) {
+      const result = await probe(env, name === "delivery");
+      await record(env,name+".status",result.status);
+      for (const [key,value] of Object.entries(result.checks || {})) await record(env,name+"."+key,value);
+      if (result.status !== 200) return;
+    }
+    await record(env,"finished",1);
+  } catch { await record(env,"error",1); }
+}
+
 export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const mail = url.pathname === "/stage/mail";
-    if (request.method !== "POST" || (!mail && url.pathname !== "/stage/check") || url.search ||
-        env.OTP_MODE || env.FIREBASE_SERVICE_ACCOUNT_JSON ||
-        !env.OTP_HASH_SECRET || env.OTP_HASH_SECRET.length < 32 || !env.DB ||
-        (mail && (!ready(env) || !env.TEST_RECIPIENT))) return new Response("Closed", {status:403});
-    try {
-      const result = await probe(env, mail);
-      return Response.json(result, {status:result.status,headers:{"cache-control":"no-store"}});
-    } catch { return new Response("Check bindings", {status:503}); }
-  }
+  fetch() { return new Response("Closed", {status:403}); },
+  async scheduled(_event,env) { await run(env); }
 };

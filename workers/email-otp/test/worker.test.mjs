@@ -34,16 +34,19 @@ function fixture(t) {
   return {db,env};
 }
 
-test("isolated probe rejects GET, public modes and Firebase secrets and tests all D1 boundaries",async t=>{
-  const {env}=fixture(t);
-  const post=()=>probe.fetch(new Request("https://example.invalid/stage/check",{method:"POST"}),env);
-  assert.equal((await post()).status,403);
+test("staging trigger stays closed to HTTP, locks before dispatch and never runs twice",async t=>{
+  const {env,db}=fixture(t);
+  await probe.scheduled({},env);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM otp_rate_limits").get().n,0);
   delete env.FIREBASE_SERVICE_ACCOUNT_JSON;delete env.OTP_MODE;
-  assert.equal((await probe.fetch(new Request("https://example.invalid/stage/mail"),env)).status,403);
-  const data=await (await post()).json();
-  assert.deepEqual(data.checks,{invalid:true,correct:true,replay:true,cooldown:true,expiry:true,attempts:true,addressLimit:true,ipLimit:true});
-  assert.equal(data.mailAccepted,false);
-  assert.equal(fetch.mock.callCount(),0);
+  assert.equal((await probe.fetch(new Request("https://example.invalid/stage/mail",{method:"POST"}),env)).status,403);
+  fetch.mock.mockImplementation(async()=>Response.json({messageId:"accepted"},{status:201}));
+  await Promise.all([probe.scheduled({},env),probe.scheduled({},env)]);
+  await probe.scheduled({},env);
+  const flags=db.prepare("SELECT * FROM otp_rate_limits WHERE rate_key GLOB 'p3.check.1.*'").all();
+  assert.equal(flags.length,16);
+  assert.ok(flags.every(row=>row.hits===(row.rate_key.endsWith(".status") ? 200 : 1)));
+  assert.equal(fetch.mock.callCount(),1);
 });
 test("leading zeros, opaque database, exact identity, one atomic winner", async t=>{
   const {env,db}=fixture(t);
