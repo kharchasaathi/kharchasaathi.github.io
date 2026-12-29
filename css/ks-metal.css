@@ -52,9 +52,17 @@
   body #ksGuide :is(p,small):where(:not(.caution *)){color:#425773}
   body #ksGuide li:before{background:#d6e9ff;color:#183453}
   body.ks-desk div.topbar{background:#fffffff5!important;border-bottom:1px solid var(--line);box-shadow:0 3px 13px #1f2b3f08!important}
-  body.ks-desk .module-title,body.ks-desk #financialOverview .desk-header{
-    background:linear-gradient(116deg,#fff,#eef2f7)!important;color:var(--ink)!important;border-color:var(--line)!important
+  /* Keep the module headings consistent without repainting alerts or financial status colours. */
+  body.ks-desk :is(#stock,#sales,#types,#expenses,#wanting,#collection) .module-title,
+  body.ks-desk #profitWithdraw .wd-head{
+    padding:clamp(12px,1.5vw,18px)!important;border-radius:17px!important;
+    background:var(--ks-silver)!important;border:1px solid var(--line)!important;box-shadow:var(--ks-edge)!important
   }
+  body.ks-desk :is(#stock,#sales,#types,#expenses,#wanting,#collection,#profitWithdraw) h3.module-title{
+    color:var(--ink)!important;font-size:clamp(20px,2vw,28px)!important;letter-spacing:-.035em!important;overflow-wrap:anywhere
+  }
+  body.ks-desk #profitWithdraw .wd-head h3.module-title{margin-bottom:9px!important}
+  body.ks-desk #ksAdminEntry{align-items:center;justify-content:center;border:1px solid var(--line);background:var(--ks-surface);color:#263953;box-shadow:var(--ks-edge)}
   body.ks-desk .module-title .ks-symbol{color:white;background:var(--ks-graphite);box-shadow:var(--ks-edge)}
   body.ks-desk #financialOverview .fo-hero{
     padding:clamp(13px,2vw,26px)!important;background:var(--ks-silver)!important;
