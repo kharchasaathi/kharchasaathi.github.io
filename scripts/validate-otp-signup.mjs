@@ -1,17 +1,22 @@
 // Existing CI entry point. The live signup method is a Firebase verification link.
 import fs from "node:fs";
+import {execFileSync} from "node:child_process";
+import {createHash} from "node:crypto";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 
 const read=path=>fs.readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const source=read("js/firebase.js");
+const client=read("js/email-code.js");
 const signup=read("signup.html"), verify=read("verify-email.html");
 assert.doesNotMatch(signup+verify,/httpsCallable|firebase-functions|phoneOtp|emailOtp|verificationChannel/);
 assert.doesNotMatch(source,/user\.delete\(|deleteUser\(|httpsCallable/);
 assert.doesNotMatch(read("login.html"),/pwEl\.value\.trim/);
 assert.match(source,/protectedPage && user.emailVerified[\s\S]*?await ensureUserDoc\(user\)/);
 
-function page(path,html,{mode="",search="",verified=false}={}){
+function page(path,html,{mode="",search="",verified=false,enable=false,origin="https://kharchasaathi.in"}={}){
+  let confirmed=false;
+  const requests=[];
   const nodes={}, calls=[], redirects=[], timers=new Map();
   for(const [,id] of html.matchAll(/ id="(\w+)"/g))
     nodes[id]={value:"",focus(){},checkValidity(){return true;}};
@@ -23,8 +28,13 @@ function page(path,html,{mode="",search="",verified=false}={}){
     },
     async reload(){
       calls.push("reload");
+      if(confirmed)user.emailVerified=true;
       if(mode==="verified" || mode==="refresh" || mode==="stale") user.emailVerified=true;
       if(mode==="stale")auth.currentUser={...user};
+    },
+    async getIdTokenResult(fresh){
+      calls.push("claims");
+      return {claims:{email_verified:fresh && mode!=="unconfirmed",email:user.email,sub:mode==="mismatch"?"another":user.uid}};
     },
     async getIdToken(fresh){
       calls.push(fresh?"fresh":"cached");
@@ -44,14 +54,27 @@ function page(path,html,{mode="",search="",verified=false}={}){
     }
   };
   const w={document:{getElementById:id=>nodes[id]},console:{log(){}},URLSearchParams,
-    firebase:{apps:[{}],auth:()=>auth},location:{pathname:path,search,replace:url=>redirects.push(url)},
+    firebase:{apps:[{}],auth:()=>auth},location:{origin,pathname:path,search,replace:url=>redirects.push(url)},
     setTimeout:(fn,ms)=>{timers.set(ms,fn);return ms;},clearTimeout:key=>timers.delete(key)};
+  w.AbortController=AbortController;
+  w.fetch=async (url,opt)=>{
+    requests.push({url,opt});
+    if(mode==="lost")throw Error("offline");
+    if(mode==="changed")auth.currentUser={...user};
+    if(mode==="limited")return Response.json({ok:false},{status:429});
+    if(url.endsWith("/verify")){
+      if(JSON.parse(opt.body).otp!=="012345")return Response.json({ok:false},{status:400});
+      confirmed=mode!=="stale-server";
+    }
+    return Response.json({ok:true});
+  };
   w.window=w;
   vm.createContext(w);
+  vm.runInContext(enable?client.replace("const released = false;","const released = true;"):client,w);
   vm.runInContext(source,w);
   vm.runInContext(html.match(/<script>([\s\S]+?)<\/script>/)[1],w);
   assert.equal(w.db,undefined);
-  return {w,nodes,auth,calls,redirects,timers};
+  return {w,nodes,auth,calls,redirects,timers,requests};
 }
 const submit={preventDefault(){}};
 for(const mode of ["ok","lost","switched","duplicate","existing"]){
@@ -93,3 +116,45 @@ for(const code of ["ok","auth/user-not-found","auth/network-request-failed"]){
   assert.equal(result.error,undefined);
 }
 console.log("Spark signup, email verification, session and recovery checks passed.");
+
+const revision=createHash("sha256").update(client).digest("hex").slice(0,12);
+for(const html of [signup,verify])assert.ok(html.includes('/js/email-code.js?v='+revision+'"'));
+assert.doesNotMatch(client,/localStorage|sessionStorage|URLSearchParams|innerHTML|console\./);
+for(const enabled of [false,true]){
+  const {nodes,requests}=page("/verify-email.html",verify,{enable:enabled,origin:enabled?"https://unapproved.test":undefined,search:"?code=1&enable=1"});
+  assert.equal(nodes.codeForm.hidden,true);
+  await nodes.sendDigits.onclick();
+  assert.equal(requests.length,0);
+}
+for(const mode of ["ok","lost","limited","changed"]){
+  const {nodes,calls,redirects,requests}=page("/signup.html",signup,{mode,enable:true});
+  nodes.email.value="fixture@example.test";
+  nodes.password.value=" sample ";
+  await Promise.all([nodes.signupForm.onsubmit(submit),nodes.signupForm.onsubmit(submit)]);
+  assert.equal(requests.length,1);
+  const [{url,opt}]=requests;
+  assert.equal(url,"/api/email-otp/send");
+  assert.equal(opt.body,"{}");
+  assert.equal(opt.redirect,"error");
+  assert.equal(opt.credentials,"omit");
+  assert.equal(opt.headers.Authorization,"Bearer fixture");
+  assert.ok(!calls.includes("mail"));
+  assert.deepEqual(redirects,mode==="changed"?[]:[mode==="ok"?"/verify-email.html?code=1":"/verify-email.html?retryCode=1"]);
+}
+for(const mode of ["ok","lost","changed","stale-server","mismatch","unconfirmed","incorrect"]){
+  const {nodes,redirects,requests}=page("/verify-email.html",verify,{mode,enable:true,search:"?code=1&verified=1"});
+  assert.equal(nodes.codeForm.hidden,false);
+  assert.equal(nodes.sendDigits.disabled,true);
+  nodes.digits.value="123";
+  await nodes.codeForm.onsubmit(submit);
+  assert.equal(requests.length,0);
+  assert.equal(redirects.length,0);
+  nodes.digits.value=mode==="incorrect"?"999999":"012345";
+  await Promise.all([nodes.codeForm.onsubmit(submit),nodes.codeForm.onsubmit(submit)]);
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].url,"/api/email-otp/verify");
+  assert.deepEqual(JSON.parse(requests[0].opt.body),{otp:mode==="incorrect"?"999999":"012345"});
+  assert.deepEqual(redirects,mode==="ok"?["/tools/business-dashboard.html"]:[],mode);
+}
+console.log("Six-digit pilot, origin restrictions, session changes and link fallback passed.");
+execFileSync(process.execPath,["--test","workers/email-otp/test/worker.test.mjs"],{stdio:"inherit"});

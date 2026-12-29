@@ -695,9 +695,82 @@ def check_service_filters(page):
     expect(page.locator('#svcSearch')).to_be_focused()
     print("Service filter display, applied count, keyboard and clear passed.")
 
+def check_numeric_code(browser):
+    """Exercise the gated alternative without releasing it or contacting providers."""
+    if os.environ.get('KS_TEST_OUTPUT'):
+        Path(os.environ['KS_TEST_OUTPUT']).mkdir(exist_ok=True,parents=True)
+    context = browser.new_context(viewport={'width':390,'height':820},service_workers='block',
+                                  is_mobile=True,has_touch=True)
+    page = context.new_page()
+    page.set_default_timeout(6000)
+    errors=[]
+    requests=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    def fixture(route):
+        url=urlsplit(route.request.url)
+        if url.netloc=='www.gstatic.com' and url.path.endswith('firebase-app-compat.js'):
+            fake=sdk.replace('...user,emailVerified:false','''...user,emailVerified:false,
+                getIdToken:async fresh=>{if(window.acceptedOnNextRequest)window.accepted=true;return fresh?'fresh':'';},
+                reload:async function(){this.emailVerified=window.accepted===true;},
+                getIdTokenResult:async fresh=>({claims:{sub:user.uid,email:user.email,email_verified:fresh}}),
+                sendEmailVerification:async()=>{window.linkSent=true;}''')
+            return route.fulfill(body=fake,content_type='text/javascript')
+        if url.netloc=='shop.test' and url.path=='/js/email-code.js':
+            code=Path('js/email-code.js').read_text().replace('const released = false;', 'const released = true;')
+            return route.fulfill(body=code.replace('https://kharchasaathi.in',home[:-1]),content_type='text/javascript')
+        if url.netloc=='shop.test' and url.path.startswith('/api/email-otp/'):
+            req=route.request
+            assert req.method=='POST' and req.headers.get('authorization')=='Bearer fresh'
+            assert not url.query and not req.headers.get('cookie')
+            requests.append((url.path,req.post_data_json))
+            if url.path.endswith('/verify') and req.post_data_json!={'otp':'012345'}:
+                return route.fulfill(status=400,json={'ok':False})
+            return route.fulfill(status=200,json={'ok':True})
+        return intercept(route)
+    page.route('**/*',fixture)
+    page.goto(home+'verify-email.html?verified=1')
+    expect(page.locator('#sendDigits')).to_be_enabled()
+    page.tap('#sendDigits')
+    expect(page.locator('#codeHelp')).to_contain_text('5 minutes')
+    expect(page.locator('#sendDigits')).to_be_disabled()
+    assert requests==[('/api/email-otp/send',{})]
+    for width in widths:
+        page.set_viewport_size({'width':width,'height':820})
+        fits(page,'verification-code')
+        assert page.locator('#digits').get_attribute('inputmode')=='numeric'
+        assert page.locator('#digits').get_attribute('autocomplete')=='one-time-code'
+    page.fill('#digits','123')
+    page.tap('#verifyDigits')
+    assert len(requests)==1
+    page.fill('#digits','111111')
+    page.tap('#verifyDigits')
+    expect(page.locator('#msg')).to_contain_text('latest code')
+    expect(page.locator('#digits')).to_have_value('')
+    assert requests[-1]==('/api/email-otp/verify',{'otp':'111111'})
+    page.fill('#digits','012345')
+    page.press('#digits','Enter')
+    expect(page.locator('#msg')).to_contain_text('Could not confirm')
+    assert page.url.startswith(home+'verify-email.html') and '012345' not in page.url
+    page.tap('#resendBtn')
+    page.wait_for_function('window.linkSent===true')
+    assert len(requests)==3
+    page.goto(home+'verify-email.html?code=1&lang=te')
+    expect(page.locator('#sendDigits')).to_be_disabled()
+    expect(page.locator('#verifyDigits')).to_be_enabled()
+    fits(page,'verification-code-te')
+    assert len(requests)==3
+    page.fill('#digits','012345')
+    page.evaluate("window.acceptedOnNextRequest=true")
+    page.tap('#verifyDigits')
+    page.wait_for_url(dashboard+'*',wait_until='commit')
+    assert len(requests)==4 and not errors,errors
+    context.close()
+
+
 if __name__=='__main__':
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'))
+        check_numeric_code(browser)
         page=browser.new_page(reduced_motion='reduce',service_workers='block')
         page.set_default_timeout(3500)
         page.route('**/*',intercept)
