@@ -92,7 +92,7 @@ async function identity(path, body, bearer) {
   if (!res.ok) throw Error("IDENTITY_FAILED");
   return res.json();
 }
-async function lookup(env, token, claims, verified = false) {
+export async function lookup(env, token, claims, verified = false) {
   const data = await identity("accounts:lookup?key=" + encodeURIComponent(env.FIREBASE_WEB_API_KEY), {idToken:token});
   const user = data.users?.[0];
   if (data.users?.length !== 1 || !user || user.disabled || user.tenantId != null ||
