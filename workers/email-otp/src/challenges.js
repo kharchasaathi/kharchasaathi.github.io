@@ -71,6 +71,10 @@ function liveLimit(env) {
   return typeof input === "string" && /^[1-9][0-9]{0,2}$/.test(input) && Number(input)<=300 ? Number(input) : 0;
 }
 
+// Include even partial evidence from the private connectivity check. Reuse
+// this fixed SQL predicate when reserving quota so a changed DB fails closed.
+const stagingEvidence = "(rate_key GLOB 'p3.check.*' OR rate_key GLOB 'p3.pilot.*' OR rate_key GLOB 'p3.private.*')";
+
 // Neither database can create or repair its own approval markers. An exact
 // database copy still needs independent ID verification before deployment.
 export async function databaseReady(env, sending = false) {
@@ -85,7 +89,7 @@ export async function databaseReady(env, sending = false) {
       THEN 1 END) AS passed,
       COUNT(CASE WHEN rate_key='p3.check.1.error' THEN 1 END) AS errors
     FROM otp_rate_limits
-    WHERE rate_key GLOB 'p3.check.*' OR rate_key GLOB 'p3.pilot.*' OR rate_key='p3.live.dispatch'
+    WHERE ${stagingEvidence} OR rate_key='p3.live.dispatch'
   `).first();
   if (env.OTP_MODE === "live") return row?.markers === 0 && row.enabled === 1 && liveLimit(env)>0;
   return env.OTP_MODE === "pilot" && row?.live === 0 && row.passed === 4 && row.errors === 0 &&
@@ -126,7 +130,8 @@ export async function deliver(env, email, code) {
       INSERT INTO otp_rate_limits(rate_key,window_start,hits)
       SELECT ?,?,1 WHERE EXISTS (
         SELECT 1 FROM otp_rate_limits WHERE rate_key='p3.live.dispatch' AND window_start=0 AND hits=0
-      ) AND (SELECT COUNT(*) FROM otp_rate_limits WHERE rate_key GLOB 'p3.budget.*' AND window_start>?) < ?
+      ) AND NOT EXISTS (SELECT 1 FROM otp_rate_limits WHERE ${stagingEvidence})
+        AND (SELECT COUNT(*) FROM otp_rate_limits WHERE rate_key GLOB 'p3.budget.*' AND window_start>?) < ?
       RETURNING hits
     `).bind("p3.budget."+crypto.randomUUID(),now,now-DAY,limit).first();
     if (!slot) return false;

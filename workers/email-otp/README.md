@@ -44,6 +44,13 @@ Compare the counts before and after approved cleanup. No one should be using the
 
 The [29 December maintenance SQL](retire-probe.sql) was applied once on 30 December in the isolated D1 console after checking the counts and getting a recovery bookmark. Both expired challenges and all 24 expired rate entries were removed. The final counts were one outbound attempt, four passing markers, no errors, no challenges and no stale limits. All 16 probe flags survived. This file is historical evidence. Do not rerun it or add a trigger to the old delivery probe.
 
+### Private connectivity and release isolation on 30 December
+
+The one-time [connectivity check](src/private-connection.js) has finished. Do not reschedule it. It tested [Cloudflare loopback Service bindings](https://developers.cloudflare.com/workers/runtime-apis/context/#ctxexports) on the deployed staging Worker. Its default handler always rejects HTTP. Its named entry received a trusted ticket only on the third internal call. The module makes no provider calls and grants no Firebase access. The remote operator and the actual account verifier still need their own checks.
+
+- On the isolated staging database, [private-status.sql](private-status.sql) returned 403, 403, 204, 1, 1, 16 and 0. Those columns are ordinary status, denied status, authorized status, completion, delivery attempts, original flags and challenge rows. The owner dashboard confirmed a successful event, removal of the temporary schedule and restoration to the original version at full traffic. Neither the probe nor this one-off module belongs on a production route.
+- On the new live database, [live-status.sql](live-status.sql) returned 8, 3, 1, 0, 0 and 0 before activation. Verify the database ID against the dashboard before binding. A name or aggregate alone cannot distinguish a copy. Keep this database unbound until the real account test passes. Do not import pilot data. Live mode refuses any probe, pilot or private check records, including at the last step of quota reservation.
+
 ## Separate Google Cloud gate
 
 Use [Google Cloud IAM roles](https://console.cloud.google.com/iam-admin/roles?project=kharchasaathi-main) with the project owner. The only approved custom permission is `firebaseauth.users.sendEmail` for a new project-only role. [The project endpoint](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v1/projects.accounts/sendOobCode) also supports password reset links. Protect the principal accordingly. Never grant Editor, Firebase Admin, user update or token creator permissions as a substitute.

@@ -279,6 +279,56 @@ test("a live binding cannot send, consume or clean up in the staging database",a
   assert.equal(db.prepare("SELECT count(*) n FROM email_otp_challenges").get().n,1);
 });
 
+test("the two read-only console checks distinguish an empty live schema from private evidence",t=>{
+  const {db}=fixture(t);
+  const read=name=>db.prepare(readFileSync(new URL("../"+name+"-status.sql",import.meta.url),"utf8")).get();
+  const changes=()=>db.prepare("SELECT total_changes() n").get().n;
+  assert.deepEqual({...read("live")},{challenge_columns:8,limit_columns:3,expiry_index:1,challenges:0,limits:0,enabled:0});
+  assert.equal(changes(),0);
+  for(const [k,v] of Object.entries({ordinary:403,denied:403,privateCall:204,done:1}))
+    db.prepare("INSERT INTO otp_rate_limits VALUES (?,1,?)").run("p3.private.1."+k,v);
+  seedDelivery(db);
+  const baseline=changes();
+  assert.deepEqual({...read("private")},{ordinary:403,denied:403,authorized:204,done:1,sends:1,flags:4,active:0});
+  assert.equal(read("live").limits,9);
+  assert.equal(changes(),baseline);
+});
+
+test("a private connection record alone disqualifies live sends, verification and retention",async t=>{
+  const {env,db,state,send,verify}=await account(t,{seed:false});
+  env.OTP_MODE="live";
+  env.OTP_DAILY_SEND_LIMIT="1";
+  env.OTP_GOOGLE_LIVE=env.OTP_GOOGLE_PILOT;
+  delete env.OTP_GOOGLE_PILOT;
+  delete env.TEST_RECIPIENT;
+  db.exec("INSERT INTO otp_rate_limits VALUES ('p3.live.dispatch',0,0),('p3.private.1.done',1,1),('p3.ip.old',1,1)");
+  assert.equal(await sendCode(env,address,async(_,__,code)=>{state.otp=code;return true;}),200);
+  const changes=()=>db.prepare("SELECT total_changes() n").get().n;
+  const baseline=changes();
+  assert.equal((await send()).status,503);
+  assert.equal((await verify()).status,503);
+  await worker.scheduled({},env);
+  assert.equal(changes(),baseline);
+  assert.equal(state.applied,0);
+  assert.equal(state.messages,0);
+});
+
+test("the final live reservation rechecks staging evidence before any provider request",async t=>{
+  const {env,db}=fixture(t);
+  env.OTP_MODE="live";
+  env.OTP_DAILY_SEND_LIMIT="2";
+  delete env.TEST_RECIPIENT;
+  delete env.OTP_GOOGLE_PILOT;
+  db.exec("INSERT INTO otp_rate_limits VALUES ('p3.live.dispatch',0,0)");
+  for(const id of ["p3.check.1.started","p3.pilot.attempt","p3.private.1.denied"]){
+    db.prepare("INSERT INTO otp_rate_limits VALUES (?,1,1)").run(id);
+    assert.equal(await deliver(env,address.email,"000000"),false);
+    db.prepare("DELETE FROM otp_rate_limits WHERE rate_key=?").run(id);
+  }
+  assert.equal(fetch.mock.callCount(),0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM otp_rate_limits").get().n,1);
+});
+
 test("the third pilot send can finish even when no more deliveries are allowed",async t=>{
   const {db,env,state,send,verify}=await account(t);
   db.exec("INSERT INTO otp_rate_limits VALUES ('p3.pilot.prior',1,1)");
