@@ -1,10 +1,10 @@
-// The emulator signs its own tokens differently from production. Test the
-// real Auth account lifecycle here and test the signed JWT boundary separately.
+// Integration tests for the demo project only. No changes to the Worker verifier.
 import assert from "node:assert/strict";
 import {initializeApp,deleteApp} from "firebase/app";
 import {getAuth,connectAuthEmulator,createUserWithEmailAndPassword,sendEmailVerification,
   getIdTokenResult,reload,signOut} from "firebase/auth";
 import {lookup} from "../src/index.js";
+import {address,project,memoryDatabase,seedDelivery,post,testSigner} from "./worker-fixture.mjs";
 
 const projectId="demo-ks-email-otp";
 const apiKey="demo-only";
@@ -50,8 +50,89 @@ try{
   assert.equal(claims.sub,before.claims.sub);
   assert.equal(claims.email,email);
   console.log("Demo Firebase Auth user, one-use action, reload and refreshed claims passed.");
+  await signOut(auth);
+  await pilotFlow();
+  console.log("Demo Worker and Auth integration passed.");
 } finally {
   await signOut(auth);
   await deleteApp(app);
   globalThis.fetch=original;
+}
+
+// Exercise both unmodified Worker handlers with a second demo user. The
+// emulator emits unsigned JWTs. Sign a test copy locally and translate only
+// that exact token back to the original on the loopback lookup request.
+async function pilotFlow(){
+  const {user}=await createUserWithEmailAndPassword(auth,address.email,crypto.randomUUID());
+  const before=await getIdTokenResult(user,true);
+  assert.equal(before.claims.email_verified,false);
+  const {sign,jwk}=await testSigner();
+  const token=await sign({...before.claims,aud:project,iss:"https://securetoken.google.com/"+project});
+  const {db,DB}=memoryDatabase();
+  seedDelivery(db);
+  let sent=0,issued=0,applied=0,code;
+  const pilot={
+    DB,OTP_MODE:"pilot",TEST_RECIPIENT:address.email,OTP_HASH_SECRET:crypto.randomUUID(),
+    EMAIL_FROM:"no-reply@kharchasaathi.in",BREVO_API_KEY:"demo-only",
+    FIREBASE_PROJECT_ID:project,FIREBASE_WEB_API_KEY:apiKey,
+    OTP_GOOGLE_PILOT:{async fetch(url,opt){
+      assert.equal(url,"https://identitytoolkit.googleapis.com/v1/projects/"+project+"/accounts:sendOobCode");
+      assert.deepEqual(JSON.parse(opt.body),{requestType:"VERIFY_EMAIL",email:user.email,returnOobLink:true});
+      assert.equal(++issued,1);
+      // Simulate the privileged transport with the emulator's email action.
+      await sendEmailVerification(user);
+      const inbox=await (await fetch(base+"/emulator/v1/projects/"+projectId+"/oobCodes")).json();
+      const actions=inbox.oobCodes.filter(x=>x.email===user.email && x.requestType==="VERIFY_EMAIL");
+      assert.equal(actions.length,1);
+      const link=new URL("https://example.test/action?mode=verifyEmail");
+      link.searchParams.set("oobCode",actions[0].oobCode);
+      return Response.json({oobLink:link.href,email:user.email});
+    }}
+  };
+  globalThis.fetch=async(input,options)=>{
+    const url=new URL(typeof input==="string" ? input : input.url || input.href);
+    if(url.origin===base)return original(input,options);
+    if(url.href==="https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
+      return Response.json({keys:[jwk]});
+    const body=JSON.parse(options.body);
+    if(url.href==="https://api.brevo.com/v3/smtp/email"){
+      assert.deepEqual(body.to,[{email:user.email}]);
+      assert.equal(++sent,1);
+      code=body.textContent.match(/\b\d{6}\b/)[0];
+      return Response.json({messageId:"simulated"},{status:201});
+    }
+    assert.equal(url.origin,"https://identitytoolkit.googleapis.com");
+    assert.equal(url.search,"?key="+apiKey);
+    if(url.pathname==="/v1/accounts:lookup"){
+      assert.ok(body.idToken===token);
+      body.idToken=before.token;
+    }else{
+      assert.equal(url.pathname,"/v1/accounts:update");
+      assert.deepEqual(Object.keys(body),["oobCode"]);
+      assert.equal(++applied,1);
+    }
+    return original(base+uri+url.pathname.slice(4)+url.search,{...options,body:JSON.stringify(body)});
+  };
+  try {
+    const verify=otp=>post(pilot,{otp},{token,path:"/api/email-otp/verify"});
+    assert.equal((await post(pilot,{},{token})).status,200);
+    assert.equal(sent,1);
+    assert.equal((await verify(code==="000000"?"111111":"000000")).status,400);
+    assert.equal(issued,0);
+    const results=await Promise.all([verify(code),verify(code)]);
+    assert.equal(results.filter(r=>r.status===200).length,1);
+    assert.equal(issued,1);
+    assert.equal(applied,1);
+    assert.equal((await verify(code)).status,401);
+    assert.equal(applied,1);
+    await reload(user);
+    const {claims}=await getIdTokenResult(user,true);
+    assert.equal(user.emailVerified,true);
+    assert.equal(claims.email_verified,true);
+    assert.equal(claims.sub,before.claims.sub);
+    assert.equal(claims.email,address.email);
+  } finally {
+    globalThis.fetch=original;
+    db.close();
+  }
 }

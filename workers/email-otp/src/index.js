@@ -1,4 +1,4 @@
-import {fromBase64url, ready, allowIp, sendCode, consumeCode, cleanup} from "./challenges.js";
+import {fromBase64url, ready, databaseReady, allowIp, sendCode, consumeCode, cleanup} from "./challenges.js";
 async function readInput(request) {
   const reader = request.body?.getReader();
   if (!reader) throw Error("Missing payload");
@@ -142,6 +142,7 @@ async function handle(request, env) {
     user = await lookup(env, token, claims);
   } catch { return reply(401); }
   if (env.OTP_MODE === "pilot" && user.email !== env.TEST_RECIPIENT) return reply(403);
+  if (!await databaseReady(env, isSend)) return reply(503);
   if (isSend) {
     if (!await allowIp(env, request.headers.get("CF-Connecting-IP"))) return reply(429);
     return reply(await sendCode(env, user));
@@ -156,6 +157,7 @@ export default {
     try { return await handle(request, env); } catch { return reply(503); }
   },
   async scheduled(_event, env) {
-    if (["pilot","live"].includes(env.OTP_MODE) && ready(env)) await cleanup(env);
+    if (typeof verificationBinding(env)?.fetch === "function" && ready(env) &&
+        await databaseReady(env)) await cleanup(env);
   }
 };

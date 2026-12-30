@@ -254,10 +254,15 @@ body.ks-auth .card #codeForm #sendDigits:disabled{
     }
     busy=true;render();
     msg.textContent=say(send?"Sending numeric code…":"Verifying email…");
+    let awaitingVerification=false;
     try{
       if(await fresh(user,id)) return;
       if(send) await codes.send(user);
-      else await codes.verify(user,value);
+      else {
+        awaitingVerification=true;
+        await codes.verify(user,value);
+        awaitingVerification=false;
+      }
       if(!current(user,id)) return;
       if(send){
         waitForCode(true);
@@ -278,6 +283,12 @@ body.ks-auth .card #codeForm #sendDigits:disabled{
         $("linkHelp").open=true;
       } else {
         digits.value="";
+        // The action may have succeeded even if its response was lost.
+        // Check fresh account claims once. Never repeat the code submission.
+        if(awaitingVerification && (error.cause==null || error.cause>=500)){
+          try { if(await fresh(user,id)) return; } catch { /* Offer the link below. */ }
+          if(!current(user,id)) return;
+        }
         msg.textContent=error.cause===400
           ?message("Check the latest code or request a new one.","తాజా కోడ్ సరిచూడండి లేదా కొత్త కోడ్ అడగండి.")
           :message("Could not confirm verification. Check again or use the email link.",

@@ -1,6 +1,6 @@
 // Existing CI entry point. The live signup method is a Firebase verification link.
 import fs from "node:fs";
-import {execFileSync} from "node:child_process";
+import {execFileSync,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -34,7 +34,7 @@ function page(path,html,{mode="",search="",verified=false,enable=false,origin="h
     },
     async getIdTokenResult(fresh){
       calls.push("claims");
-      return {claims:{email_verified:fresh && mode!=="unconfirmed",email:user.email,sub:mode==="mismatch"?"another":user.uid}};
+      return {claims:{email_verified:fresh && mode!=="unconfirmed",email:user.email,sub:mode.includes("mismatch")?"another":user.uid}};
     },
     async getIdToken(fresh){
       calls.push(fresh?"fresh":"cached");
@@ -65,6 +65,8 @@ function page(path,html,{mode="",search="",verified=false,enable=false,origin="h
     if(url.endsWith("/verify")){
       if(JSON.parse(opt.body).otp!=="012345")return Response.json({ok:false},{status:400});
       confirmed=mode!=="stale-server";
+      if(mode.startsWith("reply-lost"))throw Error("offline");
+      if(mode==="applied-unconfirmed")return Response.json({ok:false},{status:503});
     }
     return Response.json({ok:true});
   };
@@ -156,11 +158,32 @@ for(const mode of ["ok","lost","changed","stale-server","mismatch","unconfirmed"
   assert.deepEqual(JSON.parse(requests[0].opt.body),{otp:mode==="incorrect"?"999999":"012345"});
   assert.deepEqual(redirects,mode==="ok"?["/tools/business-dashboard.html"]:[],mode);
 }
-console.log("Six-digit pilot, origin restrictions, session changes and link fallback passed.");
+for(const mode of ["reply-lost","applied-unconfirmed","reply-lost-mismatch","lost","incorrect"]){
+  const {nodes,calls,requests,redirects}=page("/verify-email.html",verify,{mode,enable:true});
+  nodes.digits.value=mode==="incorrect"?"000000":"012345";
+  await nodes.codeForm.onsubmit(submit);
+  assert.equal(requests.length,1,mode);
+  assert.equal(nodes.digits.value,"",mode);
+  assert.equal(calls.filter(x=>x==="reload").length,mode==="incorrect"?1:2,mode);
+  assert.equal(calls.includes("mail"),false);
+  const ok=mode==="reply-lost" || mode==="applied-unconfirmed";
+  assert.deepEqual(redirects,ok?["/tools/business-dashboard.html"]:[],mode);
+  if(!ok && mode!=="incorrect")assert.equal(nodes.linkHelp.open,true);
+}
+console.log("Six-digit pilot, origin restrictions, session changes, lost verification replies and link fallback passed.");
 execFileSync(process.execPath,["--test","workers/email-otp/test/worker.test.mjs"],{stdio:"inherit"});
 // The existing business validation job already installs the Firebase CLI and web SDK.
 if(process.env.GITHUB_ACTIONS==="true" || process.env.KS_AUTH_EMULATOR==="1"){
   execFileSync("python3",["workers/email-otp/test/iam_setup_test.py"],{stdio:"inherit"});
-  execFileSync("firebase",["emulators:exec","--config","workers/email-otp/test/firebase.json",
-    "--project","demo-ks-email-otp","--only","auth","node workers/email-otp/test/auth-emulator.mjs"],{stdio:"inherit"});
+  // The CLI prints local action links even when the test does not log them.
+  // Publish only known test outcomes or source locations, including on error.
+  const result=spawnSync("firebase",["emulators:exec","--config","workers/email-otp/test/firebase.json",
+    "--project","demo-ks-email-otp","--only","auth","node workers/email-otp/test/auth-emulator.mjs"],
+    {encoding:"utf8",stdio:["ignore","pipe","pipe"]});
+  const output=(result.stdout||"")+"\n"+(result.stderr||"");
+  if(result.status!==0 || !output.includes("Demo Worker and Auth integration passed.")){
+    const lines=[...new Set(output.match(/auth-emulator\.mjs:\d+:\d+/g)||[])];
+    throw Error("Demo Auth tests failed (exit "+result.status+"). "+lines.join(", "));
+  }
+  console.log("Demo Auth lifecycle and Worker integration passed.");
 }

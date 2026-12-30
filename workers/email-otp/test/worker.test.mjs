@@ -1,32 +1,13 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {DatabaseSync} from "node:sqlite";
-import {readFileSync} from "node:fs";
+import {address,project,memoryDatabase,seedDelivery,post,testSigner} from "./worker-fixture.mjs";
 import worker from "../src/index.js";
 import probe from "../src/probe.js";
-import {sendCode,consumeCode,allowIp,deliver,cleanup,base64url} from "../src/challenges.js";
+import {sendCode,consumeCode,allowIp,deliver,cleanup} from "../src/challenges.js";
 
-const address = {email:"fixture+ks03@gmail.com",uid:"synthetic"};
-const project = "kharchasaathi-main";
 function fixture(t) {
-  const db = new DatabaseSync(":memory:");
+  const {db,DB}=memoryDatabase();
   t.after(()=>db.close());
-  db.exec(readFileSync(new URL("../schema.sql",import.meta.url),"utf8"));
-  const DB = {
-    prepare(sql) {
-      const stmt=db.prepare(sql);
-      return {bind:(...args)=>({
-        first:async()=>stmt.get(...args), all:()=>({results:stmt.all(...args)})
-      })};
-    },
-    async batch(stmts) {
-      db.exec("BEGIN IMMEDIATE");
-      try {
-        const rows=stmts.map(stmt=>stmt.all());
-        db.exec("COMMIT");return rows;
-      } catch (e) {db.exec("ROLLBACK");throw e;}
-    }
-  };
   const env={DB,TEST_RECIPIENT:address.email,OTP_HASH_SECRET:crypto.randomUUID(),
     OTP_MODE:"pilot",EMAIL_FROM:"no-reply@kharchasaathi.in",BREVO_API_KEY:"fake",
     FIREBASE_PROJECT_ID:project,FIREBASE_WEB_API_KEY:"fake",
@@ -121,13 +102,6 @@ test("unknown delivery stays unusable, pilot ceiling persists after cleanup", as
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM otp_rate_limits").get().n,4);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM email_otp_challenges").get().n,0);
 });
-const site="https://kharchasaathi.in";
-function post(env,body={},options={}) {
-  const {token,path="/api/email-otp/send",origin=site,base=site,type="application/json"}=options;
-  return worker.fetch(new Request(base+path, {method:"POST",
-    headers:{"Content-Type":type,"Origin":origin,Authorization:token?"Bearer "+token:"","CF-Connecting-IP":"192.0.2.1"},
-    body:JSON.stringify(body)}),env);
-}
 test("reject untrusted request shapes before any provider call",async t=>{
   const {env}=fixture(t);
   for(const [body,options,status] of [
@@ -140,20 +114,12 @@ test("reject untrusted request shapes before any provider call",async t=>{
   assert.equal(fetch.mock.callCount(),0);
 });
 
-async function account(t) {
-  const {env}=fixture(t);
-  const keys=await crypto.subtle.generateKey({name:"RSASSA-PKCS1-v1_5",modulusLength:2048,
-    publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},true,["sign","verify"]);
-  const jwk=await crypto.subtle.exportKey("jwk",keys.publicKey);
+async function account(t,{seed=true}={}) {
+  const {env,db}=fixture(t);
+  if(seed) seedDelivery(db);
+  const {jwk,sign}=await testSigner();
   const now=Math.floor(Date.now()/1000);
   const user={localId:address.uid,email:address.email,emailVerified:false,validSince:String(now-10)};
-  const encode=data=>base64url(new TextEncoder().encode(JSON.stringify(data)));
-  async function sign(extra={}) {
-    const jwt=encode({alg:"RS256",kid:"fixture"})+"."+encode({sub:address.uid,iss:"https://securetoken.google.com/"+project,
-      aud:project,email:address.email,email_verified:false,auth_time:now-5,iat:now-1,exp:now+600,
-      firebase:{sign_in_provider:"password"},...extra});
-    return jwt+"."+base64url(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",keys.privateKey,new TextEncoder().encode(jwt)));
-  }
   const token=await sign(), state={messages:0,mode:"verifyEmail",applied:0};
   env.OTP_GOOGLE_PILOT.fetch=async (url,opt)=>{
     state.calls=(state.calls||0)+1;
@@ -163,7 +129,7 @@ async function account(t) {
     return Response.json({oobLink:"https://example.test/?mode="+state.mode+"&oobCode=example"});
   };
   fetch.mock.mockImplementation(async(url,opt)=>{
-    if (url.startsWith("https://www.googleapis.com/")) return Response.json({keys:[{...jwk,kid:"fixture"}]});
+    if (url.startsWith("https://www.googleapis.com/")) return Response.json({keys:[jwk]});
     const body=JSON.parse(opt.body);
     if(url.endsWith("/accounts:lookup?key=fake"))return Response.json({users:[user]});
     if(url==="https://api.brevo.com/v3/smtp/email") {
@@ -179,9 +145,93 @@ async function account(t) {
     }
     throw Error("unexpected provider");
   });
-  return {env,state,user,sign,token,send:()=>post(env,{}, {token}),
+  return {env,db,state,user,sign,token,send:()=>post(env,{}, {token}),
     verify:()=>post(env,{otp:state.otp},{token,path:"/api/email-otp/verify"})};
 }
+
+test("pilot requires the completed delivery check and its original attempt before sending",async t=>{
+  const {db,state,send}=await account(t,{seed:false});
+  assert.equal((await send()).status,503);
+  assert.equal(db.prepare("SELECT count(*) n FROM otp_rate_limits").get().n,0);
+  seedDelivery(db);
+  for(const key of ["started","simulation.status","delivery.status","finished","attempt"]){
+    const match=key==="attempt"?"p3.pilot.*":"p3.check.1."+key;
+    db.exec("SAVEPOINT partial");
+    db.prepare("DELETE FROM otp_rate_limits WHERE rate_key GLOB ?").run(match);
+    assert.equal((await send()).status,503,key);
+    db.exec("ROLLBACK TO partial; RELEASE partial");
+  }
+  db.exec("INSERT INTO otp_rate_limits VALUES ('p3.check.1.error',1,1)");
+  assert.equal((await send()).status,503);
+  assert.equal(state.messages,0);
+  assert.equal(db.prepare("SELECT count(*) n FROM email_otp_challenges").get().n,0);
+});
+
+test("a live binding cannot send, consume or clean up in the staging database",async t=>{
+  const {db,env,state,send,verify}=await account(t);
+  env.OTP_MODE="live";
+  env.OTP_GOOGLE_LIVE=env.OTP_GOOGLE_PILOT;
+  delete env.OTP_GOOGLE_PILOT;
+  delete env.TEST_RECIPIENT;
+  assert.equal((await send()).status,503);
+  assert.equal(state.messages,0);
+  const accepted=async(_,__,value)=>{state.otp=value;return true;};
+  await sendCode(env,address,accepted);
+  assert.equal((await verify()).status,503);
+  assert.equal(state.calls,undefined);
+  assert.equal(db.prepare("SELECT attempts FROM email_otp_challenges").get().attempts,0);
+  db.exec("UPDATE email_otp_challenges SET expires_at=0");
+  await worker.scheduled({cron:"*/15 * * * *"},env);
+  assert.equal(db.prepare("SELECT count(*) n FROM email_otp_challenges").get().n,1);
+});
+
+test("the third pilot send can finish even when no more deliveries are allowed",async t=>{
+  const {db,env,state,send,verify}=await account(t);
+  db.exec("INSERT INTO otp_rate_limits VALUES ('p3.pilot.prior',1,1)");
+  assert.equal((await send()).status,200);
+  assert.equal((await send()).status,503);
+  assert.equal((await verify()).status,200);
+  assert.equal(state.messages,1);
+  assert.equal(state.applied,1);
+  db.exec("UPDATE email_otp_challenges SET expires_at=0");
+  await worker.scheduled({cron:"*/15 * * * *"},env);
+  assert.equal(db.prepare("SELECT count(*) n FROM email_otp_challenges").get().n,0);
+  assert.equal(db.prepare("SELECT count(*) n FROM otp_rate_limits WHERE rate_key GLOB 'p3.pilot.*'").get().n,3);
+});
+
+test("independent live fixture keeps the mailbox slot on cooldown and consumes one IP slot per request",async t=>{
+  const {db,env,state,send,verify}=await account(t,{seed:false});
+  env.OTP_MODE="live";
+  env.OTP_GOOGLE_LIVE=env.OTP_GOOGLE_PILOT;
+  delete env.OTP_GOOGLE_PILOT;
+  delete env.TEST_RECIPIENT;
+  assert.equal((await send()).status,200);
+  assert.equal((await send()).status,429);
+  assert.equal(state.messages,1);
+  const count=kind=>db.prepare("SELECT COUNT(*) n FROM otp_rate_limits WHERE rate_key GLOB ?")
+    .get("p3."+kind+".*").n;
+  assert.equal(count("ip"),2);
+  assert.equal(count("mail"),1);
+  assert.equal(count("pilot"),0);
+  assert.equal((await verify()).status,200);
+  assert.equal(state.applied,1);
+});
+
+test("scheduled cleanup preserves active challenges, current limits, pilot evidence and unrelated data",async t=>{
+  const {db,env,send}=await account(t);
+  assert.equal((await send()).status,200);
+  const now=Date.now();
+  db.exec(`INSERT INTO otp_rate_limits VALUES ('p3.ip.expired',1,1),('p3.mail.expired',1,1),('other',1,1);
+    INSERT INTO email_otp_challenges VALUES ('p3.expired','dummy',0,1,0,'failed',NULL,'dummy'),
+      ('other','dummy',0,1,0,'failed',NULL,'dummy')`);
+  await worker.scheduled({cron:"*/15 * * * *"},{...env,OTP_MODE:"off"});
+  assert.equal(db.prepare("SELECT count(*) n FROM email_otp_challenges").get().n,3);
+  await worker.scheduled({cron:"*/15 * * * *"},env);
+  assert.equal(db.prepare("SELECT count(*) n FROM email_otp_challenges").get().n,2);
+  assert.equal(db.prepare("SELECT count(*) n FROM email_otp_challenges WHERE expires_at>?").get(now).n,1);
+  assert.equal(db.prepare("SELECT count(*) n FROM otp_rate_limits WHERE rate_key GLOB '*.expired'").get().n,0);
+  assert.equal(db.prepare("SELECT count(*) n FROM otp_rate_limits").get().n,9);
+});
 
 test("signed unverified password user, private VERIFY_EMAIL only and one-use action",async t=>{
   const {state,send,verify}=await account(t);

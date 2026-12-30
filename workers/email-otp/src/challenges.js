@@ -24,12 +24,33 @@ function otpCode() {
 
 export {base64url, fromBase64url};
 const HOUR = 3600000;
+const PILOT_LIMIT = 3;
 const tag = (env, ...parts) => hmac(JSON.stringify(parts), env.OTP_HASH_SECRET);
 const minute = 60000;
 
 export function ready(env) {
   return env.DB && typeof env.OTP_HASH_SECRET === "string" && env.OTP_HASH_SECRET.length >= 32 &&
     env.EMAIL_FROM === "no-reply@kharchasaathi.in" && !!env.BREVO_API_KEY;
+}
+
+// Recognize the existing isolated database from the private delivery run.
+// Never initialize or repair its evidence in a request. A restored or partial
+// copy still needs operator review of the actual database ID before deployment.
+export async function databaseReady(env, sending = false) {
+  const row = await env.DB.prepare(`
+    SELECT COUNT(*) AS markers,
+      COUNT(CASE WHEN rate_key GLOB 'p3.pilot.*' THEN 1 END) AS attempts,
+      COUNT(CASE WHEN
+        (rate_key IN ('p3.check.1.started','p3.check.1.finished') AND hits=1)
+        OR (rate_key IN ('p3.check.1.simulation.status','p3.check.1.delivery.status') AND hits=200)
+      THEN 1 END) AS passed,
+      COUNT(CASE WHEN rate_key='p3.check.1.error' THEN 1 END) AS errors
+    FROM otp_rate_limits
+    WHERE rate_key GLOB 'p3.check.*' OR rate_key GLOB 'p3.pilot.*'
+  `).first();
+  if (env.OTP_MODE === "live") return row?.markers === 0;
+  return env.OTP_MODE === "pilot" && row?.passed === 4 && row.errors === 0 &&
+    row.attempts > 0 && row.attempts <= PILOT_LIMIT && (!sending || row.attempts < PILOT_LIMIT);
 }
 
 // Group Gmail aliases for throttling only. The challenge always belongs to the
@@ -60,7 +81,7 @@ export async function deliver(env, email, code) {
     if (email !== env.TEST_RECIPIENT || !/^[^@\s]+\+ks03@gmail\.com$/.test(email)) return false;
     // Absolute ceiling shared across the isolated console probe and pilot.
     // Count attempts even if Brevo times out. Cleanup never resets this counter.
-    if (!await takeSlot(env, "p3.pilot.", 3, Date.now(), 0)) return false;
+    if (!await takeSlot(env, "p3.pilot.", PILOT_LIMIT, Date.now(), 0)) return false;
   }
   const result = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST", redirect: "error", signal: AbortSignal.timeout(8000),
