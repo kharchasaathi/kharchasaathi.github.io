@@ -240,6 +240,26 @@ test("pilot requires the completed delivery check and its original attempt befor
   assert.equal(db.prepare("SELECT count(*) n FROM email_otp_challenges").get().n,0);
 });
 
+test("private check requires the exact unverified account and consumes no slots",async t=>{
+  const {env,db,state,token,sign}=await account(t);
+  const path="/api/email-otp/check";
+  const check=async (bearer,body={})=>post(env,body,{path,token:bearer});
+  const snapshot=()=>db.prepare("SELECT total_changes() n").get().n;
+  const before=snapshot();
+  assert.equal((await check()).status,401);
+  assert.equal((await check(token,{email:address.email})).status,400);
+  assert.equal((await check(await sign({email_verified:true}))).status,401);
+  assert.equal((await check(token)).status,200);
+  assert.deepEqual(await (await check(token)).json(),{ok:true});
+  assert.equal((await post({...env,TEST_RECIPIENT:"other@example.test"},{},{path,token})).status,403);
+  assert.equal((await post({...env,OTP_MODE:"live"},{},{path,token})).status,404);
+  assert.equal(snapshot(),before);
+  db.exec("INSERT INTO otp_rate_limits VALUES ('p3.pilot.a',1,1),('p3.pilot.b',1,1)");
+  assert.equal((await check(token)).status,503);
+  assert.equal(state.calls,undefined);
+  assert.equal(state.messages,0);
+});
+
 test("a live binding cannot send, consume or clean up in the staging database",async t=>{
   const {db,env,state,send,verify}=await account(t);
   env.OTP_MODE="live";

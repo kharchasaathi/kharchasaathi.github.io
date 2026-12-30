@@ -205,6 +205,9 @@ execFileSync(process.execPath,["--test","workers/email-otp/test/worker.test.mjs"
 // The existing business validation job already installs the Firebase CLI and web SDK.
 if(process.env.GITHUB_ACTIONS==="true" || process.env.KS_AUTH_EMULATOR==="1"){
   execFileSync("python3",["workers/email-otp/test/iam_setup_test.py"],{stdio:"inherit"});
+  execFileSync(process.execPath,["workers/email-otp/test/binding-harness.mjs"],{
+    stdio:"inherit",timeout:60000,env:{...process.env,WRANGLER_SEND_METRICS:"false"}
+  });
   // The CLI prints local action links even when the test does not log them.
   // Publish only known test outcomes or source locations, including on error.
   const result=spawnSync("firebase",["emulators:exec","--config","workers/email-otp/test/firebase.json",

@@ -46,7 +46,7 @@ def check_worker_config(filename, account, number, database, *, pilot=False):
         raise SystemExit("Stop. Could not read private Worker TOML.") from None
     expected = {
         "name": "kharchasaathi-email-otp-staging", "account_id": account,
-        "main": "src/index.js", "compatibility_date": "2026-12-08",
+        "main": "src/staging.js", "compatibility_date": "2026-12-08",
         "workers_dev": False, "preview_urls": False, "observability": {"enabled": False},
         "vars": {"OTP_MODE": "pilot" if pilot else "off", "FIREBASE_PROJECT_ID": PROJECT,
                  "EMAIL_FROM": "no-reply@kharchasaathi.in"},

@@ -349,7 +349,7 @@ class WorkerConfig(unittest.TestCase):
     def test_reject_target_trust_origin_logging_and_secret_drift(self):
         for old, new in [(self.account, "b"*32), (self.number, "111111111111"), (self.db, self.db[:-1]+"b"),
                          ("-staging", "-live"), ("ks-email-otp-isolated", "other"),
-                         ("src/index.js", "src/probe.js"), ("identitytoolkit", "cloud-platform"),
+                         ("src/staging.js", "src/probe.js"), ("identitytoolkit", "cloud-platform"),
                          ("ks-otp-verifier", "other"), ("OTP_GOOGLE_PILOT", "OTP_GOOGLE_LIVE"),
                          ("workers_dev = false", "workers_dev = true"),
                          ("preview_urls = false", "preview_urls = 0"), ("enabled = false", "enabled = true"),

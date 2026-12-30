@@ -121,7 +121,8 @@ function reply(status) {
 async function handle(request, env) {
   const url = new URL(request.url);
   const isSend = url.pathname === "/api/email-otp/send";
-  if ((!isSend && url.pathname !== "/api/email-otp/verify") || url.search || url.hash) return reply(404);
+  const isCheck = env.OTP_MODE === "pilot" && url.pathname === "/api/email-otp/check";
+  if ((!isSend && !isCheck && url.pathname !== "/api/email-otp/verify") || url.search || url.hash) return reply(404);
   if (request.method !== "POST") return reply(405);
   if (url.origin !== "https://kharchasaathi.in" || request.headers.get("Origin") !== url.origin) return reply(403);
   const binding = verificationBinding(env);
@@ -131,7 +132,7 @@ async function handle(request, env) {
     return reply(415);
   let input;
   try { input = await readInput(request); } catch { return reply(400); }
-  if (isSend ? Object.keys(input).length !== 0 :
+  if ((isSend || isCheck) ? Object.keys(input).length !== 0 :
     (Object.keys(input).length !== 1 || typeof input.otp !== "string" || !/^[0-9]{6}$/.test(input.otp))) return reply(400);
   const bearer = request.headers.get("Authorization") || "";
   if (bearer.length > 8192 || !/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(bearer)) return reply(401);
@@ -142,9 +143,13 @@ async function handle(request, env) {
     user = await lookup(env, token, claims);
   } catch { return reply(401); }
   if (env.OTP_MODE === "pilot" && user.email !== env.TEST_RECIPIENT) return reply(403);
-  if (!await databaseReady(env, isSend)) return reply(503);
+  if (!await databaseReady(env, isSend || isCheck)) return reply(503);
+  if (isCheck) return reply(200);
   if (isSend) {
-    if (!await allowIp(env, request.headers.get("CF-Connecting-IP"))) return reply(429);
+    // A private service call may not have an end-user IP. Give the entire
+    // isolated pilot one shared bucket. The public service still requires an IP.
+    const ip = env.OTP_MODE === "pilot" ? "private-pilot" : request.headers.get("CF-Connecting-IP");
+    if (!await allowIp(env, ip)) return reply(429);
     return reply(await sendCode(env, user));
   }
   if (!await consumeCode(env, user, input.otp)) return reply(400);
