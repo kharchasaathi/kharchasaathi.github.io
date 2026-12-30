@@ -1,12 +1,10 @@
-KharchaSaathi  /  Private email verification  /  Phase 03
+KharchaSaathi / Phase 03 / Offline build only
 
-Use only the command for the reviewed commit. No command runs automatically.
-Do not enter a password or token at a shell prompt. Use only the hidden prompts
-inside the private test. Do not send credentials or screenshots to anyone.
+This repository launch opens without Google account credentials.
+Do not enter passwords, tokens or one-time codes in this environment.
+Compare git rev-parse HEAD with the reviewed commit before running any code.
 
-PILOT temporarily updates the isolated staging Worker. Enter alone cancels.
-SEND authorizes one delivery to the approved test account.
-VERIFY is for a previous, unexpired delivery only. It never requests a new one.
+Offline check in the repository root:
+bash workers/email-otp/owner-pilot.sh offline
 
-Keep the terminal open through KS_CLOSED_STAGING_RESTORED. Check the private
-dashboard before retrying any interrupted run. Revoke temporary access.
+For the separately authorized account test, read workers/email-otp/README.md.

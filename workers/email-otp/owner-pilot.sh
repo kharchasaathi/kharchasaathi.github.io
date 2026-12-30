@@ -11,7 +11,7 @@ esac
 [[ $# -le 1 ]] || stop "No extra arguments."
 [[ -z "${CLOUDFLARE_API_TOKEN-}${CF_API_TOKEN-}${CF_API_KEY-}${CLOUDFLARE_API_KEY-}${NODE_OPTIONS-}${NODE_PATH-}" ]] ||
   stop "Use a clean terminal without deployment keys or Node overrides."
-git diff --quiet HEAD -- || stop "Use a clean copy of the reviewed commit."
+git diff --quiet HEAD -- . || stop "Use a clean copy of the reviewed commit."
 [[ ! -e .npmrc && ! -e node_modules && ! -e package-lock.json ]] ||
   stop "Use a fresh checkout. For recovery in the original shell use private-stage.py resume."
 node -e 'const [major,minor]=process.versions.node.split(".").map(Number);process.exit(major>22||major===22&&minor>=13?0:1)' ||

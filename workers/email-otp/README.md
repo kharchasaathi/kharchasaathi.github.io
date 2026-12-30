@@ -149,14 +149,18 @@ python3 workers/email-otp/private-stage.py check
 
 This checks existing resources and makes an authenticated call via [Wrangler’s remote binding support](https://developers.cloudflare.com/workers/wrangler/api/#getplatformproxy) to the current closed default entry. A 403 with the expected closed response must be returned. No email is sent. A denied remote session or unexpected metadata stops the procedure. The isolated D1 count and absence of custom domains and zone routes must also be verified in the dashboard.
 
-The `pilot` action includes the same preflight. A separate `check` run is optional. Use only an approved existing unverified password account for the exact isolated test alias. No account is created. Start from the approved commit in a fresh owner-controlled checkout. A mobile operator can use [Open in Cloud Shell](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fkharchasaathi%2Fkharchasaathi.github.io.git&cloudshell_git_branch=feat%2Fphase03-email-verification&cloudshell_print=workers%2Femail-otp%2Fcloud-shell.txt&ephemeral=true). Check the full revision in the release note before executing project code. The branch can advance.
+The `pilot` action includes the same preflight. A separate `check` run is optional. Use only an approved existing unverified password account for the exact isolated test alias. No account is created. Start from an approved commit in a fresh owner-controlled checkout. Use [standalone Cloud Shell](https://shell.cloud.google.com/?ephemeral=true) with the intended Google account. For the authenticated test, avoid a repository launch link. [Google documents](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell) that non-allowlisted repositories open without the owner's Google credentials. An [offline example](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fkharchasaathi%2Fkharchasaathi.github.io.git&cloudshell_git_branch=feat%2Fphase03-email-verification&cloudshell_print=workers%2Femail-otp%2Fcloud-shell.txt&ephemeral=true) can still be used for a build without authentication.
+
+In the standalone terminal use the reviewed full commit from the PR evidence instead of `REVIEWED_COMMIT`. The command stops if the branch advances. Under no circumstances put credentials in the command.
 
 ```sh
-git rev-parse HEAD
+d=$(mktemp -d) &&
+git clone -q --depth 1 --branch feat/phase03-email-verification https://github.com/kharchasaathi/kharchasaathi.github.io.git "$d" &&
+cd "$d" && test "$(git rev-parse HEAD)" = "REVIEWED_COMMIT" &&
 bash workers/email-otp/owner-pilot.sh pilot
 ```
 
-The launcher installs root dependencies without running installation scripts. Its default action is an offline build. With dependencies already installed use `python3 workers/email-otp/private-stage.py pilot`.
+The launcher installs root dependencies without running installation scripts. Its default action is an offline build. With dependencies already installed use `python3 workers/email-otp/private-stage.py pilot`. If Google requests access, confirm the intended account before [authorizing the session](https://docs.cloud.google.com/shell/docs/auth). Never authorize an unexpected application.
 
 1. Compare domain, schedule, routing and isolated D1 evidence. Stop on any mismatch, request to upgrade or request for broader credentials. Enter alone cancels before deployment. `PILOT` authorizes a temporary deployment to the staging Worker and a return to its original closed version. The deadline is 15 minutes from configuration, independent of the five-minute code lifetime. The ordinary entry point remains closed. The named entry rejects missing, expired and implausibly distant deadlines.
 2. The helper compares the deployed project, sender, D1, service account, workload provider, effective audience and exact OAuth scope. Unexpected settings or an inaccessible remote binding stop the test. Only the named entry can reach the verifier. An unsigned request must fail. Signing into the existing account uses in-memory Firebase Auth. The authenticated preflight does not send any email.

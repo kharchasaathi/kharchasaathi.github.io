@@ -4,6 +4,7 @@ import {execFileSync,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import assert from "node:assert/strict";
 import vm from "node:vm";
+import {join} from "node:path";
 
 const read=path=>fs.readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const source=read("js/firebase.js");
@@ -232,7 +233,30 @@ execFileSync(process.execPath,["--test","workers/email-otp/test/worker.test.mjs"
 // The existing business validation job already installs the Firebase CLI and web SDK.
 if(process.env.GITHUB_ACTIONS==="true" || process.env.KS_AUTH_EMULATOR==="1"){
   execFileSync("python3",["workers/email-otp/test/iam_setup_test.py"],{stdio:"inherit"});
-  execFileSync("python3",["workers/email-otp/private-stage.py","offline"],{stdio:"inherit"});
+  if(process.env.GITHUB_ACTIONS==="true"){
+    // Exercise the owner command from clean sources without any deployment
+    // credential or the dependencies installed with lifecycle scripts earlier.
+    const copy=fs.mkdtempSync(join(process.cwd(),".otp-offline-"));
+    try{
+      fs.copyFileSync("package.json",join(copy,"package.json"));
+      const target=join(copy,"workers","email-otp");
+      fs.mkdirSync(target,{recursive:true});
+      for(const file of ["src","owner-pilot.sh","private-stage.py","iam-setup.py","wrangler.toml"]){
+        fs.cpSync(join("workers/email-otp",file),join(target,file),{recursive:true});
+      }
+      const result=execFileSync("bash",["workers/email-otp/owner-pilot.sh"],{
+        cwd:copy,encoding:"utf8",timeout:120000,stdio:["ignore","pipe","pipe"],
+        env:{PATH:process.env.PATH,HOME:copy,CI:"true",npm_config_prefer_offline:"true",
+          npm_config_cache:join(process.env.HOME,".npm")}
+      });
+      assert.match(result,/Wrangler dry run passed for private staging\./);
+      console.log("Clean owner launcher with installation scripts disabled and Wrangler dry run passed.");
+    }finally{
+      fs.rmSync(copy,{recursive:true,force:true});
+    }
+  }else{
+    execFileSync("python3",["workers/email-otp/private-stage.py","offline"],{stdio:"inherit"});
+  }
   execFileSync(process.execPath,["workers/email-otp/test/binding-harness.mjs"],{
     stdio:"inherit",timeout:60000,env:{...process.env,WRANGLER_SEND_METRICS:"false"}
   });
