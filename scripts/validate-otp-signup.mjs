@@ -119,6 +119,36 @@ for(const code of ["ok","auth/user-not-found","auth/network-request-failed"]){
 }
 console.log("Spark signup, email verification, session and recovery checks passed.");
 
+// Run the real login page script with the OTP path on and off. Neither a
+// stale sign-in nor a change while saving the language may open the dashboard.
+for(const enable of [false,true]){
+  for(const scenario of ["verified","pending","changed","late-change","failed"]){
+    const nodes={email:{value:" fixture@example.test "},password:{value:" spaced secret "},
+      togglePw:{},msg:{style:{}},loginForm:{addEventListener(name,fn){this.submit=fn;}}};
+    const routes=[];
+    const user={emailVerified:scenario!=="pending"};
+    const w={location:{origin:"https://kharchasaathi.in",replace:path=>routes.push(path)},
+      document:{addEventListener(event,fn){fn();},querySelector:id=>nodes[id.slice(1)]},
+      auth:{async signInWithEmailAndPassword(mail,password){
+        if(scenario==="failed")throw Error("no session");
+        assert.equal(mail,"fixture@example.test");
+        assert.equal(password," spaced secret ");
+        this.currentUser=scenario==="changed"?{...user}:user;
+        return {user};
+      }},
+      KSLanguage:{async saveChoice(){if(scenario==="late-change")w.auth.currentUser=null;}}};
+    w.window=w;
+    vm.createContext(w);
+    vm.runInContext(enable?client.replace("const released = false;","const released = true;"):client,w);
+    vm.runInContext(read("login.html").match(/<script>([\s\S]+?)<\/script>/)[1],w);
+    await nodes.loginForm.submit(submit);
+    const destination={verified:"/tools/business-dashboard.html",pending:"/verify-email.html"}[scenario];
+    assert.deepEqual(routes,destination?[destination]:[],scenario);
+    assert.equal(Boolean(nodes.msg.textContent.match(/Login failed/)),scenario==="failed");
+  }
+}
+console.log("Password login redirects and account changes passed with either email-code setting.");
+
 const revision=createHash("sha256").update(client).digest("hex").slice(0,12);
 for(const html of [signup,verify])assert.ok(html.includes('/js/email-code.js?v='+revision+'"'));
 assert.doesNotMatch(client,/localStorage|sessionStorage|URLSearchParams|innerHTML|console\./);
@@ -181,9 +211,11 @@ if(process.env.GITHUB_ACTIONS==="true" || process.env.KS_AUTH_EMULATOR==="1"){
     "--project","demo-ks-email-otp","--only","auth","node workers/email-otp/test/auth-emulator.mjs"],
     {encoding:"utf8",stdio:["ignore","pipe","pipe"]});
   const output=(result.stdout||"")+"\n"+(result.stderr||"");
-  if(result.status!==0 || !output.includes("Demo Worker and Auth integration passed.")){
+  if(result.status!==0 || !output.includes("Demo Worker and Auth integration passed.") ||
+     !output.includes("Demo password recovery and Google sign-in passed.")){
     const lines=[...new Set(output.match(/auth-emulator\.mjs:\d+:\d+/g)||[])];
     throw Error("Demo Auth tests failed (exit "+result.status+"). "+lines.join(", "));
   }
+  console.log("Demo password sign-in, single-use password reset and simulated Google provider passed.");
   console.log("Demo Auth lifecycle and Worker integration passed.");
 }

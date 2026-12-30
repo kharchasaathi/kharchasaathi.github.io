@@ -63,6 +63,49 @@ test("rehearse retention after the closed probe with no follow-up dispatch or bu
   assert.equal(db.prepare("SELECT count(*) n FROM otp_rate_limits WHERE rate_key GLOB 'p3.check.1.*'").get().n,16);
 });
 
+test("bounded D1 maintenance retires only the original completed probe, even on rerun",async t=>{
+  const {env,db}=fixture(t);
+  const sql=readFileSync(new URL("../retire-probe.sql",import.meta.url),"utf8");
+  const report=db.prepare(readFileSync(new URL("../pilot-status.sql",import.meta.url),"utf8"));
+  // The check uses SQLite UTC time. Only the fixture can advance this clock.
+  db.function("unixepoch", {varargs:true}, (...args)=>Date.parse(args[0]||"2026-12-31")/1000);
+  delete env.OTP_MODE;
+  delete env.OTP_GOOGLE_PILOT;
+  const clock=t.mock.method(Date,"now",()=>Date.parse("2026-12-29T08:00:00Z"));
+  fetch.mock.mockImplementation(async()=>Response.json({messageId:"simulation"},{status:201}));
+  await probe.scheduled({},env);
+  clock.mock.restore();
+  const flags=()=>db.prepare("SELECT * FROM otp_rate_limits WHERE rate_key GLOB 'p3.check.*' OR rate_key GLOB 'p3.pilot.*' ORDER BY rate_key").all();
+  const original=flags();
+  assert.equal(original.length,17);
+  const before={sends:1,passed:4,errors:0,expired:2,active:0,old_limits:24};
+  assert.deepEqual({...report.get()},before);
+  for (const change of [
+    "UPDATE otp_rate_limits SET hits=0 WHERE rate_key='p3.check.1.delivery.correct'",
+    "DELETE FROM otp_rate_limits WHERE rate_key GLOB 'p3.pilot.*'",
+    "INSERT INTO otp_rate_limits VALUES ('p3.pilot.extra',1,1)",
+    "UPDATE email_otp_challenges SET expires_at=unixepoch('2027-01-01')*1000",
+    "UPDATE otp_rate_limits SET window_start=unixepoch('2026-12-30')*1000 WHERE rate_key GLOB 'p3.ip.*'"
+  ]){
+    db.exec("SAVEPOINT trial");
+    db.exec(change);
+    const snapshot=db.prepare("SELECT total_changes() n").get().n;
+    db.exec(sql);
+    assert.equal(db.prepare("SELECT total_changes() n").get().n,snapshot,change);
+    db.exec("ROLLBACK TO trial; RELEASE trial");
+  }
+  db.exec("INSERT INTO otp_rate_limits VALUES ('other',1,1),('p3.ip.new',unixepoch()*1000,1)");
+  db.exec("INSERT INTO email_otp_challenges VALUES ('other','fixture',1,2,0,'accepted',NULL,NULL)");
+  db.exec(sql);
+  db.exec(sql);
+  await probe.scheduled({},env);
+  assert.deepEqual({...report.get()},{...before,expired:0,old_limits:0});
+  assert.deepEqual(flags(),original);
+  assert.equal(db.prepare("SELECT count(*) n FROM otp_rate_limits").get().n,19);
+  assert.equal(db.prepare("SELECT count(*) n FROM email_otp_challenges WHERE email='other'").get().n,1);
+  assert.equal(fetch.mock.callCount(),1);
+});
+
 test("leading zeros, opaque database, exact identity, one atomic winner", async t=>{
   const {env,db}=fixture(t);
   t.mock.method(crypto,"getRandomValues",a=>{a[0]=17;return a;});
@@ -285,6 +328,7 @@ test("signed unverified password user, private VERIFY_EMAIL only and one-use act
 test("wrong project, stale token, disabled, changed or non-pilot users never send",async t=>{
   const {env,user,sign,token,send,state}=await account(t);
   for (const claims of [{aud:"other"},{email_verified:true},{firebase:{sign_in_provider:"custom"}},
+    {firebase:{sign_in_provider:"google.com"}},
     {ksLeaseWriter:true},{auth_time:1},{exp:1},{tenant_id:"other"},{email:"other@example.test"},{sub:"other"}])
     assert.equal((await post(env,{}, {token:await sign(claims)})).status,401);
   assert.equal((await post(env,{}, {token:token+"abc"})).status,401);

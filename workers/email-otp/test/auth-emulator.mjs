@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import {initializeApp,deleteApp} from "firebase/app";
 import {getAuth,connectAuthEmulator,createUserWithEmailAndPassword,sendEmailVerification,
-  getIdTokenResult,reload,signOut} from "firebase/auth";
+  getIdTokenResult,reload,signOut,signInWithEmailAndPassword,sendPasswordResetEmail,
+  verifyPasswordResetCode,confirmPasswordReset,GoogleAuthProvider,signInWithCredential} from "firebase/auth";
 import {lookup} from "../src/index.js";
 import {address,project,memoryDatabase,seedDelivery,post,testSigner} from "./worker-fixture.mjs";
 
@@ -26,7 +27,8 @@ globalThis.fetch=(input,options)=>{
   return original(base+uri+"accounts:lookup"+url.search,options);
 };
 try{
-  const {user}=await createUserWithEmailAndPassword(auth,email,crypto.randomUUID());
+  const firstPassword=crypto.randomUUID();
+  const {user}=await createUserWithEmailAndPassword(auth,email,firstPassword);
   const before=await getIdTokenResult(user,true);
   assert.equal(user.emailVerified,false);
   assert.equal(before.claims.email_verified,false);
@@ -51,12 +53,62 @@ try{
   assert.equal(claims.email,email);
   console.log("Demo Firebase Auth user, one-use action, reload and refreshed claims passed.");
   await signOut(auth);
+  await recover(user.uid,firstPassword);
+  await googleLogin(user.uid);
+  console.log("Demo password recovery and Google sign-in passed.");
   await pilotFlow();
   console.log("Demo Worker and Auth integration passed.");
 } finally {
   await signOut(auth);
   await deleteApp(app);
   globalThis.fetch=original;
+}
+
+// The same password user can return with the existing link flow or reset
+// their password. The emulator must never change the verified user's UID.
+async function recover(uid,firstPassword){
+  const login=async password=>{
+    const {user}=await signInWithEmailAndPassword(auth,email,password);
+    assert.equal(user.uid,uid);
+    const result=await getIdTokenResult(user,true);
+    assert.equal(result.signInProvider,"password");
+    assert.equal(result.claims.email_verified,true);
+    assert.equal(result.claims.sub,uid);
+    await signOut(auth);
+  };
+  await login(firstPassword);
+  await sendPasswordResetEmail(auth,email);
+  const messages=await (await fetch(base+"/emulator/v1/projects/"+projectId+"/oobCodes")).json();
+  const actions=messages.oobCodes.filter(x=>x.email===email && x.requestType==="PASSWORD_RESET");
+  assert.equal(actions.length,1);
+  const {oobCode}=actions[0];
+  const nextPassword=crypto.randomUUID();
+  assert.equal(await verifyPasswordResetCode(auth,oobCode),email);
+  await confirmPasswordReset(auth,oobCode,nextPassword);
+  await assert.rejects(verifyPasswordResetCode(auth,oobCode),e=>e.code==="auth/invalid-action-code");
+  await assert.rejects(signInWithEmailAndPassword(auth,email,firstPassword),
+    e=>["auth/wrong-password","auth/invalid-credential"].includes(e.code));
+  assert.equal(auth.currentUser,null);
+  await login(nextPassword);
+}
+
+// Firebase Auth emulator's documented mock Google credential, never a live Google session.
+async function googleLogin(passwordUid){
+  const identity={sub:"google-demo",email:"google@example.test",email_verified:true};
+  let firstUid;
+  for(let i=0;i<2;i++){
+    const credential=GoogleAuthProvider.credential(JSON.stringify(identity));
+    const {user}=await signInWithCredential(auth,credential);
+    const token=await getIdTokenResult(user,true);
+    assert.equal(token.signInProvider,"google.com");
+    assert.equal(token.claims.email_verified,true);
+    assert.equal(token.claims.email,identity.email);
+    assert.equal(token.claims.sub,user.uid);
+    assert.notEqual(user.uid,passwordUid);
+    if(i===0)firstUid=user.uid;
+    assert.equal(user.uid,firstUid);
+    await signOut(auth);
+  }
 }
 
 // Exercise both unmodified Worker handlers with a second demo user. The
