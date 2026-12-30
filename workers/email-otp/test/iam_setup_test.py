@@ -363,5 +363,70 @@ class WorkerConfig(unittest.TestCase):
         self.assertNotIn("test-only-marker", str(failure.exception))
 
 
+stage = runpy.run_path(str(Path(__file__).resolve().parents[1] / "private-stage.py"))
+
+
+class IsolatedDeployment(unittest.TestCase):
+    def setUp(self):
+        self.worker = "b"*32
+        self.db = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+        self.target = stage["TARGET"]
+        self.url = {"enabled": False, "previews_enabled": False}
+        self.meta = {"name": self.target, "id": self.worker, "subdomain": self.url}
+        self.version = {"percentage": 100, "version_id": "3f6ac0b0-fixture"}
+        self.bindings = [{"type": "d1", "name": "DB", "database_id": self.db},
+                         {"type": "plain_text", "name": "EMAIL_FROM", "text": "no-reply@kharchasaathi.in"}]
+        self.bindings.extend({"type": "secret_text", "name": n}
+                             for n in ("OTP_HASH_SECRET", "TEST_RECIPIENT", "BREVO_API_KEY"))
+        self.settings = {"bindings": self.bindings, "observability": {"enabled": False}}
+        self.schedules = {"schedules": []}
+        self.data = {"workers/" + self.target: self.meta, "scripts/" + self.target + "/settings": self.settings,
+                     "scripts/" + self.target + "/schedules": self.schedules,
+                     "scripts/" + self.target + "/deployments": {"deployments": [{"versions": [self.version]}]}}
+
+    def review(self, deployed=False):
+        return stage["review"](self.data.__getitem__, self.worker, self.db, deployed=deployed)
+
+    def test_existing_worker_only_and_no_credential_echo(self):
+        self.assertEqual(self.review(), "3f6ac0b0-fixture")
+        for obj, delta in [(self.meta, {"name": "wrong"}), (self.meta, {"id": "c"*32}),
+                           (self.meta, {"tail_consumers": [{}]}), (self.settings, {"logpush": True}),
+                           (self.settings, {"observability": {"logs": {"enabled": True}}}),
+                           (self.url, {"enabled": True}), (self.url, {"previews_enabled": True}),
+                           (self.version, {"percentage": 10}), (self.version, {"version_id":"other"}),
+                           (self.schedules, {"schedules": [{}]}), (self.bindings[0], {"database_id":"other"}),
+                           (self.bindings[1], {"text":"other"}), (self.bindings[2], {"type":"plain_text"})]:
+            with self.subTest(delta=delta), patch.dict(obj,delta), self.assertRaises(ValueError):
+                self.review()
+        self.bindings.append({"type":"r2_bucket","name":"EXTRA"})
+        with self.assertRaises(ValueError):
+            self.review()
+
+    def test_post_deploy_binding_and_mode(self):
+        with self.assertRaises(ValueError):
+            self.review(True)
+        self.bindings.extend([
+            {"type":"plain_text","name":"FIREBASE_PROJECT_ID","text":"kharchasaathi-main"},
+            {"type":"secret_text","name":"FIREBASE_WEB_API_KEY"},
+            {"type":"federated_credential","name":"OTP_GOOGLE_PILOT","provider":"gcp"},
+            {"type":"plain_text","name":"OTP_MODE","text":"pilot"}])
+        self.version["version_id"]="new-test-version"
+        self.assertEqual(self.review(True),"new-test-version")
+        for value in ["live","off"]:
+            with patch.dict(self.bindings[-1],{"text":value}), self.assertRaises(ValueError):
+                self.review(True)
+
+    def test_private_build_copies_only_the_staging_dependencies(self):
+        with TemporaryDirectory() as tmp, patch("builtins.print"):
+            stage["make_config"](Path(tmp),"a"*32,"123456789012",self.db,pilot=True)
+            self.assertEqual({p.name for p in (Path(tmp)/"src").iterdir()},
+                             {"challenges.js","index.js","staging.js"})
+            current=tomllib.loads((Path(tmp)/"wrangler.toml").read_text())
+            self.assertEqual(current["main"],"src/staging.js")
+            self.assertEqual(current["vars"]["OTP_MODE"],"pilot")
+            self.assertFalse(current["observability"]["enabled"])
+            self.assertFalse({"route","routes","triggers"} & current.keys())
+
+
 if __name__ == "__main__":
     unittest.main()

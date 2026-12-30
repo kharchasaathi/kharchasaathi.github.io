@@ -4,7 +4,7 @@ Repository: https://github.com/kharchasaathi/kharchasaathi.github.io
 Website: https://kharchasaathi.in
 Default branch: main
 
-> Single source of truth for the development plan. This document defines scope and exit criteria; it is not itself proof that implementation is complete. Live GitHub, Firebase Console, CI, deployment and test evidence take precedence over historical notes.
+> **30 December 2026 update** — For the current phase order and evidence use the [master tracker](KHARCHASAATHI_MASTER_PHASE_TRACKER.md). The [signup decision](OTP_AUTHENTICATION_DESIGN.md) for Phase 03 is email only. Do not activate SMS or WhatsApp OTP. Revisit WhatsApp only if standard authentication messages become free. It is no longer a condition of launch. The earlier numbering and channel lists below are historical.
 
 ## 1. Main Objective
 
@@ -294,7 +294,7 @@ A. Desired user flow:
 - First-time phone verification and future passkey/biometric login are distinct capabilities.
 
 B. Delivery options:
-- WhatsApp OTP, SMS OTP, and email verification/reset.
+- Email verification, numeric email codes and password reset. No phone number required.
 - Compare India providers (Fast2SMS, 2Factor and suitable alternatives) and international providers (Twilio and reliable alternatives).
 - Compare current official pricing, country coverage, GST, DLT, sender ID, template approval, delivery reliability, minimums and hidden fees. Do not rely on old illustrative prices.
 - Choose delivery server-side based on country, consent, coverage, template/provider readiness, delivery health and current cost.

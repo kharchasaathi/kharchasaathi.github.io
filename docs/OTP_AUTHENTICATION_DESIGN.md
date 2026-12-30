@@ -1,80 +1,39 @@
-# KHARCHASAATHI — Email OTP + WhatsApp OTP Authentication
+# KharchaSaathi account verification
 
-Last updated: 2026-12-07
+Updated 30 December 2026 for [Phase 03](KHARCHASAATHI_MASTER_PHASE_TRACKER.md).
 
-## Approved signup choices
+## Launch decision
 
-Signup presents two mutually exclusive verification routes:
+Use email as the only verification channel for new password accounts. Existing verified users can keep signing in with their password. Registration verification is a one-time proof of control of the address. It is not a second factor on every login. A password reset uses the existing Firebase recovery flow.
 
-1. **WhatsApp OTP (mobile verification):** direct Meta WhatsApp Business Platform Cloud API using an approved Authentication template. No Firebase Phone Authentication is used. WhatsApp delivery failure does not trigger SMS.
-2. **Numeric Email OTP (email verification alternative):** six-digit code delivered through Brevo SMTP. Firebase's standard email action link is not represented as an OTP.
+| Channel | Decision |
+| --- | --- |
+| Firebase email action link | Current production path. Keep it available during and after the numeric-code rollout. |
+| Six-digit email code | Private pilot in [#156](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/156). Both feature switches remain off. |
+| WhatsApp authentication | Deferred unless normal production OTP delivery is free. No template onboarding, credentials, opt-in prompts or sends for launch. |
+| SMS, phone authentication | Excluded. No phone-number requirement or paid fallback. |
 
-The user chooses one route during signup; the two routes are alternatives, not a two-step requirement. WhatsApp verification sets the trusted `phoneVerified` claim and allows the account to proceed without a second Firebase email action link. Numeric Email OTP marks Firebase `emailVerified=true`. Ordinary sign-in for an already verified account does not require another OTP.
+The owner chose email only. WhatsApp is no longer a launch dependency. The [previous design](https://github.com/kharchasaathi/kharchasaathi.github.io/blob/37e9c30baa3c1e065c1c14f0a8d4129bf3897c4b/docs/OTP_AUTHENTICATION_DESIGN.md) and older Cloud Functions are historical context. Do not deploy the older OTP handlers for this flow. Keep customer report sharing independent of authentication.
 
-## Email OTP
+## What identifies the business
 
-- Provider: Brevo SMTP relay.
-- Application generates a cryptographically random six-digit code.
-- HMAC-SHA256 digest only is stored; raw OTP is never written to Firestore.
-- Five-minute expiry, one-time use, five failed-attempt limit.
-- 60-second resend cooldown; maximum three sends per email per hour.
-- Maximum twenty sends per network IP per hour.
-- Successful claim is bound to the newly created Firebase UID and marks Firebase Auth `emailVerified=true`.
-- It does not set `phoneVerified`.
-- The WhatsApp route does not mark the email address as verified; the auth guard accepts the trusted `phoneVerified` claim as the alternative signup proof.
-- SMTP credentials and HMAC secret are stored in Firebase Secret Manager only.
+Firebase Auth assigns a UID. The app reads a shop under `users/{uid}` and the [rules](../firestore.rules) check the authenticated UID. Never select a shop by email address, phone number or OTP. Matching email strings alone do not authorize account linking. Keep existing trusted legacy claims and recovery paths during any migration. A new trial requires the verified email and existing server-side admission. A code cannot create a second trial, override an expired subscription, grant admin status or edit financial records.
 
-Brevo's published Free plan currently includes 300 email sends per day, including transactional emails; daily quota is not a guaranteed delivery SLA. Review the live plan before public rollout:
-https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan
+## How the pilot works
 
-## WhatsApp OTP
+1. The signed-in unverified password user presents a fresh Firebase ID token. The Worker verifies the token and rechecks that Firebase still associates the exact email with this UID. The client cannot choose a recipient.
+2. Cloudflare Workers generate six digits. D1 stores keyed digests and counters. Brevo sends the message using its transactional API. Reject an incorrect code, a different UID, an expired code and repeated use. The code expires in five minutes or after five attempts. A resend waits 60 seconds. The hourly limits are three sends per mailbox and twenty authenticated send requests per IP. Private service calls share one isolated bucket.
+3. After the code is consumed, the Worker uses a [federated Google binding](https://developers.cloudflare.com/workers/configuration/federated-credentials/google-cloud/) to request a single Firebase verification action. [Returning the action link](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v1/projects.accounts/sendOobCode) avoids a second verification email. Apply the action on the server. The browser must see a fresh verified token for the same UID and email before proceeding.
+4. If the reply is lost, recheck account status without resubmitting the code. Preserve the native verification link. Keep credentials, verification values, links and addresses out of logs and version control.
 
-- Provider: direct Meta WhatsApp Cloud API.
-- Server generates a six-digit code and stores only an HMAC-SHA256 digest.
-- Five-minute expiry, one-time use, five-attempt limit, 45-second resend cooldown.
-- Maximum five sends per phone per hour and twenty requests per network IP per hour.
-- Verified phone number is claimed against one Firebase UID using a private HMAC-keyed registry and server-issued custom claims.
-- No automatic MSG91/SMS fallback; no SMS DLT setup or wallet top-up is required for this WhatsApp route.
-- Requires a Meta Business Portfolio/WABA, a verified business phone number, approved Authentication template, opt-in, appropriate permissions and server-side token.
-- Meta Cloud API template delivery is billable by destination/category under the current Meta rate card; verify the account's live rate card before activation.
+## Cost controls
 
-Official Meta references:
-- WhatsApp Business Platform overview: https://developers.facebook.com/documentation/business-messaging/whatsapp/overview
-- Authentication template reference: https://developers.facebook.com/docs/graph-api/reference/whats-app-business-hsm/
-- Message template creation/reference: https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/message_templates/
+[Brevo Free](https://www.brevo.com/products/transactional-email/) includes 300 email sends per day across the account. Each resend uses capacity. A [deferred transactional email](https://help.brevo.com/hc/en-us/articles/8292912279954-Add-or-remove-emails-from-your-plan) can arrive after a code expires. Never extend a code to accommodate a queue. Check the actual plan, shared traffic, quota and delivery health before allowing the live pilot.
 
-## Firebase Authentication and trial preservation
+The isolated test database permits three lifetime outbound attempts across the earlier probe and pilot combined. The live Worker requires its own database, an explicit enable marker and a positive rolling 24-hour limit no greater than 300. A timeout uses an attempt. This limit controls this Worker only. Reserve headroom for other Brevo use and monitor the separate Workers and D1 quotas.
 
-- Firebase Email/Password remains the account credential.
-- Firebase Phone Authentication is deliberately not used because the project previously rejected its Blaze/SMS cost path.
-- Google sign-in remains separate and unchanged by these signup OTP choices.
-- Existing 14-day customer trial initialization remains unchanged. The seven-day SaaS target is not silently applied.
-- OTP verification does not alter historical business data, customer Khata, Daily Ledger, financial calculations or existing UIDs.
+[Meta pricing](https://business.whatsapp.com/products/platform-pricing) places OTPs in the authentication category. Free customer service replies and limited promotional entry windows do not cover ordinary verification for every signup. Reconsider the channel only if the cost condition changes and the owner wants it.
 
-## Required secrets
+## Release gate
 
-Email OTP:
-- `OTP_HASH_SECRET` — high-entropy random secret, at least 32 bytes.
-- `EMAIL_SMTP_HOST` — Brevo SMTP relay host.
-- `EMAIL_SMTP_PORT` — 587 (STARTTLS) or 465 (TLS).
-- `EMAIL_SMTP_USER` — Brevo SMTP login.
-- `EMAIL_SMTP_PASS` — dedicated Brevo SMTP key, not the Brevo API key.
-- `EMAIL_FROM` — verified sender on the authenticated KharchaSaathi domain.
-
-WhatsApp OTP:
-- `OTP_HASH_SECRET` — same OTP HMAC secret, never reuse provider credentials.
-- `META_WA_PHONE_NUMBER_ID`
-- `META_WA_ACCESS_TOKEN`
-- `META_WA_TEMPLATE_NAME`
-- `META_WA_LANGUAGE`
-- `META_GRAPH_API_VERSION`
-
-Configure secrets only in the intended KharchaSaathi staging project's Secret Manager. Do not paste values into chat, screenshots, GitHub or browser code.
-
-## Not yet complete
-
-- Brevo account/sender-domain verification and SMTP secret configuration are owner actions.
-- Meta Business/WABA/phone/template approval and token configuration are owner actions.
-- Real delivery tests have not been performed; no production credentials, messages, billing or deployment were changed.
-- Firebase App Check is not yet enforced. Register and verify the actual web app, then stage App Check enforcement before public launch.
-- Staging Functions deployment, email inbox/spam tests, WhatsApp recipient delivery, abuse/rate-limit tests, signup/login/password-reset regression and provider billing reconciliation remain required.
+See [the staging procedure and recovery instructions](../workers/email-otp/README.md). Require the deployed private binding and an end-to-end test on the approved account. Verify independent production resources and approved limits, confirm release approval, deploy and test the Worker first, then enable the web app and check both hosting deployments. Existing email links stay available if any gate fails.

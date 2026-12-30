@@ -10,6 +10,16 @@ const source=read("js/firebase.js");
 const client=read("js/email-code.js");
 const signup=read("signup.html"), verify=read("verify-email.html");
 assert.doesNotMatch(signup+verify,/httpsCallable|firebase-functions|phoneOtp|emailOtp|verificationChannel/);
+// New registration is email-only. Do not change the existing record-sharing
+// actions or remove legacy account grants while testing the sign-up policy.
+const registration=source.match(/window\.fsSignUp\s*=[\s\S]*?\n};/);
+assert.ok(registration,"Missing signup function");
+const identityPages=[signup,verify,read("login.html"),read("reset-password.html"),client,registration[0]].join("\n");
+assert.doesNotMatch(identityPages,/sendPhoneOtp|verifyPhoneOtp|[Ww]hats[Aa]pp|[Pp]honeAuthProvider|signInWithPhoneNumber|phoneVerified|type=["']tel["']|graph\.facebook\.com|sms:/i);
+assert.match(source,/db\.collection\("users"\)\.doc\(user\.uid\)/);
+assert.match(read("firestore.rules"),/request\.auth\.uid == uid/);
+assert.match(read("firestore.rules"),/function startTrial[\s\S]*?request\.auth\.token\.email_verified == true/);
+console.log("Email-only registration and UID ownership checks passed.");
 assert.doesNotMatch(source,/user\.delete\(|deleteUser\(|httpsCallable/);
 assert.doesNotMatch(read("login.html"),/pwEl\.value\.trim/);
 assert.match(source,/protectedPage && user.emailVerified[\s\S]*?await ensureUserDoc\(user\)/);

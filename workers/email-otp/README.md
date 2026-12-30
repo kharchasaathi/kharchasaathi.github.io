@@ -17,7 +17,7 @@ The pilot checks the original delivery evidence before sending, consuming a code
 
 At the repository root, run `node scripts/validate-otp-signup.mjs` with Node 22.13 or later and `python3 workers/email-otp/test/iam_setup_test.py`. The Worker tests use in-memory SQLite and dynamically generated signing keys. Use Python 3.11 or newer for the IAM helper tests. They parse the sample configuration and simulate CLI results without credentials.
 
-With the root dependencies and Firebase CLI installed, set `KS_AUTH_EMULATOR=1` on the same Node command. The demo Auth emulator checks replay rejection and the SDK's fresh claims. A second demo user exercises the Worker send and verify handlers, a wrong code, two simultaneous submissions and a replay. The test uses local SQLite, an ephemeral test signer, a simulated Brevo response and a simulated Google binding. Only the loopback Auth emulator handles account lookups and applies the action. The CI entry point suppresses raw emulator output because the CLI prints action links. Run the same checks locally to investigate failures. Keep raw output private. The Chrome job intercepts all provider requests, evaluates the opt-in client on a synthetic site at five widths, and checks both code and link paths. It leaves the production switches off.
+With the root dependencies and Firebase CLI installed, set `KS_AUTH_EMULATOR=1` on the same Node command. The demo Auth emulator checks replay rejection and the SDK's fresh claims. A second demo user exercises the Worker send and verify handlers, a wrong code, two simultaneous submissions and a replay. The test uses local SQLite, an ephemeral test signer, a simulated Brevo response and a simulated Google binding. Only the loopback Auth emulator handles account lookups and applies the action. The CI entry point suppresses raw emulator output because the CLI prints action links. Run the same checks locally to investigate failures. Keep raw output private. The local Wrangler harness in CI checks the private Service binding and the disabled default entry point. The Auth tests also cover password reset and sign-in with a simulated Google provider. The Chrome job intercepts all provider requests, evaluates the opt-in client on a synthetic site at five widths, and checks both code and link paths. It leaves the production switches off.
 
 ## Private delivery check
 
@@ -41,6 +41,8 @@ The simulation uses a synthetic address and controlled timestamps. Delivery uses
 After confirming the isolated D1 ID, run only the aggregate [pilot status query](pilot-status.sql) to check readiness. It reads the number of outbound attempts, four start/status/finish markers, errors, expired challenges, unexpired challenges and old rate records. The unexpired count includes consumed entries that have time left. These counts do not establish Firebase verification.
 
 Compare the counts before and after approved cleanup. No one should be using the pilot during the comparison. Allow for entries that expire between samples. The local rehearsal uses the original probe and a simulated clock, then invokes the application cleanup twice. The start lock, result flags and outbound count must survive. Repeating a trigger must not send more email. Never re-enable the old delivery trigger for cleanup. No schedule is installed by this query or the rehearsal.
+
+The [29 December maintenance SQL](retire-probe.sql) was applied once on 30 December in the isolated D1 console after checking the counts and getting a recovery bookmark. Both expired challenges and all 24 expired rate entries were removed. The final counts were one outbound attempt, four passing markers, no errors, no challenges and no stale limits. All 16 probe flags survived. This file is historical evidence. Do not rerun it or add a trigger to the old delivery probe.
 
 ## Separate Google Cloud gate
 
@@ -122,8 +124,48 @@ python3 workers/email-otp/iam-setup.py --check-worker-config \
 
 An [Editor for a single Worker](https://developers.cloudflare.com/workers/authorization/workers/#bindings) can deploy code with bindings. This can give the code access to resources even without a token for direct access to them. Keep deployment credentials temporary and private. Do not add R2, KV or additional storage. Verify the private invocation path, access policy and logging before use. A deployed test needs a fresh Firebase token for the approved account. Check the existing D1 attempt counter before any send. Preserve the shared ceiling, including the completed probe.
 
+## Owner terminal for the private pilot
+
+The website only offers email verification. See the [current channel decision](../../docs/OTP_AUTHENTICATION_DESIGN.md). The named `EmailPilot` entry point can be reached with a [Service binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/). Its ordinary HTTP entry always answers 403. Only this private configuration accepts the signed-in user's no-send preflight. The dedicated Google permission is exercised only after a correct code. An authenticated preflight cannot establish a successful token exchange.
+
+Use the exact reviewed revision from the repository in a clean owner-controlled terminal with Node 22.13 or newer, Python 3.11 or newer and the Google CLI. Install the root dependencies before entering any credential. Do not install packages with credentials in the environment.
+
+```sh
+npm install --ignore-scripts --no-audit --no-fund
+python3 workers/email-otp/private-stage.py
+```
+
+The default uses fixture IDs and runs Wrangler only with `--dry-run`. It makes no deploy request. The local binding harness also runs without Cloudflare credentials.
+
+```sh
+node workers/email-otp/test/binding-harness.mjs
+```
+
+After separate authorization, check the dashboard, credentials, domain and schedules before running the following in the same private terminal. Use only a short-lived Editor token for the exact staging Worker, valid for at most 24 hours, and the isolated database ID from D1. Type them only at the hidden prompts. Never put credentials or codes in chat, shell commands, source control or screenshots. Do not authorize broader access if remote Service bindings or metadata reads are unavailable with this role.
+
+```sh
+python3 workers/email-otp/private-stage.py check
+```
+
+This checks existing resources and makes an authenticated call via [Wrangler’s remote binding support](https://developers.cloudflare.com/workers/wrangler/api/#getplatformproxy) to the current closed default entry. A 403 with the expected closed response must be returned. No email is sent. A denied remote session or unexpected metadata stops the procedure. The isolated D1 count and absence of custom domains and zone routes must also be verified in the dashboard.
+
+Only after the check succeeds, the test recipient and account are approved and the private deployment is authorized, use the command below. It repeats the preflight and stops before deployment unless the operator explicitly confirms. Use an existing, unverified password account for the exact approved alias. No account is created.
+
+```sh
+python3 workers/email-otp/private-stage.py pilot
+```
+
+1. The deployment confirmation is `PILOT`. The command compares the active version again and stages the named binding with public URLs off. It supplies the existing Firebase web configuration privately. The reviewed source and configuration are copied to a temporary directory. Recheck deployed metadata, schedules, domains, bindings and logging independently.
+2. The named entry must reject an unauthenticated request. The test account then signs in through the Firebase SDK in memory. The `check` request validates identity and the remaining pilot allowance without sending a message. Stop if the account or recipient differs. The approval word `SEND` is required for one real delivery. Use only the newly received digits in that terminal.
+3. The client tries one different value, the entered value and a replay. A verified refresh must return the original UID and email. Only `KS_PRIVATE_EMAIL_VERIFIED` confirms completion. Inspect D1 aggregate counts separately. If the CLI stops after deploying, inspect the active version and account before any retry. A change may have succeeded after a lost reply. The helper intentionally rejects an unexpected starting version.
+4. Revoke the temporary token on completion or failure. Close the pilot after testing. Preserve the original lock and send counter. If reverting, first confirm the rollback version still has disabled URLs, no schedules and no outbound action on HTTP. Never schedule the old sender.
+
+## Production mail budget
+
+Production has no default send allowance. Only for a separately approved, newly provisioned live D1 with the reviewed schema, initialize one `otp_rate_limits` row with key `p3.live.dispatch`, window_start 0 and hits 0. Do not create this marker in the pilot or historical database. Live and pilot evidence are mutually exclusive. Configure `OTP_DAILY_SEND_LIMIT` as a decimal string from 1 through 300 within the approved, available Brevo quota. The code reserves a slot atomically before a provider request. It counts failed or unknown attempts over a rolling 24 hours, including across midnight. Cleanup preserves the marker and removes expired budget events. The cap covers this Worker only. Allow for unrelated account traffic and retained messages. The pilot continues to use the separate absolute ceiling of three.
+
 ## Release and recovery
 
-After an end-to-end approved pilot, review the origin, logs, expiration, rate-limit behavior, loss of connectivity and recovery link. Require owner approval before any website activation or change to public routing. The application entry point is `src/index.js`. In pilot mode the server requires the exact test address. Live mode rejects a staging recipient binding. Production requires its own isolated bindings, an independently approved identity and its own retention schedule. The cleanup handler affects expired Phase 03 entries only and leaves test locks intact.
+After an end-to-end approved pilot, review the origin, logs, expiration, rate-limit behavior, loss of connectivity and recovery link. Require owner approval before any website activation or change to public routing. The live application entry point is `src/index.js`. The private template uses `src/staging.js` to close the default entry point. In pilot mode the server requires the exact test address. Live mode rejects a staging recipient binding. Production requires its own isolated bindings, an independently approved identity and its own retention schedule. The cleanup handler affects expired Phase 03 entries only and leaves test locks intact.
 
 To stop new code sends, turn the client feature off and disable the Worker route or set its mode to off. Keep the Firebase link flow. Do not restore an earlier unauthenticated sender, change billing or reset accounts. For a pilot rollback, remove only the exact Worker member from the service account's workload identity binding, disable the dedicated provider and remove the pilot binding. Previously issued credentials may remain valid until expiration. Leave the GitHub deployment identity and unrelated roles unchanged. Revoke temporary deployment access and retire the Brevo test key after use.
