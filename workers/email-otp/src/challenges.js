@@ -33,12 +33,21 @@ export function ready(env) {
     env.EMAIL_FROM === "no-reply@kharchasaathi.in" && !!env.BREVO_API_KEY;
 }
 
-// Recognize the existing isolated database from the private delivery run.
-// Never initialize or repair its evidence in a request. A restored or partial
-// copy still needs operator review of the actual database ID before deployment.
+const DAY = 86400000;
+function liveLimit(env) {
+  // Production has no implicit daily allowance. The owner provisions a
+  // separate DB and reserves part of the shared free quota for this service.
+  const input = env.OTP_DAILY_SEND_LIMIT;
+  return typeof input === "string" && /^[1-9][0-9]{0,2}$/.test(input) && Number(input)<=300 ? Number(input) : 0;
+}
+
+// Neither database can create or repair its own approval markers. An exact
+// database copy still needs independent ID verification before deployment.
 export async function databaseReady(env, sending = false) {
   const row = await env.DB.prepare(`
-    SELECT COUNT(*) AS markers,
+    SELECT COUNT(CASE WHEN rate_key <> 'p3.live.dispatch' THEN 1 END) AS markers,
+      COUNT(CASE WHEN rate_key='p3.live.dispatch' THEN 1 END) AS live,
+      COUNT(CASE WHEN rate_key='p3.live.dispatch' AND hits=0 AND window_start=0 THEN 1 END) AS enabled,
       COUNT(CASE WHEN rate_key GLOB 'p3.pilot.*' THEN 1 END) AS attempts,
       COUNT(CASE WHEN
         (rate_key IN ('p3.check.1.started','p3.check.1.finished') AND hits=1)
@@ -46,10 +55,10 @@ export async function databaseReady(env, sending = false) {
       THEN 1 END) AS passed,
       COUNT(CASE WHEN rate_key='p3.check.1.error' THEN 1 END) AS errors
     FROM otp_rate_limits
-    WHERE rate_key GLOB 'p3.check.*' OR rate_key GLOB 'p3.pilot.*'
+    WHERE rate_key GLOB 'p3.check.*' OR rate_key GLOB 'p3.pilot.*' OR rate_key='p3.live.dispatch'
   `).first();
-  if (env.OTP_MODE === "live") return row?.markers === 0;
-  return env.OTP_MODE === "pilot" && row?.passed === 4 && row.errors === 0 &&
+  if (env.OTP_MODE === "live") return row?.markers === 0 && row.enabled === 1 && liveLimit(env)>0;
+  return env.OTP_MODE === "pilot" && row?.live === 0 && row.passed === 4 && row.errors === 0 &&
     row.attempts > 0 && row.attempts <= PILOT_LIMIT && (!sending || row.attempts < PILOT_LIMIT);
 }
 
@@ -77,7 +86,21 @@ export async function allowIp(env, ip, now = Date.now()) {
 }
 
 export async function deliver(env, email, code) {
-  if (env.OTP_MODE !== "live") {
+  if (env.OTP_MODE === "live") {
+    const limit = liveLimit(env);
+    if (!limit || env.TEST_RECIPIENT !== undefined || env.OTP_GOOGLE_PILOT !== undefined) return false;
+    // A rolling day avoids a burst across the provider's reset boundary.
+    // Count uncertain delivery as spent. Retention never removes the opt-in.
+    const now = Date.now();
+    const slot = await env.DB.prepare(`
+      INSERT INTO otp_rate_limits(rate_key,window_start,hits)
+      SELECT ?,?,1 WHERE EXISTS (
+        SELECT 1 FROM otp_rate_limits WHERE rate_key='p3.live.dispatch' AND window_start=0 AND hits=0
+      ) AND (SELECT COUNT(*) FROM otp_rate_limits WHERE rate_key GLOB 'p3.budget.*' AND window_start>?) < ?
+      RETURNING hits
+    `).bind("p3.budget."+crypto.randomUUID(),now,now-DAY,limit).first();
+    if (!slot) return false;
+  } else {
     if (email !== env.TEST_RECIPIENT || !/^[^@\s]+\+ks03@gmail\.com$/.test(email)) return false;
     // Absolute ceiling shared across the isolated console probe and pilot.
     // Count attempts even if Brevo times out. Cleanup never resets this counter.
@@ -169,6 +192,7 @@ export async function consumeCode(env, {email, uid}, code, clock = Date.now) {
 export async function cleanup(env, now = Date.now()) {
   return env.DB.batch([
     env.DB.prepare("DELETE FROM email_otp_challenges WHERE email GLOB 'p3.*' AND expires_at<=?").bind(now),
+    env.DB.prepare("DELETE FROM otp_rate_limits WHERE rate_key GLOB 'p3.budget.*' AND window_start<=?").bind(now-DAY),
     env.DB.prepare(`DELETE FROM otp_rate_limits WHERE
       (rate_key GLOB 'p3.mail.*' OR rate_key GLOB 'p3.ip.*') AND window_start<=?`).bind(now-HOUR)
   ]);

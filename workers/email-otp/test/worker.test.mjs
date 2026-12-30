@@ -263,6 +263,7 @@ test("private check requires the exact unverified account and consumes no slots"
 test("a live binding cannot send, consume or clean up in the staging database",async t=>{
   const {db,env,state,send,verify}=await account(t);
   env.OTP_MODE="live";
+  env.OTP_DAILY_SEND_LIMIT="2";
   env.OTP_GOOGLE_LIVE=env.OTP_GOOGLE_PILOT;
   delete env.OTP_GOOGLE_PILOT;
   delete env.TEST_RECIPIENT;
@@ -295,9 +296,12 @@ test("the third pilot send can finish even when no more deliveries are allowed",
 test("independent live fixture keeps the mailbox slot on cooldown and consumes one IP slot per request",async t=>{
   const {db,env,state,send,verify}=await account(t,{seed:false});
   env.OTP_MODE="live";
+  env.OTP_DAILY_SEND_LIMIT="2";
   env.OTP_GOOGLE_LIVE=env.OTP_GOOGLE_PILOT;
   delete env.OTP_GOOGLE_PILOT;
   delete env.TEST_RECIPIENT;
+  assert.equal((await send()).status,503);
+  db.exec("INSERT INTO otp_rate_limits VALUES ('p3.live.dispatch',0,0)");
   assert.equal((await send()).status,200);
   assert.equal((await send()).status,429);
   assert.equal(state.messages,1);
@@ -308,6 +312,48 @@ test("independent live fixture keeps the mailbox slot on cooldown and consumes o
   assert.equal(count("pilot"),0);
   assert.equal((await verify()).status,200);
   assert.equal(state.applied,1);
+});
+
+test("live delivery requires an independent opt-in and rolling 24-hour cap including failed attempts",async t=>{
+  const {env,db}=fixture(t);
+  env.OTP_MODE="live";
+  delete env.OTP_GOOGLE_PILOT;
+  delete env.TEST_RECIPIENT;
+  const ship=()=>deliver(env,"test@example.test","000000");
+  fetch.mock.mockImplementation(async()=>Response.json({messageId:"test"},{status:201}));
+  env.OTP_DAILY_SEND_LIMIT="2";
+  assert.equal(await ship(),false);
+  db.exec("INSERT INTO otp_rate_limits VALUES ('p3.live.dispatch',0,0)");
+  for (const invalid of [undefined,"","0",2,"-1","2.0","2e5"," 2","301","1000"]){
+    env.OTP_DAILY_SEND_LIMIT=invalid;
+    assert.equal(await ship(),false);
+  }
+  assert.equal(fetch.mock.callCount(),0);
+  env.OTP_DAILY_SEND_LIMIT="2";
+  const day=Date.parse("2026-12-29T00:00:00Z");
+  let now=day+123;
+  t.mock.method(Date,"now",()=>now);
+  fetch.mock.mockImplementationOnce(async()=>{throw Error("unknown delivery");});
+  await assert.rejects(ship(),/unknown delivery/);
+  assert.equal((await Promise.all([ship(),ship(),ship()])).filter(Boolean).length,1);
+  now=day+86400000;
+  await cleanup(env,now);
+  assert.equal(await ship(),false);
+  now=day-1;
+  assert.equal(await ship(),false);
+  now=day+86400000+123;
+  await cleanup(env,now);
+  assert.equal(await ship(),true);
+  assert.equal(fetch.mock.callCount(),3);
+  assert.equal(db.prepare("SELECT count(*) n FROM otp_rate_limits WHERE rate_key GLOB 'p3.budget.*'").get().n,1);
+  assert.equal(db.prepare("SELECT hits FROM otp_rate_limits WHERE rate_key='p3.live.dispatch'").get().hits,0);
+});
+
+test("a live dispatch marker stops pilot requests even with completed test evidence",async t=>{
+  const {db,send,state}=await account(t);
+  db.exec("INSERT INTO otp_rate_limits VALUES ('p3.live.dispatch',0,0)");
+  assert.equal((await send()).status,503);
+  assert.equal(state.messages,0);
 });
 
 test("scheduled cleanup preserves active challenges, current limits, pilot evidence and unrelated data",async t=>{
@@ -404,4 +450,40 @@ test("disabled mode and missing D1 never fall back to a public sender",async t=>
     {OTP_HASH_SECRET:"short"},{FIREBASE_PROJECT_ID:"unapproved"},{BREVO_API_KEY:""}])
     assert.equal((await post({...env,...changed})).status,503);
   assert.equal(fetch.mock.callCount(),0);
+});
+
+test("private operator checks the account before approval and verifies one message without a public call",async t=>{
+  const {exercise,serviceConfig}=await import("../pilot-client.mjs");
+  const {env,state,token,db,user:remote}=await account(t);
+  const config=serviceConfig("a".repeat(32));
+  assert.deepEqual(config.services,[{binding:"TARGET",service:"kharchasaathi-email-otp-staging",
+    remote:true,entrypoint:"EmailPilot"}]);
+  assert.equal(config.workers_dev || config.preview_urls || config.observability.enabled,false);
+  assert.throws(()=>serviceConfig("untrusted"));
+  const user={...address,emailVerified:false,async getIdTokenResult(fresh){
+    assert.ok(fresh);
+    return {token,signInProvider:"password",claims:{sub:address.uid,email:address.email,aud:project,
+      email_verified:user.emailVerified,iss:"https://securetoken.google.com/"+project}};
+  }};
+  const steps=[],progress=[];
+  const inputs={user,current:()=>user,service:{async fetch(url,options){
+    const req=new Request(url,options);
+    assert.equal(new URL(url).origin,"https://kharchasaathi.in");
+    assert.equal(req.headers.get("CF-Connecting-IP"),null);
+    const result=await worker.fetch(req,env);
+    steps.push([new URL(url).pathname.split("/").at(-1),result.status]);
+    return result;
+  }},approve:async()=>false,readCode:async()=>state.otp,refresh:async()=>{user.emailVerified=remote.emailVerified;},
+    progress:message=>progress.push(message)};
+  assert.equal(await exercise(inputs),false);
+  assert.equal(state.messages,0);
+  assert.equal(db.prepare("SELECT count(*) n FROM email_otp_challenges").get().n,0);
+  await assert.rejects(exercise({...inputs,current:()=>({...user})}));
+  assert.equal(await exercise({...inputs,approve:async()=>true}),true);
+  assert.deepEqual(steps,[["check",200],["check",200],["send",200],["verify",400],["verify",200],["verify",401]]);
+  assert.equal(state.messages,1);
+  assert.equal(state.applied,1);
+  assert.equal(progress.at(-1),"KS_PRIVATE_EMAIL_VERIFIED");
+  await assert.rejects(exercise(inputs));
+  assert.equal(state.messages,1);
 });
