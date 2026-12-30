@@ -574,7 +574,7 @@ test("live release rehearsal isolates pilot, pauses requests and retention, and 
   env.OTP_GOOGLE_LIVE=env.OTP_GOOGLE_PILOT;
   delete env.OTP_GOOGLE_PILOT;
   delete env.TEST_RECIPIENT;
-  for(const [key,val] of [["OTP_PILOT_UNTIL","0"],["OTP_GOOGLE_PILOT",{}],["TEST_RECIPIENT",""],
+  for(const [key,val] of [["OTP_PILOT_UNTIL","0"],["OTP_PILOT_ENROLL_KEY",""],["OTP_GOOGLE_PILOT",{}],["TEST_RECIPIENT",""],
       ["FIREBASE_SERVICE_ACCOUNT_JSON",""]]){
     env[key]=val;
     assert.equal((await request()).status,503);
@@ -605,4 +605,80 @@ test("live release rehearsal isolates pilot, pauses requests and retention, and 
   assert.equal(state.applied,1);
   assert.equal(state.messages,1);
   assert.equal(count("budget"),1);
+});
+
+async function enrollment(t){
+  const {enrollmentReady}=await import("../src/challenges.js");
+  const {enrollAccount}=await import("../pilot-client.mjs");
+  const {randomBytes}=await import("node:crypto");
+  const {db,env}=fixture(t);
+  seedDelivery(db);
+  const key=randomBytes(32).toString("hex");
+  env.OTP_PILOT_ENROLL_KEY=key;
+  env.OTP_PILOT_UNTIL=String(Date.now()+900000);
+  const history=[],markers=[];
+  let user=null,calls=0;
+  const input={key,email:address.email,current:()=>user,
+    progress:message=>markers.push(message),approve:async()=>true,readPassword:async()=>crypto.randomUUID(),
+    create:async email=>{
+      calls++;
+      user={email,uid:address.uid,emailVerified:false};
+      return {user};
+    },
+    service:{async fetch(url,opt){
+      const req=new Request(url,opt);
+      history.push(req);
+      assert.equal(req.method,"POST");
+      assert.equal(req.url,"https://kharchasaathi.in/api/email-otp/check");
+      assert.equal(req.body,null);
+      assert.ok(!JSON.stringify([...req.headers]).includes(address.email));
+      const ok=await enrollmentReady(req,env);
+      return new Response(null,{status:ok?204:403,headers:{"Cache-Control":"no-store"}});
+    }}};
+  return {env,db,history,markers,run:opts=>enrollAccount({...input,...opts}),count:()=>calls};
+}
+
+test("owner enrollment confirms the fixed mailbox before and after consent without dispatch",async t=>{
+  const e=await enrollment(t);
+  assert.equal(await e.run({approve:async()=>false}),null);
+  assert.equal(e.count(),0);
+  assert.equal(e.history.length,1);
+  const user=await e.run();
+  assert.equal(user.emailVerified,false);
+  assert.equal(user.uid,address.uid);
+  assert.equal(e.history.length,3);
+  assert.equal(e.count(),1);
+  await assert.rejects(e.run());
+  assert.equal(e.count(),1);
+  assert.equal(e.markers.at(-1),"KS_PILOT_ACCOUNT_CREATED");
+  assert.equal(e.db.prepare("SELECT count(*) n FROM email_otp_challenges").get().n,0);
+  assert.equal(fetch.mock.callCount(),0);
+});
+
+test("enrollment rejects a wrong alias, expired session, stale proof, live config and previous delivery",async t=>{
+  const e=await enrollment(t);
+  await assert.rejects(e.run({email:"different"+address.email}));
+  await assert.rejects(e.run({email:"unapproved@example.test"}));
+  await assert.rejects(e.run({key:"a".repeat(64)}));
+  for(const [name,value] of [["OTP_PILOT_UNTIL",String(Date.now()-1)],["OTP_MODE","live"],
+    ["OTP_GOOGLE_LIVE",{}],["FIREBASE_SERVICE_ACCOUNT_JSON",""],["OTP_PILOT_ENROLL_KEY",undefined]]){
+    const old=e.env[name];e.env[name]=value;
+    await assert.rejects(e.run());
+    if(old===undefined)delete e.env[name];else e.env[name]=old;
+  }
+  await assert.rejects(e.run({readPassword:async()=>{
+    e.db.exec("INSERT INTO otp_rate_limits VALUES ('p3.pilot.existing',1,1)");
+    return crypto.randomUUID();
+  }}));
+  assert.equal(e.count(),0);
+  assert.equal(fetch.mock.callCount(),0);
+});
+
+test("ambiguous account creation does not retry or send any messages",async t=>{
+  const e=await enrollment(t);
+  let attempts=0;
+  assert.equal(await e.run({create:async()=>{attempts++;throw Error("unknown result");}}),null);
+  assert.equal(e.markers.at(-1),"KS_ACCOUNT_REVIEW_REQUIRED");
+  assert.equal(attempts,1);
+  assert.equal(fetch.mock.callCount(),0);
 });

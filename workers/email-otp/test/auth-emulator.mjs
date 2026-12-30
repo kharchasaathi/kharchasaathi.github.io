@@ -5,7 +5,9 @@ import {getAuth,connectAuthEmulator,createUserWithEmailAndPassword,sendEmailVeri
   getIdTokenResult,reload,signOut,signInWithEmailAndPassword,sendPasswordResetEmail,
   verifyPasswordResetCode,confirmPasswordReset,GoogleAuthProvider,signInWithCredential} from "firebase/auth";
 import {lookup} from "../src/index.js";
-import {exercise} from "../pilot-client.mjs";
+import {enrollAccount,exercise} from "../pilot-client.mjs";
+import {enrollmentReady} from "../src/challenges.js";
+import {randomBytes} from "node:crypto";
 import {address,project,memoryDatabase,seedDelivery,post,testSigner} from "./worker-fixture.mjs";
 
 const projectId="demo-ks-email-otp";
@@ -57,6 +59,8 @@ try{
   await recover(user.uid,firstPassword);
   await googleLogin(user.uid);
   console.log("Demo password recovery and Google sign-in passed.");
+  await prepareAccount();
+  console.log("Demo approved mailbox, first account and duplicate protection passed.");
   await pilotFlow();
   await pilotFlow(true);
   console.log("Demo private recovery confirmed without a second send.");
@@ -111,6 +115,44 @@ async function googleLogin(passwordUid){
     if(i===0)firstUid=user.uid;
     assert.equal(user.uid,firstUid);
     await signOut(auth);
+  }
+}
+
+async function prepareAccount(){
+  const {db,DB}=memoryDatabase();
+  seedDelivery(db);
+  const key=randomBytes(32).toString("hex");
+  const mail="owner"+address.email;
+  const settings={DB,OTP_HASH_SECRET:crypto.randomUUID(),OTP_MODE:"pilot",OTP_PILOT_ENROLL_KEY:key,
+    EMAIL_FROM:"no-reply@kharchasaathi.in",BREVO_API_KEY:"demo",FIREBASE_WEB_API_KEY:apiKey,
+    FIREBASE_PROJECT_ID:project,OTP_PILOT_UNTIL:String(Date.now()+900000),TEST_RECIPIENT:mail,
+    OTP_GOOGLE_PILOT:{fetch(){throw Error("Enrollment must not call Google");}}};
+  let created=0;
+  const input={email:mail,key,current:()=>auth.currentUser,
+    approve:async()=>true,readPassword:async()=>crypto.randomUUID(),
+    create:async (email,password)=>{created++;return createUserWithEmailAndPassword(auth,email,password);},
+    service:{async fetch(url,opt){
+      const ok=await enrollmentReady(new Request(url,opt),settings);
+      return new Response(null,{status:ok?204:403,headers:{"Cache-Control":"no-store"}});
+    }}};
+  try{
+    await assert.rejects(enrollAccount({...input,email:"other"+mail}));
+    assert.equal(await enrollAccount({...input,approve:async()=>false}),null);
+    assert.equal(created,0);
+    const user=await enrollAccount(input);
+    assert.equal(created,1);
+    assert.equal(auth.currentUser,user);
+    assert.equal(user.emailVerified,false);
+    assert.equal((await getIdTokenResult(user,true)).claims.email_verified,false);
+    await signOut(auth);
+    assert.equal(await enrollAccount(input),null);
+    assert.equal(auth.currentUser,null);
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM email_otp_challenges").get().n,0);
+    const inbox=await (await fetch(base+"/emulator/v1/projects/"+projectId+"/oobCodes")).json();
+    assert.equal(inbox.oobCodes.filter(e=>e.email===mail).length,0);
+  }finally{
+    await signOut(auth);
+    db.close();
   }
 }
 

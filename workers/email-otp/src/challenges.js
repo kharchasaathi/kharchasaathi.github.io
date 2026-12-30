@@ -33,6 +33,36 @@ export function ready(env) {
     env.EMAIL_FROM === "no-reply@kharchasaathi.in" && !!env.BREVO_API_KEY;
 }
 
+// Temporary, named staging entry only. Confirm the operator entered the address
+// already held by this Worker without exposing it or accepting a new recipient.
+// This acknowledgement authorizes no verification, delivery or account writes.
+export async function enrollmentReady(request, env) {
+  const key=env.OTP_PILOT_ENROLL_KEY;
+  const recipient=env.TEST_RECIPIENT;
+  const now=Date.now();
+  if(env.OTP_MODE!=="pilot" || env.OTP_GOOGLE_LIVE!==undefined ||
+     env.FIREBASE_SERVICE_ACCOUNT_JSON!==undefined || env.FIREBASE_PROJECT_ID!=="kharchasaathi-main" ||
+     typeof env.OTP_GOOGLE_PILOT?.fetch!=="function" || !env.FIREBASE_WEB_API_KEY || !ready(env) ||
+     typeof key!=="string" || !/^[a-f0-9]{64}$/.test(key) ||
+     typeof recipient!=="string" || !/^[^@\s]+\+ks03@gmail\.com$/.test(recipient) ||
+     !/^[1-9]\d{12}$/.test(env.OTP_PILOT_UNTIL) || Number(env.OTP_PILOT_UNTIL)-now<60000 ||
+     Number(env.OTP_PILOT_UNTIL)-now>1200000 ||
+     request.method!=="POST" || request.url!=="https://kharchasaathi.in/api/email-otp/check" ||
+     request.headers.get("Origin")!=="https://kharchasaathi.in" ||
+     request.headers.has("Authorization") || request.body!==null) return false;
+  const proof=request.headers.get("X-KS-Enrollment");
+  if(!proof || !await secureEqual(proof,await hmac("ks03-enroll:"+recipient,key)))return false;
+  if(!await databaseReady(env,true))return false;
+  // Enrollment is restricted to the original probe's single delivery. A
+  // prior account run must be investigated or resumed with the existing UID.
+  const row=await env.DB.prepare(`
+    SELECT COUNT(*) AS sends, (SELECT COUNT(*) FROM email_otp_challenges
+      WHERE email GLOB 'p3.*') AS outstanding
+    FROM otp_rate_limits WHERE rate_key GLOB 'p3.pilot.*'
+  `).first();
+  return row?.sends===1 && row?.outstanding===0;
+}
+
 const DAY = 86400000;
 function liveLimit(env) {
   // Production has no implicit daily allowance. The owner provisions a

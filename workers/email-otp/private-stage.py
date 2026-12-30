@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import runpy
+import secrets
 import shutil
 import subprocess
 import sys
@@ -90,7 +91,8 @@ def check_google(binding, number):
     check(binding == expected or binding == dict(expected, audience="https://iam.googleapis.com/" + provider))
 
 
-def review(get, worker, database, *, deployment=None):
+def review(get, worker, database, *, deployment=None, enroll=False):
+    check(not enroll or deployment is not None)
     item = get("workers/" + TARGET)
     check(item["name"] == TARGET and item["id"] == worker)
     check(item["subdomain"]["enabled"] is False and item["subdomain"]["previews_enabled"] is False)
@@ -115,6 +117,8 @@ def review(get, worker, database, *, deployment=None):
         expected.update(OTP_MODE="plain_text", FIREBASE_PROJECT_ID="plain_text",
                         FIREBASE_WEB_API_KEY="secret_text", OTP_GOOGLE_PILOT="federated_credential",
                         OTP_PILOT_UNTIL="plain_text")
+        if enroll:
+            expected["OTP_PILOT_ENROLL_KEY"]="secret_text"
     check(len(bindings) == len(settings["bindings"]))
     check({name: b["type"] for name, b in bindings.items()} == expected)
     db = bindings["DB"]
@@ -148,26 +152,29 @@ def build(folder):
     print("Wrangler dry run passed for private staging.")
 
 
-def temporary_pilot(folder, target, credentials, current, deployment, web, *, resume):
+def temporary_pilot(folder, target, credentials, current, deployment, web, *, resume, enroll=False):
     # The operator authorizes this pair of changes together. Do not revert an
     # intervening deployment, a split rollout or an unrecognized configuration.
     client = ["node", ROOT / "pilot-shell.mjs"]
+    check(not (enroll and resume))
     check(int(deployment[1]) - int(time.time()*1000) in range(420000, 900001))
     check(review(*target) == current)
     print("KS_DEPLOYING_PRIVATE_PILOT", flush=True)
     try:
         run_shell(folder, [WRANGLER, "deploy", "--strict", "--secrets-file", web], **credentials)
-        active = review(*target, deployment=deployment)
+        active = review(*target, deployment=deployment, enroll=enroll)
     except (Exception, KeyboardInterrupt):
         print("KS_DEPLOYMENT_REVIEW_REQUIRED", flush=True)
         raise
     try:
         run_shell(folder, client + ["ready"], **credentials)
         print("KS_PRIVATE_BINDING_READY. Exchange requires the approved test account.", flush=True)
-        run_shell(folder, client + ["resume" if resume else "verify"], interactive=True, **credentials)
+        operation = "enroll" if enroll else ("resume" if resume else "verify")
+        check(review(*target, deployment=deployment, enroll=enroll) == active)
+        run_shell(folder, client + [operation], interactive=True, **credentials)
     finally:
         try:
-            check(review(*target, deployment=deployment) == active)
+            check(review(*target, deployment=deployment, enroll=enroll) == active)
             run_shell(folder, [WRANGLER, "rollback", current, "--name", TARGET,
                                "--message", "Close the temporary private email test"], **credentials)
             check(review(*target) == current)
@@ -188,7 +195,7 @@ def main(action):
                         pilot=True, until="1700000000000")
             build(folder)
             return
-        check(action in ("check", "pilot", "resume") and sys.stdin.isatty() and sys.stderr.isatty())
+        check(action in ("check", "pilot", "enroll", "resume") and sys.stdin.isatty() and sys.stderr.isatty())
         warnings.simplefilter("error", getpass.GetPassWarning)
         print("Checking existing Google trust. No role, key or service will be created.")
         account, worker, number = google_ids()
@@ -214,21 +221,28 @@ def main(action):
         print("The session ends within 15 minutes. No public route or scheduled task.")
         if action == "resume":
             print("Recovery only. No new email will be sent.")
+        if action == "enroll":
+            print("First use only. CREATE adds one Firebase Auth user. No profile, trial or shop.")
+            print("The account survives closing the test. SEND is a separate confirmation.")
         if input("Type PILOT to deploy or press Enter to stop: ") != "PILOT":
             return
         config = (ROOT.parents[1] / "js/firebase.js").read_text()
         check('projectId:"kharchasaathi-main"' in config)
         keys = re.findall(r'apiKey:\s*"([A-Za-z0-9_-]{30,60})"', config)
         check(len(keys) == 1)
-        web = folder / "public-web-config.json"
-        web.write_text(json.dumps({"FIREBASE_WEB_API_KEY": keys[0]}))
+        web = folder / "pilot-secrets.json"
+        settings = {"FIREBASE_WEB_API_KEY": keys[0]}
+        if action == "enroll":
+            # Temporary proof key. No password, email address or code is written here.
+            settings["OTP_PILOT_ENROLL_KEY"] = secrets.token_hex(32)
+        web.write_text(json.dumps(settings))
         temporary_pilot(folder, (get, worker, database), credentials, current,
-                        (number, until), web, resume=action == "resume")
+                        (number, until), web, resume=action == "resume", enroll=action == "enroll")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["offline", "check", "pilot", "resume"], nargs="?", default="offline")
+    parser.add_argument("action", choices=["offline", "check", "pilot", "enroll", "resume"], nargs="?", default="offline")
     action = parser.parse_args().action
     try:
         main(action)

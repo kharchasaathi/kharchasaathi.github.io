@@ -5,8 +5,8 @@ umask 077
 cd "$(dirname "$0")/../.."
 stop() { printf 'KS_SETUP_STOPPED %s\n' "$1" >&2; exit 1; }
 case "${1:-offline}" in
-  offline|check|pilot|resume) action="${1:-offline}" ;;
-  *) stop "Expected offline, check, pilot or resume." ;;
+  offline|check|pilot|enroll|resume) action="${1:-offline}" ;;
+  *) stop "Expected offline, check, pilot, enroll or resume." ;;
 esac
 [[ $# -le 1 ]] || stop "No extra arguments."
 [[ -z "${CLOUDFLARE_API_TOKEN-}${CF_API_TOKEN-}${CF_API_KEY-}${CLOUDFLARE_API_KEY-}${NODE_OPTIONS-}${NODE_PATH-}" ]] ||

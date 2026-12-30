@@ -1,4 +1,5 @@
 // Local operator only. No HTTP listener, forwarding proxy, token file or public URL.
+import {createHmac} from "node:crypto";
 const origin="https://kharchasaathi.in";
 const project="kharchasaathi-main";
 function requireCheck(condition) {
@@ -13,6 +14,39 @@ export function serviceConfig(account,entrypoint=true) {
     services:[{binding:"TARGET",service:"kharchasaathi-email-otp-staging",remote:true,
       ...(entrypoint?{entrypoint:"EmailPilot"}:{})}]
   };
+}
+
+// The private Worker confirms the fixed mailbox before Firebase is allowed
+// to create a user. The password is handed only to the Firebase SDK.
+export async function enrollAccount({email,key,current,service,approve,readPassword,create,progress=()=>{}}) {
+  requireCheck(current()===null && typeof email==="string" && email===email.toLowerCase() &&
+    /^[^@\s]+\+ks03@gmail\.com$/.test(email) && typeof key==="string" && /^[0-9a-f]{64}$/.test(key));
+  const proof=createHmac("sha256",key).update("ks03-enroll:"+email).digest("base64url");
+  const confirm=async()=>{
+    const response=await service.fetch(origin+"/api/email-otp/check",{
+      method:"POST",redirect:"error",headers:{Origin:origin,"X-KS-Enrollment":proof}
+    });
+    requireCheck(response.status===204 && response.headers.get("Cache-Control")==="no-store" &&
+      current()===null);
+  };
+  await confirm();
+  progress("KS_TEST_RECIPIENT_MATCHED");
+  if(!await approve())return null;
+  const password=await readPassword();
+  requireCheck(typeof password==="string" && password.length>=12 && password.length<=128);
+  await confirm();
+  let user;
+  try{
+    ({user}=await create(email,password));
+    requireCheck(user && current()===user && user.uid && user.email===email && user.emailVerified===false);
+  }catch{
+    // Ambiguous completion and existing accounts both need review. No second
+    // signup, automatic login, password reset, account deletion or resend.
+    progress("KS_ACCOUNT_REVIEW_REQUIRED");
+    return null;
+  }
+  progress("KS_PILOT_ACCOUNT_CREATED");
+  return user;
 }
 
 // Get a fresh signed-in user for every request. Do not perform any Firestore

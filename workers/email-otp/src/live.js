@@ -5,6 +5,7 @@ import worker from "./index.js";
 function active(env) {
   return env.OTP_MODE==="live" && env.TEST_RECIPIENT===undefined &&
     env.OTP_PILOT_UNTIL===undefined && env.OTP_GOOGLE_PILOT===undefined &&
+    env.OTP_PILOT_ENROLL_KEY===undefined &&
     env.FIREBASE_SERVICE_ACCOUNT_JSON===undefined && env.FIREBASE_PROJECT_ID==="kharchasaathi-main" &&
     typeof env.OTP_GOOGLE_LIVE?.fetch==="function" && !!env.FIREBASE_WEB_API_KEY;
 }

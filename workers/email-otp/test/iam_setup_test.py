@@ -437,19 +437,21 @@ class IsolatedDeployment(unittest.TestCase):
             with self.subTest(delta=delta), patch.dict(self.google,delta), self.assertRaises(ValueError):
                 self.review(True)
 
-    def simulate(self, failure="", resume=False):
+    def simulate(self, failure="", resume=False, enroll=False):
         self.commands=[]
         def shell(_folder,args,**opts):
             self.commands.append(args)
             if args[1]=="deploy":
                 self.activate()
+                if enroll:
+                    self.bindings.append({"type":"secret_text","name":"OTP_PILOT_ENROLL_KEY"})
                 if failure=="unknown":
                     self.google["subject"]="unapproved"
             elif args[1]=="rollback":
                 self.assertEqual(args[2:5],[self.original,"--name",self.target])
                 self.version["version_id"]=self.original
                 del self.bindings[5:]
-            elif args[-1] in ("resume","verify"):
+            elif args[-1] in ("resume","verify","enroll"):
                 if failure=="interrupt":
                     raise KeyboardInterrupt
                 if failure=="drift":
@@ -460,7 +462,30 @@ class IsolatedDeployment(unittest.TestCase):
         with patch.dict(helper.__globals__, {"run_shell":shell}), patch("time.time",return_value=1700000000), \
                 patch("builtins.print"):
             helper(None,(self.data.__getitem__,self.worker,self.db),{},self.original,self.deployment,
-                   "fixture",resume=resume)
+                   "fixture",resume=resume,enroll=enroll)
+
+    def test_enrollment_uses_one_separate_private_session_then_restores(self):
+        self.simulate(enroll=True)
+        self.assertEqual(self.commands[2][-1],"enroll")
+        self.assertEqual(self.review(),self.original)
+        with self.assertRaises(ValueError):
+            self.simulate(enroll=True,resume=True)
+        self.assertEqual(self.commands,[])
+
+    def test_enrollment_requires_an_exclusive_encrypted_binding(self):
+        self.activate()
+        def enrolling():
+            return stage["review"](self.data.__getitem__, self.worker, self.db,
+                                   deployment=self.deployment,enroll=True)
+        with self.assertRaises(ValueError):
+            enrolling()
+        self.bindings.append({"type":"plain_text","name":"OTP_PILOT_ENROLL_KEY"})
+        with self.assertRaises(ValueError):
+            enrolling()
+        self.bindings[-1]["type"]="secret_text"
+        self.assertEqual(enrolling(),self.active)
+        with self.assertRaises(ValueError):
+            self.review(True)
 
     def test_private_session_restores_the_original_and_confirms_default_denial(self):
         self.simulate()
