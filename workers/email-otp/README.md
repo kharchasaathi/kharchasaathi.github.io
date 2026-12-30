@@ -36,6 +36,12 @@ ORDER BY rate_key;
 
 The simulation uses a synthetic address and controlled timestamps. Delivery uses exactly one Brevo request if the simulation passes. A status of 200 and all check flags equal to 1 indicate provider acceptance and a successful server-side challenge test. Check the mailbox independently. No person enters a code in this probe and it cannot verify any Firebase account.
 
+### Retention check
+
+After confirming the isolated D1 ID, run only the aggregate [pilot status query](pilot-status.sql) to check readiness. It reads the number of outbound attempts, four start/status/finish markers, errors, expired challenges, unexpired challenges and old rate records. The unexpired count includes consumed entries that have time left. These counts do not establish Firebase verification.
+
+Compare the counts before and after approved cleanup. No one should be using the pilot during the comparison. Allow for entries that expire between samples. The local rehearsal uses the original probe and a simulated clock, then invokes the application cleanup twice. The start lock, result flags and outbound count must survive. Repeating a trigger must not send more email. Never re-enable the old delivery trigger for cleanup. No schedule is installed by this query or the rehearsal.
+
 ## Separate Google Cloud gate
 
 Use [Google Cloud IAM roles](https://console.cloud.google.com/iam-admin/roles?project=kharchasaathi-main) with the project owner. The only approved custom permission is `firebaseauth.users.sendEmail` for a new project-only role. [The project endpoint](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v1/projects.accounts/sendOobCode) also supports password reset links. Protect the principal accordingly. Never grant Editor, Firebase Admin, user update or token creator permissions as a substitute.

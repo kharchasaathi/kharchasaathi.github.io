@@ -1,5 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {address,project,memoryDatabase,seedDelivery,post,testSigner} from "./worker-fixture.mjs";
 import worker from "../src/index.js";
 import probe from "../src/probe.js";
@@ -33,6 +34,35 @@ test("staging trigger stays closed to HTTP, locks before dispatch and never runs
   assert.ok(flags.every(row=>row.hits===(row.rate_key.endsWith(".status") ? 200 : 1)));
   assert.equal(fetch.mock.callCount(),1);
 });
+
+test("rehearse retention after the closed probe with no follow-up dispatch or budget reset",async t=>{
+  const {env,db}=fixture(t);
+  const report=db.prepare(readFileSync(new URL("../pilot-status.sql",import.meta.url),"utf8"));
+  const counts=()=>({...report.get()});
+  const before={sends:1,passed:4,errors:0,expired:2,active:0,old_limits:24};
+  const after={...before,expired:0,old_limits:0};
+  const probeEnv={...env};
+  delete probeEnv.OTP_MODE;
+  delete probeEnv.OTP_GOOGLE_PILOT;
+  const earlier=Date.now()-3*3600000;
+  const clock=t.mock.method(Date,"now",()=>earlier);
+  fetch.mock.mockImplementation(async()=>Response.json({messageId:"simulation"},{status:201}));
+  await probe.scheduled({},probeEnv);
+  clock.mock.restore();
+  assert.equal(fetch.mock.callCount(),1);
+  assert.deepEqual(counts(),before);
+  const trigger={cron:"*/15 * * * *"};
+  await worker.scheduled(trigger,{...env,OTP_MODE:"off"});
+  assert.deepEqual(counts(),before);
+  await worker.scheduled(trigger,env);
+  assert.deepEqual(counts(),after);
+  await worker.scheduled(trigger,env);
+  await probe.scheduled({},probeEnv);
+  assert.deepEqual(counts(),after);
+  assert.equal(fetch.mock.callCount(),1);
+  assert.equal(db.prepare("SELECT count(*) n FROM otp_rate_limits WHERE rate_key GLOB 'p3.check.1.*'").get().n,16);
+});
+
 test("leading zeros, opaque database, exact identity, one atomic winner", async t=>{
   const {env,db}=fixture(t);
   t.mock.method(crypto,"getRandomValues",a=>{a[0]=17;return a;});
