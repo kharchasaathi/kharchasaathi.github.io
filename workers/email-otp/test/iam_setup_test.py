@@ -4,6 +4,7 @@ import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from tempfile import TemporaryDirectory
 
 module = runpy.run_path(str(Path(__file__).resolve().parents[1] / "iam-setup.py"))
 main = module["main"]
@@ -303,6 +304,63 @@ class Preflight(unittest.TestCase):
             "workload_identity_provider": self.path.replace(self.project_number, "PROJECT_NUMBER") + "/providers/cloudflare-otp",
             "service_account": module["EMAIL"], "scopes": ["https://www.googleapis.com/auth/identitytoolkit"]
         }])
+
+
+class WorkerConfig(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.file = Path(folder.name) / "private.toml"
+        self.account = "a" * 32
+        self.number = "123456789012"
+        self.db = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+        raw = (Path(__file__).resolve().parents[1] / "wrangler.toml").read_text()
+        defaults, example = raw.split("# [[federated_credentials]]")
+        self.config = (f'account_id = "{self.account}"\n' +
+                       defaults.replace("REPLACE_WITH_APPROVED_ISOLATED_DATABASE_ID", self.db) +
+                       "[[federated_credentials]]" + example.replace("\n# ", "\n")
+                       .replace("PROJECT_NUMBER", self.number) + "\n[observability]\nenabled = false\n")
+
+    def check(self, text, **kwargs):
+        self.file.write_text(text)
+        with patch("subprocess.check_output", side_effect=AssertionError("must be offline")), \
+                patch("builtins.print") as output:
+            module["check_worker_config"](self.file, self.account, self.number, self.db, **kwargs)
+            self.assertNotIn(self.account, str(output.call_args_list))
+
+    def test_closed_template_and_explicit_pilot_are_different(self):
+        self.check(self.config)
+        pilot = self.config.replace('"off"', '"pilot"')
+        self.check(pilot, pilot=True)
+        for text, expected in [(pilot, False), (self.config, True),
+                               (pilot.replace('"pilot"', '"live"'), True)]:
+            with self.assertRaises(SystemExit):
+                self.check(text, pilot=expected)
+
+    def test_no_extra_bindings_routes_or_commands(self):
+        for value in ['route = "example.test/*"', 'routes = []', '[triggers]\ncrons = ["* * * * *"]',
+                      '[[r2_buckets]]\nbinding = "FILES"', '[build]\ncommand = "echo example"',
+                      '[[kv_namespaces]]\nbinding = "KV"', '[env.alt]\nworkers_dev = true',
+                      '[[services]]\nbinding = "OTHER"', '[[oidc_tokens]]\nbinding = "TOKEN"']:
+            with self.subTest(value=value), self.assertRaises(SystemExit):
+                # Insert complete tables after the reviewed configuration.
+                self.check(self.config + value if value.startswith("[") else value + "\n" + self.config)
+
+    def test_reject_target_trust_origin_logging_and_secret_drift(self):
+        for old, new in [(self.account, "b"*32), (self.number, "111111111111"), (self.db, self.db[:-1]+"b"),
+                         ("-staging", "-live"), ("ks-email-otp-isolated", "other"),
+                         ("src/index.js", "src/probe.js"), ("identitytoolkit", "cloud-platform"),
+                         ("ks-otp-verifier", "other"), ("OTP_GOOGLE_PILOT", "OTP_GOOGLE_LIVE"),
+                         ("workers_dev = false", "workers_dev = true"),
+                         ("preview_urls = false", "preview_urls = 0"), ("enabled = false", "enabled = true"),
+                         ("[vars]", '[vars]\nBREVO_API_KEY = "dummy"')]:
+            with self.subTest(old=old), self.assertRaises(SystemExit):
+                self.check(self.config.replace(old, new))
+
+    def test_malformed_input_does_not_echo_file_contents(self):
+        with self.assertRaises(SystemExit) as failure:
+            self.check('invalid = "test-only-marker')
+        self.assertNotIn("test-only-marker", str(failure.exception))
 
 
 if __name__ == "__main__":

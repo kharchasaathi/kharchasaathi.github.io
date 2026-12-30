@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 import time
+from pathlib import Path
 
 PROJECT = "kharchasaathi-main"
 NAME = "ks-otp-verifier"
@@ -30,6 +31,42 @@ def gcloud(*args):
 def require(ok, message):
     if not ok:
         raise SystemExit(message)
+
+
+def check_worker_config(filename, account, number, database, *, pilot=False):
+    """Compare a private TOML to independent identifiers. No CLI or network access."""
+    import tomllib
+    require(re.fullmatch(r"[a-f0-9]{32}", account)
+            and re.fullmatch(r"[1-9][0-9]{5,19}", number)
+            and re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", database),
+            "Stop. Check the independently verified account, project number and D1 ID.")
+    try:
+        config = tomllib.loads(Path(filename).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise SystemExit("Stop. Could not read private Worker TOML.") from None
+    expected = {
+        "name": "kharchasaathi-email-otp-staging", "account_id": account,
+        "main": "src/index.js", "compatibility_date": "2026-12-08",
+        "workers_dev": False, "preview_urls": False, "observability": {"enabled": False},
+        "vars": {"OTP_MODE": "pilot" if pilot else "off", "FIREBASE_PROJECT_ID": PROJECT,
+                 "EMAIL_FROM": "no-reply@kharchasaathi.in"},
+        "d1_databases": [{"binding": "DB", "database_name": "ks-email-otp-isolated",
+                          "database_id": database}],
+        "federated_credentials": [{
+            "binding": "OTP_GOOGLE_PILOT", "provider": "gcp",
+            "workload_identity_provider": (f"projects/{number}/locations/global/"
+                                           f"workloadIdentityPools/{POOL}/providers/{PROVIDER}"),
+            "service_account": EMAIL, "scopes": ["https://www.googleapis.com/auth/identitytoolkit"]
+        }]
+    }
+    # Compare the complete configuration including value types. No extra
+    # routes, environments, storage bindings, commands or plaintext secrets.
+    try:
+        matches = json.dumps(config, sort_keys=True) == json.dumps(expected, sort_keys=True)
+    except TypeError:
+        matches = False
+    require(matches, "Stop. Worker configuration differs from the private staging template.")
+    print("Private Worker TOML matches the supplied IDs. No deployment or remote check performed.")
 
 
 def bindings(pool_path=None):
@@ -197,6 +234,16 @@ if __name__ == "__main__":
                        help="verify the provider before granting impersonation, without changing IAM")
     modes.add_argument("--verify-federation", nargs=2, metavar=("ACCOUNT_ID", "WORKER_ID"),
                        help="read-only check of the exact Google trust after federation")
+    modes.add_argument("--check-worker-config", nargs=4,
+                       metavar=("FILE", "ACCOUNT_ID", "PROJECT_NUMBER", "D1_ID"),
+                       help="offline check of the closed staging TOML against independently verified IDs")
+    parser.add_argument("--expect-pilot", action="store_true",
+                        help="expect pilot instead of off in the offline comparison only")
     args = parser.parse_args()
-    main(apply=args.apply, verify=args.verify, preflight=args.check_services,
-         federation=args.verify_federation, provider=args.check_provider)
+    if args.check_worker_config:
+        check_worker_config(*args.check_worker_config, pilot=args.expect_pilot)
+    elif args.expect_pilot:
+        parser.error("--expect-pilot requires --check-worker-config")
+    else:
+        main(apply=args.apply, verify=args.verify, preflight=args.check_services,
+             federation=args.verify_federation, provider=args.check_provider)

@@ -8,14 +8,16 @@ This continues the earlier work in #103 and #142 on the current Spark sign-up fl
 2. With both gates enabled, the browser uses the signed-in user's fresh Firebase ID token. It sends an empty JSON object to `POST /api/email-otp/send` or just the six-character `otp` field to `POST /api/email-otp/verify`. No email, UID, token or code is accepted in a URL. Requests have to come from the apex origin.
 3. Check the Firebase token signature, project, password sign-in, account status, email and token revocation time on both requests. Derive the delivery address from the active account. A client cannot select a recipient or an identity to update.
 4. D1 stores keyed digests of the address, UID, IP and code, with a unique generation per send. Group Gmail aliases only for throttling. Reserve each send before calling Brevo. The time limits are 60 seconds between sends to one address, three sends per mailbox and twenty authenticated send requests per IP over a rolling hour. Failure still consumes a slot. An old delivery completion cannot restore a superseded code.
-5. A single guarded D1 update consumes the code. It expires after five minutes or five attempts. After consumption, only the server can request and apply the Firebase email verification action. Neither the action link nor OAuth credentials go back to the browser. A failure after consumption requires another verification or a fresh code.
-6. Reload the Firebase account and require matching fresh verified claims before moving to the dashboard. Keep trial start and authorization in the existing protected application. No OTP path edits a profile, claim, admin list, subscription, ledger or Firestore rule.
+5. A single guarded D1 update consumes the code. It expires after five minutes or five attempts. After consumption, only the server can request and apply the Firebase email verification action. Neither the action link nor OAuth credentials go back to the browser.
+6. Reload the Firebase account and require matching fresh verified claims before moving to the dashboard. After a lost reply or a server error, check once without resubmitting the code. If the account is still unverified, offer an email link or a new code. Keep trial start and authorization in the existing protected application. No OTP path edits a profile, claim, admin list, subscription, ledger or Firestore rule.
+
+The pilot checks the original delivery evidence before sending, consuming a code or cleaning up. A missing completion marker, an unsuccessful status, an error marker or a missing attempt record stops the operation. A full three-attempt budget still permits verification of the final code. Live mode rejects databases with probe or pilot markers. These checks cannot distinguish an exact database copy from the original. Always verify the binding ID independently. A request during cooldown consumes one authenticated IP request and no additional mailbox send. Scheduled cleanup retains the pilot evidence and current limits.
 
 ## Reproduce tests
 
 At the repository root, run `node scripts/validate-otp-signup.mjs` with Node 22.13 or later and `python3 workers/email-otp/test/iam_setup_test.py`. The Worker tests use in-memory SQLite and dynamically generated signing keys. Use Python 3.11 or newer for the IAM helper tests. They parse the sample configuration and simulate CLI results without credentials.
 
-With the root dependencies and Firebase CLI installed, set `KS_AUTH_EMULATOR=1` on the same Node command. The demo Auth emulator issues a real local action, verifies replay rejection and checks the SDK's fresh claims. It never sends an email to a real inbox. In CI the existing business validation job also runs this test. The Chrome job intercepts all provider requests, evaluates the opt-in client on a synthetic site at five widths, and checks both code and link paths. It leaves the production switches off.
+With the root dependencies and Firebase CLI installed, set `KS_AUTH_EMULATOR=1` on the same Node command. The demo Auth emulator checks replay rejection and the SDK's fresh claims. A second demo user exercises the Worker send and verify handlers, a wrong code, two simultaneous submissions and a replay. The test uses local SQLite, an ephemeral test signer, a simulated Brevo response and a simulated Google binding. Only the loopback Auth emulator handles account lookups and applies the action. The CI entry point suppresses raw emulator output because the CLI prints action links. Run the same checks locally to investigate failures. Keep raw output private. The Chrome job intercepts all provider requests, evaluates the opt-in client on a synthetic site at five widths, and checks both code and link paths. It leaves the production switches off.
 
 ## Private delivery check
 
@@ -98,7 +100,21 @@ This checks the Google policy against the supplied IDs, including inactive provi
 
 Use the commented `OTP_GOOGLE_PILOT` example in [wrangler.toml](wrangler.toml) only in a private staging configuration. Keep the exact Identity Toolkit scope, project number, isolated D1 binding and existing encrypted pilot settings. Supply the matching Firebase web API key privately. No subject, custom audience, Preview, public route, schedule or live binding is approved. The checked-in example remains off. A deployment principal can change the code running with the service account’s privileges. Limit it to this single Worker and revoke temporary deployment access promptly.
 
-Before enabling the pilot, verify that an authenticated private invocation is available and that no sensitive headers, bodies, links or codes are logged. A local mock or an emulator result cannot replace a deployed test with a fresh Firebase token for the approved test account. Check the existing D1 attempt counter before any send. Preserve the shared ceiling, including the completed probe.
+### Check the private configuration offline
+
+The Google policy check has already been completed for the current pilot. Do not provision a new principal or repeat the probe. The dashboard binding catalogue did not offer the Google binding on 30 December. Before any authorized deployment, compare a private copy of the Wrangler TOML with independently verified identifiers. Keep the copy outside version control in a private working directory containing the reviewed `src/` tree. Use Python 3.11 or newer.
+
+1. Start with the checked-in `wrangler.toml`. Set the top-level `account_id`, the approved isolated `database_id` and the project number in the uncommented Google binding example. Keep mode off. Add a separate `[observability]` table with `enabled = false`. Keep all secrets in encrypted Worker settings.
+2. Match the account, project number and D1 ID to the consoles independently. Pass these identifiers to the offline check. No API token is needed.
+
+```sh
+python3 workers/email-otp/iam-setup.py --check-worker-config \
+  "$PRIVATE_TOML" "$ACCOUNT_ID" "$PROJECT_NUMBER" "$D1_ID"
+```
+
+3. For a separately approved pilot file with `OTP_MODE = "pilot"`, append `--expect-pilot` to the comparison. The checker rejects all other keys, including extra bindings, routes, alternate environments and build commands. It reads only the TOML. It cannot check the deployed identity, source files, existing schedules, environment overrides, retained secret values or runtime logs. Review these separately. A passing comparison makes no changes and grants no approval.
+
+An [Editor for a single Worker](https://developers.cloudflare.com/workers/authorization/workers/#bindings) can deploy code with bindings. This can give the code access to resources even without a token for direct access to them. Keep deployment credentials temporary and private. Do not add R2, KV or additional storage. Verify the private invocation path, access policy and logging before use. A deployed test needs a fresh Firebase token for the approved account. Check the existing D1 attempt counter before any send. Preserve the shared ceiling, including the completed probe.
 
 ## Release and recovery
 
