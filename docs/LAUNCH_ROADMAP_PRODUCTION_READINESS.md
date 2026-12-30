@@ -4,7 +4,7 @@ Repository: https://github.com/kharchasaathi/kharchasaathi.github.io
 Website: https://kharchasaathi.in
 Default branch: main
 
-> **30 December 2026 update** — For the current phase order and evidence use the [master tracker](KHARCHASAATHI_MASTER_PHASE_TRACKER.md). The [signup decision](OTP_AUTHENTICATION_DESIGN.md) for Phase 03 is email only. Do not activate SMS or WhatsApp OTP. Revisit WhatsApp only if standard authentication messages become free. It is no longer a condition of launch. The earlier numbering and channel lists below are historical.
+> **30 December 2026 update** — For the current phase order and evidence use the [master tracker](KHARCHASAATHI_MASTER_PHASE_TRACKER.md). The [verification plan](OTP_AUTHENTICATION_DESIGN.md) prioritizes Phase 03 email and schedules optional, user-requested WhatsApp backup for Phase 04. SMS stays excluded. WhatsApp is independent of email launch and requires separate spending approval before activation. The earlier numbering and channel lists below are historical.
 
 ## 1. Main Objective
 
@@ -284,22 +284,12 @@ C. Flexible tax:
 ### PHASE 08 — OTP AUTHENTICATION & FAKE ACCOUNT PROTECTION
 Priority: P1.
 
-A. Desired user flow:
-- Signup phone verification.
-- First-time Google Sign-In phone verification.
-- Do not require OTP on every ordinary login.
-- Password reset should prefer Firebase email reset link unless a separately approved requirement justifies OTP.
-- Preserve existing UID/account data when securely linking providers.
-- Email/Password and Google Sign-In remain supported.
-- First-time phone verification and future passkey/biometric login are distinct capabilities.
+Current flow under Phase 03 and Phase 04
 
-B. Delivery options:
-- Email verification, numeric email codes and password reset. No phone number required.
-- Compare India providers (Fast2SMS, 2Factor and suitable alternatives) and international providers (Twilio and reliable alternatives).
-- Compare current official pricing, country coverage, GST, DLT, sender ID, template approval, delivery reliability, minimums and hidden fees. Do not rely on old illustrative prices.
-- Choose delivery server-side based on country, consent, coverage, template/provider readiness, delivery health and current cost.
-- Controlled fallback must respect a combined spend budget; do not send on every channel at once.
-- Cloudflare Workers may broker OTP requests and rate limits; they are not an SMS gateway.
+- Keep email verification and Firebase password reset. Ordinary verified login does not require a new code or phone number.
+- If email does not arrive, an eligible user may choose the planned WhatsApp backup. Never send automatically or request SMS.
+- For recovery, use only a verified number already bound to the same account. A new number cannot establish ownership of an existing shop. Never mark an email verified from a WhatsApp result.
+- Before any paid delivery, confirm consent, approved templates, market pricing, fees, spending limits, provider readiness and recovery safeguards. See the [verification policy](OTP_AUTHENTICATION_DESIGN.md).
 
 C. OTP security:
 - Server-side cryptographically secure OTP generation.

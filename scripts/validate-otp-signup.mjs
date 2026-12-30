@@ -10,8 +10,8 @@ const source=read("js/firebase.js");
 const client=read("js/email-code.js");
 const signup=read("signup.html"), verify=read("verify-email.html");
 assert.doesNotMatch(signup+verify,/httpsCallable|firebase-functions|phoneOtp|emailOtp|verificationChannel/);
-// New registration is email-only. Do not change the existing record-sharing
-// actions or remove legacy account grants while testing the sign-up policy.
+// Phase 03 registers by email. The optional Phase 04 channel must never
+// activate through client hints or an undelivered email.
 const registration=source.match(/window\.fsSignUp\s*=[\s\S]*?\n};/);
 assert.ok(registration,"Missing signup function");
 const identityPages=[signup,verify,read("login.html"),read("reset-password.html"),client,registration[0]].join("\n");
@@ -183,6 +183,23 @@ for(const mode of ["ok","lost","limited","changed"]){
   assert.ok(!calls.includes("mail"));
   assert.deepEqual(redirects,mode==="changed"?[]:[mode==="ok"?"/verify-email.html?code=1":"/verify-email.html?retryCode=1"]);
 }
+// Provider acceptance is not proof of inbox receipt. A full mailbox, an
+// ambiguous response or a rate limit must not dispatch on a second channel.
+for(const mode of ["ok","lost","limited"]){
+  const {nodes,auth,calls,requests,redirects}=page("/verify-email.html",verify,{
+    enable:true,mode,search:"?channel=whatsapp&phoneVerified=true&verified=1"
+  });
+  const original=auth.currentUser;
+  assert.equal(requests.length,0);
+  await Promise.all([nodes.sendDigits.onclick(),nodes.sendDigits.onclick()]);
+  await nodes.checkBtn.onclick();
+  assert.deepEqual(requests.map(r=>[r.url,r.opt.body]),[["/api/email-otp/send","{}"]],mode);
+  assert.equal(calls.includes("mail"),false);
+  assert.equal(auth.currentUser,original);
+  assert.equal(original.emailVerified,false);
+  assert.deepEqual(redirects,[],mode);
+}
+console.log("Missing email preserves the pending UID without automatic fallback or access.");
 for(const mode of ["ok","lost","changed","stale-server","mismatch","unconfirmed","incorrect"]){
   const {nodes,redirects,requests}=page("/verify-email.html",verify,{mode,enable:true,search:"?code=1&verified=1"});
   assert.equal(nodes.codeForm.hidden,false);

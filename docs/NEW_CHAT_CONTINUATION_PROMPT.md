@@ -6,7 +6,7 @@ Continue the existing KharchaSaathi repository and product. Never rebuild from s
 
 Continue Phase 03 on [#156](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/156). Phase 01 and Phase 02 are complete within their accepted scope. Start with the [current tracker](KHARCHASAATHI_MASTER_PHASE_TRACKER.md) and [email verification policy](OTP_AUTHENTICATION_DESIGN.md). They supersede the older phase numbers, draft merge steps and alternative OTP instructions below.
 
-Launch with email verification only. Keep existing Firebase links available. No phone or SMS signup. Defer WhatsApp OTP unless normal production verification is free. Do not configure Meta credentials or remove WhatsApp report sharing. Do not repeat the single delivery probe or reset its three-attempt limit. The staging cleanup is complete. Keep public activation on hold until the authenticated staging check, real account verification and release gates are complete.
+Email is primary in Phase 03. Plan WhatsApp OTP as an optional Phase 04 backup at the user's request when mail is missing. This supersedes the earlier free-only condition. No automatic dispatch or SMS. A WhatsApp code proves number control only. For existing accounts require a previously verified number on the same UID. Keep native email verification and existing WhatsApp report sharing. Paid activation and a spend ceiling require explicit approval. Do not repeat the single delivery probe or reset its three-attempt limit. The staging cleanup is complete. Keep public activation on hold until the authenticated staging check, real account verification and release gates are complete.
 
 ## Historical references
 1. `docs/LAUNCH_ROADMAP_PRODUCTION_READINESS.md` — single master workflow Phase 00–11.
@@ -172,7 +172,7 @@ Phase 00 completed current GitHub Main/branches/PR/CI/deployment baseline, exist
 - No Worker deployment or production signup binding evidenced. Do not clear/migrate/bind/deploy against this historical DB without isolated OTP setup and safety review.
 - Cloudflare screenshots showed no Worker project and no R2 bucket at capture. R2 subscription upgrade is owner-reported; verify current subscription/bucket when Phase 06 needs it.
 - Email OTP design: Cloudflare Worker + D1 + Brevo Transactional Email API v3; D1 stores challenge metadata/digests/rate limits, Worker validates and calls provider, Firebase Auth remains identity backend. No real Brevo delivery verified.
-- Superseded channel decision. Follow the email-only registration policy at the top of this file.
+- Superseded channel decision. Follow the current email and backup policy at the top of this file.
 - Never request API keys, SMTP passwords, service-account private keys, passwords or OTPs in chat. Secrets only in secure provider UI.
 
 ### Existing application and financial work
