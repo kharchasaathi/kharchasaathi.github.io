@@ -373,7 +373,10 @@ class IsolatedDeployment(unittest.TestCase):
         self.target = stage["TARGET"]
         self.url = {"enabled": False, "previews_enabled": False}
         self.meta = {"name": self.target, "id": self.worker, "subdomain": self.url}
-        self.version = {"percentage": 100, "version_id": "3f6ac0b0-fixture"}
+        self.original = "3f6ac0b0-1111-4444-aaaa-111111111111"
+        self.active = "ab123456-1111-4444-aaaa-111111111111"
+        self.version = {"percentage": 100, "version_id": self.original}
+        self.deployment = ("123456789012", "1700000900000")
         self.bindings = [{"type": "d1", "name": "DB", "database_id": self.db},
                          {"type": "plain_text", "name": "EMAIL_FROM", "text": "no-reply@kharchasaathi.in"}]
         self.bindings.extend({"type": "secret_text", "name": n}
@@ -385,10 +388,11 @@ class IsolatedDeployment(unittest.TestCase):
                      "scripts/" + self.target + "/deployments": {"deployments": [{"versions": [self.version]}]}}
 
     def review(self, deployed=False):
-        return stage["review"](self.data.__getitem__, self.worker, self.db, deployed=deployed)
+        return stage["review"](self.data.__getitem__, self.worker, self.db,
+                               deployment=self.deployment if deployed else None)
 
     def test_existing_worker_only_and_no_credential_echo(self):
-        self.assertEqual(self.review(), "3f6ac0b0-fixture")
+        self.assertEqual(self.review(), self.original)
         for obj, delta in [(self.meta, {"name": "wrong"}), (self.meta, {"id": "c"*32}),
                            (self.meta, {"tail_consumers": [{}]}), (self.settings, {"logpush": True}),
                            (self.settings, {"observability": {"logs": {"enabled": True}}}),
@@ -402,19 +406,91 @@ class IsolatedDeployment(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.review()
 
-    def test_post_deploy_binding_and_mode(self):
-        with self.assertRaises(ValueError):
-            self.review(True)
+    def activate(self):
+        self.provider = ("projects/123456789012/locations/global/workloadIdentityPools/"
+                         "ks-otp-staging/providers/cloudflare-otp")
+        self.google = {"type":"federated_credential","name":"OTP_GOOGLE_PILOT","provider":"gcp",
+                       "workload_identity_provider": self.provider, "service_account": module["EMAIL"],
+                       "scopes":["https://www.googleapis.com/auth/identitytoolkit"]}
         self.bindings.extend([
             {"type":"plain_text","name":"FIREBASE_PROJECT_ID","text":"kharchasaathi-main"},
             {"type":"secret_text","name":"FIREBASE_WEB_API_KEY"},
-            {"type":"federated_credential","name":"OTP_GOOGLE_PILOT","provider":"gcp"},
+            self.google, {"type":"plain_text","name":"OTP_PILOT_UNTIL","text":self.deployment[1]},
             {"type":"plain_text","name":"OTP_MODE","text":"pilot"}])
-        self.version["version_id"]="new-test-version"
-        self.assertEqual(self.review(True),"new-test-version")
+        self.version["version_id"]=self.active
+
+    def test_post_deploy_binding_and_mode(self):
+        with self.assertRaises(ValueError):
+            self.review(True)
+        self.activate()
+        self.assertEqual(self.review(True), self.active)
+        with patch.dict(self.google, {"audience": "https://iam.googleapis.com/" + self.provider}):
+            self.assertEqual(self.review(True), self.active)
         for value in ["live","off"]:
             with patch.dict(self.bindings[-1],{"text":value}), self.assertRaises(ValueError):
                 self.review(True)
+        with patch.dict(self.bindings[-2], {"text":"1700000900001"}), self.assertRaises(ValueError):
+            self.review(True)
+        for delta in [{"service_account":"other"}, {"audience":"other"}, {"target_url":"other"},
+                      {"workload_identity_provider":self.provider+"x"}, {"subject":"other"},
+                      {"scopes":[]}, {"scopes":["https://www.googleapis.com/auth/cloud-platform"]}]:
+            with self.subTest(delta=delta), patch.dict(self.google,delta), self.assertRaises(ValueError):
+                self.review(True)
+
+    def simulate(self, failure="", resume=False):
+        self.commands=[]
+        def shell(_folder,args,**opts):
+            self.commands.append(args)
+            if args[1]=="deploy":
+                self.activate()
+                if failure=="unknown":
+                    self.google["subject"]="unapproved"
+            elif args[1]=="rollback":
+                self.assertEqual(args[2:5],[self.original,"--name",self.target])
+                self.version["version_id"]=self.original
+                del self.bindings[5:]
+            elif args[-1] in ("resume","verify"):
+                if failure=="interrupt":
+                    raise KeyboardInterrupt
+                if failure=="drift":
+                    self.version["version_id"]="fa111111-1111-4444-aaaa-111111111111"
+                if failure=="cron":
+                    self.schedules["schedules"]=[{}]
+        helper = stage["temporary_pilot"]
+        with patch.dict(helper.__globals__, {"run_shell":shell}), patch("time.time",return_value=1700000000), \
+                patch("builtins.print"):
+            helper(None,(self.data.__getitem__,self.worker,self.db),{},self.original,self.deployment,
+                   "fixture",resume=resume)
+
+    def test_private_session_restores_the_original_and_confirms_default_denial(self):
+        self.simulate()
+        self.assertEqual([x[1] if x[0]==stage["WRANGLER"] else x[-1] for x in self.commands],
+                         ["deploy","ready","verify","rollback","closed"])
+        self.assertEqual(self.review(),self.original)
+
+    def test_recovery_can_only_invoke_no_send_client(self):
+        self.simulate(resume=True)
+        self.assertEqual(self.commands[2][-1],"resume")
+        self.assertEqual(self.review(),self.original)
+
+    def test_terminal_interruption_closes_the_session(self):
+        with self.assertRaises(KeyboardInterrupt):
+            self.simulate("interrupt")
+        self.assertEqual(self.commands[-1][-1],"closed")
+        self.assertEqual(self.review(),self.original)
+
+    def test_stop_before_overwriting_external_deployment_or_schedule(self):
+        for failure in ["unknown","drift","cron"]:
+            with self.subTest(failure=failure), self.assertRaises(ValueError):
+                self.setUp()
+                self.simulate(failure)
+            self.assertFalse(any("rollback" in cmd for cmd in self.commands))
+
+    def test_short_remaining_window_cannot_deploy(self):
+        self.deployment = (self.deployment[0], "1700000300000")
+        with self.assertRaises(ValueError):
+            self.simulate()
+        self.assertEqual(self.commands,[])
 
     def test_private_build_copies_only_the_staging_dependencies(self):
         with TemporaryDirectory() as tmp, patch("builtins.print"):

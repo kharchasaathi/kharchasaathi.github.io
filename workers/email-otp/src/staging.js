@@ -8,7 +8,12 @@ export default {fetch:closed};
 
 export class EmailPilot extends WorkerEntrypoint {
   fetch(request) {
-    if (this.env.OTP_MODE !== "pilot") return closed();
+    // An interrupted operator session must not leave the private verifier
+    // accepting new requests indefinitely. The ordinary entry stays closed.
+    const until=this.env.OTP_PILOT_UNTIL;
+    const left=Number(until)-Date.now();
+    if (this.env.OTP_MODE !== "pilot" || typeof until!=="string" ||
+        !/^[1-9]\d{12}$/.test(until) || left<=0 || left>20*60*1000) return closed();
     return worker.fetch(request,this.env);
   }
 }

@@ -33,7 +33,7 @@ def require(ok, message):
         raise SystemExit(message)
 
 
-def check_worker_config(filename, account, number, database, *, pilot=False):
+def check_worker_config(filename, account, number, database, *, pilot=False, until=None):
     """Compare a private TOML to independent identifiers. No CLI or network access."""
     import tomllib
     require(re.fullmatch(r"[a-f0-9]{32}", account)
@@ -59,6 +59,9 @@ def check_worker_config(filename, account, number, database, *, pilot=False):
             "service_account": EMAIL, "scopes": ["https://www.googleapis.com/auth/identitytoolkit"]
         }]
     }
+    if until is not None:
+        require(pilot and re.fullmatch(r"[1-9][0-9]{12}", until), "Stop. Invalid pilot deadline.")
+        expected["vars"]["OTP_PILOT_UNTIL"] = until
     # Compare the complete configuration including value types. No extra
     # routes, environments, storage bindings, commands or plaintext secrets.
     try:

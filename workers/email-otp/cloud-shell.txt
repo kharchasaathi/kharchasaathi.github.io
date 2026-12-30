@@ -1,0 +1,12 @@
+KharchaSaathi  /  Private email verification  /  Phase 03
+
+Use only the command for the reviewed commit. No command runs automatically.
+Do not enter a password or token at a shell prompt. Use only the hidden prompts
+inside the private test. Do not send credentials or screenshots to anyone.
+
+PILOT temporarily updates the isolated staging Worker. Enter alone cancels.
+SEND authorizes one delivery to the approved test account.
+VERIFY is for a previous, unexpired delivery only. It never requests a new one.
+
+Keep the terminal open through KS_CLOSED_STAGING_RESTORED. Check the private
+dashboard before retrying any interrupted run. Revoke temporary access.

@@ -18,8 +18,8 @@ async function hidden(label) {
 
 async function run() {
   const action=process.argv[2];
-  if(!process.env.CLOUDFLARE_API_TOKEN || !["closed","ready","verify"].includes(action))throw Error();
-  const configPath=action+".json";
+  if(!process.env.CLOUDFLARE_API_TOKEN || !["closed","ready","verify","resume"].includes(action))throw Error();
+  const configPath=action+"-"+crypto.randomUUID()+".json";
   writeFileSync(configPath,JSON.stringify(serviceConfig(process.env.CLOUDFLARE_ACCOUNT_ID,action!=="closed")),
     {flag:"wx",mode:0o600});
   const proxy=await getPlatformProxy({configPath,persist:false,remoteBindings:true});
@@ -42,8 +42,11 @@ async function run() {
       const email=(await hidden("Approved test email (hidden): ")).trim().toLowerCase();
       if(!/^[^@\s]+\+ks03@gmail\.com$/.test(email))throw Error();
       const {user}=await signInWithEmailAndPassword(auth,email,await hidden("Test Firebase password (hidden): "));
-      const confirmed=await exercise({service,user,current:()=>auth.currentUser,
-        approve:async()=>await hidden("Approved one test email and account verification? Type SEND: ")==="SEND",
+      const resume=action==="resume";
+      const confirmed=await exercise({service,user,current:()=>auth.currentUser,resume,
+        approve:async()=>resume
+          ? await hidden("Verify the previous code without sending mail? Type VERIFY: ")==="VERIFY"
+          : await hidden("Approved one test email and account verification? Type SEND: ")==="SEND",
         readCode:()=>hidden("Enter the six digits from this delivery (hidden): "),
         refresh:()=>reload(user),progress:message=>process.stderr.write(message+"\n")});
       if(!confirmed)throw Error();

@@ -243,10 +243,12 @@ if(process.env.GITHUB_ACTIONS==="true" || process.env.KS_AUTH_EMULATOR==="1"){
     {encoding:"utf8",stdio:["ignore","pipe","pipe"]});
   const output=(result.stdout||"")+"\n"+(result.stderr||"");
   if(result.status!==0 || !output.includes("Demo Worker and Auth integration passed.") ||
+     !output.includes("Demo private recovery confirmed without a second send.") ||
      !output.includes("Demo password recovery and Google sign-in passed.")){
     const lines=[...new Set(output.match(/auth-emulator\.mjs:\d+:\d+/g)||[])];
     throw Error("Demo Auth tests failed (exit "+result.status+"). "+lines.join(", "));
   }
   console.log("Demo password sign-in, single-use password reset and simulated Google provider passed.");
   console.log("Demo Auth lifecycle and Worker integration passed.");
+  console.log("Demo private recovery confirmed without a second send.");
 }

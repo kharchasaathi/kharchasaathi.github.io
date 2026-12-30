@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import warnings
 
 ROOT = Path(__file__).resolve().parent
@@ -25,7 +26,7 @@ def check(ok):
         raise ValueError("Precondition failed")
 
 
-def make_config(folder, account, number, database, *, pilot):
+def make_config(folder, account, number, database, *, pilot, until=None):
     template = (ROOT / "wrangler.toml").read_text()
     base, example = template.split("# [[federated_credentials]]")
     body = (f'account_id = "{account}"\n' +
@@ -33,9 +34,11 @@ def make_config(folder, account, number, database, *, pilot):
             .replace('OTP_MODE = "off"', 'OTP_MODE = "pilot"' if pilot else 'OTP_MODE = "off"')
             + "[[federated_credentials]]" + example.replace("\n# ", "\n")
             .replace("PROJECT_NUMBER", number) + "\n[observability]\nenabled = false\n")
+    if until is not None:
+        body = body.replace("[vars]\n", '[vars]\nOTP_PILOT_UNTIL = "' + until + '"\n')
     path = folder / "wrangler.toml"
     path.write_text(body)
-    IAM["check_worker_config"](path, account, number, database, pilot=pilot)
+    IAM["check_worker_config"](path, account, number, database, pilot=pilot, until=until)
     (folder / "src").mkdir()
     for name in ["staging.js", "challenges.js", "index.js"]:
         shutil.copyfile(ROOT / "src" / name, folder / "src" / name)
@@ -76,7 +79,18 @@ def reader(account, token):
     return get
 
 
-def review(get, worker, database, *, deployed=False):
+def check_google(binding, number):
+    check(re.fullmatch(r"[1-9][0-9]{5,19}", number))
+    provider = (f"projects/{number}/locations/global/workloadIdentityPools/"
+                f"{IAM['POOL']}/providers/{IAM['PROVIDER']}")
+    # The API can include the effective default audience in its response.
+    expected = {"type": "federated_credential", "name": "OTP_GOOGLE_PILOT", "provider": "gcp",
+                "service_account": IAM["EMAIL"], "workload_identity_provider": provider,
+                "scopes": ["https://www.googleapis.com/auth/identitytoolkit"]}
+    check(binding == expected or binding == dict(expected, audience="https://iam.googleapis.com/" + provider))
+
+
+def review(get, worker, database, *, deployment=None):
     item = get("workers/" + TARGET)
     check(item["name"] == TARGET and item["id"] == worker)
     check(item["subdomain"]["enabled"] is False and item["subdomain"]["previews_enabled"] is False)
@@ -92,22 +106,26 @@ def review(get, worker, database, *, deployed=False):
     versions = get(script + "deployments")["deployments"][0]["versions"]
     check(len(versions) == 1 and versions[0]["percentage"] == 100)
     version = versions[0]["version_id"]
-    check(deployed or version.startswith("3f6ac0b0-"))
+    check(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", version))
+    check((deployment is None) == version.startswith("3f6ac0b0-"))
     bindings = {b["name"]: b for b in settings["bindings"]}
     expected = {"DB": "d1", "TEST_RECIPIENT": "secret_text", "OTP_HASH_SECRET": "secret_text",
                 "BREVO_API_KEY": "secret_text", "EMAIL_FROM": "plain_text"}
-    if deployed:
+    if deployment is not None:
         expected.update(OTP_MODE="plain_text", FIREBASE_PROJECT_ID="plain_text",
-                        FIREBASE_WEB_API_KEY="secret_text", OTP_GOOGLE_PILOT="federated_credential")
+                        FIREBASE_WEB_API_KEY="secret_text", OTP_GOOGLE_PILOT="federated_credential",
+                        OTP_PILOT_UNTIL="plain_text")
     check(len(bindings) == len(settings["bindings"]))
     check({name: b["type"] for name, b in bindings.items()} == expected)
     db = bindings["DB"]
     check(db.get("database_id", db.get("id")) == database)
     check(bindings["EMAIL_FROM"]["text"] == "no-reply@kharchasaathi.in")
-    if deployed:
+    if deployment is not None:
+        number, until = deployment
+        check(bindings["OTP_PILOT_UNTIL"]["text"] == until)
         check(bindings["OTP_MODE"]["text"] == "pilot")
         check(bindings["FIREBASE_PROJECT_ID"]["text"] == IAM["PROJECT"])
-        check(bindings["OTP_GOOGLE_PILOT"]["provider"] == "gcp")
+        check_google(bindings["OTP_GOOGLE_PILOT"], number)
     return version
 
 
@@ -130,21 +148,53 @@ def build(folder):
     print("Wrangler dry run passed for private staging.")
 
 
+def temporary_pilot(folder, target, credentials, current, deployment, web, *, resume):
+    # The operator authorizes this pair of changes together. Do not revert an
+    # intervening deployment, a split rollout or an unrecognized configuration.
+    client = ["node", ROOT / "pilot-shell.mjs"]
+    check(int(deployment[1]) - int(time.time()*1000) in range(420000, 900001))
+    check(review(*target) == current)
+    print("KS_DEPLOYING_PRIVATE_PILOT", flush=True)
+    try:
+        run_shell(folder, [WRANGLER, "deploy", "--strict", "--secrets-file", web], **credentials)
+        active = review(*target, deployment=deployment)
+    except (Exception, KeyboardInterrupt):
+        print("KS_DEPLOYMENT_REVIEW_REQUIRED", flush=True)
+        raise
+    try:
+        run_shell(folder, client + ["ready"], **credentials)
+        print("KS_PRIVATE_BINDING_READY. Exchange requires the approved test account.", flush=True)
+        run_shell(folder, client + ["resume" if resume else "verify"], interactive=True, **credentials)
+    finally:
+        try:
+            check(review(*target, deployment=deployment) == active)
+            run_shell(folder, [WRANGLER, "rollback", current, "--name", TARGET,
+                               "--message", "Close the temporary private email test"], **credentials)
+            check(review(*target) == current)
+            run_shell(folder, client + ["closed"], **credentials)
+            print("KS_CLOSED_STAGING_RESTORED", flush=True)
+        except (Exception, KeyboardInterrupt):
+            print("KS_RESTORE_REVIEW_REQUIRED", flush=True)
+            raise
+
+
 def main(action):
     os.umask(0o077)
     check(WRANGLER.is_file())
     with tempfile.TemporaryDirectory(prefix="ks-otp-") as tmp:
         folder = Path(tmp)
         if action == "offline":
-            make_config(folder, "a"*32, "123456789012", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", pilot=True)
+            make_config(folder, "a"*32, "123456789012", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                        pilot=True, until="1700000000000")
             build(folder)
             return
-        check(action in ("check", "pilot") and sys.stdin.isatty() and sys.stderr.isatty())
+        check(action in ("check", "pilot", "resume") and sys.stdin.isatty() and sys.stderr.isatty())
         warnings.simplefilter("error", getpass.GetPassWarning)
         print("Checking existing Google trust. No role, key or service will be created.")
         account, worker, number = google_ids()
         database = getpass.getpass("D1 ID copied independently from ks-email-otp-isolated (hidden): ").strip()
-        make_config(folder, account, number, database, pilot=True)
+        until = str(int(time.time()*1000) + 900000)
+        make_config(folder, account, number, database, pilot=True, until=until)
         build(folder)
         print("Use only a temporary Editor token restricted to", TARGET)
         token = getpass.getpass("Cloudflare token (hidden): ").strip()
@@ -160,7 +210,10 @@ def main(action):
         # The current pilot key has a known end date. Never automatically renew.
         check(datetime.datetime.now(datetime.timezone.utc).date() < datetime.date(2027, 1, 5))
         print("Confirm no domains, routes or triggers and the original D1 markers.")
-        print("This deploys only the private pilot with its Google binding. No live route.")
+        print("Temporarily deploy private staging and its Google binding, then restore the closed version.")
+        print("The session ends within 15 minutes. No public route or scheduled task.")
+        if action == "resume":
+            print("Recovery only. No new email will be sent.")
         if input("Type PILOT to deploy or press Enter to stop: ") != "PILOT":
             return
         config = (ROOT.parents[1] / "js/firebase.js").read_text()
@@ -169,18 +222,13 @@ def main(action):
         check(len(keys) == 1)
         web = folder / "public-web-config.json"
         web.write_text(json.dumps({"FIREBASE_WEB_API_KEY": keys[0]}))
-        check(review(get, worker, database) == current)
-        print("Starting private deployment. If interrupted, inspect the active version before retrying.",flush=True)
-        run_shell(folder, [WRANGLER, "deploy", "--strict", "--secrets-file", web], **credentials)
-        check(review(get, worker, database, deployed=True) != current)
-        run_shell(folder, client + ["ready"], **credentials)
-        print("KS_PRIVATE_BINDING_READY. Exchange still needs the approved account test.",flush=True)
-        run_shell(folder, client + ["verify"], interactive=True, **credentials)
+        temporary_pilot(folder, (get, worker, database), credentials, current,
+                        (number, until), web, resume=action == "resume")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["offline", "check", "pilot"], nargs="?", default="offline")
+    parser.add_argument("action", choices=["offline", "check", "pilot", "resume"], nargs="?", default="offline")
     action = parser.parse_args().action
     try:
         main(action)

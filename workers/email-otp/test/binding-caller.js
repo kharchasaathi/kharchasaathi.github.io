@@ -2,7 +2,14 @@
 export default {
   async fetch(request,env) {
     const {pathname}=new URL(request.url);
-    const destination=pathname==="/ordinary" ? env.ORDINARY : env.PRIVATE;
+    if(pathname==="/disabled"){
+      return env.DISABLED.fetch("https://kharchasaathi.in/api/email-otp/send",{
+        method:"POST",headers:{"Content-Type":"application/json","Origin":"https://kharchasaathi.in"},body:"{}"
+      });
+    }
+    const destination=pathname==="/ordinary" ? env.ORDINARY :
+      pathname==="/expired" ? env.EXPIRED : pathname==="/unset" ? env.UNSET :
+      pathname==="/future" ? env.FUTURE : env.PRIVATE;
     const endpoint=pathname==="/unknown" ? "unknown" : "check";
     return destination.fetch("https://kharchasaathi.in/api/email-otp/"+endpoint,{
       method:"POST",headers:{"Content-Type":"application/json","Origin":"https://kharchasaathi.in"},body:"{}"

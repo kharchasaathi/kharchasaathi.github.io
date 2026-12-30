@@ -487,3 +487,122 @@ test("private operator checks the account before approval and verifies one messa
   await assert.rejects(exercise(inputs));
   assert.equal(state.messages,1);
 });
+
+async function operator(t,drop=""){
+  const {exercise}=await import("../pilot-client.mjs");
+  const {env,state,token,db,user:remote,send}=await account(t);
+  const user={...address,emailVerified:false,async getIdTokenResult(fresh){
+    assert.ok(fresh);
+    return {token,signInProvider:"password",claims:{sub:user.uid,email:user.email,aud:project,
+      email_verified:user.emailVerified,iss:"https://securetoken.google.com/"+project}};
+  }};
+  const steps=[],markers=[];
+  let changed=false;
+  const input={user,current:()=>changed?null:user,approve:async()=>true,readCode:async()=>state.otp,
+    refresh:async()=>{user.emailVerified=remote.emailVerified;},progress:m=>markers.push(m),
+    service:{async fetch(url,options){
+      const response=await worker.fetch(new Request(url,options),env);
+      const action=new URL(url).pathname.split("/").at(-1);
+      steps.push(action);
+      if(drop===action && response.status===200)throw Error("simulated interruption");
+      return response;
+    }}};
+  return {run:opts=>exercise({...input,...opts}),db,state,steps,markers,user,remote,send,
+    change:()=>{changed=true;}};
+}
+
+test("resume finishes the last permitted delivery without a send or a spare slot",async t=>{
+  const op=await operator(t);
+  op.db.exec("INSERT INTO otp_rate_limits VALUES ('p3.pilot.prior',1,1)");
+  assert.equal((await op.send()).status,200);
+  assert.equal(await op.run({resume:true,approve:async()=>false}),false);
+  assert.equal(await op.run({resume:true}),true);
+  assert.deepEqual(op.steps,["verify","verify","verify"]);
+  assert.equal(op.state.messages,1);
+  assert.equal(op.state.applied,1);
+  assert.equal(op.markers.at(-1),"KS_PRIVATE_EMAIL_VERIFIED");
+  assert.equal(await op.run({resume:true}),false);
+  assert.equal(op.markers.at(-1),"KS_VERIFIED_REVIEW_REQUIRED");
+  assert.equal(op.steps.length,3);
+});
+
+test("interrupted send never retries, later recovery uses the same delivery",async t=>{
+  const op=await operator(t,"send");
+  assert.equal(await op.run(),false);
+  assert.equal(op.markers.at(-1),"KS_DELIVERY_UNCONFIRMED");
+  assert.deepEqual(op.steps,["check","send"]);
+  assert.equal(await op.run({resume:true}),true);
+  assert.equal(op.state.messages,1);
+  assert.equal(op.state.applied,1);
+});
+
+test("lost success checks fresh identity without retrying or declaring full proof",async t=>{
+  const op=await operator(t,"verify");
+  assert.equal(await op.run(),false);
+  assert.deepEqual(op.steps,["check","send","verify","verify"]);
+  assert.equal(op.state.messages,1);
+  assert.equal(op.state.applied,1);
+  assert.equal(op.markers.at(-1),"KS_VERIFIED_REVIEW_REQUIRED");
+  assert.equal(op.markers.includes("KS_PRIVATE_EMAIL_VERIFIED"),false);
+});
+
+test("a changed session can never establish recovered verification",async t=>{
+  const op=await operator(t,"verify");
+  assert.equal(await op.run({refresh:async()=>{op.change();op.user.emailVerified=true;}}),false);
+  assert.equal(op.markers.at(-1),"KS_VERIFICATION_UNCONFIRMED");
+  await assert.rejects(op.run({resume:true}));
+  assert.equal(op.state.messages,1);
+  assert.equal(op.state.applied,1);
+});
+
+test("live release rehearsal isolates pilot, pauses requests and retention, and preserves the spend limit",async t=>{
+  const {default:live}=await import("../src/live.js");
+  const {db,env,state,token}=await account(t,{seed:false});
+  const origin="https://kharchasaathi.in";
+  const request=(action="send",body={})=>live.fetch(new Request(origin+"/api/email-otp/"+action,{
+    method:"POST",headers:{Origin:origin,Authorization:"Bearer "+token,"Content-Type":"application/json",
+      "CF-Connecting-IP":"192.0.2.17"},body:JSON.stringify(body)}),env);
+  const cron=()=>live.scheduled({cron:"*/15 * * * *"},env);
+  const count=prefix=>db.prepare("SELECT COUNT(*) n FROM otp_rate_limits WHERE rate_key GLOB ?")
+    .get("p3."+prefix+".*").n;
+  db.exec("INSERT INTO otp_rate_limits VALUES ('p3.live.dispatch',0,0),('p3.ip.old',1,1)");
+  assert.equal((await request("check")).status,503);
+  await cron();
+  assert.equal(count("ip"),1);
+  env.OTP_MODE="live";
+  env.OTP_DAILY_SEND_LIMIT="1";
+  env.OTP_GOOGLE_LIVE=env.OTP_GOOGLE_PILOT;
+  delete env.OTP_GOOGLE_PILOT;
+  delete env.TEST_RECIPIENT;
+  for(const [key,val] of [["OTP_PILOT_UNTIL","0"],["OTP_GOOGLE_PILOT",{}],["TEST_RECIPIENT",""],
+      ["FIREBASE_SERVICE_ACCOUNT_JSON",""]]){
+    env[key]=val;
+    assert.equal((await request()).status,503);
+    await cron();
+    assert.equal(count("ip"),1);
+    delete env[key];
+  }
+  assert.equal(fetch.mock.callCount(),0);
+  assert.equal((await request("check")).status,404);
+  assert.equal((await request()).status,200);
+  assert.equal(state.messages,1);
+  assert.equal(count("budget"),1);
+  const calls=fetch.mock.callCount();
+  env.OTP_MODE="off";
+  assert.equal((await request()).status,503);
+  assert.equal((await request("verify",{otp:state.otp})).status,503);
+  await cron();
+  assert.equal(fetch.mock.callCount(),calls);
+  assert.equal(count("ip"),2);
+  assert.equal(state.applied,0);
+  assert.equal(state.messages,1);
+  env.OTP_MODE="live";
+  await cron();
+  assert.equal(count("ip"),1);
+  assert.equal(count("budget"),1);
+  assert.equal((await request("verify",{otp:state.otp})).status,200);
+  assert.equal((await request("verify",{otp:state.otp})).status,401);
+  assert.equal(state.applied,1);
+  assert.equal(state.messages,1);
+  assert.equal(count("budget"),1);
+});

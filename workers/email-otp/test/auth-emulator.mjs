@@ -5,6 +5,7 @@ import {getAuth,connectAuthEmulator,createUserWithEmailAndPassword,sendEmailVeri
   getIdTokenResult,reload,signOut,signInWithEmailAndPassword,sendPasswordResetEmail,
   verifyPasswordResetCode,confirmPasswordReset,GoogleAuthProvider,signInWithCredential} from "firebase/auth";
 import {lookup} from "../src/index.js";
+import {exercise} from "../pilot-client.mjs";
 import {address,project,memoryDatabase,seedDelivery,post,testSigner} from "./worker-fixture.mjs";
 
 const projectId="demo-ks-email-otp";
@@ -57,6 +58,8 @@ try{
   await googleLogin(user.uid);
   console.log("Demo password recovery and Google sign-in passed.");
   await pilotFlow();
+  await pilotFlow(true);
+  console.log("Demo private recovery confirmed without a second send.");
   console.log("Demo Worker and Auth integration passed.");
 } finally {
   await signOut(auth);
@@ -114,8 +117,9 @@ async function googleLogin(passwordUid){
 // Exercise both unmodified Worker handlers with a second demo user. The
 // emulator emits unsigned JWTs. Sign a test copy locally and translate only
 // that exact token back to the original on the loopback lookup request.
-async function pilotFlow(){
-  const {user}=await createUserWithEmailAndPassword(auth,address.email,crypto.randomUUID());
+async function pilotFlow(resume=false){
+  const recipient=resume ? "recovery"+address.email : address.email;
+  const {user}=await createUserWithEmailAndPassword(auth,recipient,crypto.randomUUID());
   const before=await getIdTokenResult(user,true);
   assert.equal(before.claims.email_verified,false);
   const {sign,jwk}=await testSigner();
@@ -124,7 +128,7 @@ async function pilotFlow(){
   seedDelivery(db);
   let sent=0,issued=0,applied=0,code;
   const pilot={
-    DB,OTP_MODE:"pilot",TEST_RECIPIENT:address.email,OTP_HASH_SECRET:crypto.randomUUID(),
+    DB,OTP_MODE:"pilot",TEST_RECIPIENT:recipient,OTP_HASH_SECRET:crypto.randomUUID(),
     EMAIL_FROM:"no-reply@kharchasaathi.in",BREVO_API_KEY:"demo-only",
     FIREBASE_PROJECT_ID:project,FIREBASE_WEB_API_KEY:apiKey,
     OTP_GOOGLE_PILOT:{async fetch(url,opt){
@@ -169,6 +173,37 @@ async function pilotFlow(){
     const verify=otp=>post(pilot,{otp},{token,path:"/api/email-otp/verify"});
     assert.equal((await post(pilot,{},{token})).status,200);
     assert.equal(sent,1);
+    if(resume){
+      // The SDK still uses the demo Auth service. Only the temporary signed
+      // test token above reaches the Worker, as in the concurrent test.
+      const actor={uid:user.uid,email:recipient,emailVerified:user.emailVerified,
+        async getIdTokenResult(fresh){
+          assert.equal(fresh,true);
+          const result=await getIdTokenResult(user,true);
+          assert.equal(result.claims.sub,before.claims.sub);
+          assert.equal(result.claims.aud,projectId);
+          return {...result,token,claims:{...result.claims,aud:project,iss:"https://securetoken.google.com/"+project}};
+        }};
+      const statuses=[];
+      const ok=await exercise({user:actor,current:()=>auth.currentUser===user ? actor : null,
+        resume:true,approve:async()=>true,readCode:async()=>code,
+        refresh:async()=>{await reload(user);actor.emailVerified=user.emailVerified;},
+        service:{async fetch(url,options){
+          assert.equal(new URL(url).pathname,"/api/email-otp/verify");
+          assert.ok(options.headers.Authorization==="Bearer "+token);
+          const response=await verify(JSON.parse(options.body).otp);
+          statuses.push(response.status);
+          return response;
+        }}});
+      assert.deepEqual(statuses,[400,200,401]);
+      assert.equal(ok,true);
+      assert.equal(sent,1);
+      assert.equal(issued,1);
+      assert.equal(applied,1);
+      assert.equal(user.emailVerified,true);
+      assert.equal(auth.currentUser.uid,before.claims.sub);
+      return;
+    }
     assert.equal((await verify(code==="000000"?"111111":"000000")).status,400);
     assert.equal(issued,0);
     const results=await Promise.all([verify(code),verify(code)]);
