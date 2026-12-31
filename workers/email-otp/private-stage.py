@@ -283,7 +283,8 @@ def main(action):
     os.umask(0o077)
     check(WRANGLER.is_file())
     with tempfile.TemporaryDirectory(prefix="ks-otp-") as tmp:
-        folder = Path(tmp)
+        folder = Path(tmp) / "worker"
+        folder.mkdir()
         if action == "offline":
             make_config(folder, "a"*32, "123456789012", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
                         pilot=True, until="1700000000000")
@@ -293,7 +294,7 @@ def main(action):
         warnings.simplefilter("error", getpass.GetPassWarning)
         print("Checking existing Google trust. No role, key or service will be created.")
         account, worker, number = google_ids()
-        access_home = folder / "access"
+        access_home = Path(tmp) / "access"
         prepare_access(access_home)
         print("KS_ACCESS_SETUP_OK. Open Web Preview only if KS_ACCESS_LOGIN appears.", flush=True)
         database = hidden_value("D1")

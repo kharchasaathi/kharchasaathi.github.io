@@ -770,9 +770,67 @@ def check_numeric_code(browser):
     context.close()
 
 
+def check_private_access_button(browser):
+    """Exercise the staging opener with local Chrome and a synthetic destination."""
+    from runpy import run_path
+    from threading import Thread
+    from secrets import token_urlsafe
+    access = run_path("workers/email-otp/owner-access.py")
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    class Destination(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/fixture":
+                self.server.visits.append(self.headers.get("Referer"))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain")
+                self.end_headers()
+                self.wfile.write(b"fixture")
+            else:
+                self.send_error(404)
+        def log_message(self, *_):
+            pass
+
+    for width in (360, 412):
+        with access["Opener"](("127.0.0.1", 0), access["Page"]) as local, \
+                HTTPServer(("127.0.0.1", 0), Destination) as fixture:
+            local.host = "127.0.0.1:" + str(local.server_port)
+            fixture.visits = []
+            destination = "http://127.0.0.1:" + str(fixture.server_port) + "/fixture"
+            local.destination = destination
+            local.once = token_urlsafe(24)
+            start = "http://" + local.host + "/"
+            threads = [Thread(target=s.serve_forever, daemon=True) for s in (local,fixture)]
+            for thread in threads:
+                thread.start()
+            context = browser.new_context(viewport={"width":width, "height":760},
+                                          is_mobile=True, has_touch=True, service_workers="block")
+            try:
+                page = context.new_page()
+                page.set_default_timeout(5000)
+                page.route("**/*",lambda r: r.continue_() if r.request.url in
+                           (start, start+local.once, destination) else r.abort())
+                page.goto(start)
+                button = page.get_by_role("button", name="Continue to Cloudflare Access")
+                expect(button).to_be_in_viewport()
+                assert button.bounding_box()["height"] >= 48
+                assert not page.locator("input,textarea").count() and destination not in page.content()
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                button.tap()
+                page.wait_for_url(destination)
+                assert local.sent and fixture.visits == [None]
+            finally:
+                context.close()
+                local.shutdown()
+                fixture.shutdown()
+                for thread in threads:
+                    thread.join(3)
+    print("Private Access button passed at 360 and 412 pixels with a synthetic destination.")
+
+
 if __name__=='__main__':
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'))
+        check_private_access_button(browser)
         check_numeric_code(browser)
         page=browser.new_page(reduced_motion='reduce',service_workers='block')
         page.set_default_timeout(3500)

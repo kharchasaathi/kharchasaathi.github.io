@@ -96,11 +96,14 @@ class Page(BaseHTTPRequestHandler):
                 and self.headers.get("Sec-Fetch-Mode", "navigate") == "navigate"
                 and self.headers.get("Sec-Fetch-Dest", "document") == "document")
 
-    def reply(self, code, body=b"", location=None):
+    def reply(self, code, body=b"", location=None, style=None):
         self.send_response_only(code)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        policy = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+        if style:
+            policy += f"; style-src 'nonce-{style}'"
+        self.send_header("Content-Security-Policy", policy)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         if location:
@@ -111,12 +114,21 @@ class Page(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.valid() or self.path != "/":
             return self.reply(404)
-        body = ('<meta name="viewport" content="width=device-width, initial-scale=1">'
-                '<title>KharchaSaathi</title><h2>KharchaSaathi staging</h2>'
-                '<p>Sign in only on the Cloudflare page. Then return to Cloud Shell.</p>'
-                '<form method="post" action="/' + self.server.once + '">'
-                '<button>Continue to Cloudflare Access</button></form>')
-        self.reply(200, body.encode())
+        style = secrets.token_urlsafe(18)
+        body = f"""<!doctype html><html lang="te"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KharchaSaathi · Cloudflare Access</title>
+<style nonce="{style}">
+body{{background:#f4f7fa;color:#12283b;font:17px/1.6 system-ui;margin:0;padding:18px}}
+main{{max-width:26rem;margin:8vh auto;background:white;border:1px solid #dae4ec;padding:20px;border-radius:18px}}
+small{{color:#11645b;font-weight:700}}h1{{font-size:1.28rem;line-height:1.5}}
+button{{font:600 16px/1.5 system-ui;padding:15px 12px;width:100%;color:white;background:#12675e;border:0;border-radius:12px}}
+</style><main><small>KharchaSaathi · Staging</small>
+<h1>Cloudflareలో లాగిన్ చేయండి</h1>
+<p>కింది బటన్ నొక్కండి. Cloudflareలో లాగిన్ పూర్తయ్యాక మళ్లీ Cloud Shell ట్యాబ్‌కి వెళ్లండి.</p>
+<form method="post" action="/{self.server.once}"><button lang="en">Continue to Cloudflare Access</button></form>
+<p>ఇక్కడ టోకెన్, పాస్‌వర్డ్ లేదా OTP ఇవ్వాల్సిన అవసరం లేదు.</p></main></html>"""
+        self.reply(200, body.encode(), style=style)
 
     def do_POST(self):
         if (not self.valid() or self.server.sent or self.path != "/" + self.server.once or
