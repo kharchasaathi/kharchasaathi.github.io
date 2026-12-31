@@ -50,6 +50,19 @@ async function checkSessionScope() {
   }
 }
 
+async function checkAccessRedirect() {
+  const child=spawn(process.execPath,["--import",join(root,"test/access-redirect.mjs"),
+    join(root,"pilot-shell.mjs"),"closed"],{
+    cwd:folder,stdio:"ignore",timeout:20000,env:{PATH:process.env.PATH,HOME:folder,CI:"true",
+      WRANGLER_SEND_METRICS:"false",WRANGLER_LOG:"none",CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV:"false",
+      CLOUDFLARE_API_BASE_URL:"https://api.example.invalid/client/v4",
+      CLOUDFLARE_ACCOUNT_ID:"b".repeat(32),CLOUDFLARE_API_TOKEN:"local-fixture-only"}
+  });
+  const [exit]=await once(child,"close");
+  assert.equal(exit,30,"An Access redirect must stop the non-interactive client at ACCESS_REQUIRED.");
+  console.log("Wrangler recognized the simulated Access redirect and stopped before Service invocation.");
+}
+
 function harness(){
   return createTestHarness({
     root,
@@ -74,6 +87,7 @@ function harness(){
 let server;
 try {
   await checkSessionScope();
+  await checkAccessRedirect();
   writeFileSync(entry,bundleLive(),{mode:0o600,flag:"wx"});
   server=harness();
   await server.listen();

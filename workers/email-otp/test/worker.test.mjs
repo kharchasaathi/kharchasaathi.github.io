@@ -780,3 +780,22 @@ test("ambiguous account creation does not retry or send any messages",async t=>{
   assert.equal(attempts,1);
   assert.equal(fetch.mock.callCount(),0);
 });
+
+test("private startup failures only expose fixed numeric reasons",async()=>{
+  const {sessionExit}=await import("../pilot-client.mjs");
+  for(const [cause,expected] of [
+    [{code:10000},29],
+    [{telemetryMessage:"user access missing service token non interactive"},30],
+    [{telemetryMessage:"user access missing cloudflared"},31],
+    [new Error("Failed to authenticate with Cloudflare Access"),32],
+    [{code:"ERR_RUNTIME_FAILURE"},33],[{code:10049},34],[{code:"ENOTFOUND"},35],
+    [{code:10063},36],[{code:12345},37],[{code:10021},38],
+    [new Error("untrusted message with private data"),22]
+  ]){
+    const event={type:"error",reason:"Error reloading remote server",cause};
+    assert.equal(sessionExit(new Error("redacted",{cause:event})),expected);
+  }
+  const cycle={};
+  cycle.cause=cycle;
+  assert.equal(sessionExit(cycle),22);
+});

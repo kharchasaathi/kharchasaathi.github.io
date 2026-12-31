@@ -46,7 +46,10 @@ READS = {"workers/" + TARGET: "WORKER", "scripts/" + TARGET + "/settings": "SETT
          "scripts/" + TARGET + "/schedules": "SCHEDULES", "scripts/" + TARGET + "/deployments": "DEPLOYMENTS"}
 CLIENT_FAILURES = {21: "CLIENT_CONFIG", 22: "REMOTE_SESSION", 23: "SERVICE_BINDING",
                    24: "SERVICE_FETCH", 25: "CLOSED_RESPONSE", 26: "PILOT_RESPONSE",
-                   27: "ACCOUNT_CHECK", 28: "SESSION_CLOSE", 29: "REMOTE_AUTH"}
+                   27: "ACCOUNT_CHECK", 28: "SESSION_CLOSE", 29: "REMOTE_AUTH",
+                   30: "ACCESS_REQUIRED", 31: "ACCESS_TOOL", 32: "ACCESS_LOGIN",
+                   33: "LOCAL_RUNTIME", 34: "REMOTE_PREVIEW", 35: "REMOTE_NETWORK",
+                   36: "REMOTE_SUBDOMAIN", 37: "REMOTE_API", 38: "REMOTE_UPLOAD"}
 
 
 def hidden_value(kind):
@@ -201,7 +204,16 @@ def review(get, worker, database, *, deployment=None, enroll=False):
     return version
 
 
-def run_shell(folder, args, *, account="", token="", interactive=False):
+def prepare_access(home):
+    check(sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty()
+          and not os.environ.get("CI"), "ACCESS_TERMINAL")
+    try:
+        runpy.run_path(str(ROOT / "owner-access.py"))["prepare"](home)
+    except Exception:
+        raise PilotStop("ACCESS_SETUP") from None
+
+
+def run_shell(folder, args, *, account="", token="", interactive=False, access_home=None):
     # Never inherit deploy, proxy, debug, build, account or environment overrides.
     env = {"PATH": os.environ["PATH"], "HOME": str(folder), "CI": "true",
            "WRANGLER_SEND_METRICS": "false", "WRANGLER_LOG": "none",
@@ -209,9 +221,19 @@ def run_shell(folder, args, *, account="", token="", interactive=False):
     if token:
         env.update(CLOUDFLARE_ACCOUNT_ID=account, CLOUDFLARE_API_TOKEN=token)
     client = args[:2] == ["node", ROOT / "pilot-shell.mjs"]
+    browser = client and access_home is not None
+    if browser:
+        # Only a real owner TTY can use Wrangler's interactive Access flow.
+        # The private session cache is shared across checks and removed on exit.
+        check(sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty()
+              and not os.environ.get("CI"), "ACCESS_TERMINAL")
+        del env["CI"]
+        env.update(HOME=str(access_home), KS_OWNER_ACCESS="1",
+                   PATH=str(access_home / "bin") + os.pathsep + env["PATH"])
     try:
-        result = subprocess.run(args, cwd=folder, env=env, timeout=350 if interactive else 100,
-                                stdin=None if interactive else subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        result = subprocess.run(args, cwd=folder, env=env, timeout=350 if interactive else (210 if browser else 100),
+                                stdin=None if interactive or browser else subprocess.DEVNULL,
+                                stdout=None if browser else subprocess.DEVNULL,
                                 stderr=None if interactive else subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
         raise PilotStop("CLIENT_TIMEOUT" if client else "WRANGLER_TIMEOUT") from None
@@ -271,6 +293,9 @@ def main(action):
         warnings.simplefilter("error", getpass.GetPassWarning)
         print("Checking existing Google trust. No role, key or service will be created.")
         account, worker, number = google_ids()
+        access_home = folder / "access"
+        prepare_access(access_home)
+        print("KS_ACCESS_SETUP_OK. Open Web Preview only if KS_ACCESS_LOGIN appears.", flush=True)
         database = hidden_value("D1")
         # Keep the preflight non-deployable. Waiting for the owner to switch
         # tabs must not use up the private Worker's 15-minute lifetime.
@@ -283,7 +308,7 @@ def main(action):
         get = reader(account, token)
         current = review(get, worker, database)
         print("KS_STAGING_METADATA_OK. Checking the private connection.", flush=True)
-        credentials = {"account": account, "token": token}
+        credentials = {"account": account, "token": token, "access_home": access_home}
         client = ["node", ROOT / "pilot-shell.mjs"]
         run_shell(preflight, client + ["closed"], **credentials)
         print("KS_CLOSED_STAGING_READY")

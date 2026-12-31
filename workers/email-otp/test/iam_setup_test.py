@@ -368,6 +368,139 @@ class WorkerConfig(unittest.TestCase):
 stage = runpy.run_path(str(Path(__file__).resolve().parents[1] / "private-stage.py"))
 
 
+access = runpy.run_path(str(stage["ROOT"] / "owner-access.py"))
+
+
+class AccessLogin(unittest.TestCase):
+    def setUp(self):
+        from hashlib import sha256
+        from urllib.parse import urlencode
+        host = "staging.example.invalid"
+        self.origin = "https://" + host
+        self.values = {"token": "private-test", "aud": "example", "cf_workers_preview_token": "local+only"}
+        self.fields = dict(self.values, send_org_token="true", edge_token_transfer="true",
+                           redirect_url=self.origin + "?" + urlencode(self.values))
+        self.prefix = self.origin + "/cdn-cgi/access/cli?"
+        self.url = self.prefix + urlencode(self.fields)
+        fake = patch.dict(access["login_url"].__globals__, {"STAGING_HOST_SHA256":sha256(host.encode()).hexdigest()})
+        fake.start()
+        self.addCleanup(fake.stop)
+
+    def test_browser_destination_fixed_to_one_staging_login(self):
+        from urllib.parse import urlencode
+        check = access["login_url"]
+        self.assertEqual(check(self.url), self.url)
+        self.assertEqual(check(self.url + "&close_interstitial=true"), self.url + "&close_interstitial=true")
+        for bad in [self.url.replace("https://", "http://"), self.url.replace(".invalid/", ".invalid.test/"),
+                    self.url.replace(".invalid/", ".invalid@other.invalid/"), self.url.replace("/cli?", "/?"),
+                    self.url+"#fragment", self.url+"\r\n", self.url+"&aud=second", self.url+"&untrusted=1"]:
+            with self.assertRaises((ValueError, KeyError)):
+                check(bad)
+        for fields in [dict(self.fields, token="changed"),dict(self.fields, send_org_token="false"),
+                       dict(self.fields,redirect_url="https://other.invalid/"),
+                       dict(self.fields,redirect_url=self.origin+"/elsewhere?"+urlencode(self.values)),
+                       dict(self.fields,redirect_url=self.origin+"?"+urlencode(self.values)+"&next=unexpected")]:
+            with self.assertRaises((ValueError, KeyError)):
+                check(self.prefix + urlencode(fields))
+
+    def test_cloud_shell_page_does_not_forward_or_display_private_values(self):
+        from http.client import HTTPConnection
+        from threading import Thread
+        import re
+        with access["Opener"](("127.0.0.1", 0), access["Page"]) as server:
+            server.once = "test-only"
+            server.host = "8080-example.cloudshell.dev"
+            server.destination = self.url
+            server.timeout = 2
+            def call(method, path, host=server.host, data=None):
+                task = Thread(target=server.handle_request)
+                task.start()
+                connection = HTTPConnection(*server.server_address, timeout=2)
+                try:
+                    connection.request(method, path, data, headers={"Host":host})
+                    response=connection.getresponse()
+                    self.assertEqual(response.getheader("Cache-Control"), "no-store")
+                    self.assertEqual(response.getheader("Referrer-Policy"), "no-referrer")
+                    return response.status, response.read().decode(), response.getheader("Location")
+                finally:
+                    connection.close()
+                    task.join(3)
+            with patch("sys.stderr.write") as err:
+                self.assertEqual(call("GET", "/", "bad.invalid")[0],404)
+                self.assertEqual(call("GET", "/?url=fixture")[0],404)
+                status, body, location = call("GET","/")
+                self.assertEqual(status,200)
+                self.assertIsNone(location)
+                self.assertNotIn("private-test",body)
+                self.assertNotIn("https://",body)
+                path = re.search('action="([^"]+)"',body)[1]
+                self.assertEqual(call("POST","/wrong")[0],403)
+                self.assertEqual(call("POST",path,data=b"unexpected")[0],403)
+                self.assertFalse(server.sent)
+                self.assertEqual(call("POST",path),(303,"",self.url))
+                self.assertTrue(server.sent)
+                self.assertEqual(call("POST",path)[0],403)
+                err.assert_not_called()
+
+    def test_pinned_binary_checked_before_execution(self):
+        import hashlib, os
+        from unittest.mock import MagicMock
+        prepare = access["prepare"]
+        data = b"synthetic binary"
+        fixture = {"x86_64": ("amd64",len(data),hashlib.sha256(data).hexdigest())}
+        opened = MagicMock()
+        with TemporaryDirectory() as tmp, patch.dict(os.environ,{"WEB_HOST":"example.cloudshell.dev"}), \
+                patch.dict(prepare.__globals__,{"urlopen":opened,"BUILDS":fixture}), \
+                patch("platform.machine", return_value="x86_64"), patch("subprocess.run") as run:
+            for i, value in enumerate([b"synthetic change", data+b"x", data]):
+                home=Path(tmp)/str(i)
+                opened.return_value.__enter__.return_value.read.return_value=value
+                if value != data:
+                    with self.assertRaises(ValueError):
+                        prepare(home)
+                    run.assert_not_called()
+                    self.assertFalse((home/"bin").exists())
+                else:
+                    prepare(home)
+                    self.assertEqual(run.call_args.args[0],[home/"bin/cloudflared","--version"])
+                    self.assertEqual((home/"bin/xdg-open").stat().st_mode & 0o777,0o700)
+                    self.assertEqual(set(run.call_args.kwargs["env"]),{"HOME","PATH"})
+                self.assertTrue(opened.call_args.args[0].startswith("https://github.com/cloudflare/cloudflared/releases/download/"))
+
+    def test_no_browser_for_ci_deploy_or_redirected_input(self):
+        import os, subprocess
+        command = ["node",stage["ROOT"]/"pilot-shell.mjs","closed"]
+        with TemporaryDirectory() as tmp, patch("subprocess.run") as run, \
+                patch("sys.stdin.isatty",return_value=True), patch("sys.stdout.isatty",return_value=True), \
+                patch("sys.stderr.isatty",return_value=True), patch.dict(os.environ,{"CI":"true"}):
+            run.return_value.returncode = 0
+            home = Path(tmp)/"private"
+            def start(args):
+                stage["run_shell"](Path(tmp),args,token="fixture",access_home=home)
+            with self.assertRaisesRegex(stage["PilotStop"], "ACCESS_TERMINAL"):
+                start(command)
+            del os.environ["CI"]
+            with patch("sys.stdout.isatty",return_value=False), \
+                    self.assertRaisesRegex(stage["PilotStop"], "ACCESS_TERMINAL"):
+                start(command)
+            run.assert_not_called()
+            start(command)
+            kwargs=run.call_args.kwargs
+            self.assertIsNone(kwargs["stdin"])
+            self.assertIsNone(kwargs["stdout"])
+            self.assertEqual(kwargs["stderr"],subprocess.DEVNULL)
+            self.assertNotIn("CI",kwargs["env"])
+            self.assertEqual(kwargs["env"]["HOME"],str(home))
+            self.assertTrue(kwargs["env"]["PATH"].startswith(str(home/"bin")+os.pathsep))
+            for op in ("deploy", "rollback"):
+                start([stage["WRANGLER"],op])
+                kwargs=run.call_args.kwargs
+                self.assertEqual(kwargs["env"]["CI"],"true")
+                self.assertNotIn("KS_OWNER_ACCESS",kwargs["env"])
+                self.assertEqual(kwargs["env"]["HOME"],tmp)
+                self.assertEqual(kwargs["stdout"],subprocess.DEVNULL)
+
+
 class PrivatePaste(unittest.TestCase):
     def setUp(self):
         self.value = stage["hidden_value"]
@@ -515,7 +648,7 @@ class IsolatedDeployment(unittest.TestCase):
         mocks = {"WRANGLER": Path(__file__), "reader": lambda *a: self.data.__getitem__,
                  "build": Mock(), "temporary_pilot": deploy,
                  "run_shell": Mock(side_effect=stage["PilotStop"]("REMOTE_AUTH")),
-                 "google_ids": lambda: ("a"*32, self.worker, "123456789012")}
+                 "prepare_access": Mock(), "google_ids": lambda: ("a"*32, self.worker, "123456789012")}
         old_mask = os.umask(0o077)
         try:
             with patch.dict(runner.__globals__, mocks), patch("sys.stdin.isatty", return_value=True), \
@@ -561,7 +694,7 @@ class IsolatedDeployment(unittest.TestCase):
             pastes = iter(["https://example.invalid/", "", "cfat_" + "x"*46])
             mocks = {"WRANGLER": Path(__file__), "reader": reader, "build": build,
                      "time": Mock(time=clock), "temporary_pilot": deploy, "run_shell": run,
-                     "google_ids": lambda: ("a"*32, self.worker, "123456789012")}
+                     "prepare_access": Mock(), "google_ids": lambda: ("a"*32, self.worker, "123456789012")}
             old_mask = os.umask(0o077)
             try:
                 with patch.dict(runner.__globals__, mocks), patch("sys.stdin.isatty", return_value=True), \

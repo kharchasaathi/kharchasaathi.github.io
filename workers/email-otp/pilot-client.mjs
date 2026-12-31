@@ -7,6 +7,27 @@ function requireCheck(condition) {
   if(!condition)throw Error("Private check stopped.");
 }
 
+// Report only local numbers. SDK errors can embed account data, URLs and headers.
+export function sessionExit(error) {
+  let result=22;
+  for(let i=0;i<8 && error;i++,error=error.cause){
+    const {code,telemetryMessage:message}=error;
+    if([9106,10000,10405].includes(code) || message==="remote dev authentication error")return 29;
+    if(message==="user access missing service token non interactive")return 30;
+    if(message==="user access missing cloudflared")return 31;
+    if(error.message==="Failed to authenticate with Cloudflare Access")return 32;
+    if(code==="ERR_RUNTIME_FAILURE" || error.reason==="Failed to start ProxyWorker")result=33;
+    if(error.reason==="Failed to obtain a preview token")result=34;
+    if(message==="remote preview session creation failed" || code===10049)return 34;
+    if(["ENOTFOUND","ECONNRESET","ETIMEDOUT","EAI_AGAIN","UND_ERR_CONNECT_TIMEOUT"].includes(code)
+      || error.name==="TimeoutError")return 35;
+    if(code===10063)return 36;
+    if(code===10021)return 38;
+    if(typeof code==="number" && code>0)result=37;
+  }
+  return result;
+}
+
 export function serviceConfig(account,entrypoint=true) {
   requireCheck(/^[a-f0-9]{32}$/.test(account));
   return {
