@@ -162,6 +162,15 @@ The session name and Service target must both be the staging Worker. The pinned 
 
 The 31 December owner run passed the four metadata reads and stopped with `KS_STOP_REMOTE_SESSION`. The staging editor separately returned a 302 to Cloudflare Access. The editor did not prove which exception occurred in that shell. [Wrangler requires Access authentication](https://developers.cloudflare.com/workers/local-development/#connect-to-access-protected-workers) when a remote binding is protected. The prior client passed closed input and output streams and set CI, which prevents interactive Access login. The local test now simulates this redirect through the pinned Wrangler client.
 
+#### Google account in Cloud Shell
+
+Seeing the project in the prompt does not establish an active Google account. A later owner run on `c45d52c1` stopped at the initial project read, before any D1 or Cloudflare input. In the private terminal run `gcloud auth list` to inspect the [signed-in accounts](https://docs.cloud.google.com/sdk/gcloud/reference/auth/list). Keep this list private. If Google opens [Authorize Cloud Shell](https://docs.cloud.google.com/shell/docs/auth), verify the intended Google account before authorizing the session.
+
+- An active authorized account continues directly to the Google trust checks.
+- Only if the first project read reports no selected account, the helper checks the credentialed list. At `KS_GOOGLE_ACCOUNT` enter the **email of the signed-in project owner**, hidden in the terminal. Empty input or an unlisted email stops. Never enter a password, token or code here. The explicit choice applies [only to the Google reads in this process](https://docs.cloud.google.com/sdk/docs/properties#setting_properties_using_environment_variables). The helper restores the environment before Cloudflare access. It never changes the default account, creates credentials or grants permissions.
+- `KS_STOP_GOOGLE_AUTHORIZE` means no credentialed account was found. Use Activate Cloud Shell in the Google Cloud console with the correct owner account. Approve the official dialog and check access using `gcloud projects describe kharchasaathi-main --format='value(projectId)'`. A new VM may need a fresh checkout. `KS_STOP_GOOGLE_ACCOUNT_LIST` means the list could not be checked. `KS_STOP_GOOGLE_ACCOUNT` means selection stopped. `KS_STOP_GOOGLE_READ` means a Google read failed. Never switch accounts to work around a denial or enable a new service.
+- After an early Google stop, if the reviewed checkout and dependencies are still present, run `python3 workers/email-otp/private-stage.py enroll` there for the first authorized test. Do not create another account or resend after an uncertain result.
+
 #### Cloud Shell login
 
 1. Use only a private, interactive Cloud Shell session. Before asking for the database ID or token the launcher checks a temporary [cloudflared Linux build](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2) against the pinned size and SHA-256. No system install. On a desktop use the official client and your normal browser.

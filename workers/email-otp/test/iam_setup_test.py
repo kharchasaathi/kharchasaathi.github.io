@@ -501,6 +501,107 @@ class AccessLogin(unittest.TestCase):
                 self.assertEqual(kwargs["stdout"],subprocess.DEVNULL)
 
 
+class GoogleSession(unittest.TestCase):
+    def setUp(self):
+        import subprocess
+        self.command = ["gcloud", "projects", "describe", module["PROJECT"]]
+        self.missing = subprocess.CalledProcessError(1, self.command, stderr=(
+            "ERROR: (gcloud.projects.describe) You do not currently have an active account selected.\n"
+            "private provider details"))
+        self.select = stage["google_session"]
+        self.setting = "CLOUDSDK_CORE_ACCOUNT"
+        self.account = "owner@example.test"
+
+    def test_success_keeps_native_account_without_extra_prompt(self):
+        with patch.dict(self.select.__globals__, {"google_ids": lambda: ("worker","account","number")}), \
+                patch("getpass.getpass") as ask:
+            self.assertEqual(self.select(), ("worker","account","number"))
+            ask.assert_not_called()
+
+    def test_missing_account_selects_only_typed_signed_in_email_for_google_reads(self):
+        import os, subprocess
+        first = stage["IAM"]["gcloud"]
+        for orig in (None, "prior@example.test"):
+            with self.subTest(previous=orig), patch.dict(os.environ), patch("builtins.print") as output, \
+                    patch("sys.stdin.isatty",return_value=True), patch("sys.stderr.isatty",return_value=True), \
+                    patch("getpass.getpass",return_value=self.account) as ask, \
+                    patch("subprocess.check_output",side_effect=[
+                        self.missing, '[{"account":"other@example.test"},{"account":"owner@example.test"}]',
+                        '{"projectId":"kharchasaathi-main"}']) as run:
+                if orig is None:
+                    os.environ.pop(self.setting,None)
+                else:
+                    os.environ[self.setting] = orig
+                observed = []
+                def request():
+                    observed.append(os.environ.get(self.setting))
+                    return first("projects","describe",module["PROJECT"])
+                with patch.dict(self.select.__globals__, {"google_ids": request}):
+                    self.assertEqual(self.select()["projectId"],module["PROJECT"])
+                self.assertEqual(observed,[orig,self.account])
+                self.assertEqual(os.environ.get(self.setting),orig)
+                self.assertEqual([c.args[0][1:3] for c in run.call_args_list],
+                                 [["projects","describe"],["auth","list"],["projects","describe"]])
+                for c in run.call_args_list:
+                    self.assertEqual(c.kwargs["stderr"],subprocess.PIPE)
+                    self.assertEqual(c.kwargs["stdin"],subprocess.DEVNULL)
+                self.assertIn("KS_GOOGLE_ACCOUNT",ask.call_args.args[0])
+                self.assertNotIn(self.account,str(output.call_args_list))
+                self.assertNotIn("private provider details",str(output.call_args_list))
+
+    def test_unavailable_or_unknown_account_cannot_reach_cloudflare(self):
+        import os
+        from unittest.mock import Mock
+        runner=stage["main"]
+        for entries,reply,reason in [
+                ("[]","","GOOGLE_AUTHORIZE"), ("bad-json","","GOOGLE_ACCOUNT_LIST"),
+                ('[{"account":"owner@example.test"}]',"","GOOGLE_ACCOUNT"),
+                ('[{"account":"owner@example.test"}]',"unknown@example.test","GOOGLE_ACCOUNT")]:
+            before=os.umask(0o077)
+            blockers = {k:Mock() for k in ("prepare_access","hidden_value","build","reader","temporary_pilot")}
+            try:
+                with patch.dict(runner.__globals__,dict(blockers,WRANGLER=Path(__file__))), \
+                        patch("sys.stdin.isatty",return_value=True), patch("sys.stderr.isatty",return_value=True), \
+                        patch("builtins.print") as out, patch("getpass.getpass",return_value=reply) as ask, \
+                        patch("subprocess.check_output",side_effect=[self.missing,entries]) as run, \
+                        warnings.catch_warnings(), self.assertRaisesRegex(stage["PilotStop"],reason):
+                    runner("enroll")
+            finally:
+                os.umask(before)
+            self.assertEqual(run.call_count,2)
+            self.assertEqual(ask.call_count,int(reason=="GOOGLE_ACCOUNT"))
+            self.assertNotIn(self.account,str(out.call_args_list))
+            for call in blockers.values():
+                call.assert_not_called()
+
+    def test_read_denial_cannot_switch_accounts_or_retry(self):
+        import subprocess
+        from unittest.mock import Mock
+        denied = subprocess.CalledProcessError(1, self.command,stderr="PERMISSION_DENIED")
+        late = subprocess.CalledProcessError(1, ["gcloud","iam","roles","describe"],stderr=self.missing.stderr)
+        for exc in (denied,late):
+            ids, choose = Mock(side_effect=exc), Mock()
+            with patch.dict(self.select.__globals__, {"google_ids": ids, "choose_google_account":choose}), \
+                    self.assertRaisesRegex(stage["PilotStop"],"GOOGLE_READ"):
+                self.select()
+            ids.assert_called_once()
+            choose.assert_not_called()
+
+    def test_failed_second_read_restores_settings_without_another_prompt(self):
+        import os
+        from unittest.mock import Mock
+        ids, choose=Mock(side_effect=self.missing), Mock(return_value=self.account)
+        with patch.dict(os.environ,{self.setting:"previous@example.test"}), \
+                patch.dict(self.select.__globals__, {"google_ids":ids,"choose_google_account":choose}), \
+                self.assertRaisesRegex(stage["PilotStop"],"GOOGLE_READ"):
+            try:
+                self.select()
+            finally:
+                self.assertEqual(os.environ[self.setting],"previous@example.test")
+        choose.assert_called_once()
+        self.assertEqual(ids.call_count,2)
+
+
 class PrivatePaste(unittest.TestCase):
     def setUp(self):
         self.value = stage["hidden_value"]

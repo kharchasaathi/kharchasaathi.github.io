@@ -24,7 +24,9 @@ def gcloud(*args):
     # Do not alter the active account/project or enable services automatically.
     raw = subprocess.check_output(
         ["gcloud", *args, "--project=" + PROJECT, "--format=json"],
-        text=True, stdin=subprocess.DEVNULL)
+        text=True, stdin=subprocess.DEVNULL,
+        # The private runner reports fixed failure codes instead of CLI details.
+        stderr=None if __name__ == "__main__" else subprocess.PIPE)
     return json.loads(raw) if raw.strip() else None
 
 

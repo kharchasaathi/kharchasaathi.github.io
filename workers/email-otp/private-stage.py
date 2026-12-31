@@ -92,6 +92,50 @@ def make_config(folder, account, number, database, *, pilot, until=None):
         shutil.copyfile(ROOT / "src" / name, folder / "src" / name)
 
 
+def choose_google_account():
+    # Only after an explicit missing-account response. Never sign in, pick a
+    # default, or print the account list or a provider message on the phone.
+    try:
+        accounts = IAM["gcloud"]("auth", "list")
+    except (subprocess.CalledProcessError, json.JSONDecodeError):
+        raise PilotStop("GOOGLE_ACCOUNT_LIST") from None
+    if not accounts:
+        print("Authorize Cloud Shell in the Google Cloud console, then retry from this checkout.")
+        raise PilotStop("GOOGLE_AUTHORIZE")
+    check(isinstance(accounts, list) and all(isinstance(a, dict) for a in accounts), "GOOGLE_ACCOUNT_LIST")
+    emails = {a.get("account") for a in accounts if isinstance(a.get("account"), str)}
+    check(emails and sys.stdin.isatty() and sys.stderr.isatty(), "GOOGLE_ACCOUNT_LIST")
+    print("No active Google account. Use an email already signed in to gcloud for this run only.")
+    print("Never enter a password, API token or verification code here. Empty input stops.", flush=True)
+    selected = getpass.getpass("KS_GOOGLE_ACCOUNT | Google account email (hidden): ").strip()
+    check(selected in emails and re.fullmatch(r"[^@\s]+@[^@\s]+", selected), "GOOGLE_ACCOUNT")
+    return selected
+
+
+def google_session():
+    # An ordinary read may open Cloud Shell's native authorization dialog.
+    # Retry only this first project read after an explicit account choice.
+    try:
+        return google_ids()
+    except subprocess.CalledProcessError as exc:
+        if (not isinstance(exc.cmd, list) or exc.cmd[:4] != ["gcloud", "projects", "describe", IAM["PROJECT"]]
+                or "do not currently have an active account selected" not in (exc.stderr or "")):
+            raise PilotStop("GOOGLE_READ") from None
+    selected = choose_google_account()
+    key = "CLOUDSDK_CORE_ACCOUNT"
+    original = os.environ.get(key)
+    try:
+        os.environ[key] = selected
+        return google_ids()
+    except subprocess.CalledProcessError:
+        raise PilotStop("GOOGLE_READ") from None
+    finally:
+        if original is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = original
+
+
 def google_ids():
     gcloud = IAM["gcloud"]
     project = gcloud("projects", "describe", IAM["PROJECT"])
@@ -293,7 +337,7 @@ def main(action):
         check(action in ("check", "pilot", "enroll", "resume") and sys.stdin.isatty() and sys.stderr.isatty())
         warnings.simplefilter("error", getpass.GetPassWarning)
         print("Checking existing Google trust. No role, key or service will be created.")
-        account, worker, number = google_ids()
+        account, worker, number = google_session()
         access_home = Path(tmp) / "access"
         prepare_access(access_home)
         print("KS_ACCESS_SETUP_OK. Open Web Preview only if KS_ACCESS_LOGIN appears.", flush=True)
