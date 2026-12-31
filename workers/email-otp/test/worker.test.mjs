@@ -503,6 +503,20 @@ test("disabled mode and missing D1 never fall back to a public sender",async t=>
   assert.equal(fetch.mock.callCount(),0);
 });
 
+test("closed and named remote sessions both use only the approved staging Worker",async()=>{
+  const {serviceConfig}=await import("../pilot-client.mjs");
+  for(const named of [false,true]){
+    const config=serviceConfig("b".repeat(32),named);
+    assert.equal(config.name,"kharchasaathi-email-otp-staging");
+    assert.deepEqual(config.services,[{binding:"TARGET",service:config.name,remote:true,
+      ...(named?{entrypoint:"EmailPilot"}:{})}]);
+    assert.equal(config.workers_dev,false);
+    assert.equal(config.preview_urls,false);
+    assert.equal(config.observability.enabled,false);
+    assert.equal(config.routes,undefined);
+  }
+});
+
 test("private operator checks the account before approval and verifies one message without a public call",async t=>{
   const {exercise,serviceConfig}=await import("../pilot-client.mjs");
   const {env,state,token,db,user:remote}=await account(t);

@@ -22,9 +22,31 @@ TARGET = "kharchasaathi-email-otp-staging"
 WRANGLER = ROOT.parents[1] / "node_modules/.bin/wrangler"
 
 
-def check(ok):
+class PilotStop(ValueError):
+    """Only local reason codes may be passed here. Never include provider text."""
+
+
+def check(ok, reason="PRECONDITION"):
     if not ok:
-        raise ValueError("Precondition failed")
+        raise PilotStop(reason)
+
+
+def stop_code(error):
+    if isinstance(error, KeyboardInterrupt):
+        return "CANCELLED"
+    if isinstance(error, (EOFError, getpass.GetPassWarning)):
+        return "TERMINAL"
+    if isinstance(error, PilotStop):
+        return error.args[0]
+    return "UNEXPECTED"
+
+
+# Keep the authenticated reader restricted to the one reviewed Worker.
+READS = {"workers/" + TARGET: "WORKER", "scripts/" + TARGET + "/settings": "SETTINGS",
+         "scripts/" + TARGET + "/schedules": "SCHEDULES", "scripts/" + TARGET + "/deployments": "DEPLOYMENTS"}
+CLIENT_FAILURES = {21: "CLIENT_CONFIG", 22: "REMOTE_SESSION", 23: "SERVICE_BINDING",
+                   24: "SERVICE_FETCH", 25: "CLOSED_RESPONSE", 26: "PILOT_RESPONSE",
+                   27: "ACCOUNT_CHECK", 28: "SESSION_CLOSE", 29: "REMOTE_AUTH"}
 
 
 def hidden_value(kind):
@@ -88,15 +110,26 @@ def reader(account, token):
     check(re.fullmatch("[a-f0-9]{32}", account))
 
     def get(path):
+        check(path in READS, "WORKER_PATH")
+        step = READS[path]
         conn = http.client.HTTPSConnection("api.cloudflare.com", timeout=20)
         try:
             conn.request("GET", "/client/v4/accounts/" + account + "/workers/" + path,
                          headers={"Authorization": "Bearer " + token})
             response = conn.getresponse()
-            check(response.status == 200)
+            if response.status != 200:
+                status = response.status
+                if type(status) is int and 100 <= status <= 599:
+                    raise PilotStop(f"{step}_HTTP_{status}")
+                raise PilotStop(step + "_RESPONSE")
             document = json.load(response)
-            check(document["success"] is True)
+            check(isinstance(document, dict) and document.get("success") is True
+                  and document.get("result") is not None, step + "_RESPONSE")
             return document["result"]
+        except (OSError, http.client.HTTPException):
+            raise PilotStop(step + "_CONNECTION") from None
+        except (json.JSONDecodeError, UnicodeError):
+            raise PilotStop(step + "_RESPONSE") from None
         finally:
             conn.close()
     return get
@@ -110,29 +143,42 @@ def check_google(binding, number):
     expected = {"type": "federated_credential", "name": "OTP_GOOGLE_PILOT", "provider": "gcp",
                 "service_account": IAM["EMAIL"], "workload_identity_provider": provider,
                 "scopes": ["https://www.googleapis.com/auth/identitytoolkit"]}
-    check(binding == expected or binding == dict(expected, audience="https://iam.googleapis.com/" + provider))
+    check(binding == expected or binding == dict(expected, audience="https://iam.googleapis.com/" + provider),
+          "GOOGLE_BINDING")
 
 
 def review(get, worker, database, *, deployment=None, enroll=False):
     check(not enroll or deployment is not None)
     item = get("workers/" + TARGET)
-    check(item["name"] == TARGET and item["id"] == worker)
-    check(item["subdomain"]["enabled"] is False and item["subdomain"]["previews_enabled"] is False)
+    check(isinstance(item, dict) and item.get("name") == TARGET and item.get("id") == worker, "WORKER_ID")
+    urls = item.get("subdomain")
+    check(isinstance(urls, dict) and urls.get("enabled") is False
+          and urls.get("previews_enabled") is False, "PUBLIC_URLS")
     script = "scripts/" + TARGET + "/"
     settings = get(script + "settings")
+    check(isinstance(settings, dict), "SETTINGS_RESPONSE")
     for source in [item, settings]:
         obs = source.get("observability") or {}
-        check(not source.get("tail_consumers") and not source.get("logpush"))
-        check(not obs.get("enabled") and not any((obs.get(key) or {}).get("enabled")
-                                                 for key in ("logs", "traces", "issues")))
+        check(not source.get("tail_consumers") and not source.get("logpush"), "LOG_EXPORT")
+        check(isinstance(obs, dict) and not obs.get("enabled"), "OBSERVABILITY")
+        for key in ("logs", "traces", "issues"):
+            option = obs.get(key) or {}
+            check(isinstance(option, dict) and not option.get("enabled"), "OBSERVABILITY")
     schedules = get(script + "schedules")
-    check(schedules == [] or (isinstance(schedules, dict) and schedules.get("schedules") == []))
-    versions = get(script + "deployments")["deployments"][0]["versions"]
-    check(len(versions) == 1 and versions[0]["percentage"] == 100)
-    version = versions[0]["version_id"]
-    check(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", version))
-    check((deployment is None) == version.startswith("3f6ac0b0-"))
-    bindings = {b["name"]: b for b in settings["bindings"]}
+    check(schedules == [] or (isinstance(schedules, dict) and schedules.get("schedules") == []), "SCHEDULES")
+    result = get(script + "deployments")
+    history = result.get("deployments") if isinstance(result, dict) else None
+    check(isinstance(history, list) and history and isinstance(history[0], dict), "DEPLOYMENTS_RESPONSE")
+    versions = history[0].get("versions")
+    check(isinstance(versions, list) and len(versions) == 1 and isinstance(versions[0], dict)
+          and versions[0].get("percentage") == 100, "ROLLOUT")
+    version = versions[0].get("version_id")
+    check(isinstance(version, str) and re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", version)
+          and (deployment is None) == version.startswith("3f6ac0b0-"), "VERSION")
+    entries = settings.get("bindings")
+    check(isinstance(entries, list) and all(isinstance(b, dict) and isinstance(b.get("name"), str)
+                                           for b in entries), "BINDINGS")
+    bindings = {b["name"]: b for b in entries}
     expected = {"DB": "d1", "TEST_RECIPIENT": "secret_text", "OTP_HASH_SECRET": "secret_text",
                 "BREVO_API_KEY": "secret_text", "EMAIL_FROM": "plain_text"}
     if deployment is not None:
@@ -141,16 +187,16 @@ def review(get, worker, database, *, deployment=None, enroll=False):
                         OTP_PILOT_UNTIL="plain_text")
         if enroll:
             expected["OTP_PILOT_ENROLL_KEY"]="secret_text"
-    check(len(bindings) == len(settings["bindings"]))
-    check({name: b["type"] for name, b in bindings.items()} == expected)
+    check(len(bindings) == len(entries) and {k: b.get("type") for k, b in bindings.items()} == expected,
+          "BINDINGS")
     db = bindings["DB"]
-    check(db.get("database_id", db.get("id")) == database)
-    check(bindings["EMAIL_FROM"]["text"] == "no-reply@kharchasaathi.in")
+    check(db.get("database_id", db.get("id")) == database, "D1_BINDING")
+    check(bindings["EMAIL_FROM"].get("text") == "no-reply@kharchasaathi.in", "SENDER")
     if deployment is not None:
         number, until = deployment
-        check(bindings["OTP_PILOT_UNTIL"]["text"] == until)
-        check(bindings["OTP_MODE"]["text"] == "pilot")
-        check(bindings["FIREBASE_PROJECT_ID"]["text"] == IAM["PROJECT"])
+        check(bindings["OTP_PILOT_UNTIL"].get("text") == until, "PILOT_DEADLINE")
+        check(bindings["OTP_MODE"].get("text") == "pilot", "PILOT_MODE")
+        check(bindings["FIREBASE_PROJECT_ID"].get("text") == IAM["PROJECT"], "PROJECT")
         check_google(bindings["OTP_GOOGLE_PILOT"], number)
     return version
 
@@ -162,10 +208,14 @@ def run_shell(folder, args, *, account="", token="", interactive=False):
            "WRANGLER_LOG_PATH": str(folder / "wrangler.log"), "CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV": "false"}
     if token:
         env.update(CLOUDFLARE_ACCOUNT_ID=account, CLOUDFLARE_API_TOKEN=token)
-    result = subprocess.run(args, cwd=folder, env=env, timeout=350 if interactive else 100,
-                            stdin=None if interactive else subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                            stderr=None if interactive else subprocess.DEVNULL)
-    check(result.returncode == 0)
+    client = args[:2] == ["node", ROOT / "pilot-shell.mjs"]
+    try:
+        result = subprocess.run(args, cwd=folder, env=env, timeout=350 if interactive else 100,
+                                stdin=None if interactive else subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                stderr=None if interactive else subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        raise PilotStop("CLIENT_TIMEOUT" if client else "WRANGLER_TIMEOUT") from None
+    check(result.returncode == 0, CLIENT_FAILURES.get(result.returncode, "CLIENT_START") if client else "WRANGLER")
 
 
 def build(folder):
@@ -232,6 +282,7 @@ def main(action):
         token = hidden_value("TOKEN")
         get = reader(account, token)
         current = review(get, worker, database)
+        print("KS_STAGING_METADATA_OK. Checking the private connection.", flush=True)
         credentials = {"account": account, "token": token}
         client = ["node", ROOT / "pilot-shell.mjs"]
         run_shell(preflight, client + ["closed"], **credentials)
@@ -274,8 +325,9 @@ if __name__ == "__main__":
     action = parser.parse_args().action
     try:
         main(action)
-    except (Exception, KeyboardInterrupt):
-        raise SystemExit("Stopped. Review the last status privately. No automatic retry.") from None
+    except (Exception, KeyboardInterrupt) as error:
+        print("KS_STOP_" + stop_code(error), flush=True)
+        raise SystemExit("Stopped. No automatic retry.") from None
     finally:
         if action != "offline":
             print("KS_INPUT_CLOSED. Do not paste credentials at a shell prompt.")

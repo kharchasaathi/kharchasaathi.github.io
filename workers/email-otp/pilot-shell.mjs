@@ -17,25 +17,35 @@ async function hidden(label) {
   finally {terminal.close();process.stderr.write("\n");}
 }
 
+// Only fixed exit codes cross the non-interactive boundary. Never relay
+// exceptions, request URLs, response bodies or environment values to the UI.
+let stop=21;
 async function run() {
   const action=process.argv[2];
   if(!process.env.CLOUDFLARE_API_TOKEN || !["closed","ready","verify","resume","enroll"].includes(action))throw Error();
   const configPath=action+"-"+crypto.randomUUID()+".json";
   writeFileSync(configPath,JSON.stringify(serviceConfig(process.env.CLOUDFLARE_ACCOUNT_ID,action!=="closed")),
     {flag:"wx",mode:0o600});
+  stop=22;
   const proxy=await getPlatformProxy({configPath,persist:false,remoteBindings:true});
   try {
-    const service=proxy.env.TARGET;
+    stop=23;
+    const service=proxy.env?.TARGET;
+    if(typeof service?.fetch!=="function")throw Error();
     const origin="https://kharchasaathi.in";
+    stop=24;
     const check=await service.fetch(origin+"/api/email-otp/check",{
       method:"POST",redirect:"error",headers:{Origin:origin,"Content-Type":"application/json"},body:"{}"
     });
     if(action==="closed"){
+      stop=25;
       if(check.status!==403 || (await check.text())!=="Closed")throw Error();
       return;
     }
+    stop=26;
     if(check.status!==401 || (await check.json()).ok!==false)throw Error();
     if(action==="ready")return;
+    stop=27;
     const {FIREBASE_WEB_API_KEY:apiKey,OTP_PILOT_ENROLL_KEY:key}=JSON.parse(readFileSync("pilot-secrets.json","utf8"));
     if((action==="enroll")!==(key!==undefined))throw Error();
     const app=initializeApp({projectId:"kharchasaathi-main",apiKey});
@@ -70,8 +80,22 @@ async function run() {
       await signOut(auth);
       await deleteApp(app);
     }
-  } finally {await proxy.dispose();}
+  } finally {
+    try {await proxy.dispose();}
+    catch {stop=28;throw Error();}
+  }
 }
 
 try {await run();}
-catch {process.exitCode=1;}
+catch(error) {
+  // Wrangler may wrap a remote authorization failure in another error.
+  if(stop===22){
+    for(let i=0;i<6 && error;i++,error=error.cause){
+      if([9106,10000,10405].includes(error.code) || error.telemetryMessage==="remote dev authentication error"){
+        stop=29;
+        break;
+      }
+    }
+  }
+  process.exitCode=stop;
+}

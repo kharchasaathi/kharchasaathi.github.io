@@ -2,6 +2,7 @@
 import {createHmac} from "node:crypto";
 const origin="https://kharchasaathi.in";
 const project="kharchasaathi-main";
+const staging="kharchasaathi-email-otp-staging";
 function requireCheck(condition) {
   if(!condition)throw Error("Private check stopped.");
 }
@@ -9,9 +10,11 @@ function requireCheck(condition) {
 export function serviceConfig(account,entrypoint=true) {
   requireCheck(/^[a-f0-9]{32}$/.test(account));
   return {
-    name:"ks-local-pilot-client",account_id:account,compatibility_date:"2026-12-08",
+    // Wrangler also uses name for its Worker-scoped remote session API.
+    // A local alias would request a different resource from the Service binding.
+    name:staging,account_id:account,compatibility_date:"2026-12-08",
     workers_dev:false,preview_urls:false,observability:{enabled:false},
-    services:[{binding:"TARGET",service:"kharchasaathi-email-otp-staging",remote:true,
+    services:[{binding:"TARGET",service:staging,remote:true,
       ...(entrypoint?{entrypoint:"EmailPilot"}:{})}]
   };
 }

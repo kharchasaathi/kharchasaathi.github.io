@@ -156,6 +156,19 @@ On a phone, use the Cloudflare dashboard and the terminal in tabs on the same de
 - Stop at a shell prompt such as `$`, a welcome screen or `KS_INPUT_CLOSED`. A disconnected script cannot protect text typed in a new shell. If a token was entered as a command, invalidate it in Cloudflare immediately. Never send terminal history or a screenshot of the credential. A [roll](https://developers.cloudflare.com/fundamentals/api/how-to/roll-token/) invalidates the previous value. Copy the new value only on the device running the pilot.
 - Ctrl+C stops input. If the terminal disconnects after deployment or account creation, confirm the remote state before any recovery. Never repeat enrollment or sending on an uncertain result.
 
+### Private connection results
+
+The session name and Service target must both be the staging Worker. The pinned version of [Wrangler passes the configured name](https://github.com/cloudflare/workers-sdk/blob/wrangler%404.177.0/packages/wrangler/src/api/remoteBindings/index.ts) to the [Worker-scoped session request](https://github.com/cloudflare/workers-sdk/blob/wrangler%404.177.0/packages/remote-bindings/src/utils/create-worker-preview.ts). A different local name would require a different scope. Keep the [individual Worker role](https://developers.cloudflare.com/workers/authorization/) unchanged. CI directs a test client with dummy credentials to a local HTTP server. It checks the requested Worker and simulates an authorization denial. This cannot prove a live connection.
+
+| Terminal status | Meaning |
+| --- | --- |
+| `KS_STAGING_METADATA_OK` | The Worker identity, public URL flags, observability, schedules, version and bindings matched. A remote Service call must still succeed. |
+| `KS_CLOSED_STAGING_READY` | The private call returned the expected 403 and closed body. A deployment still needs explicit confirmation. |
+| `KS_STOP_…` | Record only this short code. HTTP codes identify the read that failed. `ROLLOUT`, `VERSION`, `BINDINGS`, `D1_BINDING` and `SENDER` indicate configuration checks. `REMOTE_AUTH` means Wrangler reported an authorization error opening its session. `REMOTE_SESSION`, `SERVICE_BINDING`, `SERVICE_FETCH` and `CLOSED_RESPONSE` separate session setup from the subsequent call. Never enable public access or broaden permissions to retry. |
+| `KS_INPUT_CLOSED` | The helper has exited. This appears after success, cancellation and failure. Do not paste anything sensitive. Revoke temporary access. |
+
+If a deployment or restore review marker appeared, check the active version first, even if a later diagnostic mentions another step. A missing result does not establish rollback.
+
 ```sh
 python3 workers/email-otp/private-stage.py check
 ```

@@ -3,9 +3,12 @@ import {createTestHarness} from "wrangler";
 import {fileURLToPath} from "node:url";
 import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {join,relative} from "node:path";
+import {createServer} from "node:http";
+import {spawn} from "node:child_process";
+import {once} from "node:events";
 import {bundleLive} from "../bundle-live.mjs";
 
-// No real Cloudflare credentials, D1 IDs, secrets, outgoing requests or remote bindings.
+// Only local requests and fixture credentials. No connection to a Cloudflare account.
 const service="local-otp-target";
 const compatibility_date="2026-12-08";
 const disabled=[
@@ -16,6 +19,37 @@ const disabled=[
 const root=fileURLToPath(new URL("../",import.meta.url));
 const folder=mkdtempSync(join(root,".test-dashboard-"));
 const entry=join(folder,"worker.mjs");
+
+// Exercise the pinned Wrangler client itself. Reject the very first request on
+// loopback. No preview upload, Service call, account creation or email is possible.
+async function checkSessionScope() {
+  const requests=[];
+  const api=createServer((req,res)=>{
+    requests.push([req.method,req.url]);
+    res.writeHead(403,{"Content-Type":"application/json","Connection":"close"});
+    res.end(JSON.stringify({success:false,errors:[{code:10000,message:"Authentication error"}]}));
+  });
+  const account="a".repeat(32);
+  api.listen(0,"127.0.0.1");
+  try {
+    await once(api,"listening");
+    const child=spawn(process.execPath,[join(root,"pilot-shell.mjs"),"closed"],{
+      cwd:folder,stdio:"ignore",timeout:20000,env:{PATH:process.env.PATH,HOME:folder,CI:"true",
+        WRANGLER_SEND_METRICS:"false",WRANGLER_LOG:"none",CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV:"false",
+        CLOUDFLARE_API_BASE_URL:"http://127.0.0.1:"+api.address().port+"/client/v4",
+        CLOUDFLARE_ACCOUNT_ID:account,CLOUDFLARE_API_TOKEN:"local-fixture-only"}
+    });
+    const [exit]=await once(child,"close");
+    assert.deepEqual(requests,[["GET","/client/v4/accounts/"+account+
+      "/workers/scripts/kharchasaathi-email-otp-staging/subdomain/edge-preview"]]);
+    assert.equal(exit,29);
+    console.log("Wrangler requested only the staging Worker on loopback and stopped on simulated denial.");
+  } finally {
+    api.close();
+    api.closeAllConnections();
+  }
+}
+
 function harness(){
   return createTestHarness({
     root,
@@ -39,6 +73,7 @@ function harness(){
 }
 let server;
 try {
+  await checkSessionScope();
   writeFileSync(entry,bundleLive(),{mode:0o600,flag:"wx"});
   server=harness();
   await server.listen();

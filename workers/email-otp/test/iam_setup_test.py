@@ -414,6 +414,61 @@ class PrivatePaste(unittest.TestCase):
                 self.assertEqual(read.call_count, 2)
 
 
+class PrivateDiagnostic(unittest.TestCase):
+    def test_terminal_and_unexpected_errors_never_use_error_text(self):
+        for error, expected in [(KeyboardInterrupt(), "CANCELLED"), (EOFError(), "TERMINAL"),
+                                (getpass.GetPassWarning(), "TERMINAL"), (ValueError("private"), "UNEXPECTED"),
+                                (KeyError("private"), "UNEXPECTED")]:
+            self.assertEqual(stage["stop_code"](error), expected)
+
+    def test_reader_reports_only_request_kind_and_status(self):
+        get = stage["reader"]("a"*32, "private-fixture")
+        with patch("http.client.HTTPSConnection") as connect:
+            connection = connect.return_value
+            response = connection.getresponse.return_value
+            response.status = 403
+            for path, code in stage["READS"].items():
+                with self.assertRaises(stage["PilotStop"]) as caught:
+                    get(path)
+                self.assertEqual(stage["stop_code"](caught.exception), code + "_HTTP_403")
+            response.read.assert_not_called()
+            self.assertEqual(connection.close.call_count, 4)
+            with self.assertRaises(stage["PilotStop"]):
+                get("workers/other")
+            self.assertEqual(connect.call_count, 4)
+
+    def test_reader_does_not_print_malformed_payload_or_connection_error(self):
+        get = stage["reader"]("a"*32, "private-fixture")
+        with patch("http.client.HTTPSConnection") as connect, patch("builtins.print") as output:
+            response = connect.return_value.getresponse.return_value
+            response.status = 200
+            response.read.side_effect = [b"private", b'{"success":false,"errors":["private"]}',
+                                         TimeoutError("private")]
+            for code in ["WORKER_RESPONSE", "WORKER_RESPONSE", "WORKER_CONNECTION"]:
+                with self.assertRaises(stage["PilotStop"]) as caught:
+                    get("workers/" + stage["TARGET"])
+                self.assertEqual(stage["stop_code"](caught.exception), code)
+            output.assert_not_called()
+
+    def test_client_failures_are_distinct_and_private(self):
+        import subprocess
+        command = ["node", stage["ROOT"] / "pilot-shell.mjs", "closed"]
+        with patch("subprocess.run") as run:
+            for result, code in [(22, "REMOTE_SESSION"), (24, "SERVICE_FETCH"), (25, "CLOSED_RESPONSE"),
+                                 (29, "REMOTE_AUTH"), (99, "CLIENT_START")]:
+                run.return_value.returncode = result
+                with self.assertRaises(stage["PilotStop"]) as caught:
+                    stage["run_shell"](Path("."), command, token="private-fixture")
+                self.assertEqual(stage["stop_code"](caught.exception), code)
+                self.assertEqual(run.call_args.kwargs["stderr"], subprocess.DEVNULL)
+                self.assertEqual(run.call_args.kwargs["stdout"], subprocess.DEVNULL)
+                self.assertNotIn("CLOUDFLARE_API_BASE_URL", run.call_args.kwargs["env"])
+            run.side_effect = subprocess.TimeoutExpired("private", 100)
+            with self.assertRaises(stage["PilotStop"]) as caught:
+                stage["run_shell"](Path("."), command)
+            self.assertEqual(stage["stop_code"](caught.exception), "CLIENT_TIMEOUT")
+
+
 class IsolatedDeployment(unittest.TestCase):
     def setUp(self):
         self.worker = "b"*32
@@ -438,6 +493,43 @@ class IsolatedDeployment(unittest.TestCase):
     def review(self, deployed=False):
         return stage["review"](self.data.__getitem__, self.worker, self.db,
                                deployment=self.deployment if deployed else None)
+
+    def test_distinguish_rollout_and_binding_problems_without_disclosing_values(self):
+        result = self.data["scripts/" + self.target + "/deployments"]
+        for obj, delta, code in [(result, {"deployments":[]}, "DEPLOYMENTS_RESPONSE"),
+                                 (self.version, {"percentage":50}, "ROLLOUT"),
+                                 (self.version, {"version_id":"private"}, "VERSION"),
+                                 (self.settings, {"bindings":None}, "BINDINGS"),
+                                 (self.bindings[0], {"database_id":"private"}, "D1_BINDING"),
+                                 (self.bindings[1], {"text":"private"}, "SENDER"),
+                                 (self.meta, {"subdomain":{}}, "PUBLIC_URLS")]:
+            with patch.dict(obj,delta), self.assertRaises(stage["PilotStop"]) as caught:
+                self.review()
+            self.assertEqual(stage["stop_code"](caught.exception), code)
+
+    def test_metadata_pass_then_remote_denial_cannot_reach_pilot(self):
+        import os
+        from unittest.mock import Mock
+        runner = stage["main"]
+        deploy = Mock()
+        mocks = {"WRANGLER": Path(__file__), "reader": lambda *a: self.data.__getitem__,
+                 "build": Mock(), "temporary_pilot": deploy,
+                 "run_shell": Mock(side_effect=stage["PilotStop"]("REMOTE_AUTH")),
+                 "google_ids": lambda: ("a"*32, self.worker, "123456789012")}
+        old_mask = os.umask(0o077)
+        try:
+            with patch.dict(runner.__globals__, mocks), patch("sys.stdin.isatty", return_value=True), \
+                    patch("sys.stderr.isatty", return_value=True), patch("builtins.print") as out, \
+                    patch("getpass.getpass", side_effect=[self.db, "cfat_"+"x"*46]) as read, \
+                    warnings.catch_warnings(), self.assertRaises(stage["PilotStop"]) as caught:
+                runner("enroll")
+        finally:
+            os.umask(old_mask)
+        self.assertEqual(stage["stop_code"](caught.exception), "REMOTE_AUTH")
+        self.assertEqual(read.call_count, 2)
+        self.assertIn("KS_STAGING_METADATA_OK", str(out.call_args_list))
+        self.assertNotIn("KS_CLOSED_STAGING_READY", str(out.call_args_list))
+        deploy.assert_not_called()
 
     def test_only_explicit_pilot_starts_the_deployment_clock(self):
         from unittest.mock import Mock
