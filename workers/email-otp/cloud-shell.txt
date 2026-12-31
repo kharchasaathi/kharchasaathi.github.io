@@ -1,0 +1,10 @@
+KharchaSaathi / Phase 03 / Offline build only
+
+This repository launch opens without Google account credentials.
+Do not enter passwords, tokens or one-time codes in this environment.
+Compare git rev-parse HEAD with the reviewed commit before running any code.
+
+Offline check in the repository root:
+bash workers/email-otp/owner-pilot.sh offline
+
+For the separately authorized account test, read workers/email-otp/README.md.

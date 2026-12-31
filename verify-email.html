@@ -84,6 +84,32 @@ a{
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=a3bbabebd88a">
 <link rel="icon" type="image/svg+xml" href="/icons/counter/mark.svg?v=49e2461ea5e7">
 <link rel="stylesheet" href="/css/ks-metal.css?v=4c25b3790abf">
+<style>
+#codeForm[hidden], #linkHelp[hidden]{display:none!important}
+#codeForm{text-align:start;margin:18px 0 10px}
+#codeForm #digits{
+  box-sizing:border-box;width:100%;height:56px;text-align:center;direction:ltr;
+  font:600 24px/1.2 ui-monospace,monospace;letter-spacing:.32em;
+  color:#191d23;background:white;border:1px solid #97a0ad;border-radius:12px;
+  padding:8px 0 8px .32em;margin:0;
+}
+#codeForm #digits::placeholder{color:#77808b}
+#emailText{overflow-wrap:anywhere}
+#codeForm #codeHelp{margin:10px 0 0;line-height:1.55}
+body.ks-auth .card #codeForm #sendDigits, body.ks-auth .card #codeForm ~ #linkHelp summary{
+  background:transparent!important;color:#2457a3!important;box-shadow:none!important;
+  font-size:14px;line-height:1.55;padding:11px 6px;min-height:44px;cursor:pointer;
+}
+#linkHelp{margin:10px auto}
+#linkHelp summary{text-align:start}
+#linkHelp:not([open]) summary{border-bottom:1px solid #d5dbe1}
+#codeForm #sendDigits{-webkit-tap-highlight-color:transparent;margin:6px 0 0}
+body.ks-auth .card #codeForm #sendDigits:disabled{
+  background:#f3f5f8!important;color:#4a5567!important;cursor:default!important
+}
+#linkTitle[hidden]{display:none!important}
+#codeForm #remaining{font-variant-numeric:tabular-nums}
+</style>
 </head>
 
 <body class="ks-auth">
@@ -102,17 +128,28 @@ a{
   <h2>Email Verification Required</h2>
 
   <p id="emailText" translate="no">Loading...</p>
+  <form id="codeForm" hidden novalidate>
+    <label class="field-name" for="digits">6-digit email code</label>
+    <input id="digits" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"
+      maxlength="6" required dir="ltr" aria-describedby="codeHelp" placeholder="······" disabled>
+    <p id="codeHelp">Enter the six-digit code.</p>
+    <button type="submit" id="verifyDigits" disabled>Verify your email address</button>
+    <button type="button" id="sendDigits" disabled><span id="codeAction">Send Email OTP</span> <span id="remaining" translate="no"></span></button>
+  </form>
+  <div class="small" id="msg" role="status" aria-live="polite"></div>
+  <details id="linkHelp" open>
+    <summary id="linkTitle" hidden>Resend Verification Email</summary>
   <p>Open the link in your email, then come back and tap I Have Verified. Check Spam if the message is missing.</p>
 
   <button id="resendBtn" disabled>Resend Verification Email</button>
 
   <button id="checkBtn" disabled class="green">I Have Verified</button>
 
+  </details>
   <div class="small">
     <a href="#" id="logoutLink">Logout</a>
   </div>
 
-  <div class="small" id="msg" role="status" aria-live="polite"></div>
 </div>
 
 <!-- Firebase Core -->
@@ -121,7 +158,8 @@ a{
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
 
 <!-- Your firebase.js -->
-<script src="/js/firebase.js?v=5ae4aaf2e5ad"></script>
+<script src="/js/email-code.js?v=734fd752ee6b"></script>
+<script src="/js/firebase.js?v=1009558f3818"></script>
 <script src="/js/shop-copy.js"></script>
 <script src="/js/language.js?v=ff35e9ca96e8"></script>
 <script src="/js/guide.js"></script>
@@ -131,10 +169,55 @@ a{
   const $=id=>document.getElementById(id);
   const resend=$("resendBtn"), check=$("checkBtn"), msg=$("msg");
   const go=path=>location.replace(window.KSLanguage?.url?.(path) || path);
-  let session, epoch=0, cooldown, busy=false;
+  const codes=window.ksRegistrationCode;
+  const enabled=codes?.enabled===true;
+  const digits=$("digits"), action=$("sendDigits"), form=$("codeForm");
+  let session, epoch=0, cooldown, busy=false, tick, next=0, sent=false;
+  const message=(en,te)=>window.KSLanguage?.get?.()==="te" ? te : en;
+  const sentHint="A six-digit code was sent to your email. It expires in 5 minutes. You can request another after 60 seconds.";
+  const prompt="Enter the six-digit code.";
+  const say=text=>window.KSLanguage?.phrase?.(text) || text;
+  function resetCode(){
+    clearTimeout(tick);
+    tick=null;next=0;sent=false;
+    digits.value="";
+    $("remaining").textContent="";
+    $("codeHelp").textContent=say(prompt);
+  }
+  function countdown(){
+    clearTimeout(tick);
+    const seconds=Math.max(0,Math.ceil((next-Date.now())/1000));
+    $("remaining").textContent=seconds ? "("+seconds+")" : "";
+    if(seconds) tick=setTimeout(countdown,1000);
+    render();
+  }
+  function waitForCode(accepted){
+    sent=accepted;
+    next=Date.now()+60000;
+    digits.value="";
+    $("codeHelp").textContent=say(sent?sentHint:prompt);
+    countdown();
+  }
+  async function fresh(user,id){
+    await user.reload();
+    if(!current(user,id)) return true;
+    if(!user.emailVerified) return false;
+    if(enabled){
+      const {claims}=await user.getIdTokenResult(true);
+      if(claims?.email_verified!==true || claims.sub!==user.uid || claims.email!==user.email)
+        throw Error("New verification session required");
+    } else await user.getIdToken(true);
+    if(current(user,id) && user.emailVerified) go("/tools/business-dashboard.html");
+    return true;
+  }
   const current=(user,id)=>id===epoch && session===user && auth.currentUser===user;
   function render(){
+    form.hidden=!enabled || !session;
+    $("linkTitle").hidden=!enabled;
     check.disabled=busy || !session;
+    digits.disabled=$("verifyDigits").disabled=check.disabled || !enabled;
+    action.disabled=digits.disabled || Date.now()<next;
+    $("codeAction").textContent=say(sent?"Resend Email OTP":"Send Email OTP");
     resend.disabled=check.disabled || !!cooldown;
   }
   function delay(){
@@ -149,13 +232,7 @@ a{
     render();
     msg.textContent="Please wait...";
     try {
-      await user.reload();
-      if(!current(user,id)) return;
-      if(user.emailVerified){
-        await user.getIdToken(true);
-        if(current(user,id) && user.emailVerified) go("/tools/business-dashboard.html");
-        return;
-      }
+      if(await fresh(user,id)) return;
       if(!send){msg.textContent="Email not verified yet.";return;}
       delay();
       await user.sendEmailVerification();
@@ -168,11 +245,69 @@ a{
       if(current(user,id)){busy=false;render();}
     }
   }
+  async function codeAction(send){
+    const user=session,id=epoch;
+    if(!enabled || !user || !current(user,id) || busy || (send && Date.now()<next)) return;
+    const value=digits.value;
+    if(!send && !/^[0-9]{6}$/.test(value)){
+      msg.textContent=say(prompt); digits.focus();return;
+    }
+    busy=true;render();
+    msg.textContent=say(send?"Sending numeric code…":"Verifying email…");
+    let awaitingVerification=false;
+    try{
+      if(await fresh(user,id)) return;
+      if(send) await codes.send(user);
+      else {
+        awaitingVerification=true;
+        await codes.verify(user,value);
+        awaitingVerification=false;
+      }
+      if(!current(user,id)) return;
+      if(send){
+        waitForCode(true);
+        msg.textContent="";
+      } else {
+        digits.value="";
+        if(!await fresh(user,id)) throw Error("Refresh required");
+      }
+    }catch(error){
+      if(!current(user,id)) return;
+      if(send){
+        waitForCode(false);
+        msg.textContent=error.cause===429
+          ?message("Please wait before requesting another code. You can also use an email link.",
+             "మరో కోడ్ కోసం కొద్దిసేపు ఆగండి. ఈమెయిల్ లింక్ కూడా వాడవచ్చు.")
+          :message("Check your inbox or request a verification link below.",
+             "ఇన్‌బాక్స్ చూడండి లేదా కింద ఈమెయిల్ లింక్ అడగండి.");
+        $("linkHelp").open=true;
+      } else {
+        digits.value="";
+        // The action may have succeeded even if its response was lost.
+        // Check fresh account claims once. Never repeat the code submission.
+        if(awaitingVerification && (error.cause==null || error.cause>=500)){
+          try { if(await fresh(user,id)) return; } catch { /* Offer the link below. */ }
+          if(!current(user,id)) return;
+        }
+        msg.textContent=error.cause===400
+          ?message("Check the latest code or request a new one.","తాజా కోడ్ సరిచూడండి లేదా కొత్త కోడ్ అడగండి.")
+          :message("Could not confirm verification. Check again or use the email link.",
+             "ధృవీకరణ ఖరారు కాలేదు. మళ్లీ తనిఖీ చేయండి లేదా ఈమెయిల్ లింక్ వాడండి.");
+        if(error.cause!==400) $("linkHelp").open=true;
+      }
+    } finally {
+      if(current(user,id)){busy=false;render();}
+    }
+  }
+  form.onsubmit=event=>{event.preventDefault();return codeAction(false);};
+  action.onclick=()=>codeAction(true);
   if(!window.auth){msg.textContent="Connection unavailable. Please reload.";return;}
   auth.onAuthStateChanged(user=>{
     epoch++;
     clearTimeout(cooldown);
     session=user;busy=false;cooldown=null;
+    resetCode();
+    $("linkHelp").open=!enabled;
     $("emailText").textContent=user?.email || "";
     msg.textContent="";
     render();
@@ -180,6 +315,14 @@ a{
     if(user.emailVerified){verify(false);return;}
     // Query hints affect only the resend UI. They never establish verification.
     const params=new URLSearchParams(location.search);
+    if(enabled && params.has("code")) waitForCode(true);
+    if(enabled && params.has("retryCode")){
+      waitForCode(false);
+      $("linkHelp").open=true;
+      msg.textContent=message("Check your inbox or request a verification link below.",
+        "ఇన్‌బాక్స్ చూడండి లేదా కింద ఈమెయిల్ లింక్ అడగండి.");
+    }
+    if(params.has("sent") || params.has("retry")) $("linkHelp").open=true;
     if(params.has("retry")) msg.textContent="Delivery could not be confirmed. Please resend the verification email.";
     if(params.has("sent")) delay();
   });

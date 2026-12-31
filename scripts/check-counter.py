@@ -695,9 +695,143 @@ def check_service_filters(page):
     expect(page.locator('#svcSearch')).to_be_focused()
     print("Service filter display, applied count, keyboard and clear passed.")
 
+def check_numeric_code(browser):
+    """Exercise the gated alternative without releasing it or contacting providers."""
+    if os.environ.get('KS_TEST_OUTPUT'):
+        Path(os.environ['KS_TEST_OUTPUT']).mkdir(exist_ok=True,parents=True)
+    context = browser.new_context(viewport={'width':390,'height':820},service_workers='block',
+                                  is_mobile=True,has_touch=True)
+    page = context.new_page()
+    page.set_default_timeout(6000)
+    errors=[]
+    requests=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    def fixture(route):
+        url=urlsplit(route.request.url)
+        if url.netloc=='www.gstatic.com' and url.path.endswith('firebase-app-compat.js'):
+            fake=sdk.replace('...user,emailVerified:false','''...user,emailVerified:false,
+                getIdToken:async fresh=>{if(window.acceptedOnNextRequest)window.accepted=true;return fresh?'fresh':'';},
+                reload:async function(){this.emailVerified=window.accepted===true;},
+                getIdTokenResult:async fresh=>({claims:{sub:user.uid,email:user.email,email_verified:fresh}}),
+                sendEmailVerification:async()=>{window.linkSent=true;}''')
+            return route.fulfill(body=fake,content_type='text/javascript')
+        if url.netloc=='shop.test' and url.path=='/js/email-code.js':
+            code=Path('js/email-code.js').read_text().replace('const released = false;', 'const released = true;')
+            return route.fulfill(body=code.replace('https://kharchasaathi.in',home[:-1]),content_type='text/javascript')
+        if url.netloc=='shop.test' and url.path.startswith('/api/email-otp/'):
+            req=route.request
+            assert req.method=='POST' and req.headers.get('authorization')=='Bearer fresh'
+            assert not url.query and not req.headers.get('cookie')
+            requests.append((url.path,req.post_data_json))
+            if url.path.endswith('/verify') and req.post_data_json!={'otp':'012345'}:
+                return route.fulfill(status=400,json={'ok':False})
+            return route.fulfill(status=200,json={'ok':True})
+        return intercept(route)
+    page.route('**/*',fixture)
+    page.goto(home+'verify-email.html?verified=1')
+    expect(page.locator('#sendDigits')).to_be_enabled()
+    page.tap('#sendDigits')
+    expect(page.locator('#codeHelp')).to_contain_text('5 minutes')
+    expect(page.locator('#sendDigits')).to_be_disabled()
+    assert requests==[('/api/email-otp/send',{})]
+    for width in widths:
+        page.set_viewport_size({'width':width,'height':820})
+        fits(page,'verification-code')
+        assert page.locator('#digits').get_attribute('inputmode')=='numeric'
+        assert page.locator('#digits').get_attribute('autocomplete')=='one-time-code'
+    page.fill('#digits','123')
+    page.tap('#verifyDigits')
+    assert len(requests)==1
+    page.fill('#digits','111111')
+    page.tap('#verifyDigits')
+    expect(page.locator('#msg')).to_contain_text('latest code')
+    expect(page.locator('#digits')).to_have_value('')
+    assert requests[-1]==('/api/email-otp/verify',{'otp':'111111'})
+    page.fill('#digits','012345')
+    page.press('#digits','Enter')
+    expect(page.locator('#msg')).to_contain_text('Could not confirm')
+    assert page.url.startswith(home+'verify-email.html') and '012345' not in page.url
+    page.tap('#resendBtn')
+    page.wait_for_function('window.linkSent===true')
+    assert len(requests)==3
+    page.set_viewport_size({'width':390,'height':820})
+    page.goto(home+'verify-email.html?code=1&lang=te')
+    expect(page.locator('#sendDigits')).to_be_disabled()
+    expect(page.locator('#verifyDigits')).to_be_enabled()
+    expect(page.locator('#ksAuthLanguage')).to_have_value('te')
+    expect(page.locator('label[for=digits]')).not_to_have_text('6-digit email code')
+    fits(page,'verification-code-te')
+    assert len(requests)==3
+    page.fill('#digits','012345')
+    page.evaluate("window.acceptedOnNextRequest=true")
+    page.tap('#verifyDigits')
+    page.wait_for_url(dashboard+'*',wait_until='commit')
+    assert len(requests)==4 and not errors,errors
+    context.close()
+
+
+def check_private_access_button(browser):
+    """Exercise the staging opener with local Chrome and a synthetic destination."""
+    from runpy import run_path
+    from threading import Thread
+    from secrets import token_urlsafe
+    access = run_path("workers/email-otp/owner-access.py")
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    class Destination(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/fixture":
+                self.server.visits.append(self.headers.get("Referer"))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain")
+                self.end_headers()
+                self.wfile.write(b"fixture")
+            else:
+                self.send_error(404)
+        def log_message(self, *_):
+            pass
+
+    for width in (360, 412):
+        with access["Opener"](("127.0.0.1", 0), access["Page"]) as local, \
+                HTTPServer(("127.0.0.1", 0), Destination) as fixture:
+            local.host = "127.0.0.1:" + str(local.server_port)
+            fixture.visits = []
+            destination = "http://127.0.0.1:" + str(fixture.server_port) + "/fixture"
+            local.destination = destination
+            local.once = token_urlsafe(24)
+            start = "http://" + local.host + "/"
+            threads = [Thread(target=s.serve_forever, daemon=True) for s in (local,fixture)]
+            for thread in threads:
+                thread.start()
+            context = browser.new_context(viewport={"width":width, "height":760},
+                                          is_mobile=True, has_touch=True, service_workers="block")
+            try:
+                page = context.new_page()
+                page.set_default_timeout(5000)
+                page.route("**/*",lambda r: r.continue_() if r.request.url in
+                           (start, start+local.once, destination) else r.abort())
+                page.goto(start)
+                button = page.get_by_role("button", name="Continue to Cloudflare Access")
+                expect(button).to_be_in_viewport()
+                assert button.bounding_box()["height"] >= 48
+                assert not page.locator("input,textarea").count() and destination not in page.content()
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                button.tap()
+                page.wait_for_url(destination)
+                assert local.sent and fixture.visits == [None]
+            finally:
+                context.close()
+                local.shutdown()
+                fixture.shutdown()
+                for thread in threads:
+                    thread.join(3)
+    print("Private Access button passed at 360 and 412 pixels with a synthetic destination.")
+
+
 if __name__=='__main__':
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROME_BIN'))
+        check_private_access_button(browser)
+        check_numeric_code(browser)
         page=browser.new_page(reduced_motion='reduce',service_workers='block')
         page.set_default_timeout(3500)
         page.route('**/*',intercept)

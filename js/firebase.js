@@ -65,9 +65,14 @@ window.fsSignUp = async function(email,password){
     if(!user?.uid || auth.currentUser!==user) throw Error("Account changed.");
     // A failed mail delivery is recoverable. Preserve the UID and offer resend.
     let mailSent=false;
-    try { await user.sendEmailVerification(); mailSent=true; } catch {}
+    const byCode=window.ksRegistrationCode?.enabled===true;
+    try {
+      if(byCode) await window.ksRegistrationCode.send(user);
+      else await user.sendEmailVerification();
+      mailSent=true;
+    } catch {}
     if(auth.currentUser!==user) throw Error("Account changed.");
-    return {user,mailSent};
+    return {user,mailSent,byCode};
   } finally {
     window.__ksSignupInProgress=false;
   }

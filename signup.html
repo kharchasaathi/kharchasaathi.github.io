@@ -155,7 +155,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.6.11/firebase-firestore-compat.js"></script>
 
-<script src="/js/firebase.js?v=5ae4aaf2e5ad"></script>
+<script src="/js/email-code.js?v=734fd752ee6b"></script>
+<script src="/js/firebase.js?v=1009558f3818"></script>
 <script src="/js/shop-copy.js"></script>
 <script src="/js/language.js?v=ff35e9ca96e8"></script>
 <script src="/js/guide.js"></script>
@@ -165,6 +166,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
   const $=id=>document.getElementById(id);
   const btn=$("signupBtn"), email=$("email"), password=$("password"), msg=$("msg");
   const go=path=>location.replace(window.KSLanguage?.url?.(path) || path);
+  if(window.ksRegistrationCode?.enabled) $("steps").textContent="Verify your email address";
   let sending=false;
   $("pwEye").onclick=()=>{password.type=password.type==="password"?"text":"password";};
   $("signupForm").onsubmit=async event=>{
@@ -183,10 +185,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60a5
     sending=btn.disabled=true;
     msg.textContent="Please wait...";
     try {
-      const {user,mailSent}=await window.fsSignUp(email.value.trim(),password.value);
+      const {user,mailSent,byCode}=await window.fsSignUp(email.value.trim(),password.value);
       password.value="";
       if(auth.currentUser!==user) throw Error("Account changed.");
-      go(mailSent?"/verify-email.html?sent=1":"/verify-email.html?retry=1");
+      const hint=byCode ? (mailSent?"code":"retryCode") : (mailSent?"sent":"retry");
+      go("/verify-email.html?"+hint+"=1");
     } catch(error) {
       sending=false;
       btn.disabled=!!auth.currentUser;
