@@ -1,6 +1,19 @@
 # KHARCHASAATHI — MASTER PHASE TRACKER
 
-## 30 December 2026 · Phase 03 · Email verification in progress
+## 31 December 2026 · Phase 03 · Private deployment, public activation pending
+
+| Scope | Last verified result |
+| --- | --- |
+| 1. Private connection | The deployed loopback test returned 403, 403 and 204. Staging is back on its closed version. An authenticated operator session remains part of the pilot. |
+| 2. Google binding | The IAM setup is recorded below. The dashboard still lacks a Google federated binding option. A private Wrangler session must validate and bind the exact staging identity. No broad deployment token was issued. |
+| 3. Real verification | The earlier delivery test reached the mailbox. The approved test user was still absent at the latest Auth check. No new account, code, verified claim or Google exchange was observed. |
+| 4. Isolated D1 cleanup | Previously completed. Original delivery evidence preserved. The separate release database remains unbound. |
+| 5. Security and release tests | All three [checks on the source revision](https://github.com/kharchasaathi/kharchasaathi.github.io/commit/23ffc15cb9a1e45fd6acb6d96cb94be518a1e774/checks) passed. The dashboard build rejected all 48 unconfigured requests locally and four scheduled calls made no network requests. The editor HTTP test returned a Cloudflare 302. That redirect gives no evidence of a live application response. Live identity, budget, sender, logging and recovery still require verification. |
+| 6. Deployment | At 00:04:53 UTC on 31 December, Cloudflare reported `d6e4af23` at 100% Ready on `kharchasaathi-email-otp-live`. Members-only protection was used for creation. The standard URL and previews were confirmed off after deployment. No route, domain, binding, runtime variable, secret or cron. Logs remain on and traces off. No customer traffic, website merge or change to the Firebase link. |
+
+See the [reproducible dashboard build](../workers/email-otp/README.md#private-release-worker) and [current checks](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/156/checks). The private rollout percentage refers to the active version of that one Worker.
+
+### 30 December 2026 · Phase 03 · Email verification in progress
 
 Continue on [#156](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/156) after the Phase 02 reconciliation in [#154](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/154) and site update [#155](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/155). Phase 01 remains complete within its accepted limits in [#152](https://github.com/kharchasaathi/kharchasaathi.github.io/pull/152). Newer email verification evidence below supersedes the earlier draft status of #103 and #142. Do not merge those older signup implementations into this branch.
 

@@ -188,6 +188,20 @@ The launcher installs root dependencies without running installation scripts. It
 
 Production has no default send allowance. Only for a separately approved, newly provisioned live D1 with the reviewed schema, initialize one `otp_rate_limits` row with key `p3.live.dispatch`, window_start 0 and hits 0. Do not create this marker in the pilot or historical database. Live and pilot evidence are mutually exclusive. Configure `OTP_DAILY_SEND_LIMIT` as a decimal string from 1 through 300 within the approved, available Brevo quota. The code reserves a slot atomically before a provider request. It counts failed or unknown attempts over a rolling 24 hours, including across midnight. Cleanup preserves the marker and removes expired budget events. The cap covers this Worker only. Allow for unrelated account traffic and retained messages. The pilot continues to use the separate absolute ceiling of three.
 
+## Private release Worker
+
+The separate Worker `kharchasaathi-email-otp-live` has a disabled build. Do not use the staging settings, recipient, credentials, identity or database here. On 31 December 2026 the dashboard showed version `d6e4af23` serving the entire private deployment with zero bindings and no routes. Previews and the workers.dev address were both off. Logs remained on, traces off. Review telemetry and redaction before any authentication traffic.
+
+Generate the single ES module offline from the repository root. This command prints source only, with no settings. It omits the named enrollment helper and retains the guards in `src/live.js`.
+
+```sh
+node workers/email-otp/bundle-live.mjs | sha256sum
+```
+
+The three input files at `23ffc15cb9a1e45fd6acb6d96cb94be518a1e774` produced 20,184 bytes with SHA-256 `99721a0e3a1199920437291bcb18c74f0fff8e105dd11c5409258c3ef38d2e10`. The editor matched the complete local source before deployment. The checksum describes the local build. Cloudflare's version status is a separate check.
+
+The tests exercise both entry points with synthetic identities and a local database. They check single use, budget preservation and shutdown. The dashboard build also has an unconfigured HTTP and scheduler test. The Wrangler harness loads an unbound copy locally. These checks require no account credentials. An editor redirect does not establish the application's HTTP status.
+
 ## Release and recovery
 
 After an end-to-end approved pilot, review the origin, logs, expiration, rate-limit behavior, loss of connectivity and recovery link. Require owner approval before any website activation or change to public routing. Use `src/live.js` as the live entry point. It disables both requests and scheduled work in off mode and rejects any pilot settings. The shared code in `src/index.js` is internal. The local rehearsal checks rollback with an outstanding code and verifies that the spend counter survives. The private template uses `src/staging.js` to close the default entry point. In pilot mode the server requires the exact test address. Live mode rejects a staging recipient binding. Production requires its own isolated bindings, an independently approved identity and its own retention schedule. The cleanup handler affects expired Phase 03 entries only and leaves test locks intact.

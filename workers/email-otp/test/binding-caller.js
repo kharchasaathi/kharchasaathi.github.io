@@ -3,8 +3,9 @@ export default {
   async fetch(request,env) {
     const {pathname}=new URL(request.url);
     if(pathname==="/private-test")return env.INTERNAL.fetch("https://local.test/run");
-    if(pathname==="/disabled"){
-      return env.DISABLED.fetch("https://kharchasaathi.in/api/email-otp/send",{
+    if(pathname==="/disabled" || pathname==="/dashboard"){
+      const target=pathname==="/disabled" ? env.DISABLED : env.DASHBOARD;
+      return target.fetch("https://kharchasaathi.in/api/email-otp/send",{
         method:"POST",headers:{"Content-Type":"application/json","Origin":"https://kharchasaathi.in"},body:"{}"
       });
     }

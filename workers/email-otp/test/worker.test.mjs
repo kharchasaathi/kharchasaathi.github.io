@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 import {address,project,memoryDatabase,seedDelivery,post,testSigner} from "./worker-fixture.mjs";
 import worker from "../src/index.js";
 import probe from "../src/probe.js";
+import {bundleLive} from "../bundle-live.mjs";
 import {sendCode,consumeCode,allowIp,deliver,cleanup} from "../src/challenges.js";
 
 function fixture(t) {
@@ -605,8 +606,41 @@ test("a changed session can never establish recovered verification",async t=>{
   assert.equal(op.state.applied,1);
 });
 
-test("live release rehearsal isolates pilot, pauses requests and retention, and preserves the spend limit",async t=>{
-  const {default:live}=await import("../src/live.js");
+// Load only the locally built module. No deployment configuration or network.
+const dashboardModule=()=>import("data:text/javascript;base64,"+Buffer.from(bundleLive()).toString("base64"));
+
+test("dashboard module rejects 48 requests and ignores all four scheduled events when unconfigured",async t=>{
+  const mod=await dashboardModule();
+  assert.deepEqual(Object.keys(mod),["default"]);
+  const live=mod.default;
+  assert.deepEqual(Object.keys(live).sort(),["fetch","scheduled"]);
+  t.mock.method(globalThis,"fetch",async()=>{throw Error("No external requests allowed");});
+  let requests=0;
+  for(const env of [{},{OTP_MODE:"off"},{OTP_MODE:"pilot"},{OTP_MODE:"live"}]){
+    for(const path of ["/","/api/email-otp/send","/api/email-otp/verify","/api/email-otp/check"]){
+      for(const method of ["GET","OPTIONS","POST"]){
+        const origin="https://kharchasaathi.in";
+        const response=await live.fetch(new Request(origin+path,{method,headers:{Origin:origin}}),env);
+        assert.equal(response.status,503);
+        assert.equal(response.headers.get("Cache-Control"),"no-store");
+        assert.equal(response.headers.get("X-Content-Type-Options"),"nosniff");
+        assert.deepEqual(await response.json(),{ok:false});
+        requests++;
+      }
+    }
+    await live.scheduled({cron:"*/15 * * * *"},env);
+  }
+  assert.equal(requests,48);
+  assert.equal(fetch.mock.callCount(),0);
+});
+
+for(const [name,load] of [["source",()=>import("../src/live.js")],["dashboard",dashboardModule]]){
+  test(name+" live release rehearsal isolates pilot, pauses requests and retention, and preserves the spend limit",async t=>{
+    await rehearseRelease(t,(await load()).default);
+  });
+}
+
+async function rehearseRelease(t,live){
   const {db,env,state,token}=await account(t,{seed:false});
   const origin="https://kharchasaathi.in";
   const request=(action="send",body={})=>live.fetch(new Request(origin+"/api/email-otp/"+action,{
@@ -655,7 +689,7 @@ test("live release rehearsal isolates pilot, pauses requests and retention, and 
   assert.equal(state.applied,1);
   assert.equal(state.messages,1);
   assert.equal(count("budget"),1);
-});
+}
 
 async function enrollment(t){
   const {enrollmentReady}=await import("../src/challenges.js");
