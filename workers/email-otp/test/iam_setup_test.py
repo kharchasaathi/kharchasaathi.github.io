@@ -1,5 +1,7 @@
 """Simulated CLI checks for the owner helper. No Google requests."""
 import runpy
+import getpass
+import warnings
 import tomllib
 import unittest
 from pathlib import Path
@@ -366,6 +368,52 @@ class WorkerConfig(unittest.TestCase):
 stage = runpy.run_path(str(Path(__file__).resolve().parents[1] / "private-stage.py"))
 
 
+class PrivatePaste(unittest.TestCase):
+    def setUp(self):
+        self.value = stage["hidden_value"]
+        self.db = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+        self.token = "cfat_" + "x" * 46
+        for stream in ("stdin", "stderr"):
+            mock = patch("sys." + stream + ".isatty", return_value=True)
+            mock.start()
+            self.addCleanup(mock.stop)
+
+    def test_blank_and_wrong_pastes_redisplay_only_the_hidden_prompt(self):
+        url = "https://example.invalid/settings/api-tokens"
+        for kind, right, wrong in (("D1", self.db, self.token), ("TOKEN", self.token, self.db)):
+            entries = ["", "  ", url, wrong, "cfat_short", "Bearer " + self.token,
+                       "cfut_" + "x"*46, self.token + " extra", right]
+            with self.subTest(kind=kind), patch("getpass.getpass", side_effect=entries) as read, \
+                    patch("builtins.print") as output:
+                self.assertEqual(self.value(kind), right)
+                self.assertEqual(read.call_count, len(entries))
+                for args in read.call_args_list:
+                    self.assertIn("KS_" + kind + "_READY", args.args[0])
+                    self.assertIn("(hidden)", args.args[0])
+                self.assertEqual(output.call_count, 7)
+                for pasted in entries[2:]:
+                    self.assertNotIn(pasted, str(output.call_args_list))
+                    self.assertNotIn(pasted, str(read.call_args_list))
+
+    def test_reject_noninteractive_input_and_never_fall_back_to_echo(self):
+        with patch("sys.stdin.isatty", return_value=False), patch("getpass.getpass") as read:
+            with self.assertRaises(ValueError):
+                self.value("TOKEN")
+            read.assert_not_called()
+        def unsafe(_prompt):
+            warnings.warn("Cannot disable echo", getpass.GetPassWarning)
+        with patch("getpass.getpass", side_effect=unsafe), patch("builtins.print"):
+            with self.assertRaises(getpass.GetPassWarning):
+                self.value("TOKEN")
+
+    def test_cancellation_and_disconnect_do_not_read_again(self):
+        for error in (KeyboardInterrupt, EOFError):
+            with patch("getpass.getpass", side_effect=["", error]) as read, patch("builtins.print"):
+                with self.assertRaises(error):
+                    self.value("TOKEN")
+                self.assertEqual(read.call_count, 2)
+
+
 class IsolatedDeployment(unittest.TestCase):
     def setUp(self):
         self.worker = "b"*32
@@ -390,6 +438,59 @@ class IsolatedDeployment(unittest.TestCase):
     def review(self, deployed=False):
         return stage["review"](self.data.__getitem__, self.worker, self.db,
                                deployment=self.deployment if deployed else None)
+
+    def test_only_explicit_pilot_starts_the_deployment_clock(self):
+        from unittest.mock import Mock
+        import datetime
+        import os
+        class TestDateTime(datetime.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return cls(2026, 12, 31, tzinfo=tz)
+        runner = stage["main"]
+        for consent in ("", "PILOT"):
+            clock = Mock(return_value=1800000000)
+            deploy, run, reader, build = Mock(), Mock(), Mock(return_value=self.data.__getitem__), Mock()
+            times = []
+            def dry_run(folder):
+                cfg = tomllib.loads((folder/"wrangler.toml").read_text())
+                self.assertFalse(cfg["workers_dev"] or cfg["preview_urls"])
+                times.append(cfg["vars"]["OTP_PILOT_UNTIL"])
+            build.side_effect = dry_run
+            def paste(prompt):
+                if "D1_READY" in prompt:
+                    return self.db
+                if "TOKEN_READY" in prompt:
+                    reader.assert_not_called()
+                    return next(pastes)
+                self.assertIn("PILOT", prompt)
+                clock.assert_not_called()
+                return consent
+            pastes = iter(["https://example.invalid/", "", "cfat_" + "x"*46])
+            mocks = {"WRANGLER": Path(__file__), "reader": reader, "build": build,
+                     "time": Mock(time=clock), "temporary_pilot": deploy, "run_shell": run,
+                     "google_ids": lambda: ("a"*32, self.worker, "123456789012")}
+            old_mask = os.umask(0o077)
+            try:
+                with patch.dict(runner.__globals__, mocks), patch("sys.stdin.isatty", return_value=True), \
+                        patch("sys.stderr.isatty", return_value=True), patch("getpass.getpass", side_effect=paste), \
+                        patch("datetime.datetime", TestDateTime), patch("builtins.print"), warnings.catch_warnings():
+                    runner("enroll")
+            finally:
+                os.umask(old_mask)
+            reader.assert_called_once()
+            run.assert_called_once()
+            self.assertEqual(run.call_args.args[1][-1], "closed")
+            self.assertEqual(times[0], "1700000000000")
+            if consent:
+                clock.assert_called_once()
+                deploy.assert_called_once()
+                self.assertEqual(times, ["1700000000000", "1800000900000"])
+                self.assertEqual(deploy.call_args.args[4][1], times[1])
+            else:
+                clock.assert_not_called()
+                deploy.assert_not_called()
+                self.assertEqual(len(times), 1)
 
     def test_existing_worker_only_and_no_credential_echo(self):
         self.assertEqual(self.review(), self.original)

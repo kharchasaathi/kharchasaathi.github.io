@@ -27,6 +27,28 @@ def check(ok):
         raise ValueError("Precondition failed")
 
 
+def hidden_value(kind):
+    # A phone can reconnect to Bash instead of the old terminal. Pressing
+    # Enter with no text must be safe in either place. Never echo a bad paste.
+    label, shape = {
+        "D1": ("D1 ID copied independently from ks-email-otp-isolated",
+               r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}"),
+        "TOKEN": ("Cloudflare token", r"cfat_[A-Za-z0-9_-]{40,80}"),
+    }[kind]
+    check(sys.stdin.isatty() and sys.stderr.isatty())
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        print("After changing tabs press Enter with no text. Wait for KS_" + kind +
+              "_READY again. Never paste at a $ prompt. Ctrl+C stops.", flush=True)
+        while True:
+            value = getpass.getpass("KS_" + kind + "_READY | " + label + " (hidden): ").strip()
+            if not value:
+                continue
+            if re.fullmatch(shape, value):
+                return value
+            print("KS_" + kind + "_INVALID_FORMAT. Nothing sent. Copy only the requested value.", flush=True)
+
+
 def make_config(folder, account, number, database, *, pilot, until=None):
     template = (ROOT / "wrangler.toml").read_text()
     base, example = template.split("# [[federated_credentials]]")
@@ -199,18 +221,20 @@ def main(action):
         warnings.simplefilter("error", getpass.GetPassWarning)
         print("Checking existing Google trust. No role, key or service will be created.")
         account, worker, number = google_ids()
-        database = getpass.getpass("D1 ID copied independently from ks-email-otp-isolated (hidden): ").strip()
-        until = str(int(time.time()*1000) + 900000)
-        make_config(folder, account, number, database, pilot=True, until=until)
-        build(folder)
+        database = hidden_value("D1")
+        # Keep the preflight non-deployable. Waiting for the owner to switch
+        # tabs must not use up the private Worker's 15-minute lifetime.
+        preflight = folder / "preflight"
+        preflight.mkdir()
+        make_config(preflight, account, number, database, pilot=True, until="1700000000000")
+        build(preflight)
         print("Use only a temporary Editor token restricted to", TARGET)
-        token = getpass.getpass("Cloudflare token (hidden): ").strip()
-        check(token and not any(x.isspace() for x in token))
+        token = hidden_value("TOKEN")
         get = reader(account, token)
         current = review(get, worker, database)
         credentials = {"account": account, "token": token}
         client = ["node", ROOT / "pilot-shell.mjs"]
-        run_shell(folder, client + ["closed"], **credentials)
+        run_shell(preflight, client + ["closed"], **credentials)
         print("KS_CLOSED_STAGING_READY")
         if action == "check":
             return
@@ -218,14 +242,18 @@ def main(action):
         check(datetime.datetime.now(datetime.timezone.utc).date() < datetime.date(2027, 1, 5))
         print("Confirm no domains, routes or triggers and the original D1 markers.")
         print("Temporarily deploy private staging and its Google binding, then restore the closed version.")
-        print("The session ends within 15 minutes. No public route or scheduled task.")
+        print("The private window begins at PILOT and lasts at most 15 minutes. No public route or schedule.")
         if action == "resume":
             print("Recovery only. No new email will be sent.")
         if action == "enroll":
             print("First use only. CREATE adds one Firebase Auth user. No profile, trial or shop.")
             print("The account survives closing the test. SEND is a separate confirmation.")
-        if input("Type PILOT to deploy or press Enter to stop: ") != "PILOT":
+        if getpass.getpass("Type PILOT (hidden) to deploy or press Enter to stop: ") != "PILOT":
             return
+        check(datetime.datetime.now(datetime.timezone.utc).date() < datetime.date(2027, 1, 5))
+        until = str(int(time.time()*1000) + 900000)
+        make_config(folder, account, number, database, pilot=True, until=until)
+        build(folder)
         config = (ROOT.parents[1] / "js/firebase.js").read_text()
         check('projectId:"kharchasaathi-main"' in config)
         keys = re.findall(r'apiKey:\s*"([A-Za-z0-9_-]{30,60})"', config)
@@ -250,4 +278,5 @@ if __name__ == "__main__":
         raise SystemExit("Stopped. Review the last status privately. No automatic retry.") from None
     finally:
         if action != "offline":
+            print("KS_INPUT_CLOSED. Do not paste credentials at a shell prompt.")
             print("Revoke any temporary token. Never share it, private logs or test credentials.")
